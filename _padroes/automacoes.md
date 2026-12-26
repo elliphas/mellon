@@ -35,7 +35,6 @@ Tudo abaixo roda sem ninguém pedir. Nada aqui compila app nem faz push.
 - `enxugar-contexto.sh <app> [limite]`: move as linhas mais antigas do Estado Atual para o `HISTORICO.md` até caber em 3500 caracteres, e do Próximo Passo os "Testar a X.Y" / "Compilar a X.Y" de versão menor que a atual. Nada se perde; rodar de novo não faz nada.
 - `captura.js <página> <saida.jpg> [largura] [altura] [--tudo]`: captura de tela em JPEG leve com Playwright.
 - `andrew/andrew.cmd` (PC, não fica em ferramentas): o antigo atalho Ctrl+Alt+R virou o app Andrew; ver `andrew/CONTEXTO.md`.
-- `mover-runtime.ps1` (PC): leva o runtime do VoiceStudio para o D com junção; `-Apagar` e `-Desfazer`.
 - `diag-extrair.sh <app>`: junta o que a skill `diag` precisa.
 
 - `status-semanal.yml`: toda segunda-feira (e à mão) roda `status-apps.sh`, grava no resumo da execução e na branch `relatorios` (`status-apps.txt`, sempre o mais recente). Não compila e não gasta IA.
