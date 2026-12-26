@@ -36,7 +36,6 @@ on:
       - "Teste de acessibilidade do Ânima"
       - "Teste de acessibilidade dos apps em WebView"
       - "Validar mudanças do pull request"
-      - "Voz Inteira - servidor de nomes"
     types: [completed]
 
 permissions:
