@@ -12,7 +12,7 @@ $Tarefas = "$Pasta\tarefas"; $Movimentos = "$Pasta\movimentos"
 Add-Type -AssemblyName System.Drawing, Microsoft.VisualBasic
 $voz = New-Object -ComObject SAPI.SpVoice
 $utf8 = New-Object Text.UTF8Encoding $true
-$UrlCmd = 'https://raw.githubusercontent.com/elliphas/mellon/claude/friendly-tesla-cr3340/andrew/andrew.cmd'
+$UrlCmd = 'https://raw.githubusercontent.com/elliphas/mellon/main/andrew/andrew.cmd'
 $UrlNvda = 'https://download.nvaccess.org/releases/2025.1/nvda_2025.1_controllerClient.zip'
 $HashNvda = '0e25f6ba9f10db4e5538aa4e731a4c7016cbf26c428ea9bfa10e0f5564feb0d0'
 $Dll = "$Pasta\nvdaControllerClient.dll"

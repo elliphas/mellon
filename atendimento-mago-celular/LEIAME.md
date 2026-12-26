@@ -14,7 +14,7 @@ O Atendimento do Mago (programa na branch `atendimento-mago`) roda no Windows, n
 Abra o Termux, cole a linha abaixo e tecle Enter:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/elliphas/mellon/atendimento-mago/atendimento-mago/instalador/termux.sh | bash
+curl -fsSL https://raw.githubusercontent.com/elliphas/mellon/main/atendimento-mago/instalador/termux.sh | bash
 ```
 
 O instalador pergunta:

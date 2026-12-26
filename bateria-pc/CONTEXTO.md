@@ -6,7 +6,7 @@
 
 ## Estado Atual
 - Módulo da bateria: marca Seven (foto vista), sem modelo nem mapa MIDI no painel. Solução: `reaper/aprender-pads.lua` (fala a peça, grava a nota MIDI que chegou, salva `bateria-mapa.txt` na pasta de recursos do Reaper). Lógica testada com Reaper simulado; no Reaper de verdade não testado (MIDI_GetRecentInputEvent, gfx, osara_outputMessage).
-- O instalador baixa os scripts de `reaper/` da branch `claude/friendly-tesla-cr3340` (trocar a URL para `main` quando a branch for mesclada) e os registra no `reaper-kb.ini` (formato da linha SCR não testado; se não aparecer na lista de ações, carregar o .lua manualmente em Ações, Carregar script).
+- O instalador baixa os scripts de `reaper/` da `main` do `elliphas/mellon`.
 - Instalador agora baixa 3 kits SFZ CC0 da Karoryfer (Big Rusty, Unruly, Swirly; uns 2,2 GB) em `<Base>\kits`. `-SemKits` pula. Links do GitHub conferidos (HTTP 200); extração com Expand-Archive não testada no Windows.
 - Objetivo confirmado: usar o módulo só como MIDI e tocar com kits externos; importador SFZ no Reaper (um ReaSamplOmatic5000 por região) é o próximo código.
 - `instalar.ps1` escrito, sem teste no Windows. Pontos incertos: instalação silenciosa (`/S`) do OSARA e do SWS; se falhar, ele abre o instalador normal e explica no relatório.

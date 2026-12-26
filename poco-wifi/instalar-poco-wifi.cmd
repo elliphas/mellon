@@ -3209,7 +3209,7 @@ function Vigiar-Avisos {
 
 # ---------- O próprio programa ----------
 
-$Atualizacao = "https://raw.githubusercontent.com/$Repo/claude/friendly-tesla-cr3340/poco-wifi/instalar-poco-wifi.cmd"
+$Atualizacao = "https://raw.githubusercontent.com/$Repo/main/poco-wifi/instalar-poco-wifi.cmd"
 
 # Devolve o programa de dentro do instalador, ou $null se veio quebrado.
 function Extrair-Programa([string]$instalador) {
@@ -3944,7 +3944,7 @@ function Temperatura-Agora {
 
 # A chave só abre issues, fica cifrada para esta conta do Windows e nunca vai ao repositório.
 $ArquivoChave = "$Base\chave-github.txt"
-$RamoCaderno = 'claude/friendly-tesla-cr3340'
+$RamoCaderno = 'claude/valfenda'
 
 function Ler-Chave {
     if (-not (Test-Path -LiteralPath $ArquivoChave)) { return '' }

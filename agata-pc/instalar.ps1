@@ -372,7 +372,7 @@ if ((Test-Path $orfDll) -and (Test-Path (Join-Path $orfModelo "config.json"))) {
 # ETAPA 6: o programa da Ágata e o atalho para abrir
 # ====================================================================
 Diz "Etapa 6 de 6: programa da Ágata."
-$fonte = "https://raw.githubusercontent.com/elliphas/mellon/claude/eloquent-brahmagupta-fyl7ou/agata-pc/"
+$fonte = "https://raw.githubusercontent.com/elliphas/mellon/main/agata-pc/"
 try {
     Invoke-WebRequest ($fonte + "agata.py?v=" + (Get-Random)) -OutFile (Join-Path $Base "agata.py") -UseBasicParsing
     Set-Content -Path (Join-Path $Base "iniciar-agata.cmd") -Encoding ASCII -Value "@echo off`r`n`"%~dp0venv\Scripts\pythonw.exe`" `"%~dp0agata.py`""
