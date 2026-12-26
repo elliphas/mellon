@@ -40,7 +40,7 @@ O padrão nasceu no Lançador 2.8 (`Visual.aplicarBarras`). Vale para qualquer t
 ## 5. Compilar, assinar e atualizar (padrão)
 
 - **Nunca compilar sem a pessoa mandar.** Compilar = push que dispara um fluxo de APK/Windows (push na `main` ou na pasta do app). Sem a ordem, commit com `[skip ci]` e **não** mandar para a `main`.
-- Repositório de trabalho: `bibifofinhabb2012-a11y/jogos` (`origin`, público). Branch de trabalho conforme o `CLAUDE.md`.
+- Repositório de trabalho: `elliphas/mellon` (`origin`, público). Branch de trabalho conforme o `CLAUDE.md`.
 - APKs assinados pela frase do segredo `VOZ_FRASE` (menos o Meu Bebê e o Estúdio, que seguem o que seus fluxos dizem). Link direto de cada um em `downloads/`.
 - Apps que se atualizam sozinhos leem um `downloads/<app>.json` (versionCode, versionName, url, sha256, novidades) e mostram as novidades de um `novidades.txt`. Toda versão nova: subir `versionCode` e `versionName`, atualizar as novidades.
 - Cada versão nova, testar o que der **aqui** antes (Android: `javac` com os jars da sessão; páginas: Playwright; bot: `npm test`; C++: `--roteiro`).

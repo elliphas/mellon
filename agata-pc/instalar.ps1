@@ -24,7 +24,7 @@ if ((-not $SemAtualizar) -and $PSCommandPath) {
     try {
         New-Item -ItemType Directory -Force -Path (Join-Path $Base "tmp") | Out-Null
         $novo = Join-Path $Base "tmp\instalar-novo.ps1"
-        Invoke-WebRequest ("https://raw.githubusercontent.com/bibifofinhabb2012-a11y/jogos/main/agata-pc/instalar.ps1?v=" + (Get-Random)) -OutFile $novo -UseBasicParsing -Headers @{ "Cache-Control" = "no-cache" }
+        Invoke-WebRequest ("https://raw.githubusercontent.com/elliphas/mellon/main/agata-pc/instalar.ps1?v=" + (Get-Random)) -OutFile $novo -UseBasicParsing -Headers @{ "Cache-Control" = "no-cache" }
         if (((Get-Item $novo).Length -gt 5000) -and ((Get-FileHash $novo).Hash -ne (Get-FileHash $PSCommandPath).Hash)) {
             Write-Host "Achei um instalador mais novo. Rodando a versão nova."
             $outros = @("-NoProfile", "-ExecutionPolicy", "Bypass", "-File", $novo, "-SemAtualizar", "-Base", $Base)
@@ -356,7 +356,7 @@ if ((Test-Path $orfDll) -and (Test-Path (Join-Path $orfModelo "config.json"))) {
     $cod = Roda "robocopy" @($orfModelo, (Join-Path $pDir "modelo"), "/E", "/R:1", "/W:1", "/NFL", "/NDL", "/NJH", "/NJS", "/NP")
     # A do Orfeu fecha com "instrução ilegal" em processadores sem AVX-512 (Ryzen 5 2600). A nossa é compilada para processador comum.
     try {
-        Invoke-WebRequest ("https://github.com/bibifofinhabb2012-a11y/jogos/releases/download/agata-pc/ptts_ffi.dll") -OutFile (Join-Path $pDir "ptts_ffi.novo") -UseBasicParsing
+        Invoke-WebRequest ("https://github.com/elliphas/mellon/releases/download/agata-pc/ptts_ffi.dll") -OutFile (Join-Path $pDir "ptts_ffi.novo") -UseBasicParsing
         Move-Item (Join-Path $pDir "ptts_ffi.novo") (Join-Path $pDir "ptts_ffi.dll") -Force
         Diz "Biblioteca do Phonon própria da Ágata baixada."
     } catch {
@@ -372,7 +372,7 @@ if ((Test-Path $orfDll) -and (Test-Path (Join-Path $orfModelo "config.json"))) {
 # ETAPA 6: o programa da Ágata e o atalho para abrir
 # ====================================================================
 Diz "Etapa 6 de 6: programa da Ágata."
-$fonte = "https://raw.githubusercontent.com/bibifofinhabb2012-a11y/jogos/claude/eloquent-brahmagupta-fyl7ou/agata-pc/"
+$fonte = "https://raw.githubusercontent.com/elliphas/mellon/claude/eloquent-brahmagupta-fyl7ou/agata-pc/"
 try {
     Invoke-WebRequest ($fonte + "agata.py?v=" + (Get-Random)) -OutFile (Join-Path $Base "agata.py") -UseBasicParsing
     Set-Content -Path (Join-Path $Base "iniciar-agata.cmd") -Encoding ASCII -Value "@echo off`r`n`"%~dp0venv\Scripts\pythonw.exe`" `"%~dp0agata.py`""

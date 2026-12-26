@@ -33,7 +33,7 @@ import java.util.Arrays;
  * A assinatura é conferida: só instala um APK assinado pela mesma chave deste app.
  */
 class Atualizar {
-    private static final String BASE = "https://raw.githubusercontent.com/bibifofinhabb2012-a11y/jogos/main/downloads/";
+    private static final String BASE = "https://raw.githubusercontent.com/elliphas/mellon/main/downloads/";
     private static final String JSON_PADRAO = BASE + "radio-uv5r.json";
     static final String ACAO_RESULTADO = "br.radiouv5r.app.ATUALIZACAO";
     /** Para o resultado da instalação chegar à página aberta. */

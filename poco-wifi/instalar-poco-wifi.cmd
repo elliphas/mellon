@@ -18,7 +18,7 @@ $ProgressPreference = 'SilentlyContinue'
 $Base = 'D:\PocoWifi'
 $Adb = "$Base\platform-tools\adb.exe"
 $Guardado = "$Base\endereco.txt"
-$Repo = 'bibifofinhabb2012-a11y/jogos'
+$Repo = 'elliphas/mellon'
 $Cru = "https://raw.githubusercontent.com/$Repo/main"
 $Destino = '/sdcard/Download/'
 

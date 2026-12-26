@@ -2,7 +2,7 @@
 import json, os, time, urllib.parse, urllib.request
 
 API = 'https://commons.wikimedia.org/w/api.php'
-UA = 'TarotAcessivelBuild/1.0 (https://github.com/bibifofinhabb2012-a11y/jogos; accessibility app)'
+UA = 'TarotAcessivelBuild/1.0 (https://github.com/elliphas/mellon; accessibility app)'
 BARALHOS = {
     'lenormand-fr': ('Jeu de cartes divinatoire, dit "Petit Lenormand" - estampe - btv1b10529584r', 74),
     'lenormand-de': ('Die achten Wahrsagekarten des Kartenschlägerin Melle Lenormand in Paris - jeu divinatoire - estampe - Melle Lenormand - btv1b105433047', 74),

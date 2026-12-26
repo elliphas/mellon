@@ -41,7 +41,7 @@ import java.util.Arrays;
 final class Complementos {
     private Complementos() {}
 
-    static final String BASE = "https://raw.githubusercontent.com/bibifofinhabb2012-a11y/jogos/main/downloads/";
+    static final String BASE = "https://raw.githubusercontent.com/elliphas/mellon/main/downloads/";
 
     static final class App {
         final String id, nome, pacote, json, apk, descricao;

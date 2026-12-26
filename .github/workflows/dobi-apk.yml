@@ -1,0 +1,110 @@
+name: Gerar APK do Dobi
+
+on:
+  push:
+    paths:
+      - 'dobi/**'
+      - '!dobi/ANOTACOES.md'
+      - '!dobi/CONTEXTO.md'
+      - '.github/workflows/dobi-apk.yml'
+  workflow_dispatch:
+
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    defaults:
+      run:
+        working-directory: dobi
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0  # a versão do programa sai da data do último commit do bot
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      # a ponte do WhatsApp (dobi/bot) com as peças do npm, dentro do APK
+      - name: Programa do WhatsApp
+        run: ferramentas/empacotar_programa.sh app/src/main/assets
+      # o Node.js do Termux (arm64) e as bibliotecas dele, como bibliotecas do app
+      - name: Node.js para Android
+        run: |
+          sudo apt-get install -y -qq zstd binutils >/dev/null
+          python3 ferramentas/node_android.py app/src/main
+          ls -la app/src/main/jniLibs/arm64-v8a
+      # o TDLib (Telegram): vem da release feita por tdlib-android.yml. Sem ela, o APK sai sem o Telegram de verdade.
+      - name: TDLib (Telegram)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if gh release download tdlib-android -p tdlib-dobi.zip -D "$RUNNER_TEMP" 2>/dev/null; then
+            mkdir "$RUNNER_TEMP/td" && unzip -q "$RUNNER_TEMP/tdlib-dobi.zip" -d "$RUNNER_TEMP/td"
+            cp "$RUNNER_TEMP/td/jni/libtdjni.so" app/src/main/jniLibs/arm64-v8a/
+            cp -r "$RUNNER_TEMP/td/java/org" app/src/main/java/
+            echo "TDLib incluído."
+          else
+            echo "::warning::A release tdlib-android ainda não existe (rode o fluxo 'Compilar o TDLib'). APK sem o Telegram de verdade."
+          fi
+      - name: Chave de assinatura fixa
+        env:
+          VOZ_FRASE: ${{ secrets.VOZ_FRASE }}
+        run: |
+          if [ -n "$VOZ_FRASE" ]; then
+            pip install -q cryptography==43.0.3
+            senha=$(openssl rand -hex 16)
+            echo "::add-mask::$senha"
+            python3 ferramentas/chave_assinatura.py "$RUNNER_TEMP/voz.p12" "$senha" | tee chave.txt
+            echo "VOZ_CHAVE=$RUNNER_TEMP/voz.p12" >> "$GITHUB_ENV"
+            echo "VOZ_CHAVE_SENHA=$senha" >> "$GITHUB_ENV"
+          else
+            echo "Sem o segredo VOZ_FRASE: assinado com a chave de depuração (não instala por cima)." | tee chave.txt
+          fi
+      - uses: gradle/actions/setup-gradle@v4
+      - run: chmod +x gradlew && ./gradlew assembleRelease
+      - run: cp app/build/outputs/apk/release/app-release.apk dobi.apk
+      - run: rm -f "$RUNNER_TEMP/voz.p12"
+        if: always()
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dobi-apk
+          path: |
+            dobi/dobi.apk
+            dobi/chave.txt
+      - name: Pôr o APK em downloads/
+        if: github.event_name == 'push' || github.event_name == 'workflow_dispatch'
+        run: |
+          if grep -q "depuração" chave.txt; then echo "::warning::Sem a chave fixa: o APK não vai para downloads/."; exit 0; fi
+          echo "::notice::Certificado: $(tr '\n' ' ' < chave.txt)"
+          cp dobi.apk "$RUNNER_TEMP/dobi.apk"
+          versao=$(grep -oP "versionName '\K[^']+" app/build.gradle)
+          codigo=$(grep -oP "versionCode \K[0-9]+" app/build.gradle)
+          cd ..
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          for tentativa in 1 2 3; do
+            git fetch -q origin "$GITHUB_REF_NAME" && git reset -q --hard "origin/$GITHUB_REF_NAME"
+            cp "$RUNNER_TEMP/dobi.apk" downloads/dobi.apk
+            python3 - "$versao" "$codigo" <<'PY'
+          import hashlib, json, sys
+          apk = "downloads/dobi.apk"
+          b = open(apk, "rb").read()
+          nov = open("dobi/novidades.txt", encoding="utf-8").read().strip()
+          j = {"versionCode": int(sys.argv[2]), "versionName": sys.argv[1], "tamanho": len(b),
+               "sha256": hashlib.sha256(b).hexdigest(), "novidades": nov}
+          json.dump(j, open("downloads/dobi.json", "w", encoding="utf-8"), ensure_ascii=False)
+          PY
+            git add downloads/dobi.apk downloads/dobi.json
+            if git diff --cached --quiet -- downloads/dobi.apk; then echo "O APK em downloads/ já é este."; exit 0; fi
+            git commit -q -m "Dobi $versao: APK"
+            git push -q origin "HEAD:$GITHUB_REF_NAME" && exit 0
+            sleep 5
+          done
+          exit 1

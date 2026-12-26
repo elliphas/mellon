@@ -356,7 +356,7 @@ function somTocar(pcm, taxa) { if (janela && !janela.isDestroyed()) janela.webCo
 // O fluxo orfeu-pc.yml escreve downloads/orfeu-pc.json (versionCode = número da compilação, o fim da versão 0.3.7).
 // Sempre vem o instalador pequeno: quem tem o Orfeu completo não perde os motores, porque antes de instalar
 // eles saem de resources/modelos (o instalador apaga a pasta do programa) para a pasta de dados da pessoa.
-const ATUALIZACAO_JSON = 'https://raw.githubusercontent.com/bibifofinhabb2012-a11y/jogos/main/downloads/orfeu-pc.json';
+const ATUALIZACAO_JSON = 'https://raw.githubusercontent.com/elliphas/mellon/main/downloads/orfeu-pc.json';
 let atualizacaoUltima = null, atualizacaoBaixando = false;
 const versaoNumero = () => { const m = /(\d+)$/.exec(app.getVersion()); return m ? +m[1] : 0; };
 const instaladorNovo = () => path.join(app.getPath('temp'), 'Orfeu-atualizar.exe');

@@ -21,7 +21,7 @@ import java.util.Iterator;
  * eu corrigir o arquivo e publicar: o app se conserta sozinho. Em Ajustes dá para voltar aos arquivos de fábrica.
  */
 class Remoto {
-    private static final String BASE = "https://raw.githubusercontent.com/bibifofinhabb2012-a11y/jogos/main/downloads/brinca-web/";
+    private static final String BASE = "https://raw.githubusercontent.com/elliphas/mellon/main/downloads/brinca-web/";
 
     private static SharedPreferences prefs(Context c) { return c.getSharedPreferences("remoto", Context.MODE_PRIVATE); }
     private static File dir(Context c) { return new File(c.getFilesDir(), "web"); }

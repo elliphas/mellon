@@ -30,7 +30,7 @@ import java.security.spec.X509EncodedKeySpec;
 final class ProgramaNovo {
     private ProgramaNovo() {}
 
-    private static final String BASE = "https://raw.githubusercontent.com/bibifofinhabb2012-a11y/jogos/main/downloads/";
+    private static final String BASE = "https://raw.githubusercontent.com/elliphas/mellon/main/downloads/";
     private static final long MAXIMO = 80L * 1024 * 1024;
 
     /** Resposta curta para a tela. */

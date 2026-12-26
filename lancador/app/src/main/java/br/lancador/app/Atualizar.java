@@ -43,7 +43,7 @@ import java.util.Arrays;
  * A assinatura continua conferida: um caminho novo não consegue instalar um app que não seja este.
  */
 class Atualizar {
-    private static final String BASE = "https://raw.githubusercontent.com/bibifofinhabb2012-a11y/jogos/main/downloads/";
+    private static final String BASE = "https://raw.githubusercontent.com/elliphas/mellon/main/downloads/";
     private static final String JSON_PADRAO = BASE + "lancador.json";
     static final String ACAO_RESULTADO = "br.lancador.app.ATUALIZACAO";
     /** Para o resultado da instalação chegar à página aberta. */

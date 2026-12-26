@@ -510,7 +510,7 @@ async function exportar(json) {
 
 // ---------- atualização do programa (downloads/cena-falada-pc.json do repositório público) ----------
 const AT = { ultima: null, arquivo: path.join(INI.temp, 'LinearVideo-instalar.exe') };
-const ENDERECO_AT = 'https://raw.githubusercontent.com/bibifofinhabb2012-a11y/jogos/main/downloads/cena-falada-pc.json';
+const ENDERECO_AT = 'https://raw.githubusercontent.com/elliphas/mellon/main/downloads/cena-falada-pc.json';
 async function atualizacaoVerificar() {
   try {
     const r = await IA.pedir(ENDERECO_AT + '?t=' + Date.now(), { espera: 20000 });

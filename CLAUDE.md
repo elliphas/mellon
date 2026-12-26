@@ -1,4 +1,4 @@
-# Repositório de apps acessíveis (`bibifofinhabb2012-a11y/jogos`)
+# Repositório de apps acessíveis (`elliphas/mellon`)
 
 Quem desenvolve e testa sou eu, cego: Android com TalkBack, Windows com NVDA, pt-BR. Fale comigo direto, nunca na terceira pessoa, e não suponha meu gênero nem o de ninguém — nem na conversa, nem nos textos dos apps. Os apps são para qualquer pessoa e seguem duas diretrizes: **acessíveis** (tudo funciona só com som e texto) e **visualmente bonitos** para quem enxerga.
 
@@ -40,7 +40,7 @@ Quem desenvolve e testa sou eu, cego: Android com TalkBack, Windows com NVDA, pt
 - **Busca antes de leitura:** `<app>/INDICE.md` (feito sozinho ao abrir a sessão e ao fim de cada turno; não vai para o git) lista arquivos, linhas e assinaturas: use Grep nele para achar arquivo e linha; senão, Grep por termo. Leia só os trechos necessários, nunca arquivo inteiro à toa.
 - **Em paralelo e curto:** leituras independentes na mesma chamada, saída longa cortada com `head`, e não reler arquivo depois de editar (o hook de sintaxe já avisa se quebrou).
 - **Padrões:** leia `_padroes/acessibilidade.md` (foco/TalkBack/WebView) só em tarefas de UI/TalkBack e `_padroes/integracao.md` (Lançador ↔ Atendente) só em integrações. Reutilize, não reinvente.
-- **`CONVENCOES.md`:** só ao criar app novo, portar recursos ou operações raras (§7). **Skills** `nova-versao`, `novo-app`, `diag`, `freesound`, `imagens-livres`, `copia-elliphas`: só quando a tarefa pedir.
+- **`CONVENCOES.md`:** só ao criar app novo, portar recursos ou operações raras (§7). **Skills** `nova-versao`, `novo-app`, `diag`, `freesound`, `imagens-livres`: só quando a tarefa pedir.
 - **`CADERNO.md`:** não leia nem edite sem ordem. `"Anote ..."` e `"Mostre as ideias"`: skill `caderno`.
 
 ## Ajudantes (sem aviso de troca de modelo)
@@ -51,11 +51,11 @@ Quem desenvolve e testa sou eu, cego: Android com TalkBack, Windows com NVDA, pt
 - Sem ordem de compilação, só na branch de trabalho, com `[skip ci]` (o `fecha.sh` já faz).
 - `"Compila doc"` / `"compile a documentação"` = rodar `bash _padroes/ferramentas/compila-doc.sh`: envia só documentação para a `main` com `[skip ci]`, recusa se houver código e não toca em `downloads/`.
 - Ao concluir tarefa num app, atualize `Estado Atual / Próximo Passo` no `CONTEXTO.md` dele.
-- **APK inédito:** informe `https://github.com/bibifofinhabb2012-a11y/jogos/raw/main/downloads/<app>.apk` (apps têm auto-update).
+- **APK inédito:** informe `https://github.com/elliphas/mellon/raw/main/downloads/<app>.apk` (apps têm auto-update).
 - Nada de senhas, chaves ou keystores no repositório. Agrupe leituras e edições numa única etapa.
 
 ## Automações fixas
-- Rodam sozinhas, sem ordem e sem compilar: fluxos do GitHub (testes de acessibilidade, `validar-mudancas`, `motivo-da-falha`, `copia-atrasada`) e hooks da sessão (situação, índices, sintaxe, testes ao fim do turno, lembrete do `CONTEXTO.md`). Meu Bebê fica fora dos testes.
+- Rodam sozinhas, sem ordem e sem compilar: fluxos do GitHub (testes de acessibilidade, `validar-mudancas`, `motivo-da-falha`) e hooks da sessão (situação, índices, sintaxe, testes ao fim do turno, lembrete do `CONTEXTO.md`). Meu Bebê fica fora dos testes.
 - Scripts em `_padroes/ferramentas/`: `fecha`, `compila-doc`, `compila-app`, `testar-app`, `status-apps`, `build-status`, `nova-versao`, `bug`, `tom`, `pesquisa`, `lint-talkback`, `barrar-segredos`, `diag-gravar`, `diag-extrair`, `indice`, `enxugar-contexto`, `medir-sessao`, `nivel-contexto`, `testes-ferramentas`, `captura.js`. Uso e detalhes: `_padroes/automacoes.md`. Fluxo novo: acrescentar o nome em `motivo-da-falha.yml`.
 
 ## Mapa rápido de pastas

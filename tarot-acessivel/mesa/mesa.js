@@ -29,7 +29,7 @@ import TIGELA from './sons/tigela-nepal.mp3';
 import TINGSHA from './sons/tingsha.mp3';
 import qrcode from 'qrcode-generator';
 
-const CARTAS = 'https://raw.githubusercontent.com/bibifofinhabb2012-a11y/jogos/main/tarot-acessivel/web/';
+const CARTAS = 'https://raw.githubusercontent.com/elliphas/mellon/main/tarot-acessivel/web/';
 const PASTAS = new Set(['rws', 'lenormand', 'lenormand-limpo', 'sibilla']);
 const SONS = { 'tigela-nepal': TIGELA, tingsha: TINGSHA };
 const MAX_ARQUIVO = 1800000, MAX_ESTADO = 200000, MAX_ARQUIVOS = 120, MAX_SINAL = 30000, MAX_CHAT = 300, MAX_LETRAS = 1000;

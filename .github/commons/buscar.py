@@ -5,7 +5,7 @@ A rede da sessão do Claude recebe 429 do Wikimedia; daqui (GitHub Actions) func
 import json, os, re, time, urllib.parse, urllib.request
 
 API = 'https://commons.wikimedia.org/w/api.php'
-UA = 'TarotAcessivelBuild/1.0 (https://github.com/bibifofinhabb2012-a11y/jogos; accessibility app)'
+UA = 'TarotAcessivelBuild/1.0 (https://github.com/elliphas/mellon; accessibility app)'
 SAIDA = 'commons-candidatos'
 BUSCA = os.environ.get('BUSCA', 'Lenormand')
 

@@ -36,7 +36,7 @@ import java.util.Arrays;
  * então um caminho novo não consegue instalar um app que não seja este.
  */
 class Atualizar {
-    private static final String BASE = "https://raw.githubusercontent.com/bibifofinhabb2012-a11y/jogos/main/downloads/";
+    private static final String BASE = "https://raw.githubusercontent.com/elliphas/mellon/main/downloads/";
     private static final String JSON_PADRAO = BASE + "tarot-acessivel.json";
     private final MainActivity tela;
     private JSONObject ultima;

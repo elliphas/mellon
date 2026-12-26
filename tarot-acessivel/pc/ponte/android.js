@@ -589,7 +589,7 @@ const AT = { ultima: null, arquivo: path.join(INI.temp, 'Anima-instalar.exe') };
 const versaoNumero = () => { const m = /(\d+)$/.exec(INI.versao || ''); return m ? +m[1] : 0; };
 async function atualizacaoVerificar() {
   try {
-    const r = await pedir('https://raw.githubusercontent.com/bibifofinhabb2012-a11y/jogos/main/downloads/' + (INI.json || 'anima-pc.json') + '?t=' + Date.now(), { espera: 20000 });
+    const r = await pedir('https://raw.githubusercontent.com/elliphas/mellon/main/downloads/' + (INI.json || 'anima-pc.json') + '?t=' + Date.now(), { espera: 20000 });
     if (r.cod >= 400) throw new Error('o servidor respondeu ' + r.cod);
     const j = JSON.parse(r.corpo);
     j.instalada = versaoNumero();

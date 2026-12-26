@@ -84,7 +84,7 @@ Para quem não tem quem fotografe. Na tela do baralho próprio, botão "Fotograf
 
 ## Versão 1.13 — Atualizar pelo próprio app
 
-- O fluxo do APK, além de `downloads/tarot-acessivel.apk`, escreve `downloads/tarot-acessivel.json` (`versionCode`, `versionName`, `tamanho`, `sha256`) no mesmo commit. Vale o da `main` do repositório público (`raw.githubusercontent.com/bibifofinhabb2012-a11y/jogos/main/downloads/`): só há versão nova para o app depois de juntar na main.
+- O fluxo do APK, além de `downloads/tarot-acessivel.apk`, escreve `downloads/tarot-acessivel.json` (`versionCode`, `versionName`, `tamanho`, `sha256`) no mesmo commit. Vale o da `main` do repositório público (`raw.githubusercontent.com/elliphas/mellon/main/downloads/`): só há versão nova para o app depois de juntar na main.
 - `Atualizar.java`: `verificar()` lê o json e compara com o `versionCode` instalado; `baixar()` pede uma vez a permissão de instalar apps (`REQUEST_INSTALL_PACKAGES`, abre o Ajuste do Android), baixa para o cache, confere tamanho, sha256 e se a assinatura é a mesma do app instalado, e abre o instalador do Android (`ACTION_VIEW` com o FileProvider), que pergunta se quer atualizar. Os dados ficam.
 - Página: `web/atualizar.js`. Ajustes, "Atualização do app": Procurar atualização, Baixar e instalar, e "Avisar ao abrir" (padrão ligado: procura calado 6 s depois de abrir, no máximo uma vez a cada 20 h, e mostra no início o botão "Atualizar o Ânima para a versão X").
 - Até a 1.12 o app não tem o botão: a 1.13 ainda se instala pelo link. A primeira atualização pelo botão será da 1.13 para a seguinte.
