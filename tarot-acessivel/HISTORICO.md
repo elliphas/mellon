@@ -84,7 +84,7 @@ Para quem não tem quem fotografe. Na tela do baralho próprio, botão "Fotograf
 
 ## Versão 1.13 — Atualizar pelo próprio app
 
-- O fluxo do APK, além de `downloads/tarot-acessivel.apk`, escreve `downloads/tarot-acessivel.json` (`versionCode`, `versionName`, `tamanho`, `sha256`) no mesmo commit. Vale o da `main` do repositório público (`raw.githubusercontent.com/elliphas/mellon/main/downloads/`): só há versão nova para o app depois de juntar na main.
+- O fluxo do APK, além de `downloads/tarot-acessivel.apk`, escreve `downloads/tarot-acessivel.json` (`versionCode`, `versionName`, `tamanho`, `sha256`) no mesmo commit. Vale o da `main` do repositório público (`raw.githubusercontent.com/bibifofinhabb2012-a11y/jogos/main/downloads/`): só há versão nova para o app depois de juntar na main.
 - `Atualizar.java`: `verificar()` lê o json e compara com o `versionCode` instalado; `baixar()` pede uma vez a permissão de instalar apps (`REQUEST_INSTALL_PACKAGES`, abre o Ajuste do Android), baixa para o cache, confere tamanho, sha256 e se a assinatura é a mesma do app instalado, e abre o instalador do Android (`ACTION_VIEW` com o FileProvider), que pergunta se quer atualizar. Os dados ficam.
 - Página: `web/atualizar.js`. Ajustes, "Atualização do app": Procurar atualização, Baixar e instalar, e "Avisar ao abrir" (padrão ligado: procura calado 6 s depois de abrir, no máximo uma vez a cada 20 h, e mostra no início o botão "Atualizar o Ânima para a versão X").
 - Até a 1.12 o app não tem o botão: a 1.13 ainda se instala pelo link. A primeira atualização pelo botão será da 1.13 para a seguinte.
@@ -405,3 +405,11 @@ Fases 1 (runas) e 6 (I Ching) de `PLANO.md` feitas no código (13/12/2026). Falt
 ## Arquivado do CONTEXTO.md em 2026-12-26
 
 **Textos do I Ching-VOX no aparelho (23/12/2026), 1.55:** `web/iching-livro.js` lê o zip da própria pessoa (ICH1 a ICH64) e guarda só no aparelho (IndexedDB, fora da cópia e da sincronização); aparece na leitura em partes. NUNCA pôr esses textos no repo nem no app (tradução da Editora Pensamento, com direitos). `MainActivity` ganhou `onShowFileChooser` (não compilado). Cinco textos nossos corrigidos (hexagramas 47 e 54; linhas 40.5, 41.6, 61.3). Testado no navegador com o zip; não testado no celular.
+
+## Arquivado do CONTEXTO.md em 2026-12-26
+
+**I Ching em partes, experimental (23/12/2026), 1.55:** caixa "Leitura em partes (experimental)" na tela do I Ching, desligada de fábrica (`CFG.icPartes`): botões Situação, Conselhos, Para onde vai e Ouvir tudo, dica de leitura e texto próprio quando as 6 linhas mudam nos hexagramas 1 e 2. Ideias do I Ching-VOX (DOSVOX); textos dele não foram copiados. Testado no navegador; não testado com TalkBack.
+
+## Arquivado do CONTEXTO.md em 2026-12-26
+
+**Vidavox em Cálculos (23/12/2026), 1.55:** modo "Dados da sua vida (Vidavox)" em `web/calculos.js` (`clVida`), textos dos signos em `calculos-dados.js`. Também "Assim falou o Profeta" (`clProfecias`, textos sem gênero). Créditos dos dois só em "Como usar e créditos", não no resultado. Corrigido do original: 22 e 23/11 ficavam sem signo, aceitava data impossível ou futura, dia da semana errado antes de 1900, "hortência". Acessibilidade sem falha. Não testado: TalkBack no aparelho.

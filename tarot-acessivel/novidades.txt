@@ -1,1 +1,1 @@
-Primeira versão compilada no repositório novo, para conferir a atualização pelo celular. O app é o mesmo da 1.57: o Conector do Claude fica em Perfil e ajustes, antes do Diagnóstico.
+Baralhos na tela inicial. Os seus vêm primeiro e os do app ficam separados, no fim. Dentro do seu baralho, o botão Deixar disponível no Claude agora fica direto na tela, e não mais no menu Ações do baralho: por ele o Claude sorteia do seu baralho, com as suas descrições e fotos.
