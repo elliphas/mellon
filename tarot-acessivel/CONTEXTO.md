@@ -8,15 +8,15 @@
 - **Planos e testes:** `PLANO.md` (fases dos oráculos); testes do motor do mapa: `node tarot-acessivel/ferramentas/testar_mapa.js` e `testar_sinastria.js`.
 
 ## Estado Atual
-**Trazido do repo antigo para o mellon (26/12/2026):** código da 1.58 e 1.59, sem compilar aqui. No mellon a 1.58 publicada é só a 1.57 recompilada (teste de build); compilada aqui como 1.60, para passar a 1.59 do repo antigo.
+**Trazido do repo antigo para o mellon (26/12/2026):** código da 1.58 e 1.59. No mellon a 1.58 publicada é só a 1.57 recompilada (teste de build); compilada aqui como 1.60, para passar a 1.59 do repo antigo.
 
-**1.59 (26/12/2026), preparada, sem compilar:** Baralhos na tela inicial (`b-inicio-baralhos`), lista separada em Meus baralhos e Vêm com o app, e Deixar disponível no Claude direto na tela do baralho. Motivo: na 1.58, no aparelho, o botão não foi achado dentro do popup Ações do baralho; no Chromium com a página do APK ele aparece, causa não encontrada.
+**1.59 (26/12/2026), compilada e publicada no repo antigo; aqui saiu como 1.60:** Baralhos na tela inicial (`b-inicio-baralhos`), lista separada em Meus baralhos e Vêm com o app, e Deixar disponível no Claude direto na tela do baralho. Motivo: na 1.58, no aparelho, o botão não foi achado dentro do popup Ações do baralho; no Chromium com a página do APK ele aparece, causa não encontrada.
 
 **1.58 (26/12/2026), baralho próprio no conector do Claude, não testada no aparelho:** em Ações do baralho, Deixar disponível no Claude manda nomes, descrições e fotos (700 px, só as novas ou mudadas) para o `anima-conector`; `listar_baralhos`, `sortear_cartas` e `criar_mesa` passam a aceitar o baralho. Fica no servidor até tirar pelo app, apagar o baralho ou trocar o endereço. Teste: `node tarot-acessivel/ferramentas/testar_conector_baralho.js`. Não testado na Cloudflare nem no celular.
 
 **1.57 (26/12/2026), Conector do Claude, não testada no aparelho:** `conector/` (Worker `anima-conector`, MCP em `/mcp/<chave>`; fluxo `anima-conector.yml`) sorteia cartas, cria e apaga o link da mesa e lê e revisa consultas; `web/conector.js` tem o botão Revisar com o Claude na consulta e o ajuste Conector do Claude em Perfil e ajustes. A chave nasce no aparelho (fora da cópia); o conector é sem login, o endereço é o segredo. Testado aqui com `wrangler dev` (os dois servidores) e o app no navegador; não testado na Cloudflare, no celular nem no claude.ai.
 
-**Próximo passo:** compilar e instalar a 1.59, mandar um baralho próprio (Baralhos, na tela inicial) e pedir uma tiragem com ele no Claude; depois testar a revisão com uma consulta inventada.
+**Próximo passo:** instalar a 1.60, mandar um baralho próprio (Baralhos, na tela inicial) e pedir uma tiragem com ele no Claude; depois testar a revisão com uma consulta inventada.
 
 **1.56 lançada (24/12/2026), não testada no aparelho:** os três itens abaixo (marcados "sem compilar", escritos antes). Testar no celular: sinastria guardada na consulta, e o áudio com o Kendra (gerar, ouvir, mandar com o PDF no WhatsApp, tempo).
 
