@@ -1,0 +1,1448 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Linear Video</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<div id="status" aria-live="polite" aria-atomic="true"></div>
+<div id="aviso-visivel" aria-hidden="true" hidden></div>
+<div id="luz-tela" aria-hidden="true" hidden></div>
+<div id="palco" aria-hidden="true" hidden>
+  <div id="pl-quadro" hidden><div id="pl-terco"></div><div id="pl-mira"></div><div id="pl-rosto" hidden></div></div>
+  <div id="pl-rec" hidden>REC</div>
+  <div id="pl-play" hidden>▶</div>
+  <div id="pl-foco"></div>
+  <div id="pl-frase"></div>
+  <div id="vp-foto" hidden><img alt=""><span></span></div>
+</div>
+<!-- Prévia e linha do tempo do projeto (visual.js). O desenho é escondido do leitor de tela; quem ele encontra é a
+     prévia (botão) e a agulha (controle ajustável). No app, as peças nativas de PecasVisuais.java fazem esse papel. -->
+<div id="vp" role="group" aria-label="Prévia e linha do tempo" hidden>
+  <button id="vp-previa" type="button" aria-describedby="vp-dica"></button>
+  <div id="vp-tempo" aria-hidden="true"></div>
+  <div id="vp-faixa">
+    <input type="range" id="vp-agulha" data-propria="1" aria-label="Linha do tempo, agulha" aria-describedby="vp-dica" min="0" max="1" step="1" value="0">
+    <div id="vp-rolagem" aria-hidden="true"><div id="vp-conteudo"></div></div>
+    <div id="vp-zoom" aria-hidden="true"><span data-zoom="-1">−</span><span data-zoom="1">+</span></div>
+  </div>
+  <p id="vp-dica" hidden>Mais ações na tecla de menu.</p>
+</div>
+<main>
+
+<!-- ============ INÍCIO ============ -->
+<section id="tela-inicio" class="tela" aria-labelledby="t-inicio">
+  <header class="marca"><h1 id="t-inicio" tabindex="-1">Linear Video</h1><p class="lema">Tudo vira um projeto, e o projeto vira um vídeo</p></header>
+  <button class="grande porta" id="b-porta-continuar" hidden></button>
+  <button class="grande porta" id="b-porta-fazer">Fazer um vídeo<span class="porta-desc">Escolha o que você tem e eu monto o vídeo com você, em poucos passos.</span></button>
+  <button class="grande porta" id="b-porta-gravar">Gravar um vídeo<span class="porta-desc">A câmera e tudo para produzir. O vídeo entra num projeto.</span></button>
+  <button class="grande porta" id="b-live-abrir">Transmissão ao vivo<span class="porta-desc">Escolha onde transmitir e converse com quem assiste.</span></button>
+  <button class="grande porta" id="b-porta-projetos">Projetos<span class="porta-desc" id="porta-projetos-desc"></span></button>
+  <button class="grande" id="b-atualizar" hidden>Atualizar</button>
+  <h2>Ajustes</h2>
+  <button id="b-config">Configurações e descrição por IA</button>
+  <button id="b-ajuda">Como usar</button>
+  <button id="b-ct-nativo">Cursor de áudio (protótipo, não é recurso final)</button>
+</section>
+
+<!-- ============ GRAVAR (porta 1) ============ -->
+<section id="tela-gravarmenu" class="tela" aria-labelledby="t-gravarmenu" hidden>
+  <h1 id="t-gravarmenu" tabindex="-1">Gravar</h1>
+  <p class="ajuda">Tudo o que a câmera faz. O que você gravar entra num projeto: o app pergunta qual, ou cria um novo.</p>
+  <button class="grande" id="b-gravar-novo">Gravar um vídeo novo</button>
+  <button id="b-fotos-novo">Tirar fotos</button>
+  <button id="b-webcam-novo">Usar o celular como webcam do computador</button>
+  <button id="b-voltar-gravarmenu" class="voltar-projeto">Voltar ao início</button>
+</section>
+
+<!-- ============ PROJETOS (porta 3) ============ -->
+<section id="tela-projetos" class="tela" aria-labelledby="t-projetos" hidden>
+  <h1 id="t-projetos" tabindex="-1">Projetos</h1>
+  <button class="grande" id="b-projeto-criar">Criar um projeto novo</button>
+  <h2>Meus projetos</h2>
+  <button id="b-restaurar-projeto" class="vermelho" hidden></button>
+  <div id="lista-projetos"></div>
+  <p id="sem-projetos" class="ajuda">Nenhum projeto ainda. Crie um, ou comece por uma das opções abaixo: cada uma já cria o projeto para você.</p>
+  <h2>Começar um projeto já com</h2>
+  <button id="b-importar-novo">Editar um vídeo da galeria</button>
+  <button id="b-montagem-novo">Montagem rápida: fotos e vídeos no ritmo da música</button>
+  <button id="b-slides-novo">Slides com a sua voz: você fala e as fotos trocam no momento que você marcar</button>
+  <button id="b-ia-novo">Criar um vídeo com IA</button>
+  <h2>Biblioteca</h2>
+  <button id="b-yt-abrir-hub">Buscar no YouTube (não oficial)</button>
+  <button id="b-fotos-lista">Minhas fotos</button>
+  <button id="b-voltar-projetos" class="voltar-projeto">Voltar ao início</button>
+</section>
+
+<!-- ============ BUSCA NO YOUTUBE, NÃO OFICIAL (4.0) ============ -->
+<section id="tela-youtube" class="tela" aria-labelledby="t-youtube" hidden>
+  <h1 id="t-youtube" tabindex="-1">Buscar no YouTube</h1>
+  <div id="yt-aviso" class="caixa aviso-risco" hidden tabindex="-1">
+    <h2 id="h-yt-aviso" tabindex="-1">Antes de usar: três riscos</h2>
+    <p>1. Isto é uma busca não oficial. O YouTube não permite baixar vídeos por fora do app dele. Não usa a sua conta, então ela não corre risco, mas o YouTube pode travar a busca por um tempo se pedir demais.</p>
+    <p>2. Música e vídeo dos outros têm dono. Num vídeo que você publica, isso pode dar reclamação de direitos: o som é cortado, o dinheiro vai para o dono ou vem um aviso, e três avisos podem derrubar um canal. Para uso só seu, sem publicar, o risco é bem menor.</p>
+    <p>3. O YouTube muda o site de tempos em tempos e a busca pode quebrar até sair uma versão nova do app.</p>
+    <p>Para publicar com segurança, prefira os sons e vídeos livres do Pixabay, do Pexels e do Jamendo.</p>
+    <button id="b-yt-entendi" class="grande">Entendi os riscos, quero buscar</button>
+  </div>
+  <div id="yt-busca">
+    <label for="yt-texto">O que buscar, ou cole o link de um vídeo</label>
+    <input type="text" id="yt-texto" autocomplete="off" enterkeyhint="search">
+    <label for="yt-filtro">Buscar em</label>
+    <select id="yt-filtro"><option value="tudo">Tudo</option><option value="musicas">Músicas</option><option value="videos">Vídeos</option></select>
+    <button id="b-yt-buscar" class="grande">Buscar</button>
+    <button id="b-yt-colar">Colar um link</button>
+    <p id="yt-situacao" class="ajuda" tabindex="-1"></p>
+    <h2 id="h-yt-res" tabindex="-1" hidden>Resultados</h2>
+    <div id="yt-lista"></div>
+    <button id="b-yt-mais" hidden>Ver mais resultados</button>
+    <div id="yt-detalhe" class="trecho-caixa" hidden>
+      <h2 id="h-yt-det" tabindex="-1">Vídeo</h2>
+      <p id="yt-det-texto"></p>
+      <button id="b-yt-ouvir">Ouvir um pedaço, direto da internet</button>
+      <button id="b-yt-cursor">Marcar um pedaço no cursor, direto da internet</button>
+      <button id="b-yt-copiar">Copiar o link</button>
+      <h3 id="h-yt-baixar">Trazer para o aparelho</h3>
+      <button id="b-yt-baixar-audio" class="grande">Colocar o som no projeto</button>
+      <button id="b-yt-baixar-video">Colocar o vídeo no projeto</button>
+      <label for="yt-qualidade">Qualidade do vídeo</label>
+      <select id="yt-qualidade">
+        <option value="360">360p, arquivo pequeno</option>
+        <option value="480">480p</option>
+        <option value="720">720p, o padrão</option>
+        <option value="1080">1080p, arquivo grande</option>
+      </select>
+      <button id="b-yt-guardar-audio">Só guardar o som no aparelho</button>
+      <p id="yt-baixando" class="ajuda" tabindex="-1" hidden></p>
+      <button id="b-yt-cancelar" hidden>Cancelar o download</button>
+      <button id="b-yt-fechar-det">Fechar este vídeo</button>
+    </div>
+  </div>
+  <button id="b-yt-riscos">Ler os riscos de novo</button>
+  <button id="b-voltar-youtube" class="voltar-projeto">Voltar</button>
+</section>
+
+<!-- ============ EM QUAL PROJETO (4.0) ============ -->
+<dialog id="destino" aria-labelledby="ds-titulo">
+  <h2 id="ds-titulo" tabindex="-1">Em qual projeto entra?</h2>
+  <button id="ds-ultimo"></button>
+  <button id="ds-novo">Num projeto novo</button>
+  <label class="marcar"><input type="checkbox" id="ds-lembrar"> Lembrar a minha escolha</label>
+  <button id="ds-cancelar" type="button">Cancelar</button>
+</dialog>
+
+<!-- ============ AÇÕES DO PROJETO (lista de projetos, 4.1) ============ -->
+<dialog id="acoes-projeto" aria-labelledby="ap-titulo">
+  <h2 id="ap-titulo" tabindex="-1"></h2>
+  <div id="ap-lista"></div>
+  <button id="ap-cancelar" type="button">Cancelar</button>
+</dialog>
+
+<!-- ============ VÁRIAS CENAS DE UMA VEZ (5.0) ============ -->
+<dialog id="multi" aria-labelledby="mu-titulo">
+  <h2 id="mu-titulo" tabindex="-1">Mexer em várias cenas</h2>
+  <p id="mu-resumo" class="caixa" tabindex="-1">Nenhuma cena marcada.</p>
+  <fieldset id="mu-lista"><legend>Cenas, na ordem do vídeo</legend></fieldset>
+  <button id="mu-todas" type="button">Marcar todas</button>
+  <button id="mu-nenhuma" type="button">Desmarcar todas</button>
+  <button id="mu-fotos" type="button">Marcar só as fotos</button>
+  <button id="mu-videos" type="button">Marcar só os vídeos</button>
+  <h3>O que fazer com as marcadas</h3>
+  <button id="mu-volume" type="button">Mudar o volume</button>
+  <button id="mu-velocidade" type="button">Mudar a velocidade (só vídeos)</button>
+  <button id="mu-tempo" type="button">Mudar o tempo na tela (só fotos)</button>
+  <button id="mu-duplicar" type="button">Duplicar, cada uma logo depois dela</button>
+  <button id="mu-apagar" type="button" class="vermelho">Apagar as marcadas</button>
+  <button id="mu-desfazer" type="button">Desfazer a última mudança</button>
+  <button id="mu-fechar" type="button">Fechar</button>
+</dialog>
+
+<!-- ============ PERGUNTA (janela da própria página: o WebView não mostra o prompt do navegador) ============ -->
+<dialog id="pergunta" aria-labelledby="pg-titulo">
+  <form method="dialog" id="pg-form">
+    <label id="pg-titulo" for="pg-valor"></label>
+    <input id="pg-valor" type="text" autocomplete="off">
+    <button id="pg-ok" value="ok">Confirmar</button>
+    <button id="pg-cancelar" value="cancelar" type="button">Cancelar</button>
+  </form>
+</dialog>
+
+<!-- ============ GRAVAR ============ -->
+<section id="tela-gravar" class="tela" aria-labelledby="t-gravar" hidden>
+  <h1 id="t-gravar" tabindex="-1">Gravar</h1>
+  <p id="gr-situacao" class="caixa">Abrindo a câmera…</p>
+  <div id="gr-webcam" hidden>
+    <p id="wc-situacao" class="caixa" aria-live="polite">Ligando a webcam…</p>
+    <button class="grande" id="b-wc-endereco">Falar o endereço deste celular</button>
+    <button id="b-wc-medida">Como a imagem está chegando no computador</button>
+    <label for="wc-qualidade">Qualidade da imagem</label>
+    <select id="wc-qualidade">
+      <option value="480">Leve (480p): para Wi-Fi fraco</option>
+      <option value="720">Boa (720p): o normal das chamadas</option>
+      <option value="1080">Alta (1080p): Wi-Fi bom e celular perto do roteador</option>
+    </select>
+    <label for="wc-encaixe">Quando a imagem não tem o formato da tela do computador</label>
+    <select id="wc-encaixe">
+      <option value="preencher">Preencher: corta as bordas, sem faixas pretas</option>
+      <option value="inteira">Inteira: mostra tudo, com faixas pretas dos lados</option>
+    </select>
+    <button id="b-wc-escurecer">Apagar a luz da tela (a imagem continua indo)</button>
+    <p class="ajuda">No computador, instale o programa Cena Falada para Windows (é de graça, deste mesmo app). Celular e computador precisam estar no mesmo Wi-Fi. Abra o programa: ele acha o celular sozinho. Depois, no Zoom, Meet, Discord, WhatsApp ou OBS, escolha a câmera "Cena Falada". Deixe o celular deitado (de lado) num apoio, com a tela para você se usar a câmera da frente. Não bloqueie o celular: com a tela bloqueada a câmera para. O guia continua: com bipes ou falado, ele avisa se você saiu do quadro; o som sai pelo celular, então use fone no celular ou deixe o guia "Só na tela".</p>
+    <a id="wc-link-pc" href="https://github.com/bibifofinhabb2012-a11y/jogos/releases/download/cena-falada-pc/CenaFalada-instalar.exe">Baixar o programa do computador (abre o navegador; o melhor é abrir este link no próprio computador)</a>
+    <button id="b-wc-mandar-link">Mandar o link do programa do computador (para abrir lá)</button>
+  </div>
+  <button class="grande" id="b-gravar">Começar a gravar</button>
+  <button id="b-pausar" hidden>Pausar</button>
+  <button id="b-enquadramento">Como está o enquadramento</button>
+  <button id="b-descrever-camera">Descrever o que a câmera vê</button>
+  <button id="b-tempo-gravado">Quanto tempo já gravei</button>
+  <button id="b-trocar-camera">Usar a câmera da frente</button>
+  <button id="b-modo">Mudar para fotos</button>
+  <label for="gr-depois-foto" id="r-gr-depois-foto" hidden>Depois de cada foto</label>
+  <select id="gr-depois-foto" hidden>
+    <option value="descrever">Descrever a foto (quem aparece, foco, luz, gente cortada)</option>
+    <option value="avisar">Só avisar que tirou</option>
+  </select>
+  <button id="b-ultima-foto" hidden>Ver e editar a última foto</button>
+  <button id="b-ajustes-gravar">Ajustes: câmera, guia, bipes e controle</button>
+  <button id="b-img-gravar" class="so-imagem">Imagem maior</button>
+  <button id="b-voltar-gravar">Voltar</button>
+</section>
+
+<!-- ============ AJUSTES (tela à parte, aberta pela tela de gravar ou de live; a câmera segue aberta) ============ -->
+<section id="tela-ajustes" class="tela" aria-labelledby="t-ajustes" hidden>
+  <h1 id="t-ajustes" tabindex="-1">Ajustes</h1>
+  <p class="ajuda">Tudo aqui vale na hora, com a câmera aberta. Nesta tela o guia fica calado, sem bipes nem fala, a não ser que esteja gravando ou ao vivo. O botão do controle continua disparando.</p>
+  <button id="b-voltar-ajustes-topo">Voltar para a câmera (topo)</button>
+  <div id="aj-so-gravar">
+  <h2>Guia</h2>
+  <label for="gr-alvo">O que vou filmar</label>
+  <select id="gr-alvo">
+    <option value="pessoas">Pessoas: o guia acompanha o rosto</option>
+    <option value="coisas">Coisas e lugares: o guia só avisa luz e celular torto</option>
+  </select>
+  <label for="gr-guia">Guia enquanto grava</label>
+  <select id="gr-guia">
+    <option value="bipes">Bipes (com fone só você ouve; sem fone saem no alto-falante e entram no vídeo)</option>
+    <option value="vibracao">Vibração (com o celular na mão)</option>
+    <option value="falado">Falado (use fone, senão a fala entra no vídeo)</option>
+    <option value="tela">Só na tela: moldura colorida e frase sobre a imagem, sem som</option>
+    <option value="desligado">Desligado</option>
+  </select>
+  </div>
+  <div id="lugar-ajustes"></div>
+  <h2>Se a câmera não mandar imagem</h2>
+  <p class="ajuda">Quando a câmera abre e não manda imagem, o app tenta sozinho dois jeitos mais simples e guarda o que funcionou. O diagnóstico diz o que aconteceu: leia para quem está te ajudando.</p>
+  <button id="b-diagnostico">Ouvir o diagnóstico da câmera</button>
+  <button id="b-camera-normal">Voltar a câmera ao jeito normal e reabrir</button>
+  <button id="b-voltar-ajustes">Voltar para a câmera</button>
+</section>
+
+<!-- ============ CONHECER OS BIPES ============ -->
+<section id="tela-bipes" class="tela" aria-labelledby="t-bipes" hidden>
+  <h1 id="t-bipes" tabindex="-1">Conhecer os bipes</h1>
+  <p id="bp-fone" class="ajuda"></p>
+  <p class="ajuda">Toque em cada um para ouvir. Os de direção usam os dois lados do fone: o lado em que o bipe toca é o lado para onde ir, e quanto mais agudo, mais para cima. Aqui a câmera não guia, para os bipes de verdade não se misturarem com o treino.</p>
+  <div id="bp-lista"></div>
+  <h2>Treino</h2>
+  <p class="ajuda">O app toca um bipe sem dizer qual é, e você escolhe a resposta.</p>
+  <button id="b-treino">Tocar um bipe surpresa</button>
+  <button id="b-treino-repetir" hidden>Ouvir de novo</button>
+  <div id="bp-respostas" role="group" aria-label="Qual bipe foi?"></div>
+  <p id="bp-placar" class="ajuda" aria-live="polite"></p>
+  <button id="b-voltar-bipes">Voltar</button>
+</section>
+
+<!-- ============ AJUSTES DA CÂMERA (vai para a tela de gravar ou de live) ============ -->
+<div id="ajustes-camera">
+  <h2>Ajustes da câmera</h2>
+  <p id="aj-resumo" class="ajuda">Abra a câmera para ver os ajustes deste celular.</p>
+  <label for="aj-lanterna" id="r-aj-lanterna">Lanterna (o flash, aceso o tempo todo no vídeo)</label>
+  <select id="aj-lanterna">
+    <option value="desligada">Desligada</option><option value="ligada">Ligada</option>
+    <option value="auto">Automática: liga sozinha quando ficar escuro</option>
+  </select>
+  <label for="aj-forca" id="r-aj-forca">Força da lanterna</label>
+  <select id="aj-forca"></select>
+  <label for="aj-luz-tela">Luz da tela: a tela fica branca e no brilho máximo, para iluminar o rosto na câmera da frente</label>
+  <select id="aj-luz-tela"><option value="nao">Desligada</option><option value="sim">Ligada</option></select>
+  <label for="aj-zoom" id="r-aj-zoom">Zoom da câmera (ótico quando o celular tem mais de uma lente)</label>
+  <select id="aj-zoom"></select>
+  <label for="aj-exposicao" id="r-aj-exposicao">Claridade da imagem</label>
+  <select id="aj-exposicao"></select>
+  <label for="aj-foco">Foco</label>
+  <select id="aj-foco"></select>
+  <label for="aj-brancos">Cor da luz do lugar (balanço de branco)</label>
+  <select id="aj-brancos">
+    <option value="auto">Automático</option>
+    <option value="incandescente">Lâmpada amarela</option>
+    <option value="fluorescente">Lâmpada branca, fluorescente</option>
+    <option value="dia">Luz do dia, sol</option>
+    <option value="nublado">Dia nublado ou sombra</option>
+  </select>
+  <label for="aj-estabilizacao" id="r-aj-estabilizacao">Estabilização: deixa a imagem menos tremida, cortando um pouco das bordas</label>
+  <select id="aj-estabilizacao"><option value="nao">Desligada</option><option value="sim">Ligada</option></select>
+  <label for="aj-sessenta" id="r-aj-sessenta">Quadros por segundo</label>
+  <select id="aj-sessenta"><option value="nao">30 (normal)</option><option value="sim">60: movimento mais liso; fica bonito em câmera lenta na edição</option></select>
+  <label for="aj-espelhar" id="r-aj-espelhar">Vídeo da câmera da frente</label>
+  <select id="aj-espelhar"><option value="nao">Como as outras pessoas te veem (normal)</option><option value="sim">Espelhado, como num espelho</option></select>
+  <label for="aj-temporizador" id="r-aj-temporizador">Temporizador: espera antes de começar a gravar</label>
+  <select id="aj-temporizador"><option value="0">Sem espera</option><option value="3">3 segundos</option><option value="5">5 segundos</option><option value="10">10 segundos</option></select>
+  <div id="aj-pro">
+  <h2>Câmera profissional</h2>
+  <p class="ajuda" id="aj-pro-ajuda">Estilos de câmeras e filmes de verdade e os ajustes manuais das câmeras avulsas. O estilo vale para as fotos: a cópia da galeria já sai com ele; a original fica no app e pode ser trocada de estilo depois, em Minhas fotos.</p>
+  <label for="aj-estilo" id="r-aj-estilo">Estilo da câmera (fotos)</label>
+  <select id="aj-estilo"><option value="nenhum">Nenhum: foto normal do celular</option>
+    <option value="retrato">Filme de retrato: pele quente e suave, pouco contraste (tipo Kodak Portra)</option>
+    <option value="dourado">Filme do dia a dia: amarelado, alegre, de férias (tipo Kodak Gold)</option>
+    <option value="japones">Filme japonês: verdes frios e sombras azuladas (tipo Fuji Superia)</option>
+    <option value="slide">Filme de slide: cores fortes e contraste alto (tipo Velvia)</option>
+    <option value="cinema">Cinema: sombras azul-petróleo e pele alaranjada</option>
+    <option value="noturno">Cinema à noite: brilho vermelho em volta das luzes (tipo CineStill)</option>
+    <option value="pb">Preto e branco de filme, com grão (tipo Ilford)</option>
+    <option value="pb-duro">Preto e branco de rua: contraste forte e grão grosso</option>
+    <option value="instantanea">Câmera instantânea: quadrada, cores lavadas e moldura branca (tipo Polaroid)</option>
+    <option value="descartavel">Câmera descartável: flash forte, cor esverdeada e a data laranja no canto</option>
+    <option value="lomo">Lomo: cores fortes e cantos bem escuros</option>
+    <option value="anos70">Foto dos anos 70: desbotada e amarelada</option></select>
+  <label for="aj-data-foto" id="r-aj-data-foto">Data laranja no canto da foto</label>
+  <select id="aj-data-foto"><option value="estilo">Só nos estilos que têm (câmera descartável)</option><option value="sim">Sempre que tiver estilo</option><option value="nao">Nunca</option></select>
+  <label for="aj-iso" id="r-aj-iso">Sensibilidade (ISO): mais alto clareia no escuro, com mais granulado</label>
+  <select id="aj-iso"></select>
+  <label for="aj-obturador" id="r-aj-obturador">Velocidade do obturador: rápida congela o movimento; lenta junta mais luz e borra o que mexe</label>
+  <select id="aj-obturador"></select>
+  <label for="aj-distancia" id="r-aj-distancia">Foco manual: a distância que fica nítida</label>
+  <select id="aj-distancia"></select>
+  </div>
+  <button id="b-aj-normal">Voltar todos os ajustes da câmera ao normal</button>
+  <h2>Bipes</h2>
+  <p id="aj-fone" class="ajuda"></p>
+  <label for="aj-direcao">Bipes de direção no fone</label>
+  <select id="aj-direcao"><option value="sim">Ligados: com fone, um bipe mostra para onde ir</option><option value="nao">Desligados</option></select>
+  <label for="aj-volume-bipes">Volume dos bipes</label>
+  <select id="aj-volume-bipes"><option value="baixo">Baixo</option><option value="medio">Médio</option><option value="alto">Alto</option></select>
+  <button id="b-bipes">Conhecer os bipes: ouvir cada um e treinar</button>
+  <h2>Controle Bluetooth</h2>
+  <p class="ajuda">Disparador de selfie ou controle de câmera: a maioria manda o mesmo sinal do botão de aumentar volume. Enquanto esta tela estiver aberta, com o controle ligado, os botões de volume do próprio celular também passam a disparar. Se o seu controle não funcionar, use "Ensinar o botão do controle".</p>
+  <label for="aj-controle">Controle</label>
+  <select id="aj-controle"><option value="sim">Ligado: o botão começa e para a gravação</option><option value="nao">Desligado: os botões de volume voltam a mudar o volume</option></select>
+  <label for="aj-controle-live" id="r-aj-controle-live">Na live, o botão do controle</label>
+  <select id="aj-controle-live">
+    <option value="estado">Diz como está a live</option>
+    <option value="mudo">Silencia e liga o microfone</option>
+    <option value="comentario">Repete o último comentário</option>
+    <option value="nada">Não faz nada</option>
+  </select>
+  <button id="b-aprender">Ensinar o botão do controle</button>
+</div>
+
+<!-- ============ LIVE ============ -->
+<section id="tela-live" class="tela" aria-labelledby="t-live" hidden>
+  <h1 id="t-live" tabindex="-1">Live</h1>
+  <p id="lv-situacao" class="caixa">Abrindo a câmera…</p>
+  <button class="grande" id="b-live">Entrar ao vivo</button>
+  <button id="b-live-como">Como está a live</button>
+  <button id="b-live-enquadramento">Como está o enquadramento</button>
+  <button id="b-live-descrever">Descrever o que a câmera vê</button>
+  <button id="b-live-mudo" hidden>Silenciar o microfone</button>
+  <button id="b-live-camera">Usar a câmera da frente</button>
+  <button id="b-ajustes-live">Ajustes: câmera, bipes e controle</button>
+  <button id="b-img-live" class="so-imagem">Imagem maior</button>
+  <h2>Comentários</h2>
+  <button id="b-live-ultimo">Repetir o último comentário</button>
+  <label for="lv-comentarios-modo">Como saber dos comentários</label>
+  <select id="lv-comentarios-modo">
+    <option value="voz">Voz do app lendo (use fone, senão a voz entra na live)</option>
+    <option value="leitor">Leitor de tela lendo (use fone)</option>
+    <option value="vibrar">Só vibrar; eu leio na lista quando quiser</option>
+    <option value="nao">Não avisar</option>
+  </select>
+  <label for="lv-vel-voz">Velocidade da voz do app</label>
+  <select id="lv-vel-voz"><option value="1">Normal</option><option value="1.3">Rápida</option><option value="1.7">Muito rápida</option><option value="2.2">Rapidíssima</option></select>
+  <div id="lv-comentarios" aria-label="Últimos comentários, o mais novo primeiro"></div>
+  <h2>Antes de entrar</h2>
+  <p id="lv-destinos-aviso" class="ajuda"></p>
+  <label class="marcar"><input type="checkbox" id="lv-d-youtube"> YouTube</label>
+  <label class="marcar"><input type="checkbox" id="lv-d-twitch"> Twitch</label>
+  <label class="marcar"><input type="checkbox" id="lv-d-facebook"> Facebook</label>
+  <label class="marcar"><input type="checkbox" id="lv-d-outro"> <span id="lv-nome-outro">Outro servidor</span></label>
+  <label for="lv-formato">Formato</label>
+  <select id="lv-formato"><option value="pe">Em pé (celular em pé)</option><option value="deitado">Deitado (celular deitado, como TV)</option></select>
+  <label for="lv-qualidade">Qualidade</label>
+  <select id="lv-qualidade">
+    <option value="480">480p: internet fraca ou 4G ruim</option>
+    <option value="720">720p (padrão)</option>
+    <option value="1080">1080p: só com internet boa</option>
+  </select>
+  <label for="lv-filtro">Filtro de cor</label>
+  <select id="lv-filtro">
+    <option value="nenhum">Nenhum</option><option value="pb">Preto e branco</option><option value="sepia">Sépia</option>
+    <option value="quente">Quente</option><option value="frio">Frio</option><option value="vivo">Cores vivas</option>
+    <option value="suave">Cores suaves</option><option value="claro">Mais claro</option>
+  </select>
+  <label for="lv-alvo">O que vou filmar</label>
+  <select id="lv-alvo">
+    <option value="pessoas">Pessoas: o guia acompanha o rosto</option>
+    <option value="coisas">Coisas e lugares: o guia só avisa luz e celular torto</option>
+  </select>
+  <label for="lv-guia">Guia durante a live</label>
+  <select id="lv-guia">
+    <option value="bipes">Bipes (com fone só você ouve; sem fone entram na live)</option>
+    <option value="vibracao">Vibração</option>
+    <option value="falado">Falado (use fone)</option>
+    <option value="tela">Só na tela, sem som</option>
+    <option value="desligado">Desligado</option>
+  </select>
+  <label for="lv-copia">Cópia no celular</label>
+  <select id="lv-copia"><option value="sim">Guardar uma cópia, que vira um projeto para editar depois</option><option value="nao">Não guardar</option></select>
+  <button id="b-voltar-live">Voltar</button>
+</section>
+
+<!-- ============ PROJETO ============ -->
+<section id="tela-projeto" class="tela" aria-labelledby="t-projeto" hidden>
+  <h1 id="t-projeto" tabindex="-1">Projeto</h1>
+  <p id="pr-resumo"></p>
+  <div id="pr-abas" class="abas" role="tablist" aria-label="Partes do projeto">
+    <button role="tab" id="aba-linha" aria-controls="painel-linha" data-icone="🎬"></button>
+    <button role="tab" id="aba-audio" aria-controls="painel-audio" data-icone="🎚"></button>
+    <button role="tab" id="aba-fotos" aria-controls="painel-fotos" data-icone="🖼"></button>
+    <button role="tab" id="aba-video" aria-controls="painel-video" data-icone="🎞"></button>
+  </div>
+
+  <div id="painel-linha" class="painel" role="tabpanel" aria-labelledby="aba-linha" hidden>
+    <h2 id="h-linha" tabindex="-1">Linha do tempo</h2>
+    <p id="pr-resultado"></p>
+    <p id="pr-montagem" class="caixa" hidden tabindex="-1"></p>
+    <button id="b-cursor-projeto" class="grande">Cursor do projeto, com som</button>
+    <button id="b-multi-cenas">Marcar várias cenas e mexer nelas de uma vez</button>
+    <h3>Cenas, na ordem do vídeo</h3>
+    <div id="lista-clipes"></div>
+    <h3 id="h-marcadores" tabindex="-1">Marcadores</h3>
+    <p id="sem-marcadores" class="ajuda">Nenhum marcador. Coloque marcadores pelo cursor do projeto, para voltar rápido a um ponto.</p>
+    <div id="lista-marcadores"></div>
+    <button id="b-lista-falada">Ler a linha do tempo inteira</button>
+    <p id="pr-lista-falada" class="caixa" hidden tabindex="-1"></p>
+  </div>
+
+  <div id="painel-audio" class="painel" role="tabpanel" aria-labelledby="aba-audio" hidden>
+    <h2 id="h-audio" tabindex="-1">Áudio</h2>
+    <p class="ajuda">Todo som do projeto fica numa faixa, até seis: música, voz, efeitos. Toque numa faixa para editar.</p>
+    <div id="lista-faixas"></div>
+    <button id="b-aud-adicionar" class="grande">Adicionar áudio</button>
+    <button id="b-aud-ferramentas">Ferramentas de áudio</button>
+    <div id="origem-audio" hidden>
+      <button id="b-musica">Colocar uma música (vira uma faixa nova, repetindo até o fim)</button>
+      <button id="b-audio-gravar-voz">Gravar a sua voz (vira uma faixa nova)</button>
+      <button id="b-nova-faixa" class="nova-faixa">Adicionar uma faixa vazia</button>
+      <button id="b-som-novo">Tirar o som de um vídeo (vira um áudio na pasta Música)</button>
+      <button id="b-audio-novo">Estúdio de áudio: tratar o som de um vídeo ou de um áudio (cortar, limpar, normalizar)</button>
+    </div>
+  </div>
+
+  <div id="painel-fotos" class="painel" role="tabpanel" aria-labelledby="aba-fotos" hidden>
+    <h2 id="h-fotos" tabindex="-1">Fotos</h2>
+    <p class="ajuda">O álbum guarda as fotos que você trouxe. Só entra no vídeo a foto que você coloca na sequência, e ela vira uma cena na Linha do tempo. Cada foto tem o botão Ações.</p>
+    <p id="pr-fotos-resumo"></p>
+    <div id="lista-fotos-projeto"></div>
+    <button id="b-fo-adicionar" class="grande">Adicionar fotos</button>
+    <button id="b-pr-slides" hidden>Mudar em que momento cada foto aparece</button>
+    <div id="origem-fotos" hidden>
+      <button id="b-ef-abrir">Escolher fotos da galeria ouvindo a descrição de cada uma</button>
+      <button id="b-pr-album">Trazer fotos da galeria para o álbum</button>
+      <button id="b-pr-foto">Colocar uma foto do app (Minhas fotos) no vídeo</button>
+      <button id="b-pr-foto-galeria">Colocar uma foto da galeria direto no vídeo</button>
+      <button id="b-pr-album-todas" hidden>Colocar no vídeo todas as fotos do álbum que estão fora</button>
+    </div>
+  </div>
+
+  <div id="painel-video" class="painel" role="tabpanel" aria-labelledby="aba-video" hidden>
+    <h2 id="h-video" tabindex="-1">Vídeo</h2>
+    <p id="pr-video-resumo"></p>
+    <h3>Trazer cenas</h3>
+    <button id="b-pr-gravar">Gravar mais uma cena</button>
+    <button id="b-pr-importar">Trazer cenas da galeria</button>
+    <button id="b-yt-abrir">Buscar no YouTube (não oficial)</button>
+    <h3>Mexer nas cenas</h3>
+    <p class="ajuda">Textos, filtros, zoom, velocidade e transições são de cada cena.</p>
+    <button id="b-ir-cenas">Escolher uma cena para editar</button>
+    <button id="b-emendas">Ouvir só as emendas, uma depois da outra</button>
+    <button id="b-vd-criar">Criar com ajuda: montagem rápida e IA</button>
+    <h3>Fundo atrás da pessoa</h3>
+    <p id="pr-fundo"></p>
+    <button id="b-fundo">Escolher um fundo</button>
+    <button id="b-desc-fundo" hidden>Descrever o fundo</button>
+    <button id="b-tirar-fundo" hidden>Tirar o fundo</button>
+    <div id="origem-video" hidden>
+      <button id="b-pr-montagem">Montagem rápida com as cenas deste projeto</button>
+      <button id="b-pr-ia">Criar uma cena com IA</button>
+    </div>
+  </div>
+
+  <div id="painel-faixa" class="painel" role="tabpanel" aria-labelledby="aba-audio" hidden>
+    <button id="b-fx-voltar" class="voltar-projeto" data-icone="←">Voltar ao Áudio</button>
+    <h2 id="h-faixa" tabindex="-1">Faixa</h2>
+    <p id="fx-resumo"></p>
+    <h3>Trechos, na ordem do vídeo</h3>
+    <p id="fx-sem-trechos" class="ajuda">Nenhum trecho ainda. Cada trecho é um pedaço de um áudio do projeto, colocado num momento do vídeo. O mesmo áudio pode entrar em vários trechos.</p>
+    <div id="fx-trechos"></div>
+    <div id="fx-trecho" class="trecho-caixa" hidden>
+      <h3 id="h-trecho" tabindex="-1">Trecho</h3>
+      <p id="tr-resumo"></p>
+      <button id="b-tr-ouvir">Ouvir o trecho</button>
+      <button id="b-tr-cursor">Ajustar o trecho com o cursor, com som (tela nova)</button>
+      <button id="b-tr-entra">Momento em que entra no vídeo</button>
+      <button id="b-tr-ini">Onde o trecho começa no áudio</button>
+      <button id="b-tr-fim">Onde o trecho termina no áudio</button>
+      <button id="b-tr-passo">Passo do corte: 1 segundo (trocar)</button>
+      <button id="b-tr-ini-menos">Começo do trecho: 1 segundo mais cedo</button>
+      <button id="b-tr-ini-mais">Começo do trecho: 1 segundo mais tarde</button>
+      <button id="b-tr-fim-menos">Fim do trecho: 1 segundo mais cedo</button>
+      <button id="b-tr-fim-mais">Fim do trecho: 1 segundo mais tarde</button>
+      <label for="tr-repetir">Quando o trecho acaba</label>
+      <select id="tr-repetir"><option value="nao">Para, não repete</option><option value="sim">Repete até o próximo trecho ou o fim do vídeo</option></select>
+      <button class="alternar" data-alvo="ft-trecho" aria-expanded="false">Mais ferramentas do trecho: copiar e tirar</button>
+      <div id="ft-trecho" hidden>
+        <button id="b-tr-dividir">Dividir este trecho em dois</button>
+      <button id="b-tr-duplicar">Duplicar este trecho, logo depois dele</button>
+      <button id="b-tr-copiar">Copiar este trecho, para colar em outro lugar</button>
+        <button id="b-tr-tirar" class="vermelho">Tirar este trecho</button>
+      </div>
+      <button id="b-tr-fechar">Fechar o trecho</button>
+    </div>
+    <h3>Colocar áudio nesta faixa</h3>
+    <button id="b-fx-colar" class="grande" hidden>Colar o trecho copiado</button>
+    <button id="b-fx-escolher" class="grande">Trazer um áudio do celular</button>
+    <button id="b-fx-gravar-voz">Gravar a sua voz aqui</button>
+    <h3>Áudios do projeto</h3>
+    <p class="ajuda">Cada áudio é carregado uma vez só. Abra no cursor para marcar um trecho e copiar, quantas vezes quiser.</p>
+    <p id="fx-sem-fontes" class="ajuda">O projeto ainda não tem áudios.</p>
+    <div id="fx-fontes"></div>
+    <h3>Ajustes da faixa</h3>
+    <label for="fx-volume">Volume da faixa</label>
+    <select id="fx-volume"></select>
+    <label for="fx-abaixar">A faixa de fundo (a música) enquanto esta toca</label>
+    <select id="fx-abaixar"><option value="nao">Continua no mesmo volume</option><option value="sim">Abaixa</option></select>
+    <label for="fx-suave">Tempo para a música abaixar e voltar</label>
+    <select id="fx-suave"><option value="350">Rápido, 0,35 segundo</option><option value="1000">1 segundo</option><option value="2000">2 segundos</option><option value="5000">5 segundos</option><option value="10000">10 segundos</option></select>
+    <label for="fx-nivel">Até onde a música abaixa</label>
+    <select id="fx-nivel"><option value="10">Quase some, 10 por cento</option><option value="25">25 por cento</option><option value="40">40 por cento</option><option value="60">60 por cento</option></select>
+    <button id="b-fx-solo">Ouvir só esta faixa, o resto fica mudo</button>
+    <button class="alternar" data-alvo="ft-faixa" aria-expanded="false">Mais ferramentas da faixa: nome e tirar</button>
+    <div id="ft-faixa" hidden>
+      <button id="b-fx-renomear">Dar um nome à faixa</button>
+      <button id="b-fx-tirar" class="vermelho">Tirar esta faixa</button>
+    </div>
+  </div>
+
+  <div id="origem-projeto" hidden>
+    <button id="b-ver-projeto">Tocar o projeto inteiro, com música, fundo e efeitos</button>
+    <button id="b-exportar">Exportar o vídeo</button>
+    <button id="b-renomear">Renomear o projeto</button>
+    <button id="b-apagar-projeto">Apagar o projeto</button>
+  </div>
+  <button id="b-voltar-projeto" class="voltar-projeto">Voltar aos projetos</button>
+
+  <p id="pr-relatorio" class="caixa" hidden tabindex="-1"></p>
+  <div id="pr-erro-tocar" class="caixa erro-tocar" hidden>
+    <p id="pr-ver-aviso" tabindex="-1"></p>
+    <button id="b-erro-de-novo">Tentar de novo</button>
+    <button id="b-erro-copiar">Copiar os detalhes</button>
+    <button id="b-erro-fechar">Fechar o aviso</button>
+  </div>
+  <div id="pr-barra" class="barra-projeto">
+    <div id="vp-ferramentas" class="ocasional" role="group" aria-label="Ferramentas da cena">
+      <button id="vp-cortar"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M8.5 7.7 20 17M8.5 16.3 20 7"/></svg><span>Cortar</span></button>
+      <button id="vp-dividir"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><rect x="3" y="6" width="6" height="12" rx="1.5"/><rect x="15" y="6" width="6" height="12" rx="1.5"/><path d="M12 3v18"/></svg><span>Dividir</span></button>
+      <button id="vp-volume"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4 9.5v5h3.5L12 18.5v-13L7.5 9.5z"/><path d="M15.5 9a4.2 4.2 0 0 1 0 6M18 6.5a7.8 7.8 0 0 1 0 11"/></svg><span>Volume</span></button>
+      <button id="vp-velocidade"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M4.5 18a9 9 0 1 1 15 0"/><path d="m12 14 4-5"/><circle cx="12" cy="14" r="1.4"/></svg><span>Velocidade</span></button>
+      <button id="vp-texto"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M5 7V5h14v2M12 5v14M9 19h6"/></svg><span>Texto</span></button>
+      <button id="vp-efeito"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="m12 4 1.9 5.1L19 11l-5.1 1.9L12 18l-1.9-5.1L5 11l5.1-1.9zM19 3.5v3M17.5 5h3M5 17.5v3M3.5 19h3"/></svg><span>Efeito</span></button>
+    </div>
+    <div class="mini" aria-hidden="true"><span id="mini-pos">0:00</span><span id="mini-barra"><span id="mini-feito"></span></span><span id="mini-total">0:00</span></div>
+    <div class="linha">
+      <button id="b-mini-tocar">Tocar</button>
+      <button id="b-mini-parar" hidden>Parar</button>
+      <button id="b-mini-cursor" aria-label="Cursor do projeto" hidden>Cursor</button>
+      <button id="b-desfazer">Desfazer</button>
+      <button id="b-pr-faltando">O que falta?</button>
+      <button id="b-pr-exportar" aria-label="Exportar o vídeo">Exportar</button>
+      <button id="b-pr-acoes" aria-label="Ações do projeto">Ações</button>
+    </div>
+  </div>
+</section>
+
+<!-- ============ CLIPE ============ -->
+<section id="tela-clipe" class="tela" aria-labelledby="t-clipe" hidden>
+  <h1 id="t-clipe" tabindex="-1">Cena</h1>
+  <p id="cl-resumo"></p>
+  <div id="cl-linha" class="so-imagem so-video">
+    <div id="cl-tiras" aria-hidden="true"><div id="cl-agulha"></div></div>
+    <label for="cl-posicao" class="rotulo"><span>Posição</span><span id="cl-pos-texto" aria-hidden="true"></span></label>
+    <input type="range" id="cl-posicao" min="0" max="1000" step="100" value="0">
+    <label for="cl-ini" class="rotulo"><span>Começo da cena (arraste para cortar)</span><span id="cl-ini-texto" aria-hidden="true"></span></label>
+    <input type="range" id="cl-ini" min="0" max="1000" step="100" value="0">
+    <label for="cl-fim" class="rotulo"><span>Fim da cena (arraste para cortar)</span><span id="cl-fim-texto" aria-hidden="true"></span></label>
+    <input type="range" id="cl-fim" min="0" max="1000" step="100" value="1000">
+    <button id="b-img-clipe" class="so-video">Imagem maior</button>
+  </div>
+  <div class="so-foto">
+    <img id="cl-foto" class="so-imagem" alt="" style="display:block;max-width:100%;max-height:40vh;margin:4px auto 8px;border-radius:8px;background:#000">
+    <label for="cl-foto-dur">Quanto tempo a foto fica na tela</label>
+    <select id="cl-foto-dur">
+      <option value="2000">2 segundos</option><option value="3000">3 segundos</option><option value="4000">4 segundos</option><option value="5000">5 segundos</option>
+      <option value="7000">7 segundos</option><option value="10000">10 segundos</option><option value="15000">15 segundos</option>
+    </select>
+    <label for="cl-movimento">Movimento da foto</label>
+    <select id="cl-movimento">
+      <option value="aproximar">Aproximar devagar</option><option value="afastar">Afastar devagar</option>
+      <option value="direita">Passear para a direita</option><option value="esquerda">Passear para a esquerda</option>
+      <option value="nenhum">Parada, sem movimento</option>
+    </select>
+  </div>
+  <button class="grande so-video" id="b-tocar">Tocar</button>
+  <div class="lado so-video">
+    <button id="b-v5">Voltar 5 segundos</button>
+    <button id="b-a5">Avançar 5 segundos</button>
+    <button id="b-v1">Voltar 1 segundo</button>
+    <button id="b-a1">Avançar 1 segundo</button>
+  </div>
+  <button id="b-onde" class="so-video">Onde estou</button>
+  <button id="b-ir" class="so-video">Ir para um tempo</button>
+  <button id="b-cursor-clipe" class="so-video">Cursor de precisão, com som (tela nova)</button>
+  <button id="b-emenda-ant" hidden>Ouvir a emenda com a cena anterior</button>
+  <button id="b-emenda-prox" hidden>Ouvir a emenda com a próxima cena</button>
+  <button id="b-inicio-clipe" class="so-video">Ir para o começo</button>
+  <h2>Partes do vídeo</h2>
+  <p id="cl-partes" class="ajuda"></p>
+  <button id="b-cena-ant">Ir para a cena anterior</button>
+  <button id="b-cena-prox">Ir para a próxima cena</button>
+  <button id="b-juntar-ant">Juntar com a cena anterior</button>
+  <button id="b-juntar-prox">Juntar com a próxima cena</button>
+  <button id="b-duplicar-cena">Duplicar esta cena</button>
+  <div class="so-video">
+    <h2>Ajustar o corte, ouvindo</h2>
+    <p class="ajuda">Cada toque mexe no corte pelo passo escolhido, fala o que mudou e toca o pedaço novo. Se a cena vizinha vem do mesmo vídeo e encosta nesta, o corte dela anda junto: nada se perde.</p>
+    <button id="b-passo-corte">Passo do corte: 1 segundo (trocar)</button>
+    <button id="b-ini-menos">Começo da cena: 1 segundo mais cedo</button>
+    <button id="b-ini-mais">Começo da cena: 1 segundo mais tarde</button>
+    <button id="b-fim-menos">Fim da cena: 1 segundo mais cedo</button>
+    <button id="b-fim-mais">Fim da cena: 1 segundo mais tarde</button>
+  </div>
+  <div class="so-foto">
+    <h2>Tempo da foto</h2>
+    <button id="b-foto-menos">Menos tempo na tela</button>
+    <button id="b-foto-mais">Mais tempo na tela</button>
+  </div>
+  <h2>Ver</h2>
+  <button id="b-desc-momento" class="so-video">Descrever este momento</button>
+  <button id="b-desc-clipe">Descrever a cena inteira</button>
+  <p id="cl-descricao" class="caixa" hidden tabindex="-1"></p>
+  <div class="so-video">
+  <h2>Cortar</h2>
+  <button id="b-comecar-aqui">Começar a cena aqui (tira o que vem antes)</button>
+  <button id="b-terminar-aqui">Terminar a cena aqui (tira o que vem depois)</button>
+  <button id="b-dividir">Dividir em duas cenas aqui</button>
+  <button id="b-marca-a">Marcar o começo de um trecho para tirar</button>
+  <button id="b-marca-b">Marcar o fim do trecho</button>
+  <button id="b-ouvir-trecho" hidden>Ouvir o trecho marcado</button>
+  <button id="b-tirar-trecho" hidden class="vermelho">Tirar o trecho marcado</button>
+  <h2>Som da cena</h2>
+  <label for="cl-volume">Volume do som original desta cena</label>
+  <select id="cl-volume"></select>
+  <label for="cl-abaixar">Música durante esta cena</label>
+  <select id="cl-abaixar">
+    <option value="nao">Normal</option>
+    <option value="sim">Mais baixa, para ouvir quem fala</option>
+  </select>
+  </div>
+  <h2>Efeitos desta cena</h2>
+  <p id="cl-efeitos" class="ajuda"></p>
+  <label for="cl-filtro">Filtro de cor</label>
+  <select id="cl-filtro">
+    <option value="nenhum">Nenhum</option>
+    <option value="pb">Preto e branco</option>
+    <option value="sepia">Sépia: tons de marrom, como foto antiga</option>
+    <option value="quente">Quente: mais amarelo e vermelho, como fim de tarde</option>
+    <option value="frio">Frio: mais azul</option>
+    <option value="vivo">Cores vivas: cores mais fortes</option>
+    <option value="suave">Cores suaves: cores mais apagadas</option>
+    <option value="noite">Noite: mais escuro e azulado</option>
+  </select>
+  <label for="cl-mascara">Máscara de bicho no rosto: segue a cabeça de quem aparece</label>
+  <select id="cl-mascara">
+    <option value="nenhuma">Nenhuma</option>
+    <option value="gato">Gato: orelhas pontudas laranja, nariz rosa e bigodes</option>
+    <option value="urso">Urso: orelhas redondas marrons e focinho claro com nariz escuro</option>
+    <option value="cachorro">Cachorro: orelhas caídas, nariz preto e língua para fora</option>
+  </select>
+  <label for="cl-acessorio">Acessório na cabeça</label>
+  <select id="cl-acessorio">
+    <option value="nenhum">Nenhum</option>
+    <option value="papai-noel">Touca de Papai Noel: vermelha, barra e pompom brancos</option>
+    <option value="chifres">Chifres de rena e nariz vermelho</option>
+    <option value="coroa">Coroa dourada com pedras</option>
+    <option value="oculos">Óculos escuros</option>
+  </select>
+  <label for="cl-brilho">Brilho</label>
+  <select id="cl-brilho"></select>
+  <label for="cl-contraste">Contraste: diferença entre claro e escuro</label>
+  <select id="cl-contraste"></select>
+  <label for="cl-zoom">Zoom: aproxima o centro da imagem e corta as bordas</label>
+  <select id="cl-zoom">
+    <option value="100">Sem zoom</option><option value="110">Um pouco mais perto (1,1 vez)</option>
+    <option value="125">Mais perto (1,25 vez)</option><option value="150">Bem mais perto (1,5 vez)</option>
+    <option value="200">O dobro (2 vezes)</option>
+  </select>
+  <label for="cl-velocidade" class="so-video">Velocidade</label>
+  <select id="cl-velocidade" class="so-video">
+    <option value="0.25">Quatro vezes mais devagar</option><option value="0.5">Metade da velocidade, câmera lenta</option>
+    <option value="0.75">Um pouco mais devagar</option><option value="1">Normal</option>
+    <option value="1.25">Um pouco mais rápido</option><option value="1.5">Uma vez e meia mais rápido</option>
+    <option value="2">O dobro da velocidade</option>
+  </select>
+  <label for="cl-entrada">Entrada: imagem e som surgem do escuro e do silêncio</label>
+  <select id="cl-entrada"></select>
+  <label for="cl-saida">Saída: imagem e som somem no escuro e no silêncio</label>
+  <select id="cl-saida"></select>
+  <label for="cl-usa-fundo" id="rot-usa-fundo">Fundo do projeto nesta cena</label>
+  <select id="cl-usa-fundo">
+    <option value="sim">Sim, trocar o fundo nesta cena</option>
+    <option value="nao">Não, manter o fundo real nesta cena</option>
+  </select>
+  <label for="cl-pulso" id="rot-pulso">Zoom no ritmo: a imagem dá um pulinho em cada batida da música</label>
+  <select id="cl-pulso">
+    <option value="nao">Não</option>
+    <option value="sim">Sim</option>
+  </select>
+  <h2 id="t-transicao">Transição</h2>
+  <label for="cl-transicao" id="rot-transicao">Como a cena anterior passa para esta</label>
+  <select id="cl-transicao">
+    <option value="nenhuma">Corte seco, sem transição</option>
+    <option value="misturar">Misturar: a imagem anterior some aos poucos sobre esta</option>
+    <option value="esquerda">Deslizar para a esquerda: a anterior sai pela esquerda</option>
+    <option value="direita">Deslizar para a direita: a anterior sai pela direita</option>
+    <option value="cima">Deslizar para cima: a anterior sai por cima</option>
+    <option value="baixo">Deslizar para baixo: a anterior sai por baixo</option>
+    <option value="zoom">Zoom: a anterior cresce e some</option>
+    <option value="giro">Giro: a anterior gira, encolhe e some</option>
+    <option value="flash">Clarão: um flash branco na troca</option>
+  </select>
+  <label for="cl-trans-dur" id="rot-trans-dur">Duração da transição</label>
+  <select id="cl-trans-dur">
+    <option value="250">Um quarto de segundo, bem rápida</option>
+    <option value="500">Meio segundo</option>
+    <option value="800">Quase 1 segundo</option>
+    <option value="1200">1 segundo e pouco</option>
+    <option value="2000">2 segundos, bem lenta</option>
+  </select>
+  <button id="b-tirar-efeitos">Tirar todos os efeitos desta cena</button>
+  <h2>Texto na tela</h2>
+  <div id="lista-textos"></div>
+  <button id="b-novo-texto">Colocar um texto a partir daqui</button>
+  <h2>Organizar</h2>
+  <button id="b-mover-antes">Mover para antes</button>
+  <button id="b-mover-depois">Mover para depois</button>
+  <button id="b-apagar-clipe" class="vermelho">Apagar esta cena</button>
+  <button id="b-desfazer-clipe">Desfazer a última mudança</button>
+  <button id="b-voltar-clipe">Voltar ao projeto</button>
+</section>
+
+<!-- ============ ESCOLHER FOTOS COM DESCRIÇÃO ============ -->
+<section id="tela-escolher" class="tela" aria-labelledby="t-escolher" hidden>
+  <h1 id="t-escolher" tabindex="-1">Escolher fotos</h1>
+  <p id="ef-resumo" class="ajuda"></p>
+  <p id="ef-pos" class="nav-pos"></p>
+  <img id="ef-previa" class="so-imagem" alt="" style="display:block;max-width:100%;max-height:40vh;margin:4px auto 8px;border-radius:8px;background:#000">
+  <button id="ef-item" class="grande">Procurando as fotos…</button>
+  <div class="nav-linha">
+    <button id="ef-ant" aria-label="Foto anterior">Anterior</button>
+    <button id="ef-prox" aria-label="Próxima foto">Próxima</button>
+    <button id="ef-ir" aria-label="Ir para uma foto de um número">Ir para o número</button>
+  </div>
+  <button id="b-ef-buscar">Procurar pela descrição</button>
+  <button id="b-ef-todas">Escolher todas as que aparecem</button>
+  <button id="b-ef-mais" hidden>Descrever mais fotos</button>
+  <button id="b-ef-pronto" class="grande">Terminar: ver o que fazer com as escolhidas</button>
+  <button id="b-voltar-escolher">Cancelar</button>
+</section>
+
+<!-- ============ FOTOS ============ -->
+<section id="tela-fotos" class="tela" aria-labelledby="t-fotos" hidden>
+  <h1 id="t-fotos" tabindex="-1">Minhas fotos</h1>
+  <p class="ajuda">As fotos tiradas aqui vão direto para a galeria, na pasta Imagens, Linear Video. Editar nunca muda a original: guarda uma cópia editada.</p>
+  <button class="grande" id="b-fotos-tirar">Tirar fotos</button>
+  <button id="b-fotos-galeria">Editar uma foto da galeria</button>
+  <div id="lista-fotos"></div>
+  <p id="sem-fotos" class="ajuda">Nenhuma foto ainda.</p>
+  <button id="b-voltar-fotos">Voltar</button>
+</section>
+
+<section id="tela-foto" class="tela" aria-labelledby="t-foto" hidden>
+  <h1 id="t-foto" tabindex="-1">Foto</h1>
+  <img id="ft-previa" class="so-imagem" alt="" style="display:block;max-width:100%;max-height:55vh;margin:4px auto 8px;border-radius:8px;background:#000">
+  <p id="ft-resumo"></p>
+  <button id="b-ft-descrever">Descrever a foto, com a edição</button>
+  <p id="ft-desc" class="caixa" hidden tabindex="-1"></p>
+  <h2>Editar</h2>
+  <label for="ft-corte">Formato: o corte deixa o rosto maior no centro</label>
+  <select id="ft-corte">
+    <option value="original">Original, sem cortar</option>
+    <option value="quadrado">Quadrado</option>
+    <option value="retrato">Retrato 4 por 5 (feed do Instagram)</option>
+    <option value="vertical">Vertical 9 por 16 (stories, status)</option>
+    <option value="horizontal">Horizontal 16 por 9</option>
+  </select>
+  <label for="ft-zoom">Aproximar</label>
+  <select id="ft-zoom">
+    <option value="100">Sem aproximar</option><option value="115">Um pouco</option><option value="135">Mais</option><option value="160">Bem mais</option><option value="200">O dobro</option>
+  </select>
+  <div class="lado">
+    <button id="b-ft-girar">Girar para a direita</button>
+    <button id="b-ft-espelhar">Espelhar</button>
+  </div>
+  <label for="ft-filtro">Filtro de cor</label>
+  <select id="ft-filtro">
+    <option value="nenhum">Nenhum</option><option value="pb">Preto e branco</option><option value="sepia">Sépia: tons de marrom, como foto antiga</option>
+    <option value="quente">Quente: mais amarelo e vermelho</option><option value="frio">Frio: mais azul</option><option value="vivo">Cores vivas</option>
+    <option value="suave">Cores suaves</option><option value="noite">Noite: mais escuro e azulado</option>
+  </select>
+  <label for="ft-camera">Estilo de câmera ou filme</label>
+  <select id="ft-camera"><option value="nenhum">Nenhum: foto normal do celular</option>
+    <option value="retrato">Filme de retrato: pele quente e suave, pouco contraste (tipo Kodak Portra)</option>
+    <option value="dourado">Filme do dia a dia: amarelado, alegre, de férias (tipo Kodak Gold)</option>
+    <option value="japones">Filme japonês: verdes frios e sombras azuladas (tipo Fuji Superia)</option>
+    <option value="slide">Filme de slide: cores fortes e contraste alto (tipo Velvia)</option>
+    <option value="cinema">Cinema: sombras azul-petróleo e pele alaranjada</option>
+    <option value="noturno">Cinema à noite: brilho vermelho em volta das luzes (tipo CineStill)</option>
+    <option value="pb">Preto e branco de filme, com grão (tipo Ilford)</option>
+    <option value="pb-duro">Preto e branco de rua: contraste forte e grão grosso</option>
+    <option value="instantanea">Câmera instantânea: quadrada, cores lavadas e moldura branca (tipo Polaroid)</option>
+    <option value="descartavel">Câmera descartável: flash forte, cor esverdeada e a data laranja no canto</option>
+    <option value="lomo">Lomo: cores fortes e cantos bem escuros</option>
+    <option value="anos70">Foto dos anos 70: desbotada e amarelada</option></select>
+  <label for="ft-data">Data laranja no canto</label>
+  <select id="ft-data"><option value="estilo">Como o estilo pede</option><option value="sim">Colocar a data</option><option value="nao">Sem data</option></select>
+  <label for="ft-brilho">Brilho</label>
+  <select id="ft-brilho"></select>
+  <label for="ft-contraste">Contraste: diferença entre claro e escuro</label>
+  <select id="ft-contraste"></select>
+  <label for="ft-nitidez">Nitidez: contornos mais marcados</label>
+  <select id="ft-nitidez"><option value="0">Normal</option><option value="25">Um pouco</option><option value="50">Média</option><option value="80">Forte</option></select>
+  <h2>Texto na foto</h2>
+  <div id="ft-textos"></div>
+  <button id="b-ft-texto">Colocar um texto</button>
+  <button id="b-ft-limpar">Tirar todas as edições</button>
+  <h2>Guardar</h2>
+  <button class="grande" id="b-ft-salvar">Guardar uma cópia editada na galeria</button>
+  <button id="b-ft-mandar">Mandar a foto</button>
+  <button id="b-ft-apagar" class="vermelho">Tirar da lista do app</button>
+  <button id="b-voltar-foto">Voltar às fotos</button>
+</section>
+
+<!-- ============ CLIPE POR IA ============ -->
+<section id="tela-ia" class="tela" aria-labelledby="t-ia" hidden>
+  <h1 id="t-ia" tabindex="-1">Criar uma cena com IA</h1>
+  <p class="ajuda">O Google cria um take inteiro a partir do que você escrever: imagem e som. Usa a sua chave do Gemini e é cobrado na sua conta do Google; criar vídeo não entra no plano grátis, precisa do faturamento ativado no Google AI Studio. Quando a cena chega, o app descreve o que de fato apareceu, porque a IA às vezes erra.</p>
+  <label for="ia-pedido">O que acontece no vídeo</label>
+  <textarea id="ia-pedido" rows="5" style="display:block;width:100%;font:inherit;color:var(--texto);background:var(--campo);border:1px solid var(--borda);border-radius:8px;padding:8px 10px;margin:4px 0 10px"></textarea>
+  <button id="b-ia-colar">Colar o pedido</button>
+  <p class="ajuda">Dica: diga quem aparece, o que faz, onde, a luz, como a câmera se mexe e o som. Por exemplo: "Uma mulher de vestido amarelo anda devagar na areia da praia ao entardecer, a câmera acompanha de lado, som de ondas e gaivotas, sem música". O que não quiser, diga do jeito positivo ("sem música", "sem falas"); pedidos com pessoas famosas, marcas, violência ou crianças costumam ser bloqueados.</p>
+  <label for="ia-comeco">Como começa</label>
+  <select id="ia-comeco"></select>
+  <button id="b-ia-foto" hidden>Escolher a foto</button>
+  <label for="ia-formato">Formato</label>
+  <select id="ia-formato"><option value="9:16">Em pé (celular em pé, para Reels, TikTok, Shorts)</option><option value="16:9">Deitado (como TV, para YouTube)</option></select>
+  <label for="ia-duracao">Duração</label>
+  <select id="ia-duracao">
+    <option value="4">4 segundos</option><option value="6">6 segundos</option><option value="8">8 segundos</option><option value="10">10 segundos</option><option value="15">15 segundos (o máximo)</option>
+  </select>
+  <label for="ia-qualidade">Qualidade</label>
+  <select id="ia-qualidade">
+    <option value="360p">360p: rascunho, para testar o pedido barato</option>
+    <option value="720p">720p (padrão)</option>
+    <option value="1080p">1080p: aumentada a partir do 720p, mais cara</option>
+  </select>
+  <p id="ia-preco" class="caixa"></p>
+  <button class="grande" id="b-ia-criar">Criar a cena</button>
+  <button id="b-ia-cancelar" hidden class="vermelho">Cancelar</button>
+  <p id="ia-situacao" class="caixa" hidden tabindex="-1"></p>
+  <button id="b-voltar-ia">Voltar ao projeto</button>
+</section>
+
+<!-- ============ MONTAGEM RÁPIDA ============ -->
+<section id="tela-montagem" class="tela" aria-labelledby="t-montagem" hidden>
+  <h1 id="t-montagem" tabindex="-1">Montagem rápida</h1>
+  <p class="ajuda">Escolha as fotos e os vídeos, a música e um estilo. O app acha as batidas da música e troca de foto ou vídeo no ritmo, com transições, efeitos e frases. Com a IA, ela olha cada item e escolhe a ordem, o melhor trecho de cada vídeo e as frases. No fim vira um projeto comum: dá para ouvir, mudar qualquer coisa e exportar.</p>
+  <h2>1. Fotos e vídeos</h2>
+  <p id="mt-resumo-itens"></p>
+  <div id="mt-itens"></div>
+  <button id="b-mt-escolher">Escolher fotos e vídeos da galeria</button>
+  <button id="b-mt-fotos-app">Colocar uma foto do app (Minhas fotos)</button>
+  <button id="b-mt-limpar" class="vermelho" hidden>Tirar todos da lista</button>
+  <h2>2. Música</h2>
+  <p id="mt-musica"></p>
+  <button id="b-mt-musica">Escolher a música</button>
+  <button id="b-mt-ouvir" hidden>Ouvir a música de onde ela vai começar</button>
+  <button id="b-mt-sem-musica" hidden>Montar sem música</button>
+  <label for="mt-comeco">Onde a música começa</label>
+  <select id="mt-comeco">
+    <option value="zero">Do começo da música</option>
+    <option value="animado">No trecho mais animado (o app acha)</option>
+    <option value="escolher">Num segundo que eu escolher</option>
+  </select>
+  <label for="mt-vol-musica">Volume da música</label>
+  <select id="mt-vol-musica"></select>
+  <h2>3. Estilo</h2>
+  <label for="mt-estilo">Estilo da montagem</label>
+  <select id="mt-estilo"></select>
+  <label for="mt-ritmo">Ritmo das trocas</label>
+  <select id="mt-ritmo">
+    <option value="estilo">O do estilo</option>
+    <option value="rapido">Rápido: troca a cada 2 batidas</option>
+    <option value="medio">Médio: a cada 4 batidas</option>
+    <option value="lento">Lento: a cada 8 batidas</option>
+  </select>
+  <label for="mt-duracao">Tamanho do vídeo</label>
+  <select id="mt-duracao">
+    <option value="auto">Cada foto e vídeo aparece uma vez, no ritmo escolhido</option>
+    <option value="musica">Até o fim da música (as trocas ficam mais lentas para caber)</option>
+    <option value="15">Cerca de 15 segundos</option>
+    <option value="30">Cerca de 30 segundos</option>
+    <option value="60">Cerca de 1 minuto</option>
+  </select>
+  <label for="mt-formato">Formato</label>
+  <select id="mt-formato">
+    <option value="vertical">Em pé, 9 por 16: status, Reels, TikTok, Shorts</option>
+    <option value="horizontal">Deitado, 16 por 9: YouTube, televisão</option>
+    <option value="quadrado">Quadrado</option>
+    <option value="original">Como o primeiro item</option>
+  </select>
+  <label for="mt-som">Som dos vídeos</label>
+  <select id="mt-som">
+    <option value="auto">Automático: quem fala fica alto e a música abaixa; o resto fica baixinho</option>
+    <option value="manter">Manter o som dos vídeos alto</option>
+    <option value="tirar">Tirar o som dos vídeos: só a música</option>
+  </select>
+  <h2>4. Frases e IA</h2>
+  <label for="mt-ocasiao">Do que é o vídeo (opcional, ajuda a IA nas frases)</label>
+  <input type="text" id="mt-ocasiao" autocomplete="off">
+  <label for="mt-titulo">Título no começo (opcional; vazio, a IA sugere)</label>
+  <input type="text" id="mt-titulo" autocomplete="off">
+  <label for="mt-ia">IA</label>
+  <select id="mt-ia">
+    <option value="sim">Usar a IA: ordem, melhores trechos, título e frases</option>
+    <option value="sem-frases">Usar a IA só para a ordem e os trechos, sem frases</option>
+    <option value="nao">Sem IA: na ordem da lista, só com o título que eu escrever</option>
+  </select>
+  <p id="mt-ia-ajuda" class="ajuda"></p>
+  <h2>5. Montar</h2>
+  <p id="mt-previsao" class="caixa"></p>
+  <button class="grande" id="b-mt-montar">Montar o vídeo</button>
+  <p id="mt-situacao" class="caixa" hidden tabindex="-1"></p>
+  <button id="b-voltar-montagem">Voltar</button>
+</section>
+
+<!-- ============ TEXTO ============ -->
+<!-- ============ SLIDES COM NARRAÇÃO ============ -->
+<section id="tela-slides" class="tela" aria-labelledby="t-slides" hidden>
+  <h1 id="t-slides" tabindex="-1">Slides com a sua voz</h1>
+  <p id="sl-resumo" class="caixa"></p>
+  <h2>1. A narração</h2>
+  <p id="sl-narracao"></p>
+  <p class="ajuda">Use fone de ouvido: assim o que o leitor de tela fala não entra na gravação. Depois do toque em Gravar, o app espera um bipe e começa. O fim da gravação já sai cortado, sem o barulho do toque para parar.</p>
+  <button class="grande" id="b-sl-gravar">Gravar a narração agora</button>
+  <button id="b-sl-pausar-voz" hidden>Pausar a gravação</button>
+  <button id="b-sl-tempo-voz" hidden>Quanto tempo já gravei</button>
+  <button id="b-sl-audio">Usar um áudio do celular</button>
+  <button id="b-sl-som-video">Usar o som de um vídeo</button>
+  <button id="b-sl-ouvir" hidden>Ouvir a narração</button>
+  <button id="b-sl-cortar-ini" hidden>Cortar o começo da narração</button>
+  <button id="b-sl-cortar-fim" hidden>Cortar o fim da narração</button>
+  <button id="b-sl-mandar-audio" hidden>Mandar o áudio da narração</button>
+  <div id="sl-bloco-fotos">
+  <h2>2. As fotos</h2>
+  <p id="sl-fotos-info"></p>
+  <button id="b-sl-fotos">Escolher fotos da galeria (entram na ordem em que você escolher)</button>
+  <div id="sl-lista"></div>
+  <div id="sl-foto-acoes" class="caixa" hidden>
+    <p id="sl-foto-qual" tabindex="-1"></p>
+    <button id="b-sl-ouvir-foto">Ouvir o trecho desta foto</button>
+    <button id="b-sl-antes">Entrar meio segundo antes</button>
+    <button id="b-sl-depois">Entrar meio segundo depois</button>
+    <button id="b-sl-momento">Digitar o momento exato em que ela entra</button>
+    <button id="b-sl-descrever">Descrever a foto</button>
+    <button id="b-sl-subir">Mover para antes</button>
+    <button id="b-sl-descer">Mover para depois</button>
+    <button id="b-sl-tirar" class="vermelho">Tirar esta foto</button>
+    <button id="b-sl-fechar-foto">Fechar as opções desta foto</button>
+  </div>
+  <h2>3. Marcar quando cada foto entra</h2>
+  <p class="ajuda">A narração toca e a primeira foto já está na tela. Cada vez que você tocar em Próxima foto agora, a foto seguinte entra naquele instante. Com controle Bluetooth ou com os botões de volume, a marca é mais exata que o toque duplo.</p>
+  <label for="sl-marcar-de">Começar a marcar a partir de</label>
+  <select id="sl-marcar-de"></select>
+  <label for="sl-adiantar">Adiantar cada marca (o toque duplo chega um pouco atrasado)</label>
+  <select id="sl-adiantar"><option value="0">Não adiantar</option><option value="150">0,15 segundo</option><option value="300">0,3 segundo</option><option value="500">Meio segundo</option></select>
+  <button class="grande" id="b-sl-marcar">Começar a marcar</button>
+  <button class="grande" id="b-sl-proxima" hidden>Próxima foto agora</button>
+  <button id="b-sl-conferir">Conferir: tocar a narração com um bipe em cada troca de foto</button>
+  <h2>4. O vídeo</h2>
+  <label for="sl-formato">Formato</label>
+  <select id="sl-formato"><option value="vertical">Em pé, 9 por 16: status, Reels, TikTok</option><option value="horizontal">Deitado, 16 por 9: YouTube, aula, apresentação</option><option value="quadrado">Quadrado</option></select>
+  <label for="sl-movimento">Movimento das fotos</label>
+  <select id="sl-movimento"><option value="nenhum">Paradas, como slides</option><option value="aproximar">Aproximando devagar</option><option value="alternar">Alternando: aproxima, afasta, desliza</option></select>
+  <label for="sl-transicao">Troca de uma foto para a outra</label>
+  <select id="sl-transicao"><option value="corte">Seca, na hora marcada</option><option value="misturar">Misturando, meio segundo</option></select>
+  </div>
+  <button class="grande" id="b-sl-montar">Montar o vídeo</button>
+  <button id="b-voltar-slides">Voltar</button>
+</section>
+
+<!-- ============ SOM TIRADO DE UM VÍDEO ============ -->
+<section id="tela-som" class="tela" aria-labelledby="t-som" hidden>
+  <h1 id="t-som" tabindex="-1">Som do vídeo</h1>
+  <p id="som-situacao" class="caixa"></p>
+  <button id="b-som-ouvir" hidden>Ouvir</button>
+  <button id="b-som-mandar" hidden>Mandar o áudio</button>
+  <button id="b-som-slides" hidden>Fazer slides com este áudio</button>
+  <button id="b-som-outro">Tirar o som de outro vídeo</button>
+  <button id="b-voltar-som">Voltar</button>
+</section>
+
+<!-- ============ ESTÚDIO DE ÁUDIO ============ -->
+<section id="tela-audio" class="tela" aria-labelledby="t-audio" hidden>
+  <h1 id="t-audio" tabindex="-1">Estúdio de áudio</h1>
+  <p id="au-situacao" class="caixa" tabindex="-1">Escolha de onde vem o áudio.</p>
+  <div id="au-origem">
+    <button id="b-au-video">Tirar o som de um vídeo</button>
+    <button id="b-au-audio">Escolher um áudio da galeria</button>
+  </div>
+  <div id="au-controles" hidden>
+    <h2>Pontos marcados</h2>
+    <p class="ajuda">Ouça o original e toque em Marcar quando passar por um ponto importante. Cada ponto tem ações: ouvir dali, cortar ali, usar como ruído.</p>
+    <button id="b-au-marcar">Marcar o ponto que está tocando</button>
+    <p id="au-marcas-vazio" class="ajuda">Nenhum ponto marcado.</p>
+    <div id="au-marcas"></div>
+    <h2>Cortar por tempo</h2>
+    <p class="ajuda">Em segundos. Deixe o fim em zero para ir até o final.</p>
+    <label for="au-ini">Começar em (segundos)</label>
+    <input id="au-ini" type="number" min="0" step="0.1" value="0" inputmode="decimal">
+    <label for="au-fim">Terminar em (segundos)</label>
+    <input id="au-fim" type="number" min="0" step="0.1" value="0" inputmode="decimal">
+
+    <h2>Limpar o som</h2>
+    <label><input type="checkbox" id="au-ruido"> Reduzir o ruído de fundo</label>
+    <label for="au-ruido-nivel">Quanto reduzir</label>
+    <select id="au-ruido-nivel">
+      <option value="leve">leve</option>
+      <option value="medio" selected>médio</option>
+      <option value="forte">forte</option>
+    </select>
+    <label><input type="checkbox" id="au-ruido-perfil"> Tirar o ruído copiando de um pedaço só de ruído (mais limpo)</label>
+    <p class="ajuda">Escolha um pedaço do áudio em que só se ouve o ruído, sem voz, de meio segundo a 10 segundos. Dá para usar os pontos marcados.</p>
+    <label for="au-perfil-ini">Ruído começa em (segundos)</label>
+    <input id="au-perfil-ini" type="number" min="0" step="0.1" value="0" inputmode="decimal">
+    <label for="au-perfil-fim">Ruído termina em (segundos)</label>
+    <input id="au-perfil-fim" type="number" min="0" step="0.1" value="0" inputmode="decimal">
+    <label><input type="checkbox" id="au-silencio"> Tirar os silêncios longos</label>
+    <label for="au-silencio-nivel">Sensibilidade</label>
+    <select id="au-silencio-nivel">
+      <option value="leve">leve (só os bem longos)</option>
+      <option value="medio" selected>média</option>
+      <option value="forte">forte (corta mais)</option>
+    </select>
+
+    <h2>Voz e efeitos</h2>
+    <label><input type="checkbox" id="au-cliques"> Tirar estalos e cliques</label>
+    <label><input type="checkbox" id="au-voz-clara"> Voz clara (tira o ronco e dá presença)</label>
+    <label for="au-eq-graves">Equalizador, graves</label>
+    <select id="au-eq-graves"><option value="-6">menos 6 decibéis</option><option value="-3">menos 3</option><option value="0" selected>sem mudar</option><option value="3">mais 3</option><option value="6">mais 6</option></select>
+    <label for="au-eq-medios">Equalizador, médios</label>
+    <select id="au-eq-medios"><option value="-6">menos 6 decibéis</option><option value="-3">menos 3</option><option value="0" selected>sem mudar</option><option value="3">mais 3</option><option value="6">mais 6</option></select>
+    <label for="au-eq-agudos">Equalizador, agudos</label>
+    <select id="au-eq-agudos"><option value="-6">menos 6 decibéis</option><option value="-3">menos 3</option><option value="0" selected>sem mudar</option><option value="3">mais 3</option><option value="6">mais 6</option></select>
+    <label for="au-efeito">Efeito</label>
+    <select id="au-efeito">
+      <option value="nenhum" selected>nenhum</option>
+      <option value="telefone">voz de telefone</option>
+      <option value="eco">eco</option>
+      <option value="eco-longo">eco longo</option>
+      <option value="catedral">catedral</option>
+      <option value="vibrante">vibrante</option>
+    </select>
+    <p class="ajuda">Eco, eco longo e catedral deixam o áudio alguns segundos mais comprido, para a cauda terminar.</p>
+
+    <h2>Volume</h2>
+    <label><input type="checkbox" id="au-normalizar"> Normalizar (deixar o volume parelho)</label>
+    <label for="au-normalizar-modo">Normalizar pelo</label>
+    <select id="au-normalizar-modo">
+      <option value="pico" selected>pico (como antes)</option>
+      <option value="media">volume médio (melhor para voz baixa)</option>
+    </select>
+    <label for="au-volume">Volume em por cento</label>
+    <input id="au-volume" type="number" min="0" max="300" step="5" value="100" inputmode="numeric">
+
+    <h2>Começo e fim macios</h2>
+    <label for="au-aparecer">Aparecer aos poucos no começo (segundos)</label>
+    <input id="au-aparecer" type="number" min="0" step="0.1" value="0" inputmode="decimal">
+    <label for="au-sumir">Sumir aos poucos no fim (segundos)</label>
+    <input id="au-sumir" type="number" min="0" step="0.1" value="0" inputmode="decimal">
+
+    <h2>Pronto</h2>
+    <button id="b-au-ouvir-orig">Ouvir o original</button>
+    <button id="b-au-previa">Testar em 8 segundos, sem guardar</button>
+    <button id="b-au-previa-antes" hidden>Ouvir o teste, antes (sem os efeitos)</button>
+    <button id="b-au-previa-depois" hidden>Ouvir o teste, depois (com os efeitos)</button>
+    <button id="b-au-tratar">Tratar e guardar em Música</button>
+    <button id="b-au-ouvir" hidden>Ouvir o resultado</button>
+    <button id="b-au-mandar" hidden>Mandar o áudio tratado</button>
+  </div>
+  <button id="b-au-outro" hidden>Começar de novo, com outro áudio</button>
+  <button id="b-voltar-audio">Voltar</button>
+</section>
+
+<section id="tela-texto" class="tela" aria-labelledby="t-texto" hidden>
+  <h1 id="t-texto" tabindex="-1">Texto na tela</h1>
+  <p id="tx-quando"></p>
+  <label for="tx-texto">O que vai aparecer escrito</label>
+  <input type="text" id="tx-texto" autocomplete="off">
+  <label for="tx-dur">Por quanto tempo</label>
+  <select id="tx-dur">
+    <option value="2000">2 segundos</option><option value="3000" selected>3 segundos</option><option value="5000">5 segundos</option>
+    <option value="8000">8 segundos</option><option value="12000">12 segundos</option><option value="0">Até o fim da cena</option>
+  </select>
+  <label for="tx-pos">Onde</label>
+  <select id="tx-pos">
+    <option value="base">Embaixo, como legenda</option><option value="centro">No meio</option><option value="topo">Em cima, como título</option>
+  </select>
+  <label for="tx-tam">Tamanho da letra</label>
+  <select id="tx-tam">
+    <option value="pequeno">Pequena</option><option value="medio" selected>Média</option><option value="grande">Grande</option><option value="gigante">Gigante</option>
+  </select>
+  <label for="tx-animacao">Animação</label>
+  <select id="tx-animacao">
+    <option value="nenhuma">Parado: aparece e some de uma vez</option>
+    <option value="aparecer">Aparecer e sumir devagar</option>
+    <option value="subir">Subir enquanto aparece</option>
+    <option value="crescer">Saltar: cresce do pequeno, passa um pouco e volta</option>
+    <option value="digitar">Digitando, letra por letra</option>
+    <option value="batida">Pulsar nas batidas da música</option>
+  </select>
+  <label for="tx-estilo">Estilo</label>
+  <select id="tx-estilo">
+    <option value="caixa">Letra com contorno numa caixa escura: a mais fácil de ler</option>
+    <option value="contorno">Letra com contorno grosso, sem caixa</option>
+    <option value="etiqueta">Etiqueta: caixa da cor escolhida, com letra preta ou branca</option>
+    <option value="neon">Neon: letra colorida brilhando</option>
+  </select>
+  <label for="tx-cor">Cor</label>
+  <select id="tx-cor">
+    <option value="branco">Branco</option><option value="amarelo">Amarelo</option><option value="rosa">Rosa</option><option value="azul">Azul</option>
+    <option value="verde">Verde</option><option value="laranja">Laranja</option><option value="vermelho">Vermelho</option><option value="preto">Preto</option>
+  </select>
+  <label for="tx-letra">Tipo de letra</label>
+  <select id="tx-letra">
+    <option value="forte">Forte, sem enfeite</option>
+    <option value="classica">Clássica, com serifa, como de livro</option>
+    <option value="manuscrita">Manuscrita, como escrita à mão</option>
+    <option value="maquina">Máquina de escrever</option>
+  </select>
+  <button class="grande" id="b-salvar-texto">Guardar o texto</button>
+  <button id="b-apagar-texto" class="vermelho" hidden>Apagar este texto</button>
+  <button id="b-voltar-texto">Cancelar</button>
+</section>
+
+<!-- ============ FUNDO ============ -->
+<section id="tela-fundo" class="tela" aria-labelledby="t-fundo" hidden>
+  <h1 id="t-fundo" tabindex="-1">Fundo atrás da pessoa</h1>
+  <p class="ajuda">O app recorta a pessoa e troca tudo o que está atrás dela. Funciona melhor com uma ou duas pessoas, da cintura para cima, de frente. Objetos na mão podem sumir junto com o fundo. A troca aparece no vídeo exportado; aqui no editor a cena toca como foi gravada.</p>
+  <p id="fu-atual"></p>
+  <h2>Sem sair do app</h2>
+  <button id="b-fu-desfocar">Desfocar o fundo real (borrado, como câmera profissional)</button>
+  <label for="fu-cor">Cor lisa</label>
+  <select id="fu-cor">
+    <option value="#00a050">Verde</option><option value="#1e5bd8">Azul</option><option value="#101010">Preto</option>
+    <option value="#f4f4f4">Branco</option><option value="#808080">Cinza</option><option value="#d81e3c">Vermelho</option>
+    <option value="#f2c200">Amarelo</option><option value="#e5559a">Rosa</option><option value="#7a3dc8">Roxo</option>
+    <option value="#f07a1a">Laranja</option>
+  </select>
+  <button id="b-fu-cor">Usar esta cor</button>
+  <button id="b-fu-galeria">Foto ou vídeo da galeria</button>
+  <h2>Buscar no Pixabay ou no Pexels</h2>
+  <label for="fu-termo">O que procurar (por exemplo: praia, cidade à noite, biblioteca)</label>
+  <input type="text" id="fu-termo" autocomplete="off">
+  <label for="fu-fonte">Onde</label>
+  <select id="fu-fonte"><option value="pixabay">Pixabay</option><option value="pexels">Pexels</option></select>
+  <label for="fu-tipo">Tipo</label>
+  <select id="fu-tipo"><option value="foto">Foto (fundo parado)</option><option value="video">Vídeo (fundo em movimento, repete se for curto)</option></select>
+  <button id="b-fu-buscar">Buscar</button>
+  <div id="fu-resultados"></div>
+  <p id="fu-creditos" class="ajuda" hidden></p>
+  <h2>Criar com IA</h2>
+  <label for="fu-pedido">Descreva o fundo que você quer</label>
+  <input type="text" id="fu-pedido" autocomplete="off">
+  <label for="fu-proporcao">Formato da imagem</label>
+  <select id="fu-proporcao"><option value="9:16">Em pé (para vídeo em pé)</option><option value="16:9">Deitada (para vídeo deitado)</option><option value="1:1">Quadrada</option></select>
+  <button id="b-fu-gerar">Criar a imagem</button>
+  <p class="ajuda">Criar imagem usa a chave do Gemini, mas o Google não oferece isso no plano grátis: precisa ativar o faturamento no Google AI Studio, e cada imagem é cobrada. Buscar no Pixabay e no Pexels é grátis.</p>
+  <p id="fu-situacao" class="caixa" hidden tabindex="-1"></p>
+  <button id="b-voltar-fundo">Voltar ao projeto</button>
+</section>
+
+<!-- ============ EXPORTAR ============ -->
+<section id="tela-exportar" class="tela" aria-labelledby="t-exportar" hidden>
+  <h1 id="t-exportar" tabindex="-1">Exportar</h1>
+  <p id="ex-resumo"></p>
+  <label for="ex-nome">Nome do arquivo</label>
+  <input type="text" id="ex-nome" autocomplete="off">
+  <label for="ex-formato">Formato</label>
+  <select id="ex-formato">
+    <option value="original">Como a primeira cena foi gravada</option>
+    <option value="vertical">Em pé, 9 por 16: status, Reels, TikTok, Shorts</option>
+    <option value="horizontal">Deitado, 16 por 9: YouTube, televisão</option>
+    <option value="quadrado">Quadrado</option>
+  </select>
+  <label for="ex-altura">Qualidade</label>
+  <select id="ex-altura">
+    <option value="1080">Alta, 1080p</option>
+    <option value="720">Média, 720p: arquivo menor, bom para WhatsApp</option>
+  </select>
+  <p class="ajuda">Se uma cena não tiver o mesmo formato, ela aparece inteira com faixas pretas nas sobras.</p>
+  <div id="ex-direitos" class="caixa aviso-risco" hidden tabindex="-1">
+    <h2 id="h-ex-direitos" tabindex="-1">Material do YouTube neste vídeo</h2>
+    <p id="ex-direitos-texto"></p>
+    <p class="ajuda">Se for só para você ou para amigos, o risco é pequeno. Se for publicar, o dono pode reclamar os direitos: cortar o som, ficar com o dinheiro ou mandar aviso. Os créditos ajudam a ser honesto, mas não dão permissão.</p>
+    <button id="b-ex-creditos">Copiar os créditos para a descrição</button>
+  </div>
+  <button class="grande" id="b-comecar-export">Começar a exportar</button>
+  <button id="b-cancelar-export" class="vermelho" hidden>Cancelar a exportação</button>
+  <p id="ex-progresso" class="caixa" hidden></p>
+  <button id="b-compartilhar" hidden>Mandar o vídeo para alguém</button>
+  <button id="b-ouvir-pronto" hidden>Ouvir o vídeo pronto</button>
+  <button id="b-revisar-pronto" hidden>Revisar o vídeo pronto: tela preta, trechos mudos, som estourado</button>
+  <p id="ex-revisao" class="caixa" hidden tabindex="-1"></p>
+  <button id="b-voltar-exportar">Voltar ao projeto</button>
+</section>
+
+<!-- ============ CONFIGURAÇÕES ============ -->
+<section id="tela-config" class="tela" aria-labelledby="t-config" hidden>
+  <h1 id="t-config" tabindex="-1">Configurações</h1>
+  <h2>Descrição das imagens</h2>
+  <label for="cf-descricao">Como descrever</label>
+  <select id="cf-descricao">
+    <option value="ia">Com IA (Gemini): descrição completa, precisa de internet e da chave</option>
+    <option value="rapido">Rápida, sem internet: rostos, texto escrito, luz e cor</option>
+  </select>
+  <label for="cf-chave">Chave do Gemini</label>
+  <input type="password" id="cf-chave" autocomplete="off">
+  <button id="b-colar-chave">Colar a chave</button>
+  <button id="b-obter-chave">Obter a chave do Gemini (abre o site do Google)</button>
+  <p class="ajuda">A chave é grátis: toque em Obter a chave, entre com a conta do Google e toque em criar chave. Copie, volte ao app e toque em Colar a chave. Ela fica só neste celular e vai direto para o Google.</p>
+  <label for="cf-modelo">Modelo</label>
+  <select id="cf-modelo">
+    <option value="gemini-4-hydrogen">Gemini 4 Hydrogen (padrão, grátis)</option>
+    <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite (estável, grátis, mais simples)</option>
+    <option value="gemini-3.8-flash">Gemini 3.8 Flash (estável; grátis até o fim de 2026)</option>
+  </select>
+  <label for="cf-modelo-imagem">Modelo para criar fundos com IA</label>
+  <select id="cf-modelo-imagem">
+    <option value="gemini-nano-banana-2.1">Nano Banana 2.1 (o recomendado pelo Google)</option>
+    <option value="gemini-3.1-flash-lite-image">Nano Banana 2 Lite (mais barato)</option>
+  </select>
+  <h2>Lives</h2>
+  <p class="ajuda">As chaves de transmissão dão acesso a transmitir no seu canal: não mostre a ninguém. Ficam só neste celular. Em "Como usar" explica onde achar cada uma.</p>
+  <div id="cf-lives"></div>
+  <h2>Bancos de imagens e vídeos grátis</h2>
+  <label for="cf-pixabay">Chave do Pixabay</label>
+  <input type="password" id="cf-pixabay" autocomplete="off">
+  <button id="b-colar-pixabay">Colar a chave do Pixabay</button>
+  <button id="b-obter-pixabay">Obter a chave do Pixabay (abre o site)</button>
+  <p class="ajuda">Crie uma conta grátis em pixabay.com, e a chave aparece na página pixabay.com/api/docs, na parte "Parameters", depois de entrar na conta.</p>
+  <label for="cf-pexels">Chave do Pexels</label>
+  <input type="password" id="cf-pexels" autocomplete="off">
+  <button id="b-colar-pexels">Colar a chave do Pexels</button>
+  <button id="b-obter-pexels">Obter a chave do Pexels (abre o site)</button>
+  <p class="ajuda">Crie uma conta grátis em pexels.com e peça a chave em pexels.com/api. As chaves ficam só neste celular.</p>
+  <h2>Roda de ações</h2>
+  <label class="marcar"><input type="checkbox" id="cf-roda"> Botão Ações nas telas de projeto, cena e estúdio</label>
+  <label class="marcar"><input type="checkbox" id="cf-roda-esq"> Botão Ações do lado esquerdo</label>
+  <label class="marcar"><input type="checkbox" id="cf-limpa"> Tela limpa: na tela fica só o que se usa toda hora; o resto vai para o botão Ações</label>
+  <p class="ajuda">No TalkBack, as ações da tela ficam no menu de ações do botão. Tocando nele, abre a mesma lista em círculo. Com o foco numa barra, os botões de volume mudam o valor.</p>
+  <h2>Modo enxuto</h2>
+  <label class="marcar"><input type="checkbox" id="cf-enxuto"> Modo enxuto na tela do projeto (experimental)</label>
+  <p class="ajuda">Troca as abas por uma linha do tempo falante e quatro botões: Tocar, Adicionar, Exportar e Ações. Os projetos são os mesmos, e dá para desligar quando quiser. Está explicado em Como usar.</p>
+  <h2>Gravação</h2>
+  <label for="cf-qualidade">Qualidade da gravação</label>
+  <select id="cf-qualidade">
+    <option value="1080">1080p (padrão)</option><option value="720">720p: arquivos menores</option><option value="4k">4K, se o celular tiver</option>
+  </select>
+  <label for="cf-revisar">Revisar o vídeo sozinho depois de exportar</label>
+  <select id="cf-revisar">
+    <option value="sim">Sim: procura tela preta, trechos mudos e som estourado e me conta</option><option value="nao">Não: só quando eu pedir, na tela de exportar</option>
+  </select>
+  <label for="cf-guia-antes">Guia antes de começar a gravar</label>
+  <select id="cf-guia-antes">
+    <option value="falado">Falado: avisa sempre que o enquadramento muda</option>
+    <option value="pedido">Só quando eu tocar em "Como está o enquadramento"</option>
+  </select>
+  <h2>Aparência</h2>
+  <label for="cf-imagem">Imagem da câmera e dos vídeos na tela</label>
+  <select id="cf-imagem">
+    <option value="sim">Mostrar: câmera com moldura do guia, prévia e linha do tempo do projeto, vídeo da cena</option>
+    <option value="nao">Não mostrar: só botões e texto (gasta menos bateria)</option>
+  </select>
+  <label for="cf-tema">Cores</label>
+  <select id="cf-tema">
+    <option value="escuro">Escuro (padrão)</option>
+    <option value="claro">Claro</option>
+    <option value="contraste">Alto contraste: preto, branco e amarelo</option>
+    <option value="profunda">Noite profunda: preto puro (gasta menos bateria em tela AMOLED)</option>
+  </select>
+  <label for="cf-letra">Tamanho da letra (soma com o tamanho escolhido no Android)</label>
+  <select id="cf-letra">
+    <option value="1">Normal</option><option value="1.15">Grande</option><option value="1.3">Maior</option><option value="1.5">Enorme</option>
+  </select>
+  <label for="cf-explicacoes">Explicações nas telas</label>
+  <select id="cf-explicacoes">
+    <option value="sim">Mostrar os parágrafos que explicam cada coisa</option>
+    <option value="nao">Esconder: telas mais curtas</option>
+  </select>
+  <label for="cf-icones">Desenhos nos botões</label>
+  <select id="cf-icones">
+    <option value="sim">Mostrar (o leitor de tela não lê)</option>
+    <option value="nao">Não mostrar</option>
+  </select>
+  <h2>Bateria</h2>
+  <label class="marcar"><input type="checkbox" id="cf-economia"> Economizar bateria: tela a 60 quadros por segundo</label>
+  <p class="ajuda">Celulares como o Poco X7 Pro mostram a tela a 120 quadros por segundo, o que gasta mais e esquenta. Com isto ligado, o app pede 60. Não muda os vídeos: a gravação continua com a qualidade escolhida.</p>
+  <h2>Teste de desempenho</h2>
+  <p class="ajuda">Para saber quanto o celular aguenta: faz uma cópia do último projeto aberto, repetindo as cenas até dar 30 e colocando a música também nas 6 faixas de áudio. O projeto original não muda. Depois de exportar, o tempo que levou fica guardado aqui.</p>
+  <button id="b-teste-pesado">Criar o projeto de teste pesado</button>
+  <button id="b-ver-desempenho">Ver os tempos das últimas exportações</button>
+  <p id="cf-desempenho" class="caixa" hidden tabindex="-1"></p>
+  <h2>Diagnóstico</h2>
+  <p class="ajuda">Gera um relatório com a versão, o aparelho, os decodificadores de vídeo, os arquivos do projeto aberto e os erros recentes, e já copia para você colar na conversa. Para testar também se o projeto toca, abra o projeto e use Ações, Diagnóstico.</p>
+  <button id="b-relatorio">Gerar o relatório e copiar</button>
+  <p id="cf-relatorio" class="caixa" hidden tabindex="-1"></p>
+  <h2>Atualizações</h2>
+  <p id="at-estado" class="ajuda" aria-live="polite"></p>
+  <label for="cf-dicas">Dica falada na primeira vez que você entra em cada aba do projeto</label>
+  <select id="cf-dicas"><option value="sim">Falar</option><option value="nao">Não falar</option></select>
+  <button id="b-cf-exemplo">Trazer o projeto de exemplo de volta</button>
+  <label for="cf-destino">Ao gravar ou trazer um vídeo</label>
+  <select id="cf-destino">
+    <option value="perguntar">Perguntar em qual projeto entra</option>
+    <option value="ultimo">Entrar sempre no último projeto aberto</option>
+    <option value="novo">Criar sempre um projeto novo</option>
+  </select>
+  <label class="marcar"><input type="checkbox" id="cf-yt-wifi"> Baixar do YouTube só no Wi-Fi</label>
+  <label for="cf-atualizar">Versões novas</label>
+  <select id="cf-atualizar">
+    <option value="sozinho">Atualizar sozinho: baixa no Wi-Fi e instala quando o app está parado no início</option>
+    <option value="avisar">Só avisar: eu escolho quando baixar e instalar</option>
+    <option value="nao">Não procurar sozinho</option>
+  </select>
+  <button id="at-procurar">Procurar atualização agora</button>
+  <button id="at-baixar" hidden>Baixar e instalar</button>
+  <p class="ajuda">O app procura uma vez por dia. Nunca atualiza no meio de uma gravação, live, webcam ou exportação: espera você voltar ao início. Na primeira vez o Android pede duas confirmações (permitir que o Linear Video instale atualizações, e Atualizar); depois disso, no Android 12 ou mais novo, a atualização entra sem perguntar. O app fecha por um instante e avisa por notificação quando terminar. Projetos, fotos e ajustes continuam.</p>
+  <button id="b-voltar-config">Voltar</button>
+</section>
+
+<!-- ============ AJUDA ============ -->
+<section id="tela-ajuda" class="tela" aria-labelledby="t-ajuda" hidden>
+  <h1 id="t-ajuda" tabindex="-1">Como usar</h1>
+  <h2>Para quem enxerga ou enxerga pouco</h2>
+  <p>Em Configurações, Aparência: imagem da câmera e das cenas na tela, cores (escuro, claro ou alto contraste), tamanho da letra (soma com o do Android), explicações nas telas e desenhos nos botões. Com a imagem ligada, a câmera mostra uma moldura que fica verde com o enquadramento bom, amarela com o rosto fora do centro e vermelha sem rosto, escuro ou celular torto, e a frase do guia por cima. Tocar na imagem foca ali; dois dedos dão zoom. Na cena, aparecem fotos ao longo do vídeo e três barras: posição, começo e fim (arrastar corta). Os efeitos aparecem no vídeo enquanto toca, e "Tocar o projeto inteiro" mostra tudo junto, com música e fundo. Quando o celular tem leitor de tela ligado na primeira vez que o app abre, a imagem começa desligada; quando não tem, começa ligada e o guia passa a ser só na tela.</p>
+  <h2 id="h-enxuto" tabindex="-1">Modo enxuto (experimental)</h2>
+  <p>Ligue em Configurações, Modo enxuto. Só a tela do projeto muda. De cima para baixo: o nome do projeto, a linha do tempo, o item que está embaixo da agulha, Voltar e Avançar, e os botões Tocar, Adicionar, Exportar e Ações.</p>
+  <p>Linha do tempo: com o foco nela, os botões de volume andam um passo, e deslizar um dedo para cima ou para baixo também. Não precisa arrastar. O passo começa em "cena"; no menu de ações do TalkBack, Aumentar o passo e Diminuir o passo vão de 100 milésimos a 1 minuto, cena e marcador. Cada passo toca um pedacinho do som. Toque duas vezes na linha, ou no item, para ver o que dá para fazer com ele. No computador: setas andam, mais e menos mudam o passo, Enter abre as opções.</p>
+  <p>Adicionar coloca no ponto da agulha. Para pôr no fim, avance até ouvir "Fim do vídeo". Ações começa com Desfazer e Repetir, e guarda todo o resto em grupos. Lá também fica Sair do modo enxuto.</p>
+  <h2>Fotos</h2>
+  <p>"Tirar fotos", no início, abre a câmera em modo foto, com o mesmo guia de enquadramento, temporizador, lanterna (que vira flash: ligada, automática ou desligada) e controle Bluetooth. Na tela da câmera, "Mudar para vídeo" e "Mudar para fotos" trocam de modo. Cada foto vai direto para a galeria, na pasta Imagens, Linear Video, e o app pode descrever cada uma logo depois: quem aparece, se tem gente cortada ou de olhos fechados, se ficou tremida, a luz. Em "Minhas fotos" dá para editar: formato (quadrado, retrato do Instagram, stories, horizontal) com o rosto maior no centro, aproximar, girar, espelhar, filtro, brilho, contraste, nitidez e texto. A edição nunca muda a original: "Guardar uma cópia editada" coloca outra foto na galeria. Também dá para editar fotos que já estavam na galeria.</p>
+  <h2>Foto no meio do vídeo</h2>
+  <p>No projeto, "Colocar uma foto do app" mostra suas fotos (com a edição que você fez) e "Colocar uma foto da galeria" abre a galeria. A foto entra no fim do vídeo como uma cena de 3 segundos, aproximando devagar; com "Mover para antes" ela vai para o lugar certo. Ao abrir essa cena, você escolhe quanto tempo a foto fica na tela (de 2 a 15 segundos) e o movimento: aproximar, afastar, passear para a direita ou para a esquerda, ou parada. Filtro, máscara, texto, transição e fundo funcionam como em qualquer cena. A foto não tem som: a música do projeto continua por baixo.</p>
+  <h2>Cena criada por IA</h2>
+  <p>"Criar um vídeo com IA", no início, ou "Criar uma cena com IA", no projeto: você escreve a cena e o Google (modelo Gemini Omni Flash) faz um take de 4 a 15 segundos, com imagem e som. Pode começar só do texto, do último quadro de uma cena (para continuar a cena) ou de uma foto. Usa a mesma chave do Gemini, mas criar vídeo é pago: precisa do faturamento ativado no Google AI Studio. O preço aproximado aparece no botão antes de criar; 360p serve de rascunho barato. Quando a cena chega, o app descreve o que apareceu, para você conferir se a IA fez o que foi pedido.</p>
+  <h2>Slides com a sua voz</h2>
+  <p>No início, "Slides com a sua voz". Primeiro a narração: grave na hora (de preferência com fone, para a voz do leitor de tela não entrar), use um áudio do celular ou o som de um vídeo. Depois escolha as fotos, na ordem. Em "Começar a marcar", a narração toca com a foto 1 na tela; cada toque em "Próxima foto agora" (ou um botão de volume, ou o controle Bluetooth) coloca a próxima foto naquele instante. "Conferir" toca de novo, com um bipe em cada troca. Para acertar uma foto só: toque nela na lista e use "meio segundo antes", "meio segundo depois" ou "digitar o momento exato". "Montar o vídeo" cria o projeto; dele, "Mudar em que momento cada foto aparece" volta aqui.</p>
+  <h2>Webcam do computador</h2>
+  <p>O celular vira a câmera do computador, pelo Wi-Fi. No computador (Windows 10 ou 11), instale o programa Cena Falada para Windows: o link está na tela da webcam, com um botão para mandar o link para você abrir lá. O instalador pede permissão de administrador uma vez, para criar a câmera "Cena Falada" no Windows. Depois: no celular, toque em "Usar o celular como webcam do computador"; no computador, abra o programa. Ele procura o celular na rede e conecta sozinho; se não achar, toque em "Falar o endereço deste celular" e digite o endereço no programa. O celular avisa quando o computador conecta e quando cai. Aí, no Zoom, Google Meet, Microsoft Teams, Discord, WhatsApp ou OBS, escolha a câmera "Cena Falada". Ajustes da câmera (lanterna, zoom, exposição, foco) e o guia de enquadramento valem durante a chamada. O som da chamada continua pelo microfone do computador. Dicas: celular deitado (de lado) num apoio; carregador ligado; não bloqueie o celular (a câmera para), mas pode apagar a luz da tela pelo botão da própria tela. Programas que só aceitam câmeras "modernas" do Windows, como o app Câmera do próprio Windows, podem não mostrar a Cena Falada.</p>
+  <h2>Narração e som de vídeo</h2>
+  <p>Todo projeto pode ter narração, por cima do som das cenas: no projeto, "Gravar a narração, ou usar um áudio". A música de fundo abaixa enquanto a narração toca. "Tirar o som de um vídeo", no início, guarda o som como áudio em Música, Linear Video, para ouvir, mandar ou usar nos slides.</p>
+  <h2>Câmera profissional</h2>
+  <p>Nos ajustes da câmera, no modo de fotos: estilos de câmeras e filmes (retrato quente, filme do dia a dia, japonês, slide, cinema, cinema à noite, preto e branco, câmera instantânea com moldura, descartável com a data laranja, lomo, anos 70), com grão, cantos escuros e cor de cada um. A cópia na galeria já sai com o estilo; a original fica no app, e em Minhas fotos dá para trocar o estilo depois. Nos celulares que deixam, também ISO, velocidade do obturador e foco manual por distância.</p>
+  <h2>Montagem rápida</h2>
+  <p>"Montagem rápida", no início, faz um vídeo a partir de fotos e vídeos da galeria, no ritmo da música, como os apps de edição rápida. Escolha os itens (dá para escolher vários de uma vez), a música e um estilo: Animado, Calmo, Festa e aniversário, Viagem e passeio, Lembranças ou Simples. O app ouve a música, acha as batidas e troca de item exatamente nelas. Cada estilo tem seu jeito de cortar, de passar de um item para o outro, um filtro de cor e um jeito de escrever as frases. A IA (a mesma chave do Gemini, no modelo grátis) olha cada foto e alguns pedaços de cada vídeo e escolhe a ordem que conta melhor a história, o melhor trecho de cada vídeo, quem está falando (aí a música abaixa sozinha), um título, legendas e uma frase de fim. No fim, o app diz como o vídeo ficou, e tudo vira um projeto comum: cada cena pode ser ouvida, descrita, cortada e mudada. Para refazer com outro estilo, use "Montar de novo" no projeto. Num projeto que já tem cenas gravadas, "Montagem rápida com as cenas deste projeto" faz o mesmo com elas.</p>
+  <h2>Transições, frases animadas e ritmo</h2>
+  <p>Em cada cena, a partir da segunda, dá para escolher a transição da cena anterior para ela: misturar, deslizar para um dos lados, zoom, giro ou clarão, com a duração. Nos textos, além do tamanho e do lugar, há animação (aparecer devagar, subir, saltar, digitando letra por letra, ou pulsando nas batidas), estilo (caixa escura, só contorno, etiqueta colorida ou neon), cor e tipo de letra. Com música escolhida, o app conhece as batidas dela: em cada cena dá para ligar o "zoom no ritmo", e a música pode começar em qualquer segundo. Em cenas com fala, "Música mais baixa, para ouvir quem fala" abaixa a música só durante aquela cena. No fim do vídeo, a música some devagar.</p>
+  <h2>Projetos e cenas</h2>
+  <p>Cada vídeo é um projeto, que tem uma ou mais cenas em sequência. Uma cena é uma gravação, ou um pedaço dela. No fim, "Exportar o vídeo" junta tudo num arquivo só, na pasta Filmes, Linear Video, que aparece na galeria.</p>
+  <p>A tela do projeto tem abas, e cada aba diz o que tem. Cenas: as cenas na ordem do vídeo, gravar, trazer da galeria, IA, montagem rápida e fundo. Fotos: o álbum do projeto, com as fotos que você trouxe; só entra no vídeo a foto que você coloca na sequência. Áudio: até seis faixas, chamadas Faixa 1, Faixa 2 e assim por diante (dá para dar um nome a cada uma). Todo som é uma faixa: música, voz, efeitos. Cada faixa tem trechos, cada um com o momento em que entra no vídeo, o pedaço do arquivo e repetir até o fim; a faixa tem volume, nome e abaixar a faixa de fundo enquanto toca. "Colocar uma música" cria uma faixa que repete até o fim; a primeira música é a de fundo: abaixa nas falas e some no fim. "Gravar a sua voz" cria uma faixa com a voz. Resultado: tocar o projeto inteiro, exportar, renomear e apagar. Embaixo, em todas as abas, ficam "Tocar o projeto" (com pausar, continuar e parar) e "Desfazer". No teclado do computador, as setas andam entre as abas.</p>
+  <h2>Gravar</h2>
+  <p>Antes de gravar, a câmera fica olhando e o app diz como está o enquadramento: se tem rosto, se está no centro, perto ou longe, se está escuro, se o celular está torto. Com a câmera da frente, as direções são do seu ponto de vista: "vá para a sua esquerda". Com a de trás, o app diz para onde virar o celular.</p>
+  <p>Durante a gravação, o padrão é avisar por vibração, para a fala do leitor de tela não ir parar no vídeo:</p>
+  <p>O padrão é avisar por bipes, para usar com o celular no suporte. Com fone, só você ouve; sem fone, os bipes saem no alto-falante e entram no vídeo. Com o celular na mão, dá para trocar por vibração.</p>
+  <p>Duas notas descendo, longas: nenhum rosto na imagem.<br>Dois bipes agudos: o rosto saiu do centro, ou está perto ou longe demais.<br>Três bipes graves e curtos: escuro.<br>Duas notas médias descendo: celular torto ou deitado.<br>Duas notas subindo, rápidas: voltou a ficar bom.<br>Na vibração, a mesma ordem: uma longa, duas curtas, três curtinhas, duas médias, um toque curto.</p>
+  <p>Bipes de direção, só com fone: além da fala, um bipe mostra para onde ir. O som vem do lado para onde você deve ir, com a câmera da frente, ou para onde virar o celular, com a de trás. Mais agudo: suba ou incline para cima. Mais grave: desça. Quanto mais longe do centro, mais para o lado o som fica. Bipes rápidos e ásperos: o rosto está saindo do quadro. Duas notas subindo: ficou no centro, e os bipes param. Duas notas descendo: sumiu o rosto. Em Ajustes da câmera, "Ouvir um exemplo de bipe" toca cada um.</p>
+  <p>A tela fica acesa enquanto grava. Se apagar a tela no botão, a gravação para e o que já foi gravado é guardado. O vídeo sai em pé ou deitado conforme o celular estava quando começou a gravar.</p>
+  <p>Controle Bluetooth: disparadores de selfie funcionam na tela de gravar (começam e param a gravação, respeitando o temporizador) e na de live (dizem como está a live, ou silenciam o microfone, ou repetem o último comentário). Enquanto uma dessas telas está aberta, os botões de volume do celular também disparam; para mudar o volume, desligue o controle nos ajustes. Se o controle mandar um sinal diferente, "Ensinar o botão do controle" aprende qualquer botão.</p>
+  <p>Ajustes da câmera, na tela de gravar e na de live, mostrando só o que a câmera daquele celular tem: lanterna ligada ou automática (acende sozinha quando fica escuro) e a força dela, luz da tela para a câmera da frente, zoom (inclusive grande angular, se houver), claridade, foco automático, no centro, no rosto ou travado, cor da luz do lugar, estabilização, 60 quadros por segundo, vídeo espelhado da câmera da frente e temporizador de 3, 5 ou 10 segundos, que conta em voz os 3 últimos. Os ajustes ficam guardados para a próxima vez. Estabilização, 60 quadros e espelhar reabrem a câmera, então só mudam fora da gravação.</p>
+  <h2>Editar ouvindo</h2>
+  <p>Dentro de uma cena, toque e pare, ande de 1 em 1 ou de 5 em 5 segundos, e pergunte "Onde estou". Para cortar, pare no ponto certo e use "Começar a cena aqui", "Terminar a cena aqui" ou "Dividir em dois". Para tirar um pedaço do meio, marque o começo e o fim, ouça o trecho marcado e tire. Nada mexe no arquivo original: dá para desfazer.</p>
+  <h2>Saber o que aparece</h2>
+  <p>"Descrever este momento" diz o que aparece na imagem naquele ponto. "Descrever a cena inteira" faz uma linha do tempo, com os tempos, e aponta trechos ruins para cortar: tela preta, câmera no chão, tremido. Com IA, a descrição é completa, mas pode errar. Sem internet, o app diz só quantos rostos, onde, se sorriem, texto escrito, luz, cor e se está tremido.</p>
+  <h2>Texto e música</h2>
+  <p>Pare no ponto onde o texto deve aparecer e use "Colocar um texto a partir daqui". A música de fundo toca do começo ao fim do vídeo, repetindo se for curta, com o volume que você escolher. O som de cada cena tem volume próprio.</p>
+  <h2>Live</h2>
+  <p>"Fazer uma live" transmite a câmera e o microfone para o YouTube, a Twitch e o Facebook, numa rede ou em várias ao mesmo tempo. Antes de entrar, a câmera já fica ligada e o guia de enquadramento funciona como na gravação. Durante a live, o guia avisa por vibração, e "Como está a live" diz há quanto tempo está no ar, como está cada rede e a qualidade. Se a internet piorar, a qualidade baixa sozinha; se a conexão cair, o app tenta voltar por uns minutos. A live continua com a tela apagada (fica um aviso na barra de notificações). Transmitir para várias redes ao mesmo tempo gasta a internet de cada uma somada: em 720p, perto de 1,2 GB por hora para cada rede.</p>
+  <p>Comentários: o app lê os da Twitch e os do YouTube. Os do Facebook não, porque a Meta só libera para apps aprovados por ela. A voz do app ou o leitor de tela saem pelo alto-falante se não tiver fone, e aí entram na live.</p>
+  <p>Onde achar as chaves:</p>
+  <p>YouTube: no computador ou no navegador, entre em studio.youtube.com, toque em Criar, Entrar ao vivo, e escolha transmitir com software (codificador). Na página aparece a chave de transmissão, com um botão de copiar. Na primeira vez, o YouTube pode levar até 24 horas para liberar lives no canal. Para ler o chat do YouTube, é preciso outra chave, a da API do YouTube: em console.cloud.google.com, crie um projeto, ative a "YouTube Data API v3" e crie uma chave de API em Credenciais. Ela é grátis, mas tem limite diário: dá para umas 3 horas de chat por dia.</p>
+  <p>Twitch: em dashboard.twitch.tv, Configurações, Transmissão, "Chave de transmissão principal", botão Copiar. O nome do canal é o seu nome de usuário da Twitch.</p>
+  <p>Facebook: em facebook.com/live/producer, escolha usar uma chave de transmissão. Ali aparecem a URL do servidor e a chave; dá para marcar a chave como permanente, para não ter que trocar a cada live. Se o servidor mostrado for diferente do que está aqui, cole o de lá.</p>
+  <h2>Efeitos</h2>
+  <p>Máscaras: em cada cena dá para colocar máscara de gato, urso ou cachorro e um acessório na cabeça (touca de Papai Noel, chifres de rena, coroa ou óculos escuros). O app acha cada rosto no vídeo e desenha a máscara no lugar, do tamanho e na inclinação da cabeça; se a pessoa virar de perfil ou sair do quadro, a máscara some e volta quando o rosto volta. Funciona melhor com o rosto de frente e com luz. Aparece no vídeo exportado; use "Descrever" nele para conferir.</p>
+  <p>Na tela de gravar e na de live, os ajustes da câmera, do guia, dos bipes e do controle ficam no botão "Ajustes", numa tela à parte; a câmera continua aberta enquanto você ajusta, e o guia fica calado, a não ser que esteja gravando ou ao vivo. Lá está também "Conhecer os bipes", para ouvir cada bipe e treinar com bipes surpresa.</p>
+  <button id="b-bipes-ajuda">Conhecer os bipes</button>
+  <p>Se a tela bloquear, ou se você sair do app, com a câmera aberta, a câmera desliga na hora. Se estava gravando, a gravação para e a cena fica guardada. Ao voltar, a câmera liga de novo. Só a live continua com a tela bloqueada.</p>
+  <p>Cada cena tem filtro de cor, brilho, contraste, zoom, velocidade, entrada e saída. Entrada e saída escurecem a imagem e baixam o som juntos, nos segundos que você escolher: é a transição entre uma cena e outra. Velocidade e volume dá para ouvir no editor; os outros efeitos aparecem no vídeo exportado.</p>
+  <p>Créditos: a busca das batidas da música e a montagem automática foram feitas no próprio app, sem serviço de fora; só o plano da IA usa o Gemini.</p>
+  <h2>Fundo</h2>
+  <p>No projeto, "Escolher um fundo" troca o que está atrás da pessoa em todas as cenas: desfocar, cor lisa, foto ou vídeo da galeria, busca no Pixabay ou no Pexels, ou uma imagem criada pela IA. Na busca, a IA descreve cada resultado, se a chave do Gemini estiver colocada. Em cada cena dá para desligar o fundo.</p>
+  <p>Créditos: fotos e vídeos do Pixabay (pixabay.com) e do Pexels (pexels.com), com o nome de quem fez dito em cada resultado. As duas licenças deixam usar de graça e editar; o crédito é bem-vindo, não obrigatório.</p>
+  <button id="b-voltar-ajuda">Voltar</button>
+</section>
+
+</main>
+
+<script src="js/nucleo.js"></script>
+<script src="js/projeto.js"></script>
+<script src="js/clipe.js"></script>
+<script src="js/gravar.js"></script>
+<script src="js/exportar.js"></script>
+<script src="js/botoes.js"></script>
+<script src="js/acoes.js"></script>
+<script src="js/lista-projetos.js"></script>
+<script src="js/exemplo.js"></script>
+<script src="js/cursor.js"></script>
+<script src="js/fotos.js"></script>
+<script src="js/montagem.js"></script>
+<script src="js/aparencia.js"></script>
+<script src="js/slides.js"></script>
+<script src="js/extras.js"></script>
+<script src="js/abas.js"></script>
+<script src="js/partes.js"></script>
+<script src="js/melhorias.js"></script>
+<script src="js/adicionar.js"></script>
+<script src="js/escolher-fotos.js"></script>
+<script src="js/navegador.js"></script>
+<script src="js/cursor-projeto.js"></script>
+<script src="js/youtube.js"></script>
+<script src="js/guia.js"></script>
+<script src="js/comeco.js"></script>
+<script src="js/roda.js"></script>
+<script src="js/visual.js"></script>
+<script src="js/enxuto.js"></script>
+</body>
+</html>

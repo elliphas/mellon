@@ -1,0 +1,8 @@
+{
+ "versionCode": 8,
+ "versionName": "0.4.8",
+ "url": "https://github.com/bibifofinhabb2012-a11y/jogos/releases/download/orfeu-pc/Orfeu-instalar.exe",
+ "sha256": "26147e198fe7ffcbca5d63f8042c9f415be6111e3c85906fee9ba2612760aeb0",
+ "tamanho": 114025588,
+ "novidades": "Novidades da 0.4: o Orfeu para Windows agora se atualiza sozinho. Ao abrir, ele procura versão nova, baixa, instala e abre de novo, avisando antes. Quem tem o Orfeu completo não perde os motores: eles passam para a pasta de dados antes da atualização, e as próximas atualizações são pequenas. Em Mais, tem o botão Procurar atualização. O Orfeu completo agora traz também o Phonon em português e o multilíngue."
+}

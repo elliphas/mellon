@@ -1,0 +1,2194 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<!-- Gerado por ferramentas/gerar_pc.py. Licença GPL v3; protocolo portado do CHIRP. -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#101418">
+<title>Rádio Acessível</title>
+<style>
+:root { --fundo: #101418; --cartao: #1b222b; --letra: #eef2f6; --borda: #3a4755; --destaque: #ffb23e; --sobre: #1a1204; }
+:root[data-tema="claro"] { --fundo: #f4f1ea; --cartao: #ffffff; --letra: #1c1f24; --borda: #b9b2a3; --destaque: #8a4b00; --sobre: #ffffff; }
+:root[data-tema="contraste"] { --fundo: #000; --cartao: #000; --letra: #fff; --borda: #fff; --destaque: #ffff00; --sobre: #000; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; background: var(--fundo); color: var(--letra); font: 1.1rem/1.5 system-ui, "Segoe UI", sans-serif;
+  padding: env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left); }
+main { max-width: 40rem; margin: 0 auto; padding: 1rem; }
+h1 { color: var(--destaque); margin: .2em 0 .5em; }
+label, legend { display: block; margin-top: .9rem; font-weight: 600; }
+input, select, button { font: inherit; color: inherit; background: var(--cartao); border: 2px solid var(--borda); border-radius: .7rem; padding: .65rem .8rem; width: 100%; }
+button { margin-top: .7rem; cursor: pointer; text-align: left; }
+button.principal { background: var(--destaque); color: var(--sobre); border-color: var(--destaque); font-weight: 700; text-align: center; }
+:focus-visible { outline: 3px solid var(--destaque); outline-offset: 2px; }
+.caixa input { width: auto; margin-right: .5rem; }
+fieldset { border: 2px solid var(--borda); border-radius: .7rem; margin-top: 1rem; }
+ul { list-style: none; padding: 0; }
+#mudancas li { padding: .3rem 0; border-bottom: 1px solid var(--borda); }
+#status { position: sticky; top: env(safe-area-inset-top); background: var(--cartao); border-left: .4rem solid var(--destaque); border-radius: .4rem; padding: .6rem .8rem; margin: 0 0 .8rem; }
+#status:empty { visibility: hidden; }
+progress { width: 100%; height: 1rem; margin-top: 1rem; accent-color: var(--destaque); }
+#bt-gravar-virtual { margin-top: 1rem; }
+#teclado { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: .5rem; margin-top: 1rem; }
+#teclado button { margin: 0; padding: .4rem .2rem; text-align: center; min-height: 3.2rem; overflow-wrap: anywhere; font-size: .95rem; }
+#revisao li { padding: .5rem 0; border-bottom: 1px solid var(--borda); }
+.arrumar h2 { font-size: 1.1rem; margin-bottom: 0; }
+</style>
+</head>
+<body>
+<main>
+  <p id="status" role="status" aria-live="polite" aria-atomic="true"></p>
+
+  <section class="tela" id="tela-inicio">
+    <h1 tabindex="-1">Rádio Acessível</h1>
+    <p>Para rádios Baofeng ligados pelo cabo de programação.</p>
+    <p>Antes de ler: desligue o rádio, encaixe o plugue até o fim, ligue o rádio e aumente o volume.</p>
+    <label for="modelo">Modelo do rádio</label>
+    <select id="modelo">
+      <option value="auto">Descobrir sozinho</option>
+      <option value="classico">UV-5R clássico, F8HP ou UV-82</option>
+      <option value="rm">UV-5RM, UV-5RH ou UV-17Pro</option>
+      <option value="mini">UV-5R Mini</option>
+      <option value="plus">UV-5RM Plus</option>
+    </select>
+    <button type="button" id="bt-ler" class="principal">Ler o rádio</button>
+    <button type="button" id="bt-porta" hidden>Escolher outra porta</button>
+    <button type="button" id="bt-abrir">Abrir um backup</button>
+    <button type="button" id="bt-demo">Experimentar o rádio virtual, sem aparelho</button>
+    <button type="button" id="bt-ouvir" hidden>Ouvir o rádio pelo computador</button>
+    <input type="file" id="arquivo" accept=".json,application/json" hidden>
+    <div id="novidade" hidden>
+      <p id="novidade-texto"></p>
+      <button type="button" id="bt-atualizar">Baixar e instalar a atualização</button>
+    </div>
+    <label for="tema">Aparência</label>
+    <select id="tema">
+      <option value="escuro">Escura</option>
+      <option value="claro">Clara</option>
+      <option value="contraste">Alto contraste</option>
+    </select>
+  </section>
+
+  <section class="tela" id="tela-radio" hidden>
+    <h1 tabindex="-1">Meu rádio</h1>
+    <p id="resumo"></p>
+    <button type="button" id="bt-gravar" class="principal">Gravar no rádio</button>
+    <button type="button" id="bt-revisar">Revisar o rádio</button>
+    <button type="button" id="bt-pacote">Acrescentar canais prontos, só escuta</button>
+    <button type="button" id="bt-arrumar">Arrumar canais</button>
+    <label for="lista-pronta">Lista que já vem no app</label>
+    <select id="lista-pronta"></select>
+    <button type="button" id="bt-lista">Acrescentar esta lista</button>
+    <button type="button" id="bt-importar">Importar lista de canais, arquivo CSV</button>
+    <input type="file" id="arquivo-csv" accept=".csv,text/csv" hidden>
+    <label class="caixa"><input type="checkbox" id="csv-escuta" checked> Importar só para escuta</label>
+    <button type="button" id="bt-virtual" hidden>Rádio virtual, com o teclado do aparelho</button>
+    <button type="button" id="bt-ajustes" hidden>Ajustes do rádio</button>
+    <button type="button" id="bt-salvar">Salvar backup agora</button>
+    <button type="button" id="bt-novo">Criar canal no primeiro espaço vazio</button>
+    <button type="button" id="bt-aviao" hidden>Criar canais de aviação</button>
+    <button type="button" id="bt-limites" hidden>Desbloquear faixas</button>
+    <button type="button" id="bt-inicio">Voltar ao início</button>
+    <h2>Canais</h2>
+    <label for="busca">Procurar canal por nome, número ou frequência</label>
+    <input type="search" id="busca" autocomplete="off">
+    <p id="contagem"></p>
+    <ul id="canais"></ul>
+  </section>
+
+  <section class="tela" id="tela-canal" hidden>
+    <h1 tabindex="-1" id="titulo-canal">Canal</h1>
+    <form id="form-canal" novalidate>
+      <label for="c-nome">Nome</label>
+      <input id="c-nome" autocomplete="off">
+      <label for="c-rx">Frequência de recepção, em megahertz</label>
+      <input id="c-rx" inputmode="decimal" autocomplete="off">
+      <label for="c-modo">Transmissão</label>
+      <select id="c-modo">
+        <option value="igual">Na mesma frequência</option>
+        <option value="mais">Repetidora, somando o deslocamento</option>
+        <option value="menos">Repetidora, subtraindo o deslocamento</option>
+        <option value="outra">Em outra frequência</option>
+        <option value="bloqueada">Bloqueada, só escutar</option>
+      </select>
+      <div id="campo-desloc">
+        <label for="c-desloc" id="rotulo-desloc">Deslocamento, em megahertz</label>
+        <input id="c-desloc" inputmode="decimal" autocomplete="off">
+      </div>
+      <label for="c-tomtx">Tom ao transmitir</label>
+      <select id="c-tomtx"></select>
+      <label for="c-tomrx">Tom para ouvir</label>
+      <select id="c-tomrx"></select>
+      <label for="c-potencia">Potência</label>
+      <select id="c-potencia"></select>
+      <label for="c-largura">Largura</label>
+      <select id="c-largura">
+        <option value="largo">Larga</option>
+        <option value="estreito">Estreita</option>
+      </select>
+      <label class="caixa"><input type="checkbox" id="c-varrer"> Entra na varredura</label>
+      <button type="submit" class="principal">Guardar canal</button>
+      <button type="button" id="bt-apagar">Apagar canal</button>
+      <button type="button" id="bt-cancelar">Voltar sem mudar</button>
+    </form>
+  </section>
+
+  <section class="tela" id="tela-limites" hidden>
+    <h1 tabindex="-1">Faixas do rádio</h1>
+    <p>Atenção: transmitir fora da faixa de radioamador é infração na Anatel e pode atrapalhar serviço de emergência. Escutar é outra coisa.</p>
+    <p>Este rádio só recebe em FM, e avião fala em AM: abaixo de 136 sai no máximo um áudio fraco e distorcido, e pode nem sintonizar. Para testar, VHF pode começar em 118.</p>
+    <p>Se o VHF começar abaixo de 136, o app desliga toda a transmissão em VHF. Não aperte o PTT nessa faixa.</p>
+    <form id="form-limites" novalidate>
+      <fieldset>
+        <legend>VHF, em megahertz</legend>
+        <label for="v-de">VHF começa em</label><input id="v-de" inputmode="numeric">
+        <label for="v-ate">VHF termina em</label><input id="v-ate" inputmode="numeric">
+      </fieldset>
+      <fieldset>
+        <legend>UHF, em megahertz</legend>
+        <label for="u-de">UHF começa em</label><input id="u-de" inputmode="numeric">
+        <label for="u-ate">UHF termina em</label><input id="u-ate" inputmode="numeric">
+      </fieldset>
+      <button type="button" id="bt-abrirfaixas">Preencher com o máximo do aparelho</button>
+      <button type="button" id="bt-fabrica">Preencher com o que estava quando li</button>
+      <button type="submit" class="principal">Guardar faixas</button>
+      <button type="button" id="bt-voltar-limites">Voltar sem mudar</button>
+    </form>
+  </section>
+
+  <section class="tela" id="tela-confirmar" hidden>
+    <h1 tabindex="-1">Confirmar gravação</h1>
+    <ul id="mudancas"></ul>
+    <p>Antes de gravar, o app lê o rádio e salva um backup. Não desligue o rádio nem puxe o cabo.</p>
+    <button type="button" id="bt-sim" class="principal">Gravar agora</button>
+    <button type="button" id="bt-nao">Não gravar</button>
+  </section>
+
+  <section class="tela" id="tela-revisao" hidden>
+    <h1 tabindex="-1">Revisão do rádio</h1>
+    <ul id="revisao"></ul>
+    <button type="button" id="bt-voltar-revisao">Voltar ao rádio</button>
+  </section>
+
+  <section class="tela" id="tela-arrumar" hidden>
+    <h1 tabindex="-1">Arrumar canais</h1>
+    <p>Mude nomes e números, marque o que apagar ou deixar só escuta, e aperte Aplicar no fim. Use a tecla H para pular de canal em canal.</p>
+    <form id="form-arrumar" novalidate>
+      <div id="lista-arrumar"></div>
+      <button type="submit" class="principal">Aplicar</button>
+      <button type="button" id="bt-voltar-arrumar">Voltar sem mudar</button>
+    </form>
+  </section>
+
+  <section class="tela" id="tela-ajustes" hidden>
+    <h1 tabindex="-1">Ajustes do rádio</h1>
+    <p>Cada mudança fica guardada aqui no app. Para ir para o aparelho, volte e use Gravar no rádio. Use a tecla H para pular entre os grupos.</p>
+    <div id="lista-ajustes"></div>
+    <button type="button" id="bt-voltar-ajustes">Voltar ao rádio</button>
+  </section>
+
+  <section class="tela" id="tela-virtual" hidden>
+    <h1 tabindex="-1">Rádio virtual</h1>
+    <p>Funciona como o teclado do UV-5R e fala cada passo. No computador, entre no teclado abaixo e use os números, as setas, Enter para MENU, Esc para EXIT, H para ajuda, V para ouvir o visor, asterisco para varredura e F para o rádio FM. A transmissão não é simulada.</p>
+    <p><label><input type="checkbox" id="voz-propria" checked> Voz do próprio app, como a do rádio</label></p>
+    <p id="visor-virtual"></p>
+    <div id="teclado" role="application" tabindex="0" aria-label="Teclado do rádio virtual">
+      <button type="button" data-tecla="menu">MENU</button>
+      <button type="button" data-tecla="cima">Cima</button>
+      <button type="button" data-tecla="baixo">Baixo</button>
+      <button type="button" data-tecla="exit">EXIT</button>
+      <button type="button" data-tecla="1">1</button>
+      <button type="button" data-tecla="2">2</button>
+      <button type="button" data-tecla="3">3</button>
+      <button type="button" data-tecla="4">4</button>
+      <button type="button" data-tecla="5">5</button>
+      <button type="button" data-tecla="6">6</button>
+      <button type="button" data-tecla="7">7</button>
+      <button type="button" data-tecla="8">8</button>
+      <button type="button" data-tecla="9">9</button>
+      <button type="button" data-tecla="0">0</button>
+      <button type="button" data-tecla="vfomr">VFO ou MR: frequência ou canal</button>
+      <button type="button" data-tecla="ab">A ou B</button>
+      <button type="button" data-tecla="faixa">BAND: VHF ou UHF</button>
+      <button type="button" data-tecla="potencia">Cerquilha: potência</button>
+      <button type="button" data-tecla="trava">Travar ou destravar</button>
+      <button type="button" data-tecla="visor">Dizer o visor</button>
+      <button type="button" data-tecla="ajuda">Ajuda</button>
+      <button type="button" data-tecla="varrer">Segurar asterisco: varredura</button>
+      <button type="button" data-tecla="call">CALL: rádio FM</button>
+      <button type="button" data-tecla="moni">MONI</button>
+    </div>
+    <div id="meus-sons">
+      <button type="button" id="bt-meus-sons" aria-expanded="false" aria-controls="painel-sons">Sons do meu rádio</button>
+      <div id="painel-sons" hidden>
+      <p>Para soar igual ao seu aparelho, grave os sons dele uma vez. Deixe o menu 14 (voz) e o menu 8 (bipe) ligados no rádio. Escolha o som, aperte Gravar, espere o bipe do computador e aperte a tecla no rádio, perto do microfone. Use fone de ouvido, para o leitor de tela não entrar na gravação. O que não for gravado usa só a voz do app.</p>
+      <p id="som-total"></p>
+      <label for="som-item">Som</label>
+      <select id="som-item"></select>
+      <button type="button" id="bt-som-gravar">Gravar este som</button>
+      <button type="button" id="bt-som-ouvir">Ouvir este som</button>
+      <button type="button" id="bt-som-apagar">Apagar este som</button>
+      </div>
+    </div>
+    <button type="button" id="bt-gravar-virtual" class="principal">Gravar no rádio</button>
+    <button type="button" id="bt-voltar-virtual">Sair do rádio virtual</button>
+  </section>
+
+  <section class="tela" id="tela-ouvir" hidden>
+    <h1 tabindex="-1">Ouvir o rádio</h1>
+    <p>O cabo de programação não leva som. Para ouvir pelo computador, ligue a saída de fone do rádio, o pino menor, na entrada de microfone ou de linha do PC com um cabo de áudio. Os dois cabos usam o mesmo encaixe no rádio, então é um de cada vez. Comece com o volume do rádio baixo.</p>
+    <label for="entrada">Entrada de áudio</label>
+    <select id="entrada"></select>
+    <button type="button" id="bt-escutar" class="principal">Começar a ouvir</button>
+    <button type="button" id="bt-voltar-ouvir">Voltar ao início</button>
+  </section>
+
+  <progress id="barra" max="100" value="0" hidden aria-label="Andamento"></progress>
+</main>
+<script>
+// Comunicação com rádios Baofeng pelo cabo de programação.
+// Protocolo e formato de memória portados do CHIRP (https://chirpmyradio.com), GPL v3:
+// chirp/drivers/uv5r.py e chirp/drivers/baofeng_uv17Pro.py. Este arquivo é GPL v3 (ver ../LICENSE).
+//
+// "porta" é quem fala com o cabo: abrir(baud), escrever(Uint8Array), ler(n, ms) -> Uint8Array (até n bytes), limpar(), fechar().
+(function (raiz) {
+  'use strict';
+
+  const TONS = [67.0, 69.3, 71.9, 74.4, 77.0, 79.7, 82.5, 85.4, 88.5, 91.5, 94.8, 97.4, 100.0, 103.5, 107.2, 110.9, 114.8, 118.8,
+    123.0, 127.3, 131.8, 136.5, 141.3, 146.2, 151.4, 156.7, 159.8, 162.2, 165.5, 167.9, 171.3, 173.8, 177.3, 179.9, 183.5, 186.2,
+    189.9, 192.8, 196.6, 199.5, 203.5, 206.5, 210.7, 218.1, 225.7, 229.1, 233.6, 241.8, 250.3, 254.1];
+  const DTCS = [23, 25, 26, 31, 32, 36, 43, 47, 51, 53, 54, 65, 71, 72, 73, 74, 114, 115, 116, 122, 125, 131, 132, 134, 143, 145,
+    152, 155, 156, 162, 165, 172, 174, 205, 212, 223, 225, 226, 243, 244, 245, 246, 251, 252, 255, 261, 263, 265, 266, 271, 274,
+    306, 311, 315, 325, 331, 332, 343, 346, 351, 356, 364, 365, 371, 411, 412, 413, 423, 431, 432, 445, 446, 452, 454, 455, 462,
+    464, 465, 466, 503, 506, 516, 523, 526, 532, 546, 565, 606, 612, 624, 627, 631, 632, 645, 654, 662, 664, 703, 712, 723, 731,
+    732, 734, 743, 754];
+
+  const ACK = 0x06;
+  const bytes = (...v) => Uint8Array.from(v);
+  const texto = (s) => Uint8Array.from(s, (c) => c.charCodeAt(0));
+  const hex = (b) => Array.from(b, (x) => x.toString(16).padStart(2, '0')).join(' ');
+  const dormir = (ms) => new Promise((r) => setTimeout(r, ms));
+  const config = { pausa: 1 }; // os testes põem 0 para não esperar
+
+  const espera = (ms) => dormir(ms * config.pausa);
+
+  class ErroRadio extends Error {}
+  class Invalido extends ErroRadio {} // respondeu, mas não dá para confiar no que veio: não tentar outro modelo sozinho
+
+  async function lerExato(porta, n, ms, oque) {
+    const r = await porta.ler(n, ms);
+    if (r.length !== n) throw new ErroRadio(`O rádio não respondeu ${oque} (vieram ${r.length} de ${n} bytes). Motivo provável: rádio desligado, plugue não encaixado até o fim ou bateria fraca.`);
+    return r;
+  }
+  async function esperarAck(porta, oque) {
+    const r = await lerExato(porta, 1, 1500, oque);
+    if (r[0] !== ACK) throw new ErroRadio(`O rádio recusou ${oque} (respondeu ${hex(r)}).`);
+  }
+
+  // ---------------------------------------------------------------- família clássica (UV-5R, F8HP, UV-82): 9600
+
+  const MAGICAS = [
+    bytes(0x50, 0xBB, 0xFF, 0x20, 0x12, 0x07, 0x25), // UV-5R BFB291 em diante
+    bytes(0x50, 0xBB, 0xFF, 0x01, 0x25, 0x98, 0x4D), // UV-5R original
+    bytes(0x50, 0xBB, 0xFF, 0x20, 0x14, 0x04, 0x13), // BF-F8HP
+    bytes(0x50, 0xBB, 0xFF, 0x20, 0x13, 0x01, 0x05), // UV-82
+  ];
+  const TAM_CLASSICO = 0x1948; // 8 de identificação + 0x1800 principal + 0x140 auxiliar
+
+  async function identificarComMagica(porta, magica) {
+    await porta.limpar();
+    for (const b of magica) { await porta.escrever(bytes(b)); await espera(10); }
+    await esperarAck(porta, 'à saudação');
+    await porta.escrever(bytes(0x02));
+    let r = [];
+    for (let i = 0; i < 12; i++) {
+      const b = await porta.ler(1, 1000);
+      if (!b.length) break;
+      r.push(b[0]);
+      if (b[0] === 0xDD) break;
+    }
+    if (r.length !== 8 && r.length !== 12) throw new ErroRadio('Identificação estranha: ' + hex(r));
+    if (r.length === 12) r = [r[0], r[3], r[5], ...r.slice(7)];
+    await porta.escrever(bytes(ACK));
+    await esperarAck(porta, 'entrar em programação');
+    return Uint8Array.from(r);
+  }
+
+  async function identificarClassico(porta) {
+    let ultimo;
+    for (const m of MAGICAS) {
+      try { return await identificarComMagica(porta, m); }
+      catch (e) { if (!(e instanceof ErroRadio)) throw e; ultimo = e; await espera(1500); }
+    }
+    throw ultimo;
+  }
+
+  // primeiro: o primeiro pedido depois da identificação não vem com ACK na frente
+  async function lerBloco(porta, end, tam, primeiro) {
+    await porta.escrever(bytes(0x53, end >> 8, end & 0xFF, tam));
+    if (!primeiro) await esperarAck(porta, 'o bloco ' + end.toString(16));
+    const cab = await lerExato(porta, 4, 1500, 'o cabeçalho do bloco ' + end.toString(16));
+    if (cab[0] !== 0x58 || ((cab[1] << 8) | cab[2]) !== end || cab[3] !== tam) throw new ErroRadio('Resposta trocada no bloco ' + end.toString(16) + ': ' + hex(cab));
+    const d = await lerExato(porta, tam, 2000, 'o bloco ' + end.toString(16));
+    await porta.escrever(bytes(ACK));
+    await espera(50);
+    return d;
+  }
+
+  async function baixarClassico(porta, progresso) {
+    await porta.abrir(9600);
+    const ident = await identificarClassico(porta);
+    // a área auxiliar só responde certo depois de ler um bloco de fora dela
+    await lerBloco(porta, 0x1E80, 0x40, true);
+    const b1 = await lerBloco(porta, 0x1EC0, 0x40, false);
+    const b2 = await lerBloco(porta, 0x1FC0, 0x40, false);
+    const versao = Array.from(b1.slice(48, 62), (x) => (x >= 32 && x < 127 ? String.fromCharCode(x) : ' ')).join('').trim();
+    const perdeByte = b2[15] === 0xFF;
+    const img = new Uint8Array(TAM_CLASSICO);
+    img.set(ident, 0);
+    for (let e = 0; e < 0x1800; e += 0x40) {
+      img.set(await lerBloco(porta, e, 0x40, false), 8 + e);
+      progresso(Math.round(e * 95 / 0x1800));
+    }
+    const fim = perdeByte ? 0x1FC0 : 0x2000;
+    for (let e = 0x1EC0; e < fim; e += 0x40) img.set(await lerBloco(porta, e, 0x40, false), 0x1808 + e - 0x1EC0);
+    if (perdeByte) for (let e = 0x1FC0; e < 0x2000; e += 0x10) img.set(await lerBloco(porta, e, 0x10, false), 0x1808 + e - 0x1EC0);
+    progresso(100);
+    return { familia: 'classico', versao, ident: Array.from(ident), imagem: img };
+  }
+
+  async function enviarBlocoClassico(porta, end, dados) {
+    const q = new Uint8Array(4 + dados.length);
+    q.set([0x58, end >> 8, end & 0xFF, dados.length]);
+    q.set(dados, 4);
+    await porta.escrever(q);
+    await espera(50);
+    await esperarAck(porta, 'a gravação do bloco ' + end.toString(16));
+  }
+
+  const antigoBFB = (versao) => { const m = /BFB(\d{3})/.exec(versao); return !!m && Number(m[1]) < 291; };
+  const tresPotencias = (versao) => ['N5R-3', 'N5R3', 'F5R3', 'BFT', 'BFP3V3 F'].some((t) => versao.includes(t));
+
+  // Áreas que o app edita: canais, nomes, códigos, ajustes, modo frequência e limites. A calibração fica intocada.
+  // Só vai para o rádio o bloco que mudou.
+  const AREAS_AJUSTES = [[0x0B00, 0x0BF0], [0x0C80, 0x0CC0], [0x0E20, 0x0E80], [0x0F00, 0x0F50]]; // endereços do rádio: a imagem tem 8 bytes a mais na frente
+  function blocosGravaveis(dados) {
+    const l = [];
+    for (let e = 0; e < 0x800; e += 0x10) l.push([e, 8 + e]);
+    for (let e = 0x1000; e < 0x1800; e += 0x10) l.push([e, 8 + e]);
+    for (const [ini, fim] of AREAS_AJUSTES) for (let e = ini; e < fim; e += 0x10) l.push([e, 8 + e]);
+    l.push([0x1EE0, 0x1808 + 0x20]); // mensagem ao ligar
+    const fimLim = antigoBFB(dados.versao) ? 0x1FE0 : 0x1FD0;
+    for (let e = 0x1FC0; e < fimLim; e += 0x10) l.push([e, 0x1808 + e - 0x1EC0]);
+    return l;
+  }
+
+  // ---------------------------------------------------------------- família nova (UV-5RM, 5RH, 5R Mini, 17Pro): 115200
+
+  const envio = (...v) => [bytes(0x53, 0x45, 0x4E, 0x44, ...v), 1];
+  const SEND_PADRAO = envio(0x21, 0x05, 0x0D, 0x01, 0x01, 0x01, 0x04, 0x11, 0x08, 0x05, 0x0D, 0x0D, 0x01, 0x11, 0x0F, 0x09, 0x12, 0x09, 0x10, 0x04, 0x00);
+  const SEND_PLUS = envio(0x13, 0x0F, 0x0D, 0x13, 0x0E, 0x0E, 0x0E, 0x0D, 0x0A, 0x0E, 0x0E, 0x02, 0x0F, 0x08, 0x04, 0x11, 0x0C, 0x00, 0x0D, 0x0E, 0x00);
+  const REGIOES = [[0x0000, 0x8040], [0x9000, 0x40], [0xA000, 0x2C0], [0xD000, 0x40]];
+  const NOVOS = {
+    rm: { nome: 'UV-5RM, 5RH ou 17Pro', magica: 'PROGRAMBFNORMALU', envio: SEND_PADRAO, chave: 1, canais: 1000, regioes: REGIOES },
+    mini: { nome: 'UV-5R Mini', magica: 'PROGRAMCOLORPROU', envio: SEND_PADRAO, chave: 1, canais: 999, regioes: [[0x0000, 0x8040], [0x9000, 0x40], [0xA000, 0x1C0]] },
+    plus: { nome: 'UV-5RM Plus', magica: 'PROGRAMBFNORMALU', envio: SEND_PLUS, chave: 13, canais: 1000, regioes: REGIOES },
+  };
+
+  const CHAVES = { 1: 'CO 7', 13: 'C SL' };
+  // embaralhamento simples dos modelos novos; aplicar duas vezes devolve o original
+  function embaralhar(chave, d) {
+    const k = texto(CHAVES[chave]);
+    return Uint8Array.from(d, (b, i) => {
+      const s = k[i % 4];
+      return (s !== 32 && b !== 0 && b !== 255 && b !== s && b !== (s ^ 255)) ? b ^ s : b;
+    });
+  }
+
+  async function identificarNovo(porta, m) {
+    await porta.limpar();
+    await porta.escrever(texto(m.magica));
+    await esperarAck(porta, 'à saudação');
+    for (const [q, n] of [[bytes(0x46), 16], [bytes(0x4D), 15], m.envio]) {
+      await porta.escrever(q);
+      await lerExato(porta, n, 1500, 'a identificação');
+    }
+  }
+
+  async function baixarNovo(porta, chaveModelo, progresso) {
+    const m = NOVOS[chaveModelo];
+    await porta.abrir(115200);
+    await identificarNovo(porta, m);
+    const total = m.regioes.reduce((s, r) => s + r[1], 0);
+    const img = new Uint8Array(total);
+    let feito = 0;
+    for (const [ini, tam] of m.regioes) {
+      for (let e = ini; e < ini + tam; e += 0x40) {
+        await porta.escrever(bytes(0x52, e >> 8, e & 0xFF, 0x40));
+        const r = await lerExato(porta, 0x44, 2000, 'o bloco ' + e.toString(16));
+        img.set(embaralhar(m.chave, r.slice(4)), feito);
+        feito += 0x40;
+        progresso(Math.round(feito * 100 / total));
+      }
+    }
+    return { familia: 'novo', modeloNovo: chaveModelo, versao: '', ident: [], imagem: img };
+  }
+
+  // Grava a memória inteira, como o CHIRP faz: nesta família não é seguro gravar só um pedaço.
+  async function enviarNovo(porta, dados, progresso) {
+    const m = NOVOS[dados.modeloNovo];
+    await porta.abrir(115200);
+    await identificarNovo(porta, m);
+    let pos = 0;
+    for (const [ini, tam] of m.regioes) {
+      for (let e = ini; e < ini + tam; e += 0x40) {
+        const q = new Uint8Array(0x44);
+        q.set([0x57, e >> 8, e & 0xFF, 0x40]);
+        q.set(embaralhar(m.chave, dados.imagem.slice(pos, pos + 0x40)), 4);
+        await porta.escrever(q);
+        await esperarAck(porta, 'a gravação do bloco ' + e.toString(16));
+        pos += 0x40;
+        progresso(Math.round(pos * 100 / dados.imagem.length));
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------- ler e gravar o rádio
+
+  // tipo: 'auto', 'classico', 'rm', 'mini' ou 'plus'
+  async function ler(porta, tipo, progresso) {
+    const p = progresso || (() => {});
+    const tentativas = tipo && tipo !== 'auto' ? [tipo] : ['classico', 'rm', 'mini'];
+    let ultimo;
+    for (const t of tentativas) {
+      try {
+        const d = t === 'classico' ? await baixarClassico(porta, p) : await baixarNovo(porta, t, p);
+        d.modelo = t === 'classico' ? 'UV-5R clássico ou parente' : NOVOS[t].nome;
+        if (d.familia === 'novo' && ilegivel(d)) {
+          throw new Invalido('Li o rádio, mas os canais vieram embaralhados. Escolha outro modelo na lista (tente UV-5RM Plus) e leia de novo.');
+        }
+        return d;
+      } catch (e) {
+        if (!(e instanceof ErroRadio) || e instanceof Invalido) throw e;
+        ultimo = e;
+      } finally {
+        await porta.fechar();
+      }
+      await espera(500);
+    }
+    throw new ErroRadio((tentativas.length > 1 ? 'Nenhum modelo conhecido respondeu. ' : '') + ultimo.message);
+  }
+
+  const igual = (a, b) => a.length === b.length && a.every((v, i) => v === b[i]);
+
+  // Logo depois de uma leitura o rádio pode ainda estar ocupado e ignorar a saudação: espera e insiste.
+  async function insistir(fn) {
+    for (let vez = 1; ; vez++) {
+      await espera(3000);
+      try { return await fn(); }
+      catch (e) { if (vez === 3 || !(e instanceof ErroRadio) || e instanceof Invalido) throw e; }
+    }
+  }
+  const naEtapa = (etapa, e) => (e instanceof ErroRadio ? new ErroRadio(`${etapa} ${e.message}`) : e);
+
+  // Grava "novo" no rádio. Lê o rádio antes (é o backup do instante) e confere depois relendo.
+  async function gravar(porta, novo, progresso, aoLer) {
+    const p = progresso || (() => {});
+    if (novo.demo) throw new ErroRadio('Este é o rádio de demonstração: não há o que gravar. Leia o seu rádio primeiro.');
+    const tipo = novo.familia === 'classico' ? 'classico' : novo.modeloNovo;
+    p(0, 'Lendo o rádio antes de gravar');
+    const atual = await ler(porta, tipo, (n) => p(n, 'Lendo o rádio antes de gravar'));
+    if (atual.familia !== novo.familia) throw new ErroRadio('O rádio ligado não é do mesmo tipo do que foi lido.');
+    if (aoLer) aoLer(atual); // backup salvo ANTES de gravar qualquer byte
+    let mudados = 0, enviados = 0;
+    try {
+      if (novo.familia === 'classico') {
+        if (atual.versao !== novo.versao) throw new ErroRadio(`O rádio ligado tem outro firmware (${atual.versao}, e não ${novo.versao}). Leia o rádio de novo antes de gravar.`);
+        const lista = blocosGravaveis(atual).filter(([, i]) => !igual(atual.imagem.slice(i, i + 16), novo.imagem.slice(i, i + 16)));
+        mudados = lista.length;
+        if (mudados) {
+          p(0, 'Esperando o rádio ficar pronto para gravar');
+          await insistir(async () => {
+            await porta.fechar();
+            await porta.abrir(9600);
+            return identificarClassico(porta);
+          });
+          for (let k = 0; k < lista.length; k++) {
+            const [end, i] = lista[k];
+            await enviarBlocoClassico(porta, end, novo.imagem.slice(i, i + 16));
+            enviados++;
+            p(Math.round((k + 1) * 100 / mudados), 'Gravando. Não desligue o rádio');
+          }
+        }
+      } else {
+        // do "novo" só vêm os canais; os ajustes vão como estão agora no rádio
+        const junto = copia(atual);
+        junto.imagem.set(novo.imagem.subarray(0, quantos(novo) * 32));
+        if (!igual(atual.imagem, junto.imagem)) {
+          mudados = 1;
+          novo = junto;
+          await espera(3000);
+          await enviarNovo(porta, junto, (n) => p(n, 'Gravando. Não desligue o rádio'));
+        }
+      }
+    } catch (e) {
+      throw naEtapa(enviados ? `Parei no meio da gravação, com ${enviados} blocos enviados. Desligue e ligue o rádio e grave de novo.` : 'Li o rádio, mas falhou na hora de gravar. Desligue e ligue o rádio e tente de novo.', e);
+    } finally {
+      await porta.fechar();
+    }
+    if (!mudados) return { mudou: false, anterior: atual };
+    let depois;
+    try { depois = await insistir(() => ler(porta, tipo, (n) => p(n, 'Conferindo o que foi gravado'))); }
+    catch (e) { throw naEtapa('A gravação foi enviada, mas não consegui conferir. Desligue e ligue o rádio e leia de novo para ver se valeu.', e); }
+    const difere = novo.familia === 'classico'
+      ? blocosGravaveis(atual).some(([, i]) => !igual(depois.imagem.slice(i, i + 16), novo.imagem.slice(i, i + 16)))
+      : !igual(depois.imagem.slice(0, 0x8000), novo.imagem.slice(0, 0x8000));
+    if (difere) throw new ErroRadio('Gravei, mas a releitura veio diferente. Não desligue o app: abra o backup antes-de-gravar, em Downloads, e grave de novo.');
+    return { mudou: true, anterior: atual, lido: depois };
+  }
+
+  // ---------------------------------------------------------------- canais
+
+  const POSICAO = (d, n) => d.familia === 'classico' ? 8 + n * 16 : n * 32;
+  const quantos = (d) => d.familia === 'classico' ? 128 : NOVOS[d.modeloNovo].canais;
+  const tamNome = (d) => d.familia === 'classico' ? 7 : 12;
+
+  function potencias(d) {
+    if (d.familia === 'classico') return tresPotencias(d.versao) ? ['Alta', 'Média', 'Baixa'] : ['Alta', 'Baixa'];
+    return d.modeloNovo === 'mini' ? ['Alta', 'Baixa'] : ['Alta', 'Baixa', 'Média'];
+  }
+
+  // faixas em MHz que o aparelho alcança (limite da peça, não da lei)
+  function faixas(d) {
+    if (d.familia === 'classico') return [d.ident[3] === 0x02 ? [220, 260] : [118, 176], [400, 520]].concat(d.ident[3] === 0x02 ? [[118, 176]] : []);
+    return [[108, 136], [136, 174], [200, 260], [350, 390], [400, 520]];
+  }
+  const aviacao = (d, hz) => hz >= 108e6 && hz < 136e6;
+
+  function lerFreq(b, i) { // BCD ao contrário, em dezenas de hertz
+    let s = '';
+    for (let k = 3; k >= 0; k--) s += b[i + k].toString(16).padStart(2, '0');
+    return /^\d{8}$/.test(s) ? Number(s) * 10 : null;
+  }
+  function porFreq(b, i, hz) {
+    const s = String(Math.round(hz / 10)).padStart(8, '0');
+    for (let k = 0; k < 4; k++) b[i + k] = parseInt(s.substr(6 - 2 * k, 2), 16);
+  }
+  function lerTom(v) {
+    if (v === 0 || v === 0xFFFF) return 'nenhum';
+    if (v >= 0x0258) return (v / 10).toFixed(1);
+    const invertido = v > 105;
+    const c = DTCS[invertido ? v - 106 : v - 1];
+    return c === undefined ? 'nenhum' : 'D' + String(c).padStart(3, '0') + (invertido ? 'I' : 'N');
+  }
+  function numTom(t) {
+    if (!t || t === 'nenhum') return 0;
+    const m = /^D(\d{3})([NI])$/.exec(t);
+    if (!m) return Math.round(Number(t) * 10);
+    return DTCS.indexOf(Number(m[1])) + 1 + (m[2] === 'I' ? 105 : 0);
+  }
+
+  function lerCanal(d, n) {
+    const b = d.imagem, i = POSICAO(d, n);
+    if (b[i] === 0xFF) return null;
+    const rx = lerFreq(b, i);
+    if (rx === null) return null;
+    const semTx = [0, 0xFF].some((v) => b.slice(i + 4, i + 8).every((x) => x === v));
+    const tx = semTx ? null : lerFreq(b, i + 4);
+    let modoTx = 'bloqueada', desloc = 0;
+    if (tx !== null) {
+      if (tx === rx) modoTx = 'igual';
+      else if (Math.abs(tx - rx) > 70e6) { modoTx = 'outra'; desloc = tx; }
+      else { modoTx = tx > rx ? 'mais' : 'menos'; desloc = Math.abs(tx - rx); }
+    }
+    const iNome = d.familia === 'classico' ? 0x1008 + n * 16 : i + 20;
+    let nome = '';
+    for (let k = 0; k < tamNome(d); k++) {
+      const c = b[iNome + k];
+      nome += c === 0xFF || c === 0 || c > 126 ? ' ' : String.fromCharCode(c);
+    }
+    const c = {
+      nome: nome.trimEnd(), rx, modoTx, desloc,
+      // no rádio o tom de ouvir vem antes do tom de transmitir
+      tomRx: lerTom(b[i + 8] | (b[i + 9] << 8)), tomTx: lerTom(b[i + 10] | (b[i + 11] << 8)),
+      potencia: b[i + 14] & 3, varrer: !!(b[i + 15] & 0x04),
+      // nas famílias o mesmo bit significa o contrário
+      estreito: d.familia === 'classico' ? !(b[i + 15] & 0x40) : !!(b[i + 15] & 0x40),
+    };
+    if (c.potencia >= potencias(d).length) c.potencia = 0;
+    return c;
+  }
+
+  // Confere o canal e devolve a mensagem do erro, ou '' se está certo.
+  function conferir(d, c) {
+    const dentro = (hz) => faixas(d).some(([a, z]) => hz >= a * 1e6 && hz <= z * 1e6);
+    if (!Number.isFinite(c.rx) || !dentro(c.rx)) return 'A frequência de recepção está fora do que este rádio alcança: ' + faixas(d).map(([a, z]) => `${a} a ${z}`).join(', ') + ' megahertz.';
+    if (c.modoTx !== 'bloqueada' && c.modoTx !== 'igual') {
+      if (!(c.desloc > 0)) return 'Falta o valor da transmissão.';
+      const tx = c.modoTx === 'outra' ? c.desloc : c.modoTx === 'mais' ? c.rx + c.desloc : c.rx - c.desloc;
+      if (!dentro(tx)) return 'A frequência de transmissão ficou fora do que este rádio alcança.';
+    }
+    return '';
+  }
+
+  // canal null apaga. Bits que o app não mostra são preservados.
+  function porCanal(d, n, c) {
+    const b = d.imagem, i = POSICAO(d, n);
+    const classico = d.familia === 'classico';
+    const iNome = classico ? 0x1008 + n * 16 : i + 20;
+    const tamReg = classico ? 16 : 32;
+    if (!c) {
+      b.fill(0xFF, i, i + tamReg);
+      if (classico) b.fill(0xFF, iNome, iNome + 16);
+      return;
+    }
+    if (b[i] === 0xFF) {
+      b.fill(0, i, i + 16);
+      if (!classico) b.fill(0xFF, i + 16, i + 32);
+    }
+    const bloqueia = c.modoTx === 'bloqueada' || aviacao(d, c.rx); // faixa de avião: nunca transmite
+    porFreq(b, i, c.rx);
+    if (bloqueia) b.fill(0xFF, i + 4, i + 8);
+    else porFreq(b, i + 4, c.modoTx === 'igual' ? c.rx : c.modoTx === 'outra' ? c.desloc : c.modoTx === 'mais' ? c.rx + c.desloc : c.rx - c.desloc);
+    const tt = numTom(c.tomTx), tr = numTom(c.tomRx);
+    b[i + 8] = tr & 0xFF; b[i + 9] = tr >> 8; b[i + 10] = tt & 0xFF; b[i + 11] = tt >> 8;
+    b[i + 14] = (b[i + 14] & ~3) | (c.potencia & 3);
+    const largo = classico ? !c.estreito : c.estreito;
+    b[i + 15] = (b[i + 15] & ~0x44) | (largo ? 0x40 : 0) | (c.varrer ? 0x04 : 0);
+    let nome = String(c.nome || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\x20-\x7e]/g, '');
+    if (classico) nome = nome.toUpperCase();
+    for (let k = 0; k < tamNome(d); k++) b[iNome + k] = k < nome.length ? nome.charCodeAt(k) : 0xFF;
+  }
+
+  // os bytes crus do canal, para mudar de lugar sem perder o que o app não mostra
+  function pedacos(d, n) {
+    const i = POSICAO(d, n);
+    return d.familia === 'classico' ? [[i, 16], [0x1008 + n * 16, 16]] : [[i, 32]];
+  }
+  const tirarBruto = (d, n) => pedacos(d, n).map(([i, t]) => d.imagem.slice(i, i + t));
+  const porBruto = (d, n, bruto) => pedacos(d, n).forEach(([i], k) => d.imagem.set(bruto[k], i));
+
+  // chave errada de embaralhamento aparece como frequências que não são números
+  function ilegivel(d) {
+    let usados = 0, ruins = 0;
+    for (let n = 0; n < quantos(d); n++) {
+      if (d.imagem[n * 32] === 0xFF) continue;
+      usados++;
+      if (lerFreq(d.imagem, n * 32) === null) ruins++;
+    }
+    return ruins > usados / 2;
+  }
+
+  // ---------------------------------------------------------------- limites de transmissão (só família clássica)
+
+  function posLimites(d) {
+    const antigo = antigoBFB(d.versao);
+    return antigo ? { vhf: 0x1912, uhf: 0x1922 } : { vhf: 0x1908, uhf: 0x190D };
+  }
+  const bcd2 = (b, i) => Number(b[i].toString(16).padStart(2, '0') + b[i + 1].toString(16).padStart(2, '0'));
+  const porBcd2 = (b, i, v) => { const s = String(v).padStart(4, '0'); b[i] = parseInt(s.slice(0, 2), 16); b[i + 1] = parseInt(s.slice(2), 16); };
+
+  function limites(d) {
+    if (d.familia !== 'classico' || d.imagem.length < TAM_CLASSICO) return null;
+    const r = {};
+    for (const [banda, i] of Object.entries(posLimites(d))) {
+      const de = bcd2(d.imagem, i + 1), ate = bcd2(d.imagem, i + 3);
+      if (!(de > 0 && ate > de && ate < 1000)) return null; // formato que não reconheço: não mexo
+      r[banda] = { de, ate, liga: !!d.imagem[i] };
+    }
+    return r;
+  }
+  function porLimites(d, l) {
+    if (!limites(d)) throw new ErroRadio('Não reconheci os limites deste rádio, então não vou mexer neles.');
+    const alcance = { vhf: d.ident[3] === 0x02 ? [220, 260] : [118, 176], uhf: [400, 520] };
+    for (const [banda, i] of Object.entries(posLimites(d))) {
+      const { de, ate, liga } = l[banda];
+      const [min, max] = alcance[banda];
+      if (!(Number.isInteger(de) && Number.isInteger(ate) && de >= min && ate <= max && de < ate)) throw new ErroRadio(`Limite de ${banda.toUpperCase()} precisa ficar entre ${min} e ${max}, em números inteiros.`);
+      // abaixo de 136 MHz é aviação: o rádio escuta, mas a transmissão em VHF fica desligada
+      const jaEstavaNaAviacao = bcd2(d.imagem, i + 1) < 136;
+      d.imagem[i] = banda === 'vhf' && de < 136 ? 0 : (liga || (banda === 'vhf' && jaEstavaNaAviacao)) ? 1 : 0;
+      porBcd2(d.imagem, i + 1, de);
+      porBcd2(d.imagem, i + 3, ate);
+    }
+  }
+  const limitesAbertos = (d) => ({ vhf: { de: d.ident[3] === 0x02 ? 220 : 130, ate: d.ident[3] === 0x02 ? 260 : 176, liga: true }, uhf: { de: 400, ate: 520, liga: true } });
+
+  // ---------------------------------------------------------------- backup
+
+  const paraB64 = (u) => { let s = ''; for (let i = 0; i < u.length; i += 0x8000) s += String.fromCharCode.apply(null, u.subarray(i, i + 0x8000)); return btoa(s); };
+  const deB64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+
+  function backup(d) {
+    return JSON.stringify({ formato: 'radio-acessivel-1', familia: d.familia, modeloNovo: d.modeloNovo, modelo: d.modelo, versao: d.versao, ident: d.ident, data: new Date().toISOString(), imagem: paraB64(d.imagem) });
+  }
+  function abrirBackup(s) {
+    let j;
+    try { j = JSON.parse(s); } catch (e) { throw new ErroRadio('Este arquivo não é um backup deste app.'); }
+    if (j.formato !== 'radio-acessivel-1') throw new ErroRadio('Este arquivo não é um backup deste app.');
+    const img = deB64(j.imagem);
+    const esperado = j.familia === 'classico' ? TAM_CLASSICO : NOVOS[j.modeloNovo] && NOVOS[j.modeloNovo].regioes.reduce((t, r) => t + r[1], 0);
+    if (img.length !== esperado) throw new ErroRadio('O backup está incompleto ou foi alterado.');
+    return { familia: j.familia, modeloNovo: j.modeloNovo, modelo: j.modelo, versao: j.versao, ident: j.ident, data: j.data, imagem: img };
+  }
+
+  const copia = (d) => Object.assign({}, d, { imagem: d.imagem.slice() });
+
+  const Radio = { TONS, DTCS, lerTom, numTom, tirarBruto, porBruto, config, ErroRadio, ler, gravar, lerCanal, porCanal, conferir, quantos, tamNome, potencias, faixas, aviacao,
+    limites, porLimites, limitesAbertos, backup, abrirBackup, copia, embaralhar };
+  if (typeof module !== 'undefined' && module.exports) module.exports = Radio;
+  else raiz.Radio = Radio;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>
+// Quem fala com o cabo: no Android, a ponte "Cabo" do app; no computador, o Web Serial do Edge ou do Chrome.
+(function () {
+  'use strict';
+
+  const b64 = (u) => btoa(String.fromCharCode.apply(null, u));
+  const deB64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+
+  // ---- Android: cada pedido volta por window.caboVolta(id, ok, dado)
+  const pendentes = new Map();
+  let seq = 0;
+  window.caboVolta = (id, ok, dado) => {
+    const p = pendentes.get(id);
+    if (!p) return;
+    pendentes.delete(id);
+    if (ok) p.certo(dado); else p.errado(new Radio.ErroRadio(dado));
+  };
+  const pedir = (acao, args) => new Promise((certo, errado) => {
+    const id = 'c' + (++seq);
+    pendentes.set(id, { certo, errado });
+    window.Cabo.pedir(id, acao, JSON.stringify(args || {}));
+  });
+  const android = {
+    escolher: async () => {},
+    abrir: (baud) => pedir('abrir', { baud }),
+    escrever: (u) => pedir('escrever', { d: b64(u) }),
+    ler: async (n, ms) => deB64(await pedir('ler', { n, ms })),
+    limpar: () => pedir('limpar'),
+    fechar: () => pedir('fechar'),
+  };
+
+  // ---- computador
+  let porta = null, leitor = null, escritor = null, fila = [], avisar = null, laco = null;
+  // porta de Bluetooth ou da placa-mãe não tem fabricante USB: o rádio nunca responderia por ela
+  const ehUsb = (p) => !p.getInfo || p.getInfo().usbVendorId !== undefined;
+  const CHIPS = { 0x1a86: 'CH340', 0x067b: 'Prolific', 0x0403: 'FTDI', 0x10c4: 'CP210x' };
+  const esquecer = async () => {
+    const p = porta;
+    porta = null;
+    if (p && p.forget) { try { await p.forget(); } catch (e) { /* navegador antigo */ } }
+  };
+  const serial = {
+    nome: () => {
+      const id = porta && porta.getInfo && porta.getInfo().usbVendorId;
+      return id === undefined || id === null ? '' : 'cabo USB' + (CHIPS[id] ? ' ' + CHIPS[id] : '');
+    },
+    trocar: async () => { await esquecer(); await serial.escolher(); },
+    // precisa ser chamado dentro de um clique: o navegador mostra a lista de portas
+    escolher: async () => {
+      if (!navigator.serial) throw new Radio.ErroRadio('Este navegador não fala com o cabo. Abra esta página no Edge ou no Chrome do computador.');
+      if (porta) return;
+      const salvas = (await navigator.serial.getPorts()).filter(ehUsb);
+      if (salvas.length === 1) { porta = salvas[0]; return; }
+      try { porta = await navigator.serial.requestPort(); }
+      catch (e) { throw new Radio.ErroRadio('Nenhuma porta escolhida. Se a lista veio vazia, falta o driver do cabo no Windows.'); }
+      if (!ehUsb(porta)) {
+        await esquecer();
+        throw new Radio.ErroRadio('Essa porta não é um cabo USB, então o rádio não está nela. Ligue o cabo no computador, leia de novo e escolha a porta que tem USB no nome. Se não houver nenhuma, falta o driver do cabo no Windows.');
+      }
+    },
+    abrir: async (baud) => {
+      try { await porta.open({ baudRate: baud, bufferSize: 4096 }); }
+      catch (e) { porta = null; throw new Radio.ErroRadio('Não consegui abrir a porta. Motivo provável: outro programa (o CHIRP, por exemplo) está usando o cabo. ' + e.message); }
+      await porta.setSignals({ dataTerminalReady: true, requestToSend: true });
+      fila = [];
+      escritor = porta.writable.getWriter();
+      leitor = porta.readable.getReader();
+      laco = (async () => {
+        try {
+          for (;;) {
+            const { value, done } = await leitor.read();
+            if (done) break;
+            for (const b of value) fila.push(b);
+            if (avisar) avisar();
+          }
+        } catch (e) { /* cabo saiu: o próximo ler devolve vazio */ }
+      })();
+    },
+    escrever: (u) => escritor.write(u),
+    ler: async (n, ms) => {
+      const fim = Date.now() + ms;
+      while (fila.length < n && Date.now() < fim) {
+        await new Promise((r) => { const t = setTimeout(r, Math.max(1, fim - Date.now())); avisar = () => { clearTimeout(t); r(); }; });
+        avisar = null;
+      }
+      return Uint8Array.from(fila.splice(0, n));
+    },
+    limpar: async () => { fila = []; },
+    fechar: async () => {
+      if (!leitor) return;
+      try { await leitor.cancel(); await laco; leitor.releaseLock(); escritor.releaseLock(); await porta.close(); }
+      catch (e) { porta = null; }
+      leitor = escritor = null;
+    },
+  };
+
+  window.Porta = window.Cabo ? android : serial;
+})();
+</script>
+<script>
+// Ajustes da família clássica (UV-5R, F8HP, UV-82), posições portadas de chirp/drivers/uv5r.py. GPL v3.
+// As posições são as da imagem (8 bytes de identificação na frente), iguais aos "seekto" do CHIRP.
+// Calibração (squelch de serviço) fica de fora de propósito: mexer nela estraga a recepção.
+(function (raiz) {
+  'use strict';
+  const Radio = raiz.Radio || require('./radio.js');
+
+  const S = 0x0E28; // bloco de ajustes
+  const VFO = { a: 0x0F10, b: 0x0F30 };
+  const WM = { a: 0x0E7E, b: 0x0E7F };
+  const RECADO = 0x1828; // mensagem ao ligar
+
+  const faixa = (de, ate, f) => Array.from({ length: ate - de + 1 }, (_, i) => (f ? f(de + i) : String(de + i)));
+  const NAO_SIM = ['Desligado', 'Ligado'];
+  const CORES = ['Apagada', 'Azul', 'Laranja', 'Roxa'];
+  const QUANDO = ['Desligado', 'Ao apertar o PTT', 'Ao soltar o PTT', 'Ao apertar e ao soltar'];
+  const MOSTRA = ['Número do canal', 'Nome', 'Frequência'];
+  const PASSOS = ['2,5', '5', '6,25', '10', '12,5', '20', '25', '50'].map((p) => p + ' quilohertz');
+
+  // campo de um byte (ou de alguns bits dele); o valor é o índice na lista de opções
+  function campo(id, grupo, rotulo, pos, opcoes, extra) {
+    const x = Object.assign({ bit: 0, bits: 8, menu: null }, extra);
+    const mascara = ((1 << x.bits) - 1) << x.bit;
+    return {
+      id, grupo, rotulo, opcoes, menu: x.menu,
+      ler: (d) => { const v = (d.imagem[pos] & mascara) >> x.bit; return v < opcoes.length ? v : null; },
+      por: (d, v) => {
+        if (!(Number.isInteger(v) && v >= 0 && v < opcoes.length)) throw new Radio.ErroRadio('Valor fora da lista em ' + rotulo + '.');
+        d.imagem[pos] = (d.imagem[pos] & ~mascara) | (v << x.bit);
+      },
+    };
+  }
+
+  const G = 'Uso geral', T = 'Tela e luz', TX = 'Transmissão', D = 'Códigos DTMF', V = 'Modo frequência';
+
+  const lista = [
+    campo('squelch', G, 'Squelch, silenciador', S, faixa(0, 9), { menu: 0 }),
+    campo('voice', G, 'Voz do rádio', S + 14, ['Desligada', 'Inglês', 'Chinês'], { menu: 14 }),
+    campo('beep', G, 'Bipe das teclas', S + 8, NAO_SIM, { menu: 8 }),
+    campo('save', G, 'Economia de bateria', S + 3, ['Desligada', '1 para 1', '1 para 2', '1 para 3', '1 para 4'], { menu: 3 }),
+    campo('vox', G, 'VOX, transmitir pela voz', S + 4, ['Desligado', ...faixa(1, 10)], { menu: 4 }),
+    campo('tdr', G, 'Escuta dupla', S + 7, NAO_SIM, { menu: 7 }),
+    campo('tdrab', TX, 'Lado que transmite na escuta dupla', S + 34, ['Desligado', 'A', 'B'], { menu: 34 }),
+    campo('screv', G, 'Como a varredura continua', S + 18, ['Depois de um tempo', 'Quando o sinal some', 'Para no sinal'], { menu: 18, bits: 2 }),
+    campo('autolk', G, 'Travar o teclado sozinho', S + 24, NAO_SIM, { menu: 24 }),
+    campo('keylock', G, 'Teclado travado agora', S + 45, ['Não', 'Sim']),
+    campo('fmradio', G, 'Rádio FM comercial', S + 42, ['Bloqueado', 'Permitido'], { bit: 4, bits: 1 }),
+    campo('almod', G, 'Modo do alarme', S + 32, ['No próprio rádio', 'Tom no ar', 'Código'], { menu: 32 }),
+    campo('reset', G, 'Menu de reset no rádio', S + 42, ['Escondido', 'Disponível'], { bit: 1, bits: 1 }),
+    campo('menu', G, 'Todos os menus no rádio', S + 42, ['Escondidos', 'Disponíveis'], { bit: 0, bits: 1 }),
+    campo('abr', T, 'Segundos de luz na tela', S + 6, ['Desligada', ...faixa(1, 24)], { menu: 6 }),
+    campo('mdfa', T, 'Linha A mostra', S + 21, MOSTRA, { menu: 21 }),
+    campo('mdfb', T, 'Linha B mostra', S + 22, MOSTRA, { menu: 22 }),
+    campo('wtled', T, 'Cor em espera', S + 29, CORES, { menu: 29 }),
+    campo('rxled', T, 'Cor ao receber', S + 30, CORES, { menu: 30 }),
+    campo('txled', T, 'Cor ao transmitir', S + 31, CORES, { menu: 31 }),
+    campo('ponmsg', T, 'Tela ao ligar', S + 38, ['Teste da tela', 'Mensagem'], { menu: 38 }),
+    campo('timeout', TX, 'Tempo máximo transmitindo', S + 9, [...faixa(1, 40, (n) => n * 15 + ' segundos'), 'Sem limite'], { menu: 9 }),
+    campo('bcl', TX, 'Bloquear transmissão em canal ocupado', S + 23, NAO_SIM, { menu: 23 }),
+    campo('roger', TX, 'Roger beep, bipe no fim da fala', S + 39, NAO_SIM, { menu: 39 }),
+    campo('ste', TX, 'Cortar chiado no fim, entre rádios', S + 35, NAO_SIM, { menu: 35 }),
+    campo('rpste', TX, 'Cortar chiado no fim, pela repetidora', S + 36, ['Desligado', ...faixa(1, 10)], { menu: 36 }),
+    campo('rptrl', TX, 'Atraso do corte de chiado na repetidora', S + 37, ['Desligado', ...faixa(1, 10, (n) => n * 100 + ' milissegundos')], { menu: 37 }),
+    campo('dtmfst', D, 'Ouvir os tons DTMF no alto-falante', S + 16, ['Não', 'Do teclado', 'Da identificação', 'Os dois'], { menu: 16 }),
+    campo('pttid', D, 'Enviar identificação', S + 19, QUANDO, { menu: 19 }),
+    campo('pttlt', D, 'Atraso da identificação', S + 20, faixa(0, 50), { menu: 20 }),
+    campo('aniid', D, 'Enviar o código ANI', 0x0CB7, QUANDO, { bits: 2 }),
+    campo('dtmfon', D, 'Duração de cada tom', 0x0CBA, faixa(5, 200, (n) => n * 10 + ' milissegundos')),
+    campo('dtmfoff', D, 'Pausa entre os tons', 0x0CBB, faixa(5, 200, (n) => n * 10 + ' milissegundos')),
+    campo('workmode', V, 'Modo ao ligar', S + 44, ['Frequência', 'Canal']),
+    campo('displayab', V, 'Linha ativa', S + 42, ['A', 'B'], { bit: 7, bits: 1 }),
+  ];
+
+  // ---- códigos DTMF
+  const DTMF = '0123456789 *#ABCD';
+  function codigo(id, rotulo, pos, tam, validos, menu) {
+    return {
+      id, grupo: D, rotulo, menu: menu === undefined ? null : menu, texto: true, max: tam,
+      ler: (d) => Array.from(d.imagem.slice(pos, pos + tam), (x) => (x < DTMF.length ? DTMF[x] : '')).join('').trim(),
+      por: (d, t) => {
+        const s = String(t).trim().toUpperCase();
+        if (s.length > tam || Array.from(s).some((c) => !validos.includes(c))) throw new Radio.ErroRadio(`${rotulo}: até ${tam} caracteres, entre ${validos.replace(' ', '')}.`);
+        for (let k = 0; k < tam; k++) d.imagem[pos + k] = k < s.length ? DTMF.indexOf(s[k]) : 0xFF;
+      },
+    };
+  }
+  lista.push(codigo('anicode', 'Código ANI deste rádio', 0x0CB2, 5, '0123456789', 15));
+  lista.push(codigo('alarmcode', 'Código de alarme', 0x0C92, 3, '0123456789*#ABCD'));
+  for (let i = 0; i < 15; i++) lista.push(codigo('pttid' + i, `Código de identificação ${i + 1}`, 0x0B08 + i * 16, 5, '0123456789*#ABCD'));
+
+  // ---- mensagem ao ligar
+  for (const i of [0, 1]) {
+    lista.push({
+      id: 'recado' + i, grupo: T, rotulo: `Mensagem ao ligar, linha ${i + 1}`, menu: null, texto: true, max: 7,
+      ler: (d) => Array.from(d.imagem.slice(RECADO + i * 7, RECADO + i * 7 + 7), (x) => (x >= 32 && x < 127 ? String.fromCharCode(x) : ' ')).join('').trimEnd(),
+      por: (d, t) => {
+        const s = String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^\x20-\x7e]/g, '').toUpperCase().slice(0, 7);
+        for (let k = 0; k < 7; k++) d.imagem[RECADO + i * 7 + k] = k < s.length ? s.charCodeAt(k) : 0xFF;
+      },
+    });
+  }
+
+  // ---- os dois lados do modo frequência
+  const dentro = (d, hz) => Radio.faixas(d).some(([a, z]) => hz >= a * 1e6 && hz <= z * 1e6);
+  function lerDigitos(b, i, n) {
+    let v = 0;
+    for (let k = 0; k < n; k++) { if (b[i + k] > 9) return null; v = v * 10 + b[i + k]; }
+    return v;
+  }
+  function porDigitos(b, i, n, v) { for (let k = n - 1; k >= 0; k--) { b[i + k] = v % 10; v = Math.floor(v / 10); } }
+  const mhz = (hz) => (hz / 1e6).toFixed(5).replace(/0{1,2}$/, '').replace('.', ',');
+  const numero = (t) => Number(String(t).trim().replace(',', '.'));
+  const lerTomEm = (b, i) => Radio.lerTom(b[i] | (b[i + 1] << 8));
+  const porTomEm = (b, i, t) => { const v = Radio.numTom(t); b[i] = v & 0xFF; b[i + 1] = v >> 8; };
+  const nomeTom = (t) => (t === 'nenhum' ? 'Nenhum' : t[0] === 'D' ? `DCS ${t.slice(1, 4)} ${t[4] === 'I' ? 'invertido' : 'normal'}` : `${t.replace('.', ',')} hertz`);
+  const TONS = ['nenhum', ...Radio.TONS.map((t) => t.toFixed(1))];
+  const DCS = ['nenhum', ...['N', 'I'].flatMap((p) => Radio.DTCS.map((c) => 'D' + String(c).padStart(3, '0') + p))];
+
+  // lista cujos valores são os próprios textos de "valores"
+  const escolha = (id, rotulo, menu, valores, nomes, ler, por) => ({
+    id, grupo: V, rotulo, menu, opcoes: nomes,
+    ler: (d) => { const k = valores.indexOf(ler(d)); return k < 0 ? null : k; },
+    por: (d, v) => { if (valores[v] === undefined) throw new Radio.ErroRadio('Valor fora da lista em ' + rotulo + '.'); por(d, valores[v]); },
+  });
+
+  function doLado(l) {
+    const p = VFO[l], L = 'Lado ' + l.toUpperCase() + ': ';
+    const potencias = (d) => (Radio.potencias(d).length === 3 ? ['Alta', 'Média', 'Baixa'] : ['Alta', 'Baixa']);
+    return [
+      {
+        id: 'freq' + l, grupo: V, rotulo: L + 'frequência, em megahertz', menu: null, texto: true, max: 10,
+        ler: (d) => { const v = lerDigitos(d.imagem, p, 8); return v === null ? '' : mhz(v * 10); },
+        por: (d, t) => {
+          const hz = Math.round(numero(t) * 1e5) * 10;
+          if (!dentro(d, hz)) throw new Radio.ErroRadio('Frequência fora do que o rádio alcança.');
+          porDigitos(d.imagem, p, 8, hz / 10);
+          d.imagem[p + 18] = (d.imagem[p + 18] & ~1) | (hz >= 400e6 ? 1 : 0);
+        },
+      },
+      escolha('sftd' + l, L + 'repetidora', 25, [0, 1, 2], ['Desligado', 'Somar', 'Subtrair'],
+        (d) => (d.imagem[p + 20] >> 4) & 3, (d, v) => { d.imagem[p + 20] = (d.imagem[p + 20] & ~0x30) | (v << 4); }),
+      {
+        id: 'offset' + l, grupo: V, rotulo: L + 'deslocamento, em megahertz', menu: 26, texto: true, max: 8,
+        ler: (d) => { const v = lerDigitos(d.imagem, p + 8, 6); return v === null ? '' : String(v / 1000).replace('.', ','); },
+        por: (d, t) => {
+          const khz = Math.round(numero(t) * 1000);
+          if (!(khz >= 0 && khz <= 999999)) throw new Radio.ErroRadio('Deslocamento precisa ficar entre 0 e 999,999 megahertz.');
+          porDigitos(d.imagem, p + 8, 6, khz);
+        },
+      },
+      escolha('rdcs' + l, L + 'código DCS para ouvir', 10, DCS, DCS.map(nomeTom), (d) => lerTomEm(d.imagem, p + 14), (d, t) => porTomEm(d.imagem, p + 14, t)),
+      escolha('rctcs' + l, L + 'tom para ouvir', 11, TONS, TONS.map(nomeTom), (d) => lerTomEm(d.imagem, p + 14), (d, t) => porTomEm(d.imagem, p + 14, t)),
+      escolha('tdcs' + l, L + 'código DCS ao transmitir', 12, DCS, DCS.map(nomeTom), (d) => lerTomEm(d.imagem, p + 16), (d, t) => porTomEm(d.imagem, p + 16, t)),
+      escolha('tctcs' + l, L + 'tom ao transmitir', 13, TONS, TONS.map(nomeTom), (d) => lerTomEm(d.imagem, p + 16), (d, t) => porTomEm(d.imagem, p + 16, t)),
+      campo('scode' + l, V, L + 'código de identificação', p + 20, faixa(1, 15), { menu: 17, bits: 4 }),
+      campo('step' + l, V, L + 'passo de sintonia', p + 22, PASSOS, { menu: 1, bit: 4, bits: 3 }),
+      campo('wn' + l, V, L + 'largura', p + 23, ['Larga', 'Estreita'], { menu: 5, bit: 6, bits: 1 }),
+      {
+        id: 'txp' + l, grupo: V, rotulo: L + 'potência', menu: 2, opcoes: potencias,
+        ler: (d) => { const v = d.imagem[p + 23] & 3; return v < potencias(d).length ? v : null; },
+        por: (d, v) => { if (!(v >= 0 && v < potencias(d).length)) throw new Radio.ErroRadio('Potência fora da lista.'); d.imagem[p + 23] = (d.imagem[p + 23] & ~3) | v; },
+      },
+    ];
+  }
+  lista.push(...doLado('a'), ...doLado('b'));
+  for (const l of ['a', 'b']) {
+    lista.push(campo('mr' + l, V, `Lado ${l.toUpperCase()}: canal escolhido`, WM[l], faixa(0, 127), { bits: 7 }));
+  }
+
+  const porId = Object.fromEntries(lista.map((a) => [a.id, a]));
+  const opcoes = (d, a) => (typeof a.opcoes === 'function' ? a.opcoes(d) : a.opcoes);
+  // o que se lê em voz alta
+  function valor(d, a) {
+    const v = a.ler(d);
+    if (a.texto) return v || 'vazio';
+    return v === null ? 'desconhecido' : opcoes(d, a)[v];
+  }
+  function mudancas(antes, depois) {
+    if (depois.familia !== 'classico') return [];
+    return lista.filter((a) => a.ler(antes) !== a.ler(depois)).map((a) => `${a.rotulo}: ${valor(depois, a)}`);
+  }
+
+  // rádio de brinquedo para mexer sem nenhum aparelho ligado; nunca é gravado
+  function demonstracao() {
+    const d = { familia: 'classico', demo: true, modelo: 'UV-5R de demonstração', versao: 'BFB297', ident: [0xAA, 0x30, 0x76, 0x04, 0x00, 0x05, 0x20, 0xDD], imagem: new Uint8Array(0x1948).fill(0xFF) };
+    d.imagem.set(d.ident, 0);
+    d.imagem.fill(0, 0x0E28, 0x0E80);
+    d.imagem.fill(0, 0x0F10, 0x0F50);
+    for (const [id, v] of [['squelch', '3'], ['beep', 'Ligado'], ['voice', 'Inglês'], ['abr', '5'], ['timeout', '120 segundos'], ['menu', 'Disponíveis'], ['workmode', 'Canal'], ['wtled', 'Azul'], ['fmradio', 'Permitido']]) {
+      porId[id].por(d, porId[id].opcoes.indexOf(v));
+    }
+    porId.freqa.por(d, '146,520');
+    porId.freqb.por(d, '446,000');
+    const canal = (nome, rx) => ({ nome, rx, modoTx: 'bloqueada', desloc: 0, tomTx: 'nenhum', tomRx: 'nenhum', potencia: 0, estreito: false, varrer: true });
+    Radio.porCanal(d, 0, canal('SIMPLEX', 146520000));
+    Radio.porCanal(d, 1, canal('TEMPO', 162550000));
+    Radio.porCanal(d, 2, canal('UHF', 446000000));
+    d.imagem.set([1, 0x01, 0x36, 0x01, 0x74, 1, 0x04, 0x00, 0x04, 0x80], 0x1908);
+    return d;
+  }
+
+  const Ajustes = { lista, porId, opcoes, valor, mudancas, demonstracao, mhz };
+  if (typeof module !== 'undefined' && module.exports) module.exports = Ajustes;
+  else raiz.Ajustes = Ajustes;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>
+// Rádio virtual: o teclado do UV-5R na tela, falando cada passo. Mexe na mesma memória que vai para o aparelho.
+(function (raiz) {
+  'use strict';
+  const Radio = raiz.Radio || require('./radio.js');
+  const Ajustes = raiz.Ajustes || require('./ajustes.js');
+
+  const NOMES = ['Silenciador, SQL', 'Passo, STEP', 'Potência, TXP', 'Economia de bateria, SAVE', 'VOX', 'Largura, W/N', 'Luz da tela, ABR', 'Escuta dupla, TDR', 'Bipe, BEEP', 'Tempo máximo, TOT',
+    'DCS para ouvir, R-DCS', 'Tom para ouvir, R-CTCS', 'DCS ao transmitir, T-DCS', 'Tom ao transmitir, T-CTCS', 'Voz, VOICE', 'Código ANI, ANI-ID', 'Tons no alto-falante, DTMFST', 'Código de identificação, S-CODE',
+    'Retomada da varredura, SC-REV', 'Enviar identificação, PTT-ID', 'Atraso da identificação, PTT-LT', 'Linha A, MDF-A', 'Linha B, MDF-B', 'Canal ocupado, BCL', 'Trava automática, AUTOLK',
+    'Repetidora, SFT-D', 'Deslocamento, OFFSET', 'Gravar canal, MEM-CH', 'Apagar canal, DEL-CH', 'Cor em espera, WT-LED', 'Cor ao receber, RX-LED', 'Cor ao transmitir, TX-LED', 'Alarme, AL-MOD',
+    'Faixa, BAND', 'Lado que transmite, TDR-AB', 'Corte de chiado, STE', 'Corte na repetidora, RP-STE', 'Atraso na repetidora, RPT-RL', 'Tela ao ligar, PONMSG', 'Roger beep, ROGER', 'Reset, RESET'];
+  // menus que valem por lado (ou pelo canal, no modo canal)
+  const POR_LADO = { 1: 'step', 2: 'txp', 5: 'wn', 10: 'rdcs', 11: 'rctcs', 12: 'tdcs', 13: 'tctcs', 17: 'scode', 25: 'sftd', 26: 'offset' };
+  const NO_CANAL = { 2: 'potencia', 5: 'estreito', 10: 'tomRx', 11: 'tomRx', 12: 'tomTx', 13: 'tomTx' };
+  const DESLOCAMENTOS = ['0', '0,6', '1,6', '5', '7,6'];
+
+  const AJUDA = [
+    'Quanto sinal é preciso para o som abrir. Baixo ouve sinais fracos, alto corta chiado.',
+    'De quanto em quanto a frequência anda com cima e baixo.',
+    'Força da transmissão. Baixa gasta menos bateria.',
+    'Desliga o receptor por instantes para poupar bateria.',
+    'Transmite sozinho quando você fala. Deixe desligado se não souber que quer.',
+    'Largura do sinal. Use a mesma da estação que você ouve.',
+    'Quantos segundos a tela fica acesa.',
+    'Vigia os dois lados, A e B, ao mesmo tempo.',
+    'Bipe quando você aperta as teclas.',
+    'Corta a transmissão depois deste tempo.',
+    'Só abre o som para quem usar este código digital. Para ouvir todos, deixe nenhum.',
+    'Só abre o som para quem usar este tom. Para ouvir todos, deixe nenhum.',
+    'Código digital enviado junto com a sua voz.',
+    'Tom enviado junto com a sua voz, muito usado em repetidoras.',
+    'Idioma da voz do aparelho.',
+    'Código que identifica este rádio para outros.',
+    'Se você ouve no alto-falante os tons que o rádio envia.',
+    'Qual dos quinze códigos de identificação usar.',
+    'O que a varredura faz depois de achar sinal.',
+    'Quando enviar o código de identificação.',
+    'Espera antes de enviar a identificação.',
+    'O que a linha de cima mostra no modo canal.',
+    'O que a linha de baixo mostra no modo canal.',
+    'Impede transmitir se o canal já estiver em uso.',
+    'Trava o teclado sozinho depois de um tempo parado.',
+    'Para repetidora: se a transmissão soma ou subtrai o deslocamento.',
+    'Diferença entre a frequência de ouvir e a de transmitir na repetidora.',
+    'Grava a frequência atual num canal. Passe para o modo frequência antes.',
+    'Apaga um canal da memória.',
+    'Cor da tela parada.',
+    'Cor da tela quando recebe.',
+    'Cor da tela quando transmite.',
+    'Como o alarme funciona quando você segura a tecla CALL.',
+    'Troca entre VHF e UHF no modo frequência.',
+    'Qual lado transmite quando a escuta dupla está ligada.',
+    'Corta o estalo no fim da fala entre dois rádios.',
+    'Corta o estalo no fim da fala pela repetidora.',
+    'Atraso desse corte na repetidora.',
+    'O que aparece na tela quando o rádio liga.',
+    'Bipe que avisa os outros que você terminou de falar.',
+    'Volta o rádio aos ajustes de fábrica. Aqui não é simulado.',
+  ];
+
+  // dados(): a memória que está sendo editada
+  function criar(dados) {
+    let tela = 'espera', menu = 0, escolhido = 0, digitado = '';
+    let varrendo = false, fm = null, fmDigitos = '';
+
+    const d = () => dados();
+    const v = (id) => Ajustes.porId[id].ler(d()) || 0;
+    const por = (id, x) => Ajustes.porId[id].por(d(), x);
+    const lado = () => (v('displayab') ? 'b' : 'a');
+    const modoCanal = () => v('workmode') === 1;
+    const canalAtual = () => v('mr' + lado());
+
+    const textoCanal = (n) => {
+      const c = Radio.lerCanal(d(), n);
+      if (!c) return `canal ${n}, vazio`;
+      return `canal ${n}, ${c.nome || 'sem nome'}, ${Ajustes.mhz(c.rx)}`;
+    };
+    function visor() {
+      if (tela === 'menu') return `Menu ${menu}. ${NOMES[menu]}. ${atual()}`;
+      if (tela === 'valor') return `${NOMES[menu]}: ${nomeDe(escolhido)}`;
+      const L = 'Lado ' + lado().toUpperCase();
+      if (modoCanal()) return `${L}, ${textoCanal(canalAtual())}`;
+      return `${L}, frequência ${Ajustes.porId['freq' + lado()].ler(d()) || 'não definida'} megahertz`;
+    }
+
+    const nomeTom = (t) => (t === 'nenhum' ? '' : t[0] === 'D' ? 'DCS ' + t.slice(1) : 'tom ' + t.replace('.', ','));
+    function linha(l) {
+      const nomes = Radio.potencias(d());
+      let base, potencia, estreito, ouvir, falarTom;
+      if (modoCanal()) {
+        const n = v('mr' + l), c = Radio.lerCanal(d(), n);
+        base = textoCanal(n);
+        if (!c) return base;
+        potencia = c.potencia; estreito = c.estreito; ouvir = c.tomRx; falarTom = c.tomTx;
+      } else {
+        const tom = (id) => { const a = Ajustes.porId[id + l], i = a.ler(d()); return i ? a.opcoes[i] : 'nenhum'; };
+        base = 'frequência ' + (Ajustes.porId['freq' + l].ler(d()) || 'não definida');
+        potencia = v('txp' + l); estreito = !!v('wn' + l);
+        ouvir = tom('rctcs') !== 'nenhum' ? tom('rctcs') : tom('rdcs');
+        falarTom = tom('tctcs') !== 'nenhum' ? tom('tctcs') : tom('tdcs');
+      }
+      const ou = ouvir && ouvir !== 'nenhum' ? ', ouve com ' + (nomeTom(ouvir).startsWith('tom') || ouvir[0] === 'D' ? nomeTom(ouvir) : ouvir) : '';
+      const tr = falarTom && falarTom !== 'nenhum' ? ', transmite com ' + (/^[\dD]/.test(falarTom) && !/hertz|DCS/.test(falarTom) ? nomeTom(falarTom) : falarTom) : '';
+      return `${base}, potência ${nomes[potencia] || nomes[0]}, ${estreito ? 'estreita' : 'larga'}${ou}${tr}`;
+    }
+    function completo() {
+      if (fm !== null) return `Rádio FM, ${String(fm / 10).replace('.', ',')} megahertz.`;
+      if (tela !== 'espera') return visor();
+      const ativo = lado();
+      return `${modoCanal() ? 'Modo canal' : 'Modo frequência'}. Lado A${ativo === 'a' ? ', ativo' : ''}: ${linha('a')}. Lado B${ativo === 'b' ? ', ativo' : ''}: ${linha('b')}.` + (v('keylock') ? ' Teclado travado.' : '');
+    }
+
+    function passoVarredura() {
+      if (!varrendo) return '';
+      if (modoCanal()) {
+        const lista = ocupados().filter((n) => Radio.lerCanal(d(), n).varrer);
+        if (!lista.length) { varrendo = false; return 'Nenhum canal marcado para varredura.'; }
+        const n = lista.find((x) => x > canalAtual()) ?? lista[0];
+        por('mr' + lado(), n);
+        return textoCanal(n);
+      }
+      passar(1);
+      return String(Ajustes.porId['freq' + lado()].ler(d()));
+    }
+
+    function teclaFM(t) {
+      if (t === 'call' || t === 'exit') { fm = null; return 'Rádio FM desligado. ' + visor(); }
+      if (t === 'cima' || t === 'baixo') { fm += t === 'cima' ? 1 : -1; if (fm > 1080) fm = 650; if (fm < 650) fm = 1080; return completo(); }
+      if (/^\d$/.test(t)) {
+        fmDigitos += t;
+        const prontos = fmDigitos.length >= (fmDigitos[0] === '1' ? 4 : 3);
+        if (!prontos) return fmDigitos.split('').join(' ');
+        const n = Number(fmDigitos);
+        fmDigitos = '';
+        if (n < 650 || n > 1080) return 'O rádio FM vai de 65 a 108 megahertz.';
+        fm = n;
+        return completo();
+      }
+      return 'No rádio FM valem os números, cima, baixo, CALL e EXIT.';
+    }
+
+    const ocupados = () => [...Array(128).keys()].filter((n) => Radio.lerCanal(d(), n));
+
+    // o que o menu atual oferece: {nomes, indice, aplicar}
+    function opcoes() {
+      if (menu === 27 || menu === 28) {
+        const lista = menu === 28 ? ocupados() : [...Array(128).keys()];
+        const livre = lista.findIndex((n) => !Radio.lerCanal(d(), n));
+        return { nomes: lista.map(textoCanal), indice: menu === 27 ? Math.max(livre, 0) : Math.max(lista.indexOf(canalAtual()), 0), aplicar: (i) => (menu === 27 ? guardar(lista[i]) : apagar(lista[i])) };
+      }
+      if (menu === 33) return { nomes: ['VHF', 'UHF'], indice: freqAtual() >= 400 ? 1 : 0, aplicar: (i) => trocarFaixa(i) };
+      if (menu === 40) return null;
+      if (menu === 15) return null;
+      if (modoCanal() && NO_CANAL[menu]) return opcoesCanal();
+      const a = Ajustes.porId[POR_LADO[menu] ? POR_LADO[menu] + lado() : (Ajustes.lista.find((x) => x.menu === menu) || {}).id];
+      if (!a) return null;
+      if (a.texto) { // deslocamento: valores comuns
+        const atualT = a.ler(d()), lista = DESLOCAMENTOS.includes(atualT) || !atualT ? DESLOCAMENTOS : [atualT, ...DESLOCAMENTOS];
+        return { nomes: lista.map((t) => t + ' megahertz'), indice: Math.max(lista.indexOf(atualT), 0), aplicar: (i) => { a.por(d(), lista[i]); } };
+      }
+      return { nomes: Ajustes.opcoes(d(), a), indice: a.ler(d()) || 0, aplicar: (i) => { a.por(d(), i); } };
+    }
+
+    function opcoesCanal() {
+      const n = canalAtual(), c = Radio.lerCanal(d(), n);
+      if (!c) return null;
+      const chave = NO_CANAL[menu];
+      let valores, nomes;
+      if (menu === 2) { nomes = Radio.potencias(d()); valores = nomes.map((_, i) => i); }
+      else if (menu === 5) { nomes = ['Larga', 'Estreita']; valores = [false, true]; }
+      else {
+        const modelo = Ajustes.porId[POR_LADO[menu] + 'a'];
+        nomes = modelo.opcoes;
+        valores = menu === 10 || menu === 12
+          ? ['nenhum', ...['N', 'I'].flatMap((p) => Radio.DTCS.map((x) => 'D' + String(x).padStart(3, '0') + p))]
+          : ['nenhum', ...Radio.TONS.map((t) => t.toFixed(1))];
+      }
+      return { nomes, indice: Math.max(valores.indexOf(c[chave]), 0), aplicar: (i) => { Radio.porCanal(d(), n, Object.assign(c, { [chave]: valores[i] })); return `Mudei o canal ${n}.`; } };
+    }
+
+    const nomeDe = (i) => { const o = opcoes(); return o ? o.nomes[i] : ''; };
+    function atual() {
+      if (menu === 15) return 'Código ' + Ajustes.valor(d(), Ajustes.porId.anicode) + '. Mude na tela de ajustes.';
+      if (menu === 40) return 'O reset não é simulado.';
+      const o = opcoes();
+      return o && o.nomes.length ? 'Agora: ' + o.nomes[o.indice] : 'Sem valor aqui.';
+    }
+
+    const freqAtual = () => Number(String(Ajustes.porId['freq' + lado()].ler(d())).replace(',', '.'));
+    function trocarFaixa(i) { por('freq' + lado(), i ? '446,000' : '146,520'); }
+    function guardar(n) {
+      const l = lado(), sft = v('sftd' + l);
+      const rx = Math.round(freqAtual() * 1e5) * 10;
+      const desloc = Math.round(Number(Ajustes.porId['offset' + l].ler(d()).replace(',', '.')) * 1e6) || 0;
+      const tom = (id) => Radio.lerCanal(d(), n) && modoCanal() ? Radio.lerCanal(d(), n)[id] : Radio.lerTom(d().imagem[(l === 'a' ? 0x0F10 : 0x0F30) + (id === 'tomRx' ? 14 : 16)] | (d().imagem[(l === 'a' ? 0x0F10 : 0x0F30) + (id === 'tomRx' ? 15 : 17)] << 8));
+      const c = { nome: '', rx, modoTx: sft && desloc ? (sft === 1 ? 'mais' : 'menos') : 'igual', desloc, tomRx: tom('tomRx'), tomTx: tom('tomTx'), potencia: v('txp' + l), estreito: !!v('wn' + l), varrer: true };
+      const erro = Radio.conferir(d(), c);
+      if (erro) return erro;
+      Radio.porCanal(d(), n, c);
+      return `Gravei ${Ajustes.mhz(rx)} no canal ${n}.`;
+    }
+    function apagar(n) {
+      if (n === undefined) return 'Não há canal para apagar.';
+      Radio.porCanal(d(), n, null);
+      return `Apaguei o canal ${n}.`;
+    }
+
+    function passar(sentido) {
+      if (modoCanal()) {
+        const lista = ocupados();
+        if (!lista.length) return 'Nenhum canal ocupado.';
+        const a = canalAtual();
+        const prox = sentido > 0 ? (lista.find((n) => n > a) ?? lista[0]) : ([...lista].reverse().find((n) => n < a) ?? lista[lista.length - 1]);
+        por('mr' + lado(), prox);
+      } else {
+        const passo = [2.5, 5, 6.25, 10, 12.5, 20, 25, 50][v('step' + lado())];
+        const f = Ajustes.mhz((freqAtual() + sentido * passo / 1000) * 1e6);
+        try { por('freq' + lado(), f); } catch (e) { return 'Fim da faixa. ' + visor(); }
+      }
+      return visor();
+    }
+
+    function numero(t) {
+      digitado += t;
+      if (tela === 'menu') {
+        if (digitado.length < 2 && Number(digitado) <= 4) return `Menu ${digitado}, falta um número ou aperte MENU.`;
+        const n = Number(digitado);
+        digitado = '';
+        if (n > 40) return 'Não existe menu ' + n + '. ' + visor();
+        menu = n;
+        return visor();
+      }
+      if (tela === 'valor') { digitado = ''; return 'Use cima e baixo para escolher o valor.'; }
+      if (modoCanal()) {
+        if (digitado.length < 3) return digitado.split('').join(' ');
+        const n = Number(digitado);
+        digitado = '';
+        if (n > 127) return 'Canal vai de 0 a 127.';
+        por('mr' + lado(), n);
+        return visor();
+      }
+      if (digitado.length < 6) return digitado.split('').join(' ');
+      const f = digitado.slice(0, 3) + ',' + digitado.slice(3);
+      digitado = '';
+      try { por('freq' + lado(), f); } catch (e) { return e.message; }
+      return visor();
+    }
+
+    function tecla(t) {
+      if (varrendo) { varrendo = false; return 'Varredura parada. ' + visor(); }
+      if (t === 'visor') return completo();
+      if (t === 'ajuda') return fm !== null ? 'Digite a estação, por exemplo 9 8 5 para 98,5.' : tela === 'espera' ? 'MENU abre os menus. Cima e baixo trocam de canal ou frequência.' : `${NOMES[menu]}. ${AJUDA[menu]}`;
+      if (t === 'trava') { por('keylock', v('keylock') ? 0 : 1); return v('keylock') ? 'Teclado travado.' : 'Teclado destravado.'; }
+      if (v('keylock')) return 'Teclado travado. Use Travar ou destravar.';
+      if (fm !== null) return teclaFM(t);
+      if (/^\d$/.test(t)) return numero(t);
+      const pendente = digitado;
+      digitado = '';
+      if (t === 'menu') {
+        if (tela === 'espera') { tela = 'menu'; return visor(); }
+        if (tela === 'menu') {
+          if (pendente) menu = Number(pendente);
+          const o = opcoes();
+          if (!o || !o.nomes.length) return atual();
+          tela = 'valor'; escolhido = o.indice;
+          return 'Escolha com cima e baixo, MENU confirma. ' + visor();
+        }
+        const o = opcoes();
+        const aviso = o.aplicar(escolhido);
+        const feito = `Confirmado. ${NOMES[menu]}: ${o.nomes[escolhido] || ''}.`;
+        tela = 'menu';
+        return aviso || feito;
+      }
+      if (t === 'exit') {
+        if (tela === 'valor') { tela = 'menu'; return 'Sem mudar. ' + visor(); }
+        tela = 'espera';
+        return visor();
+      }
+      if (t === 'cima' || t === 'baixo') {
+        const s = t === 'cima' ? 1 : -1;
+        if (tela === 'menu') { menu = (menu + s + 41) % 41; return visor(); }
+        if (tela === 'valor') { const n = opcoes().nomes.length; escolhido = (escolhido + s + n) % n; return nomeDe(escolhido); }
+        return passar(s);
+      }
+      if (tela !== 'espera') return 'Aperte EXIT para sair do menu primeiro.';
+      if (t === 'varrer') { varrendo = true; return 'Varredura ligada. Qualquer tecla para.'; }
+      if (t === 'call') {
+        if (!v('fmradio')) return 'O rádio FM está bloqueado nos ajustes.';
+        fm = 985; fmDigitos = '';
+        return 'Rádio FM ligado, só simulado, sem som. ' + completo();
+      }
+      if (t === 'moni') return 'MONI abre o silenciador para ouvir o chiado. Aqui não há som.';
+      if (t === 'vfomr') { por('workmode', modoCanal() ? 0 : 1); return (modoCanal() ? 'Modo canal. ' : 'Modo frequência. ') + visor(); }
+      if (t === 'ab') { por('displayab', v('displayab') ? 0 : 1); return visor(); }
+      if (t === 'faixa') { if (modoCanal()) return 'A tecla de faixa só vale no modo frequência.'; trocarFaixa(freqAtual() >= 400 ? 0 : 1); return visor(); }
+      if (t === 'potencia') {
+        const nomes = Radio.potencias(d());
+        if (modoCanal()) {
+          const n = canalAtual(), c = Radio.lerCanal(d(), n);
+          if (!c) return 'Canal vazio.';
+          c.potencia = (c.potencia + 1) % nomes.length;
+          Radio.porCanal(d(), n, c);
+          return 'Potência ' + nomes[c.potencia];
+        }
+        const p = (v('txp' + lado()) + 1) % nomes.length;
+        por('txp' + lado(), p);
+        return 'Potência ' + nomes[p];
+      }
+      return 'Tecla sem função na simulação.';
+    }
+
+    return {
+      tecla,
+      visor,
+      passoVarredura,
+      varrendo: () => varrendo,
+      estado: () => ({ tela, menu, modoCanal: modoCanal() }),
+      bipe: () => !!v('beep'),
+      reiniciar() { tela = 'espera'; digitado = ''; varrendo = false; fm = null; fmDigitos = ''; },
+    };
+  }
+
+  const Virtual = { criar, NOMES };
+  if (typeof module !== 'undefined' && module.exports) module.exports = Virtual;
+  else raiz.Virtual = Virtual;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>
+// Revisão falada, pacote de canais prontos e arrumação dos canais.
+(function (raiz) {
+  'use strict';
+  const Radio = raiz.Radio || require('./radio.js');
+  const Ajustes = raiz.Ajustes || require('./ajustes.js');
+
+  const base = (d) => (d.familia === 'classico' ? 0 : 1); // o clássico conta a partir do 0
+  const AMADOR = [[144e6, 148e6], [430e6, 440e6]];
+  const amador = (hz) => AMADOR.some(([a, z]) => hz >= a && hz <= z);
+  const transmite = (c) => (c.modoTx === 'bloqueada' ? null : c.modoTx === 'igual' ? c.rx : c.modoTx === 'outra' ? c.desloc : c.modoTx === 'mais' ? c.rx + c.desloc : c.rx - c.desloc);
+  const ocupados = (d) => [...Array(Radio.quantos(d)).keys()].map((n) => ({ n, c: Radio.lerCanal(d, n) })).filter((x) => x.c);
+  const vazio = (d) => { for (let n = base(d) ? 0 : 1; n < Radio.quantos(d); n++) if (!Radio.lerCanal(d, n)) return n; return -1; };
+
+  // devolve frases; as que começam com "Atenção" pedem um olhar
+  function revisar(d) {
+    const l = [], canais = ocupados(d);
+    l.push(`${d.modelo}${d.versao ? ', firmware ' + d.versao : ''}. ${canais.length} canais ocupados de ${Radio.quantos(d)}.`);
+    const fora = canais.filter((x) => { const t = transmite(x.c); return t !== null && !amador(t); });
+    if (fora.length) l.push('Atenção: estes canais transmitem fora das faixas de radioamador: ' + fora.map((x) => `canal ${x.n + base(d)}, ${Ajustes.mhz(transmite(x.c))}`).join('; ') + '. Em Arrumar canais você pode apagar ou deixar só escuta.');
+    const semNome = canais.filter((x) => !x.c.nome);
+    if (semNome.length) l.push(`${semNome.length} canais sem nome.`);
+    const lim = Radio.limites(d);
+    if (lim) {
+      const aberto = lim.vhf.de < 144 || lim.vhf.ate > 148 || lim.uhf.de < 430 || lim.uhf.ate > 440;
+      l.push(`${aberto ? 'Atenção: o rádio deixa transmitir além das faixas de radioamador. ' : ''}Limites: VHF ${lim.vhf.de} a ${lim.vhf.ate}, UHF ${lim.uhf.de} a ${lim.uhf.ate} megahertz.`);
+    }
+    if (d.familia === 'classico') {
+      const v = (id) => Ajustes.porId[id].ler(d);
+      const t = (id) => Ajustes.valor(d, Ajustes.porId[id]);
+      if (v('squelch') > 5) l.push(`Atenção: squelch ${v('squelch')} é alto e pode engolir sinal fraco. De 3 a 5 costuma ser melhor.`);
+      else if (v('squelch') === 0) l.push('Atenção: squelch 0 deixa o chiado aberto o tempo todo.');
+      else l.push(`Squelch ${t('squelch')}.`);
+      l.push(`Voz: ${t('voice')}. Bipe: ${t('beep')}. Tempo máximo transmitindo: ${t('timeout')}.`);
+      if (v('keylock') === 1) l.push('Atenção: o teclado está travado.');
+      l.push(`Liga em modo ${t('workmode').toLowerCase()}. Lado A: ${t('freqa')}. Lado B: ${t('freqb')}.`);
+    }
+    return l;
+  }
+
+  // tudo entra só para escuta: quem tem licença libera a transmissão canal por canal
+  const PACOTE = [['CHAMADA', 146.52], ['APRS', 145.57], ['ISS', 145.8], ['MAR 16', 156.8], ['MAR 06', 156.3], ['MAR 13', 156.65],
+    ...[462.5625, 462.5875, 462.6125, 462.6375, 462.6625, 462.6875, 462.7125].map((f, i) => ['TALK ' + (i + 1), f])];
+
+  function porPacote(d) {
+    const tem = new Set(ocupados(d).map((x) => x.c.rx));
+    const feitos = [];
+    for (const [nome, f] of PACOTE) {
+      const rx = Math.round(f * 1e6), n = vazio(d);
+      const c = { nome, rx, modoTx: 'bloqueada', desloc: 0, tomTx: 'nenhum', tomRx: 'nenhum', potencia: 0, estreito: false, varrer: true };
+      if (tem.has(rx) || n < 0 || Radio.conferir(d, c)) continue;
+      Radio.porCanal(d, n, c);
+      feitos.push(`canal ${n + base(d)}, ${nome}, ${Ajustes.mhz(rx)}`);
+    }
+    return feitos;
+  }
+
+  function campos(linha) {
+    const l = [];
+    let atual = '', aspas = false;
+    for (let i = 0; i < linha.length; i++) {
+      const ch = linha[i];
+      if (ch === '"') { if (aspas && linha[i + 1] === '"') { atual += '"'; i++; } else aspas = !aspas; }
+      else if (ch === ',' && !aspas) { l.push(atual); atual = ''; }
+      else atual += ch;
+    }
+    l.push(atual);
+    return l.map((x) => x.trim());
+  }
+
+  // Lista de canais no formato CSV do CHIRP. Entram nos canais vazios: nada do que já está é trocado.
+  function importarCSV(d, texto, soEscuta) {
+    const linhas = String(texto).replace(/^\uFEFF/, '').split(/\r?\n/).filter((x) => x.trim());
+    const cab = campos(linhas[0] || '');
+    if (!cab.includes('Frequency')) throw new Radio.ErroRadio('Este arquivo não é uma lista de canais do CHIRP, em CSV.');
+    const tom = (t) => { const n = Number(t); return Radio.TONS.includes(n) ? n.toFixed(1) : 'nenhum'; };
+    const dcs = (c, p) => (Radio.DTCS.includes(Number(c)) ? 'D' + String(Number(c)).padStart(3, '0') + (p === 'R' ? 'I' : 'N') : 'nenhum');
+    const tem = new Set(ocupados(d).map((x) => x.c.rx));
+    const r = { criados: 0, repetidos: 0, fora: 0, semLugar: 0 };
+    for (const linha of linhas.slice(1)) {
+      const v = campos(linha), col = (n) => v[cab.indexOf(n)] || '';
+      const rx = Math.round(Number(col('Frequency')) * 1e5) * 10, desloc = Math.round(Number(col('Offset')) * 1e5) * 10 || 0;
+      const duplex = col('Duplex'), modoT = col('Tone');
+      const c = {
+        nome: col('Name').slice(0, Radio.tamNome(d)), rx,
+        modoTx: soEscuta || duplex === 'off' ? 'bloqueada' : duplex === '+' ? 'mais' : duplex === '-' ? 'menos' : duplex === 'split' ? 'outra' : 'igual',
+        desloc: duplex === '+' || duplex === '-' || duplex === 'split' ? desloc : 0,
+        tomTx: modoT === 'Tone' ? tom(col('rToneFreq')) : modoT === 'TSQL' ? tom(col('cToneFreq')) : modoT === 'DTCS' ? dcs(col('DtcsCode'), col('DtcsPolarity')[0]) : 'nenhum',
+        tomRx: modoT === 'TSQL' ? tom(col('cToneFreq')) : modoT === 'DTCS' ? dcs(col('DtcsCode'), col('DtcsPolarity')[1]) : 'nenhum',
+        potencia: 0, estreito: col('Mode') === 'NFM', varrer: col('Skip') !== 'S',
+      };
+      if (!Number.isFinite(rx) || Radio.conferir(d, c)) { r.fora++; continue; }
+      if (tem.has(rx)) { r.repetidos++; continue; }
+      const n = vazio(d);
+      if (n < 0) { r.semLugar++; continue; }
+      Radio.porCanal(d, n, c);
+      tem.add(rx);
+      r.criados++;
+    }
+    return r;
+  }
+
+  // pedidos: [{de, para, nome, apagar, soEscuta}], com "para" no número de dentro (começa em 0).
+  // Ou faz tudo, ou não muda nada.
+  function arrumar(d, pedidos) {
+    const ficam = pedidos.filter((p) => !p.apagar);
+    const destinos = new Set();
+    const mexidos = new Set(pedidos.map((p) => p.de));
+    for (const p of ficam) {
+      const nome = p.para + base(d);
+      if (!(Number.isInteger(p.para) && p.para >= 0 && p.para < Radio.quantos(d))) throw new Radio.ErroRadio(`Número de canal fora da faixa: de ${base(d)} a ${Radio.quantos(d) - 1 + base(d)}.`);
+      if (destinos.has(p.para) || (!mexidos.has(p.para) && Radio.lerCanal(d, p.para))) throw new Radio.ErroRadio(`Dois canais ficariam no número ${nome}. Não mudei nada.`);
+      destinos.add(p.para);
+    }
+    const guardados = ficam.map((p) => Radio.tirarBruto(d, p.de));
+    for (const p of pedidos) Radio.porCanal(d, p.de, null);
+    ficam.forEach((p, i) => {
+      Radio.porBruto(d, p.para, guardados[i]);
+      const c = Radio.lerCanal(d, p.para);
+      const nome = p.nome === undefined ? c.nome : p.nome;
+      if (nome !== c.nome || (p.soEscuta && c.modoTx !== 'bloqueada')) Radio.porCanal(d, p.para, Object.assign(c, { nome }, p.soEscuta ? { modoTx: 'bloqueada' } : {}));
+    });
+  }
+
+  const Canais = { revisar, porPacote, importarCSV, arrumar, ocupados, base, PACOTE };
+  if (typeof module !== 'undefined' && module.exports) module.exports = Canais;
+  else raiz.Canais = Canais;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>
+// Listas de canais publicadas em www.uvrapido.com.br (página Downloads), no formato CSV do CHIRP.
+(function (raiz) {
+  'use strict';
+  const Listas = [
+    { id: "maritimo", nome: "Marítimo e talkabout", csv: "Location,Name,Frequency,Duplex,Offset,Tone,rToneFreq,cToneFreq,DtcsCode,DtcsPolarity,Mode,TStep,Skip,Comment,URCALL,RPT1CALL,RPT2CALL\n1,NAVAL1,156.050000,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n2,NAVAL2,156.100000,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n3,NAVAL3,156.150000,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n4,NAVAL4,156.200000,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n5,NAVAL5,156.250000,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n6,NAVAL6,156.300000,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n7,NAVAL7,156.350000,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n8,NAVAL8,156.400000,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n9,NAVAL9,156.450000,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n10,NAVAL10,156.500000,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n11,NAVAL11,156.550000,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n12,NAVAL12,156.600000,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n13,NAVAL13,156.650000,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n14,NAVAL14,156.700000,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n15,NAVAL15,156.750000,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n16,NAVAL16,156.800000,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n17,NAVAL17,156.850000,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n18,NAVAL18,156.900000,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n19,NAVAL19,156.950000,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n20,NAVAL20,157.000000,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n21,NAVAL21,157.050000,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n22,NAVAL22,157.100000,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n23,NAVAL23,157.150000,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n24,NAVAL24,157.200000,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n25,NAVAL25,157.250000,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n26,NAVAL26,157.300000,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n27,NAVAL27,157.350000,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n28,NAVAL28,157.000000,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n60,NAVAL60,156.025000,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n61,NAVAL61,156.075000,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n62,NAVAL62,156.125000,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n63,NAVAL63,156.175000,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n64,NAVAL64,156.225000,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n65,NAVAL65,156.275000,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n66,NAVAL66,156.325000,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n67,NAVAL67,156.375000,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n68,NAVAL68,156.425000,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n69,NAVAL69,156.475000,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n70,NAVAL70,156.525000,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n71,NAVAL71,156.575000,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n72,NAVAL72,156.625000,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n73,NAVAL73,156.675000,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n74,NAVAL74,156.725000,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n75,NAVAL75,156.775000,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n76,NAVAL76,156.825000,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n77,NAVAL77,156.875000,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n78,NAVAL78,156.925000,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n79,NAVAL79,156.975000,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n80,NAVAL80,157.025000,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n81,NAVAL81,157.075000,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n82,NAVAL82,157.125000,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n83,NAVAL83,157.175000,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n84,NAVAL84,157.225000,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n85,NAVAL85,157.275000,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n86,NAVAL86,157.325000,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n87,NAVAL87,157.375000,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n88,NAVAL88,157.425000,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n101,TALK01,462.562500,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n102,TALK02,462.587500,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n103,TALK03,462.612500,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n104,TALK04,462.637500,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n105,TALK05,462.662500,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n106,TALK06,462.687500,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n107,TALK07,462.712500,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n108,TALK08,467.562500,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n109,TALK09,467.587500,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n110,TALK10,467.612500,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n111,TALK11,467.637500,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n112,TALK12,467.662500,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n113,TALK13,467.687500,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n114,TALK14,467.712500,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,," },
+    { id: "walkie", nome: "Walkie-talkies", csv: "Location,Name,Frequency,Duplex,Offset,Tone,rToneFreq,cToneFreq,DtcsCode,DtcsPolarity,Mode,TStep,Skip,Comment,URCALL,RPT1CALL,RPT2CALL\n1,TALK01,462.562500,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n2,TALK02,462.587500,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n3,TALK03,462.612500,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n4,TALK04,462.637500,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n5,TALK05,462.662500,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n6,TALK06,462.687500,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n7,TALK07,462.712500,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n8,TALK08,467.562500,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n9,TALK09,467.587500,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n10,TALK10,467.612500,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n11,BAO-01,429.887500,,0.000000,TSQL,69.3,69.3,023,NN,FM,5.00,,,,,,\n12,BAO-02,430.200000,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n13,BAO-03,430.287500,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n14,BAO-04,446.006250,,0.000000,TSQL,103.5,103.5,023,NN,FM,5.00,,,,,,\n15,BAO-05,446.018750,,0.000000,TSQL,114.8,114.8,023,NN,FM,5.00,,,,,,\n16,BAO-06,446.031250,,0.000000,TSQL,127.3,127.3,023,NN,FM,5.00,,,,,,\n17,BAO-07,446.043750,,0.000000,TSQL,136.5,136.5,023,NN,FM,5.00,,,,,,\n18,BAO-08,446.056250,,0.000000,TSQL,88.5,162.2,023,NN,FM,5.00,,,,,,\n19,BAO-09,446.068750,,0.000000,DTCS,88.5,88.5,025,NN,FM,5.00,,,,,,\n20,BAO-10,446.081250,,0.000000,DTCS,88.5,88.5,032,NN,FM,5.00,,,,,,\n21,EP450-1,152.010000,,0.000000,DTCS,88.5,88.5,114,NN,FM,5.00,,,,,,\n22,EP450-2,152.050000,,0.000000,DTCS,88.5,88.5,343,NN,FM,5.00,,,,,,\n23,EP450-3,152.090000,,0.000000,DTCS,88.5,88.5,734,NN,FM,5.00,,,,,,\n24,EP450-4,152.130000,,0.000000,DTCS,88.5,88.5,251,NN,FM,5.00,,,,,,\n25,EP450-5,152.170000,,0.000000,DTCS,88.5,88.5,445,NN,FM,5.00,,,,,," },
+    { id: "dario", nome: "Pacote Dario Quiroz", csv: "Location,Name,Frequency,Duplex,Offset,Tone,rToneFreq,cToneFreq,DtcsCode,DtcsPolarity,Mode,TStep,Skip,Comment,URCALL,RPT1CALL,RPT2CALL\n1,TALK01,462.562500,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n2,TALK02,462.587500,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n3,TALK03,462.612500,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n4,TALK04,462.637500,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n5,TALK05,462.662500,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n6,TALK06,462.687500,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n7,TALK07,462.712500,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n8,TALK08,467.562500,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n9,TALK09,467.587500,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n10,TALK10,467.612500,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n11,TALK11,467.637500,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n12,TALK12,467.662500,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n13,TALK13,467.687500,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n14,TALK14,467.712500,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n15,TALK15,462.550000,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n16,TALK16,462.575000,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n17,TALK17,462.600000,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n18,TALK18,462.625000,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n19,TALK19,462.650000,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n20,TALK20,462.675000,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n21,TALK21,462.700000,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n22,TALK22,462.725000,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n23,777-01,462.125000,,0.000000,TSQL,69.3,69.3,023,NN,FM,5.00,S,,,,,\n24,777-02,462.225000,,0.000000,,88.5,88.5,023,NN,FM,5.00,S,,,,,\n25,777-03,462.325000,,0.000000,,88.5,88.5,023,NN,FM,5.00,S,,,,,\n26,777-04,462.425000,,0.000000,TSQL,103.5,103.5,023,NN,NFM,5.00,S,,,,,\n27,777-05,462.525000,,0.000000,TSQL,114.8,114.8,023,NN,FM,5.00,S,,,,,\n28,777-06,462.625000,,0.000000,TSQL,127.3,127.3,023,NN,FM,5.00,S,,,,,\n29,777-07,462.725000,,0.000000,TSQL,136.5,136.5,023,NN,FM,5.00,S,,,,,\n30,777-08,462.825000,,0.000000,TSQL,162.2,162.2,023,NN,FM,5.00,S,,,,,\n31,777-09,462.925000,,0.000000,DTCS,88.5,88.5,025,NN,FM,5.00,S,,,,,\n32,777-10,463.025000,,0.000000,DTCS,88.5,88.5,051,NN,FM,5.00,S,,,,,\n33,777-11,463.125000,,0.000000,DTCS,88.5,88.5,125,NN,FM,5.00,S,,,,,\n34,777-12,463.225000,,0.000000,DTCS,88.5,88.5,731,NN,FM,5.00,S,,,,,\n35,777-13,463.525000,,0.000000,DTCS,88.5,88.5,331,NN,FM,5.00,S,,,,,\n36,777-14,450.225000,,0.000000,DTCS,88.5,88.5,023,NN,FM,5.00,S,,,,,\n37,777-15,460.325000,,0.000000,,88.5,88.5,023,NN,FM,5.00,S,,,,,\n38,777-16,469.950000,,0.000000,TSQL,203.5,203.5,023,NN,FM,5.00,,,,,,\n39,450-01,152.010000,,0.000000,DTCS,88.5,88.5,114,NN,FM,5.00,,,,,,\n40,450-02,152.050000,,0.000000,DTCS,88.5,88.5,343,NN,FM,5.00,,,,,,\n41,450-03,152.090000,,0.000000,DTCS,88.5,88.5,734,NN,FM,5.00,,,,,,\n42,450-04,152.130000,,0.000000,DTCS,88.5,88.5,251,NN,FM,5.00,,,,,,\n43,450-05,152.170000,,0.000000,DTCS,88.5,88.5,445,NN,FM,5.00,,,,,,\n44,MAR-16,156.800000,,0.000000,,88.5,88.5,023,NN,FM,5.00,,,,,,\n45,VHFRPT,146.610000,-,0.600000,Tone,110.9,88.5,023,NN,FM,5.00,,,,,," },
+  ];
+  if (typeof module !== 'undefined' && module.exports) module.exports = Listas;
+  else raiz.Listas = Listas;
+})(typeof window !== 'undefined' ? window : globalThis);
+</script>
+<script>
+// Telas do Rádio Acessível. O que fala com o rádio está em radio.js.
+'use strict';
+
+const $ = (id) => document.getElementById(id);
+let dados = null;     // o que está sendo editado
+let original = null;  // como estava quando foi lido ou aberto
+let canalAtual = 0;
+let ocupado = false;
+
+function falar(t) {
+  const s = $('status');
+  s.textContent = '';
+  setTimeout(() => { s.textContent = t; }, 60);
+}
+
+function mostrar(nome, foco) {
+  document.querySelectorAll('section.tela').forEach((s) => { s.hidden = s.id !== 'tela-' + nome; });
+  const alvo = foco || document.querySelector('#tela-' + nome + ' h1');
+  if (alvo) setTimeout(() => alvo.focus(), 100);
+  window.scrollTo(0, 0);
+}
+
+const mhz = (hz) => (hz / 1e6).toFixed(5).replace(/0{1,2}$/, '').replace('.', ',');
+const hzDe = (s) => Math.round(Number(String(s).trim().replace(',', '.')) * 1e5) * 10;
+
+// ---------------------------------------------------------------- operações demoradas
+let ultimoAviso = 0;
+function andamento(pct, oque) {
+  $('barra').value = pct;
+  const marco = Math.floor(pct / 25);
+  const chave = (oque || '') + marco;
+  if (chave !== andamento.chave && Date.now() - ultimoAviso > 800) {
+    andamento.chave = chave; ultimoAviso = Date.now();
+    falar(`${oque || 'Lendo o rádio'}: ${pct} por cento.`);
+  }
+}
+async function demorado(fn) {
+  if (ocupado) return;
+  ocupado = true;
+  $('barra').hidden = false; $('barra').value = 0;
+  document.querySelectorAll('button').forEach((b) => { b.setAttribute('aria-disabled', 'true'); });
+  try { await fn(); }
+  catch (e) { falar('Não deu certo. ' + e.message); }
+  finally {
+    ocupado = false;
+    $('barra').hidden = true;
+    document.querySelectorAll('button').forEach((b) => b.removeAttribute('aria-disabled'));
+  }
+}
+
+// enquanto conversa com o rádio, nenhum toque muda nada
+for (const tipo of ['click', 'submit', 'change', 'input']) {
+  document.addEventListener(tipo, (e) => {
+    if (!ocupado || e.target.tagName === 'A') return;
+    e.stopPropagation(); e.preventDefault();
+    if (tipo === 'click') falar('Espere terminar.');
+  }, true);
+}
+
+function salvarBackup(d, motivo) {
+  const data = new Date().toISOString().slice(0, 19).replace(/[T:]/g, '-');
+  const nome = `radio-backup-${motivo}-${data}.json`;
+  const conteudo = Radio.backup(d);
+  if (window.Cabo) {
+    if (!window.Cabo.salvar(nome, conteudo)) throw new Radio.ErroRadio('Não consegui salvar o backup em Downloads, então parei aqui.');
+    return nome;
+  }
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([conteudo], { type: 'application/json' }));
+  a.download = nome;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  return nome;
+}
+
+function carregar(d) {
+  original = d;
+  dados = Radio.copia(d);
+  $('resumo').textContent = `Modelo: ${d.modelo}.` + (d.versao ? ` Firmware: ${d.versao}.` : '') +
+    (d.familia === 'novo' ? ' Este ouve aviação de 108 a 136 megahertz, sem desbloquear nada.' : ' Este não ouve aviação: só recebe em FM.');
+  $('bt-aviao').hidden = d.familia !== 'novo';
+  $('bt-limites').hidden = !Radio.limites(d);
+  $('bt-virtual').hidden = $('bt-ajustes').hidden = d.familia !== 'classico';
+  $('busca').value = '';
+  listar();
+  mostrar('radio');
+}
+
+// ---------------------------------------------------------------- lista
+function descrever(n) {
+  const c = Radio.lerCanal(dados, n);
+  if (!c) return `Canal ${n + numeroBase()}: vazio`;
+  return `Canal ${n + numeroBase()}: ${c.nome || 'sem nome'}, ${mhz(c.rx)}` + (c.modoTx === 'bloqueada' ? ', só escuta' : '');
+}
+// o clássico conta canais a partir do 0; os novos, a partir do 1
+const numeroBase = () => (dados.familia === 'classico' ? 0 : 1);
+
+function listar() {
+  const ul = $('canais');
+  ul.textContent = '';
+  const termo = $('busca').value.trim().toLowerCase();
+  let usados = 0, mostrados = 0;
+  for (let n = 0; n < Radio.quantos(dados); n++) {
+    if (!Radio.lerCanal(dados, n)) continue;
+    usados++;
+    const t = descrever(n);
+    if (termo && !t.toLowerCase().includes(termo) && !t.includes(termo.replace('.', ','))) continue;
+    mostrados++;
+    const li = document.createElement('li');
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.textContent = t;
+    b.dataset.canal = n;
+    b.addEventListener('click', () => abrirCanal(n));
+    li.appendChild(b);
+    ul.appendChild(li);
+  }
+  $('contagem').textContent = `${usados} canais ocupados de ${Radio.quantos(dados)}.` + (termo ? ` ${mostrados} na busca.` : '');
+}
+
+// ---------------------------------------------------------------- um canal
+const nomeTom = (t) => t === 'nenhum' ? 'Nenhum' : t[0] === 'D' ? `DCS ${t.slice(1, 4)} ${t[4] === 'I' ? 'invertido' : 'normal'}` : `CTCSS ${t.replace('.', ',')} hertz`;
+function opcoesTom(sel) {
+  if (sel.options.length) return;
+  const todos = ['nenhum', ...Radio.TONS.map((t) => t.toFixed(1)), ...['N', 'I'].flatMap((p) => Radio.DTCS.map((c) => 'D' + String(c).padStart(3, '0') + p))];
+  for (const t of todos) sel.add(new Option(nomeTom(t), t));
+}
+function escolher(sel, valor) {
+  if (![...sel.options].some((o) => o.value === valor)) sel.add(new Option(nomeTom(valor), valor));
+  sel.value = valor;
+}
+
+function ajustarDesloc() {
+  const m = $('c-modo').value;
+  $('campo-desloc').hidden = m === 'igual' || m === 'bloqueada';
+  $('rotulo-desloc').textContent = m === 'outra' ? 'Frequência de transmissão, em megahertz' : 'Deslocamento, em megahertz';
+}
+
+function abrirCanal(n, sugestao) {
+  canalAtual = n;
+  const c = Radio.lerCanal(dados, n) || sugestao || { nome: '', rx: 0, modoTx: 'igual', desloc: 0, tomTx: 'nenhum', tomRx: 'nenhum', potencia: 0, estreito: false, varrer: true };
+  $('titulo-canal').textContent = 'Canal ' + (n + numeroBase());
+  $('c-nome').value = c.nome;
+  $('c-nome').maxLength = Radio.tamNome(dados);
+  $('c-rx').value = c.rx ? mhz(c.rx) : '';
+  $('c-modo').value = c.modoTx;
+  $('c-desloc').value = c.desloc ? mhz(c.desloc) : '';
+  opcoesTom($('c-tomtx')); opcoesTom($('c-tomrx'));
+  escolher($('c-tomtx'), c.tomTx); escolher($('c-tomrx'), c.tomRx);
+  const p = $('c-potencia');
+  p.textContent = '';
+  Radio.potencias(dados).forEach((nome, i) => p.add(new Option(nome, i)));
+  p.value = c.potencia;
+  $('c-largura').value = c.estreito ? 'estreito' : 'largo';
+  $('c-varrer').checked = c.varrer;
+  ajustarDesloc();
+  mostrar('canal');
+}
+
+function voltarAoRadio(n) {
+  listar();
+  mostrar('radio', document.querySelector(`#canais button[data-canal="${n}"]`));
+}
+
+$('form-canal').addEventListener('submit', (ev) => {
+  ev.preventDefault();
+  const c = {
+    nome: $('c-nome').value.trim(), rx: hzDe($('c-rx').value), modoTx: $('c-modo').value, desloc: hzDe($('c-desloc').value || '0'),
+    tomTx: $('c-tomtx').value, tomRx: $('c-tomrx').value, potencia: Number($('c-potencia').value),
+    estreito: $('c-largura').value === 'estreito', varrer: $('c-varrer').checked,
+  };
+  if (Radio.aviacao(dados, c.rx)) c.modoTx = 'bloqueada';
+  const erro = Radio.conferir(dados, c);
+  if (erro) { falar(erro); return; }
+  Radio.porCanal(dados, canalAtual, c);
+  voltarAoRadio(canalAtual);
+  falar('Canal guardado aqui no app. Para ir para o rádio, use Gravar no rádio.' + (Radio.aviacao(dados, c.rx) ? ' Faixa de aviação: transmissão bloqueada.' : ''));
+});
+$('c-modo').addEventListener('change', ajustarDesloc);
+$('bt-cancelar').addEventListener('click', () => voltarAoRadio(canalAtual));
+$('bt-apagar').addEventListener('click', () => {
+  Radio.porCanal(dados, canalAtual, null);
+  voltarAoRadio(canalAtual);
+  falar('Canal apagado aqui no app. No rádio, só depois de gravar.');
+});
+
+function primeiroVazio(desde) {
+  for (let n = desde; n < Radio.quantos(dados); n++) if (!Radio.lerCanal(dados, n)) return n;
+  return -1;
+}
+$('bt-novo').addEventListener('click', () => {
+  const n = primeiroVazio(numeroBase() ? 0 : 1);
+  if (n < 0) falar('Não há canal vazio.'); else abrirCanal(n);
+});
+
+// frequências internacionais; as do aeroporto da sua cidade você acrescenta como canal novo
+const AVIACAO = [['EMERG', 121.5], ['AR-AR', 123.45]];
+$('bt-aviao').addEventListener('click', () => {
+  const feitos = [];
+  for (const [nome, f] of AVIACAO) {
+    const existe = [...Array(Radio.quantos(dados)).keys()].some((n) => (Radio.lerCanal(dados, n) || {}).rx === f * 1e6);
+    const n = primeiroVazio(0);
+    if (existe || n < 0) continue;
+    Radio.porCanal(dados, n, { nome, rx: f * 1e6, modoTx: 'bloqueada', desloc: 0, tomTx: 'nenhum', tomRx: 'nenhum', potencia: 1, estreito: false, varrer: true });
+    feitos.push(`${nome} ${mhz(f * 1e6)} no canal ${n + numeroBase()}`);
+  }
+  listar();
+  falar(feitos.length ? 'Criados, só para escuta: ' + feitos.join('; ') + '. Falta gravar no rádio.' : 'Esses canais de aviação já existem.');
+});
+
+// ---------------------------------------------------------------- faixas
+function preencherLimites(l) {
+  $('v-de').value = l.vhf.de; $('v-ate').value = l.vhf.ate;
+  $('u-de').value = l.uhf.de; $('u-ate').value = l.uhf.ate;
+}
+$('bt-limites').addEventListener('click', () => { preencherLimites(Radio.limites(dados)); mostrar('limites'); });
+$('bt-abrirfaixas').addEventListener('click', () => { preencherLimites(Radio.limitesAbertos(dados)); falar('Preenchido com o máximo. Falta guardar.'); });
+$('bt-fabrica').addEventListener('click', () => { preencherLimites(Radio.limites(original)); falar('Preenchido com o que estava no rádio. Falta guardar.'); });
+$('bt-voltar-limites').addEventListener('click', () => mostrar('radio', $('bt-limites')));
+$('form-limites').addEventListener('submit', (ev) => {
+  ev.preventDefault();
+  const n = (id) => Number($(id).value.trim());
+  try {
+    const antes = Radio.limites(dados);
+    Radio.porLimites(dados, { vhf: { de: n('v-de'), ate: n('v-ate'), liga: antes.vhf.liga }, uhf: { de: n('u-de'), ate: n('u-ate'), liga: antes.uhf.liga } });
+  } catch (e) { falar(e.message); return; }
+  mostrar('radio', $('bt-limites'));
+  falar('Faixas guardadas aqui no app. Para valer no rádio, grave.' + (Radio.limites(dados).vhf.de < 136 ? ' Como o VHF começa abaixo de 136, a transmissão em VHF ficará desligada.' : ''));
+});
+
+// ---------------------------------------------------------------- ler, abrir, gravar
+$('bt-ler').addEventListener('click', () => demorado(async () => {
+  await Porta.escolher();
+  const cabo = Porta.nome ? Porta.nome() : '';
+  falar(`Lendo o rádio${cabo ? ' pelo ' + cabo : ''}. Pode levar um minuto.`);
+  let d;
+  try { d = await Radio.ler(Porta, $('modelo').value, andamento); }
+  catch (e) {
+    if (cabo && /saudação/.test(e.message)) e.message += ` O computador está vendo o ${cabo}, então confira o plugue no rádio. Se você tiver outro aparelho USB de porta serial ligado, use Escolher outra porta.`;
+    throw e;
+  }
+  const nome = salvarBackup(d, 'leitura');
+  carregar(d);
+  falar(`Li o rádio: ${d.modelo}. Backup salvo em Downloads com o nome ${nome}.`);
+}));
+
+if (Porta.trocar) $('bt-porta').hidden = false;
+$('bt-porta').addEventListener('click', () => demorado(async () => {
+  await Porta.trocar();
+  falar(`Porta escolhida${Porta.nome() ? ': ' + Porta.nome() : ''}. Agora toque em Ler o rádio.`);
+}));
+
+$('bt-abrir').addEventListener('click', () => $('arquivo').click());
+$('arquivo').addEventListener('change', async () => {
+  const f = $('arquivo').files[0];
+  $('arquivo').value = '';
+  if (!f) return;
+  try {
+    const d = Radio.abrirBackup(await f.text());
+    carregar(d);
+    falar('Backup aberto. Para devolver ao rádio, use Gravar no rádio.');
+  } catch (e) { falar(e.message); }
+});
+$('bt-salvar').addEventListener('click', () => {
+  try { falar('Backup salvo: ' + salvarBackup(dados, 'editado')); } catch (e) { falar(e.message); }
+});
+$('bt-inicio').addEventListener('click', () => mostrar('inicio'));
+$('busca').addEventListener('input', listar);
+
+function mudancas() {
+  const l = [];
+  for (let n = 0; n < Radio.quantos(dados); n++) {
+    const a = JSON.stringify(Radio.lerCanal(original, n)), b = JSON.stringify(Radio.lerCanal(dados, n));
+    if (a === b) continue;
+    l.push(b === 'null' ? `Apagar o canal ${n + numeroBase()}` : (a === 'null' ? 'Criar. ' : 'Mudar. ') + descrever(n));
+  }
+  const a = Radio.limites(original), b = Radio.limites(dados);
+  if (a && JSON.stringify(a) !== JSON.stringify(b)) l.push(`Faixas: VHF ${b.vhf.de} a ${b.vhf.ate}, UHF ${b.uhf.de} a ${b.uhf.ate}`);
+  l.push(...Ajustes.mudancas(original, dados));
+  return l;
+}
+$('bt-gravar').addEventListener('click', () => {
+  const l = mudancas();
+  if (!l.length) l.push('Nada mudou desde a leitura. Se você abriu um backup, gravar devolve ao rádio o que está nele.');
+  $('mudancas').textContent = '';
+  for (const t of l) { const li = document.createElement('li'); li.textContent = t; $('mudancas').appendChild(li); }
+  mostrar('confirmar');
+});
+$('bt-nao').addEventListener('click', () => mostrar('radio', $('bt-gravar')));
+$('bt-sim').addEventListener('click', () => demorado(async () => {
+  if (dados.demo) { falar('Este é o rádio de demonstração: não há o que gravar. Leia o seu rádio primeiro.'); return; }
+  await Porta.escolher();
+  const r = await Radio.gravar(Porta, dados, andamento, (atual) => salvarBackup(atual, 'antes-de-gravar'));
+  if (!r.mudou) { mostrar('radio'); falar('O rádio já estava igual. Não gravei nada.'); return; }
+  r.lido.modelo = dados.modelo;
+  carregar(r.lido);
+  falar('Gravado e conferido. Desligue e ligue o rádio.');
+}));
+
+// Voltar do Android: devolve true se havia tela para fechar
+window.appVoltar = () => {
+  if (ocupado) { falar('Espere terminar.'); return true; }
+  if (!$('tela-canal').hidden) { voltarAoRadio(canalAtual); return true; }
+  if (['limites', 'confirmar', 'ajustes', 'virtual', 'revisao', 'arrumar'].some((t) => !$('tela-' + t).hidden)) { mostrar('radio'); return true; }
+  if (!$('tela-radio').hidden || !$('tela-ouvir').hidden) { mostrar('inicio'); return true; }
+  return false;
+};
+
+const tema = (t) => { document.documentElement.dataset.tema = t; if (window.Cabo) window.Cabo.tema(t); };
+$('tema').value = localStorage.getItem('tema') || 'escuro';
+tema($('tema').value);
+$('tema').addEventListener('change', () => { localStorage.setItem('tema', $('tema').value); tema($('tema').value); });
+
+window.atualizacao = (j) => {
+  if (j.erro) { falar('Atualização: ' + j.erro); return; }
+  if (j.progresso !== undefined) { falar(`Baixando: ${j.progresso} por cento.`); return; }
+  $('novidade').hidden = false;
+  $('novidade-texto').textContent = `Versão nova ${j.versao}. ${j.novidades}`;
+  falar('Há uma versão nova do app, na tela inicial.');
+};
+$('bt-atualizar').addEventListener('click', () => window.Cabo && window.Cabo.atualizar());
+</script>
+<script>
+// Voz e sons do rádio virtual. Os sons iguais aos do aparelho só existem se forem gravados dele.
+'use strict';
+
+const Sons = (() => {
+  const nomes = [['bipe', 'Bipe de tecla'], ...[...'0123456789'].map((n) => ['d' + n, 'Número ' + n]),
+    ['menu', 'Palavra Menu'], ['confirma', 'Confirmar'], ['cancela', 'Cancelar ou sair'], ['freq', 'Modo frequência'], ['canal', 'Modo canal'],
+    ...Virtual.NOMES.map((n, i) => ['m' + i, `Menu ${i}: ${n}`])];
+  const gravados = new Map();
+  let ctx = null, tocando = null, vez = 0, ocupadoGravando = false;
+  const audio = () => (ctx = ctx || new AudioContext());
+
+  // guarda no próprio navegador; sem isso, os sons valem só até fechar
+  const banco = new Promise((ok) => {
+    try {
+      const p = indexedDB.open('radio-sons', 1);
+      p.onupgradeneeded = () => p.result.createObjectStore('sons');
+      p.onsuccess = () => ok(p.result);
+      p.onerror = () => ok(null);
+    } catch (e) { ok(null); }
+  });
+  const guardar = async (id, som) => {
+    const b = await banco;
+    if (!b) return;
+    const loja = b.transaction('sons', 'readwrite').objectStore('sons');
+    if (som) loja.put(som, id); else loja.delete(id);
+  };
+  banco.then((b) => {
+    if (!b) return;
+    b.transaction('sons').objectStore('sons').openCursor().onsuccess = (e) => {
+      const c = e.target.result;
+      if (!c) { rotular(); return; }
+      gravados.set(c.key, c.value);
+      c.continue();
+    };
+  });
+
+  const vozLigada = () => $('voz-propria').checked && 'speechSynthesis' in window && speechSynthesis.getVoices().length > 0;
+
+  function calar() {
+    vez++;
+    if ('speechSynthesis' in window) speechSynthesis.cancel();
+    if (tocando) { try { tocando.stop(); } catch (e) { /* já parou */ } tocando = null; }
+  }
+  function tocar(id) {
+    const s = gravados.get(id);
+    if (!s) return Promise.resolve(false);
+    return new Promise((ok) => {
+      const c = audio(), b = c.createBuffer(1, s.amostras.length, s.taxa), f = c.createBufferSource();
+      b.copyToChannel(s.amostras, 0);
+      f.buffer = b; f.connect(c.destination);
+      f.onended = () => ok(true);
+      tocando = f; f.start();
+    });
+  }
+  function tom(hz, seg) {
+    const c = audio(), o = c.createOscillator(), g = c.createGain();
+    o.frequency.value = hz; g.gain.value = 0.08;
+    o.connect(g).connect(c.destination);
+    o.start(); o.stop(c.currentTime + seg);
+  }
+
+  // bipe, depois a palavra do rádio (se gravada), depois o texto em português
+  async function dizer(texto, id, comBipe) {
+    calar();
+    const minha = vez;
+    $('visor-virtual').textContent = texto;
+    try {
+      if (comBipe && !gravados.has(id) && !(await tocar('bipe'))) tom(1200, 0.05);
+      if (id) await tocar(id);
+    } catch (e) { /* sem áudio, segue só a fala */ }
+    if (minha !== vez) return;
+    if (!vozLigada()) { falar(texto); return; }
+    const u = new SpeechSynthesisUtterance(texto);
+    u.lang = 'pt-BR'; u.rate = 1.1;
+    speechSynthesis.speak(u);
+  }
+
+  // corta o silêncio do começo e do fim
+  function aparar(amostras, taxa) {
+    let pico = 0;
+    for (const x of amostras) pico = Math.max(pico, Math.abs(x));
+    if (pico < 0.02) return null;
+    const corte = pico * 0.08, folga = Math.round(taxa * 0.03);
+    let de = 0, ate = amostras.length - 1;
+    while (Math.abs(amostras[de]) < corte) de++;
+    while (Math.abs(amostras[ate]) < corte) ate--;
+    return amostras.slice(Math.max(de - folga, 0), ate + folga);
+  }
+  const esperar = (ms) => new Promise((ok) => setTimeout(ok, ms));
+  async function gravar() {
+    if (ocupadoGravando) return;
+    ocupadoGravando = true;
+    calar();
+    const id = $('som-item').value;
+    let fluxo = null;
+    try {
+      const entrada = $('entrada').value;
+      fluxo = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: entrada ? { exact: entrada } : undefined, echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+      falar('Depois do bipe, faça o som no rádio.');
+      await esperar(3000);
+      tom(880, 0.15);
+      await esperar(300);
+      const g = new MediaRecorder(fluxo), partes = [];
+      g.ondataavailable = (e) => partes.push(e.data);
+      const fim = new Promise((ok) => { g.onstop = ok; });
+      g.start(); await esperar(3000); g.stop(); await fim;
+      const b = await audio().decodeAudioData(await new Blob(partes).arrayBuffer());
+      const amostras = aparar(b.getChannelData(0), b.sampleRate);
+      if (!amostras) { falar('Não ouvi nada. Aumente o volume do rádio ou confira a entrada de áudio e grave de novo.'); return; }
+      const som = { amostras, taxa: b.sampleRate };
+      gravados.set(id, som);
+      await guardar(id, som);
+      rotular();
+      await tocar(id);
+      const prox = nomes[nomes.findIndex((n) => n[0] === id) + 1];
+      if (prox) $('som-item').value = prox[0];
+      falar('Gravado.' + (prox ? ' Próximo: ' + prox[1] + '.' : ' Era o último.'));
+    } catch (e) {
+      falar('Não consegui gravar. Motivo provável: microfone bloqueado no navegador ou nenhuma entrada ligada. ' + e.message);
+    } finally {
+      if (fluxo) fluxo.getTracks().forEach((t) => t.stop());
+      ocupadoGravando = false;
+    }
+  }
+
+  function rotular() {
+    const s = $('som-item'), atual = s.value;
+    s.textContent = '';
+    for (const [id, nome] of nomes) s.add(new Option(nome + (gravados.has(id) ? ', gravado' : ''), id));
+    if (atual) s.value = atual;
+    $('som-total').textContent = `${gravados.size} de ${nomes.length} sons gravados.`;
+  }
+
+  rotular();
+  try { $('voz-propria').checked = localStorage.getItem('vozPropria') !== 'nao'; } catch (e) { /* sem armazenamento */ }
+  $('voz-propria').addEventListener('change', () => {
+    calar();
+    try { localStorage.setItem('vozPropria', $('voz-propria').checked ? 'sim' : 'nao'); } catch (e) { /* sem armazenamento */ }
+  });
+  if (window.Cabo || !navigator.mediaDevices || !window.MediaRecorder) $('meus-sons').hidden = true;
+  $('bt-meus-sons').addEventListener('click', () => {
+    const abrir = $('painel-sons').hidden;
+    $('painel-sons').hidden = !abrir;
+    $('bt-meus-sons').setAttribute('aria-expanded', String(abrir));
+  });
+  $('bt-som-gravar').addEventListener('click', gravar);
+  $('bt-som-ouvir').addEventListener('click', async () => { calar(); if (!(await tocar($('som-item').value))) falar('Esse ainda não foi gravado.'); });
+  $('bt-som-apagar').addEventListener('click', async () => {
+    const id = $('som-item').value;
+    gravados.delete(id); await guardar(id, null); rotular(); falar('Som apagado.');
+  });
+
+  return { dizer, calar };
+})();
+</script>
+<script>
+// Telas de ajustes, rádio virtual e escuta. Usa o que app.js define (dados, falar, mostrar, carregar).
+'use strict';
+
+// ---------------------------------------------------------------- ajustes
+function montarAjustes() {
+  const caixa = $('lista-ajustes');
+  caixa.textContent = '';
+  const grupos = {};
+  for (const a of Ajustes.lista) (grupos[a.grupo] = grupos[a.grupo] || []).push(a);
+  for (const [nome, itens] of Object.entries(grupos)) {
+    const h = document.createElement('h2');
+    h.textContent = nome;
+    caixa.appendChild(h);
+    for (const a of itens) {
+      const rotulo = document.createElement('label');
+      rotulo.textContent = a.rotulo;
+      rotulo.htmlFor = 'aj-' + a.id;
+      const campo = document.createElement(a.texto ? 'input' : 'select');
+      campo.id = 'aj-' + a.id;
+      if (a.texto) {
+        campo.maxLength = a.max;
+        campo.autocomplete = 'off';
+        campo.value = a.ler(dados);
+      } else {
+        Ajustes.opcoes(dados, a).forEach((o, i) => campo.add(new Option(o, i)));
+        if (a.ler(dados) === null) campo.add(new Option('Desconhecido, não mexer', -1));
+        campo.value = a.ler(dados) === null ? -1 : a.ler(dados);
+      }
+      campo.addEventListener('change', () => {
+        try {
+          if (a.texto) { a.por(dados, campo.value); campo.value = a.ler(dados); }
+          else if (campo.value !== '-1') a.por(dados, Number(campo.value));
+        } catch (e) { falar(e.message); campo.value = a.ler(dados); }
+      });
+      caixa.append(rotulo, campo);
+    }
+  }
+}
+$('bt-ajustes').addEventListener('click', () => { montarAjustes(); mostrar('ajustes'); });
+$('bt-voltar-ajustes').addEventListener('click', () => { listar(); mostrar('radio', $('bt-ajustes')); });
+
+// ---------------------------------------------------------------- rádio virtual
+const virtual = Virtual.criar(() => dados);
+let varredura = null;
+function acompanharVarredura() {
+  clearInterval(varredura);
+  if (!virtual.varrendo()) return;
+  varredura = setInterval(() => {
+    if ($('tela-virtual').hidden) virtual.reiniciar();
+    if (!virtual.varrendo()) { clearInterval(varredura); return; }
+    Sons.dizer(virtual.passoVarredura(), null, true);
+  }, 2500);
+}
+// qual palavra o rádio diria nesta tecla
+function palavra(t, antes, depois) {
+  if (/^\d$/.test(t)) return 'd' + t;
+  if (t === 'menu') return antes.tela === 'valor' ? 'confirma' : antes.tela === 'espera' && depois.tela === 'menu' ? 'menu' : null;
+  if ((t === 'cima' || t === 'baixo') && depois.tela === 'menu') return 'm' + depois.menu;
+  if (t === 'exit') return 'cancela';
+  if (t === 'vfomr') return depois.modoCanal ? 'canal' : 'freq';
+  return null;
+}
+function apertar(t) {
+  const antes = virtual.estado(), texto = virtual.tecla(t);
+  Sons.dizer(texto, palavra(t, antes, virtual.estado()), virtual.bipe());
+  acompanharVarredura();
+}
+$('bt-gravar-virtual').addEventListener('click', () => { virtual.reiniciar(); acompanharVarredura(); $('bt-gravar').click(); });
+for (const b of document.querySelectorAll('#teclado button')) b.addEventListener('click', () => apertar(b.dataset.tecla));
+$('teclado').addEventListener('keydown', (e) => {
+  if (e.ctrlKey || e.altKey || e.metaKey) return;
+  const mapa = { ArrowUp: 'cima', ArrowDown: 'baixo', Escape: 'exit', '#': 'potencia', '*': 'varrer', h: 'ajuda', H: 'ajuda', v: 'visor', V: 'visor', f: 'call', F: 'call' };
+  // Enter num botão já clica nele; só vira MENU no teclado em si
+  const t = /^\d$/.test(e.key) ? e.key : e.key === 'Enter' && e.target.id === 'teclado' ? 'menu' : mapa[e.key];
+  if (!t) return;
+  e.preventDefault();
+  apertar(t);
+});
+$('bt-virtual').addEventListener('click', () => { virtual.reiniciar(); mostrar('virtual', $('teclado')); Sons.dizer(virtual.visor()); });
+$('bt-voltar-virtual').addEventListener('click', () => { Sons.calar(); virtual.reiniciar(); acompanharVarredura(); listar(); mostrar('radio', $('bt-virtual')); });
+$('bt-demo').addEventListener('click', () => {
+  carregar(Ajustes.demonstracao());
+  falar('Rádio de demonstração aberto, sem aparelho. Nada aqui é gravado.');
+});
+
+// ---------------------------------------------------------------- ouvir pela entrada de áudio
+let escuta = null;
+function parar() {
+  if (!escuta) return;
+  escuta.fluxo.getTracks().forEach((t) => t.stop());
+  escuta.som.srcObject = null;
+  escuta = null;
+  $('bt-escutar').textContent = 'Começar a ouvir';
+}
+async function listarEntradas(atual) {
+  const todas = (await navigator.mediaDevices.enumerateDevices()).filter((x) => x.kind === 'audioinput');
+  const s = $('entrada');
+  s.textContent = '';
+  todas.forEach((x, i) => s.add(new Option(x.label || 'Entrada ' + (i + 1), x.deviceId)));
+  if (atual) s.value = atual;
+}
+async function ouvir() {
+  const id = $('entrada').value;
+  parar();
+  try {
+    const fluxo = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: id ? { exact: id } : undefined, echoCancellation: false, noiseSuppression: false, autoGainControl: false } });
+    const audio = new Audio();
+    audio.srcObject = fluxo;
+    await audio.play();
+    escuta = { fluxo, som: audio };
+    $('bt-escutar').textContent = 'Parar de ouvir';
+    const usada = fluxo.getAudioTracks()[0];
+    await listarEntradas(usada.getSettings().deviceId);
+    falar('Ouvindo pela entrada: ' + (usada.label || 'padrão') + '.');
+  } catch (e) { falar('Não consegui abrir a entrada de áudio. Motivo provável: permissão negada no navegador ou nenhuma entrada ligada. ' + e.message); }
+}
+if (!window.Cabo && navigator.mediaDevices) $('bt-ouvir').hidden = false;
+$('bt-ouvir').addEventListener('click', () => { listarEntradas().catch(() => {}); mostrar('ouvir'); });
+$('bt-escutar').addEventListener('click', () => { if (escuta) { parar(); falar('Parei.'); } else ouvir(); });
+$('entrada').addEventListener('change', () => { if (escuta) ouvir(); });
+$('bt-voltar-ouvir').addEventListener('click', () => { parar(); mostrar('inicio', $('bt-ouvir')); });
+
+// ---------------------------------------------------------------- revisão, canais prontos e arrumação
+$('bt-revisar').addEventListener('click', () => {
+  const ul = $('revisao');
+  ul.textContent = '';
+  const linhas = Canais.revisar(dados);
+  for (const t of linhas) { const li = document.createElement('li'); li.textContent = t; ul.appendChild(li); }
+  mostrar('revisao');
+  const n = linhas.filter((t) => t.startsWith('Atenção')).length;
+  falar(n ? `Revisão pronta, com ${n} ${n === 1 ? 'ponto' : 'pontos'} de atenção.` : 'Revisão pronta, nada preocupante.');
+});
+$('bt-voltar-revisao').addEventListener('click', () => mostrar('radio', $('bt-revisar')));
+
+$('bt-pacote').addEventListener('click', () => {
+  const feitos = Canais.porPacote(dados);
+  listar();
+  falar(feitos.length ? `Criei ${feitos.length} canais, só para escuta: ${feitos.join('; ')}. Falta gravar no rádio.` : 'Os canais prontos já estão aí.');
+});
+
+$('bt-arrumar').addEventListener('click', () => {
+  const caixa = $('lista-arrumar'), base = Canais.base(dados);
+  caixa.textContent = '';
+  for (const { n, c } of Canais.ocupados(dados)) {
+    const bloco = document.createElement('div');
+    bloco.className = 'arrumar';
+    bloco.dataset.canal = n;
+    const num = n + base;
+    bloco.innerHTML = `<h2></h2>
+      <label>Nome do canal ${num}<input class="nome" autocomplete="off" maxlength="${Radio.tamNome(dados)}"></label>
+      <label>Número do canal ${num}<input class="numero" inputmode="numeric" autocomplete="off" value="${num}"></label>
+      <label class="caixa"><input type="checkbox" class="escuta">Deixar o canal ${num} só escuta</label>
+      <label class="caixa"><input type="checkbox" class="apagar">Apagar o canal ${num}</label>`;
+    bloco.querySelector('h2').textContent = descrever(n);
+    bloco.querySelector('.nome').value = c.nome;
+    bloco.querySelector('.escuta').checked = c.modoTx === 'bloqueada';
+    bloco.querySelector('.escuta').disabled = c.modoTx === 'bloqueada';
+    caixa.appendChild(bloco);
+  }
+  mostrar('arrumar');
+});
+$('bt-voltar-arrumar').addEventListener('click', () => mostrar('radio', $('bt-arrumar')));
+$('form-arrumar').addEventListener('submit', (ev) => {
+  ev.preventDefault();
+  const base = Canais.base(dados);
+  const pedidos = [...document.querySelectorAll('#lista-arrumar .arrumar')].map((b) => {
+    const q = (s) => b.querySelector(s);
+    const num = q('.numero').value.trim();
+    return { de: Number(b.dataset.canal), para: num === '' ? NaN : Number(num) - base, nome: q('.nome').value.trim(), soEscuta: q('.escuta').checked, apagar: q('.apagar').checked };
+  });
+  try { Canais.arrumar(dados, pedidos); } catch (e) { falar(e.message); return; }
+  listar();
+  mostrar('radio', $('bt-arrumar'));
+  const apagados = pedidos.filter((p) => p.apagar).length;
+  falar(`Canais arrumados${apagados ? `, ${apagados} apagados` : ''}. Falta gravar no rádio.`);
+});
+
+function importar(texto) {
+  try {
+    const r = Canais.importarCSV(dados, texto, $('csv-escuta').checked);
+    listar();
+    falar(`Importei ${r.criados} canais.` + (r.repetidos ? ` ${r.repetidos} já existiam.` : '') + (r.fora ? ` ${r.fora} fora do que o rádio alcança.` : '') +
+      (r.semLugar ? ` ${r.semLugar} ficaram sem lugar.` : '') + (r.criados ? ' Falta gravar no rádio.' : ''));
+  } catch (e) { falar(e.message); }
+}
+for (const l of Listas) $('lista-pronta').add(new Option(l.nome, l.id));
+$('bt-lista').addEventListener('click', () => importar(Listas.find((l) => l.id === $('lista-pronta').value).csv));
+$('bt-importar').addEventListener('click', () => $('arquivo-csv').click());
+$('arquivo-csv').addEventListener('change', async () => {
+  const f = $('arquivo-csv').files[0];
+  $('arquivo-csv').value = '';
+  if (f) importar(await f.text());
+});
+</script>
+</body>
+</html>

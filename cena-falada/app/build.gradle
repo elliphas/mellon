@@ -1,0 +1,85 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'br.cenafalada.app'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'br.cenafalada.app'
+        minSdk 24
+        targetSdk 35
+        versionCode 37
+        versionName '4.11'
+        // só processadores de celular (ARM); x86 é de emulador
+        ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' }
+    }
+
+    // a interface vem direto de web/
+    sourceSets {
+        main {
+            assets.srcDirs = ['../web']
+        }
+    }
+
+    // chave fixa: criada no GitHub Actions a partir do segredo VOZ_FRASE (ferramentas/chave_assinatura.py).
+    // Sem ela (aqui na máquina, ou sem o segredo), assina com a de depuração.
+    signingConfigs {
+        fixa {
+            def ks = System.getenv('CENA_CHAVE')
+            if (ks) {
+                storeFile file(ks)
+                storeType 'pkcs12'
+                storePassword System.getenv('CENA_CHAVE_SENHA')
+                keyAlias 'cena'
+                keyPassword System.getenv('CENA_CHAVE_SENHA')
+            }
+        }
+    }
+
+    buildTypes {
+        debug {
+            // nome de pacote diferente do app de verdade: instala do lado, sem pedir pra desinstalar
+            // (a assinatura de depuração também é diferente da chave fixa, então nunca instalaria "por cima" mesmo).
+            applicationIdSuffix '.debug'
+        }
+        release {
+            minifyEnabled false
+            signingConfig System.getenv('CENA_CHAVE') ? signingConfigs.fixa : signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+        // NewPipe Extractor usa java.time e java.nio do Java 11, que o Android só tem a partir do 8 e do 13
+        coreLibraryDesugaringEnabled true
+    }
+}
+
+dependencies {
+    def camerax = '1.5.0'
+    def media3 = '1.8.0'
+    implementation 'androidx.activity:activity:1.10.1'
+    implementation "androidx.camera:camera-core:$camerax"
+    implementation "androidx.camera:camera-camera2:$camerax"
+    implementation "androidx.camera:camera-lifecycle:$camerax"
+    implementation "androidx.camera:camera-video:$camerax"
+    implementation "androidx.camera:camera-view:$camerax"
+    implementation "androidx.media3:media3-common:$media3"
+    implementation "androidx.media3:media3-exoplayer:$media3"
+    implementation "androidx.media3:media3-transformer:$media3"
+    implementation "androidx.media3:media3-effect:$media3"
+    // sem internet: achar rostos (enquadramento) e ler texto na imagem. Versões do Google Play Services:
+    // os modelos ficam no celular (baixados uma vez), fora do APK, que assim fica 60 MB menor
+    implementation 'com.google.android.gms:play-services-mlkit-face-detection:17.1.0'
+    implementation 'com.google.android.gms:play-services-mlkit-text-recognition:19.0.2'
+    // separar a pessoa do fundo (troca de fundo); só existe com o modelo dentro do app
+    implementation 'com.google.mlkit:segmentation-selfie:16.0.0-beta6'
+    // lives: transmissão RTMP/RTMPS para várias redes ao mesmo tempo
+    implementation 'com.github.pedroSG94.RootEncoder:library:2.8.2'
+    // busca não oficial no YouTube (4.0), a mesma biblioteca do NewPipe; GPL 3. Quando o YouTube muda, subir a versão.
+    implementation 'com.github.TeamNewPipe:NewPipeExtractor:v0.27.1'
+    coreLibraryDesugaring 'com.android.tools:desugar_jdk_libs_nio:2.1.5'
+}

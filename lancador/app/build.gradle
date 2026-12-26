@@ -1,0 +1,51 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'br.lancador.app'
+    compileSdk 36
+
+    defaultConfig {
+        applicationId 'br.lancador.app'
+        minSdk 26
+        targetSdk 35
+        versionCode 51
+        versionName '2.38'
+    }
+
+    // chave fixa: criada no GitHub Actions a partir do segredo VOZ_FRASE (ferramentas/chave_assinatura.py).
+    // Sem ela (aqui na máquina, ou sem o segredo), assina com a de depuração.
+    signingConfigs {
+        fixa {
+            def ks = System.getenv('LANCADOR_CHAVE')
+            if (ks) {
+                storeFile file(ks)
+                storeType 'pkcs12'
+                storePassword System.getenv('LANCADOR_CHAVE_SENHA')
+                keyAlias 'lancador'
+                keyPassword System.getenv('LANCADOR_CHAVE_SENHA')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig System.getenv('LANCADOR_CHAVE') ? signingConfigs.fixa : signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    // Shizuku (1.3): comandos da Central de controle sem root (Wi-Fi, dados, avião, Bluetooth...)
+    implementation 'dev.rikka.shizuku:api:13.1.5'
+    implementation 'dev.rikka.shizuku:provider:13.1.5'
+    // IA local (1.5): modelo pequeno (Gemma, Qwen) no próprio celular, sem internet. Chamado por reflexão (IaLocal).
+    implementation 'com.google.mediapipe:tasks-genai:0.10.22'
+}

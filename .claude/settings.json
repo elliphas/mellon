@@ -1,0 +1,146 @@
+{
+  "permissions": {
+    "deny": [
+      "Read(/downloads/**)"
+    ],
+    "allow": [
+      "Bash(javac:*)",
+      "Bash(node:*)",
+      "Bash(npm test:*)",
+      "Bash(npm run:*)",
+      "Bash(npx playwright:*)",
+      "Bash(python3:*)",
+      "Bash(find:*)",
+      "Bash(ls:*)",
+      "Bash(cat:*)",
+      "Bash(diff:*)",
+      "Bash(mkdir:*)",
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)",
+      "Bash(git add:*)",
+      "Bash(git commit:*)",
+      "Bash(git fetch:*)",
+      "Bash(git branch:*)",
+      "Bash(git checkout:*)",
+      "Bash(git push -u origin claude/*)",
+      "Bash(git push origin claude/*)",
+      "Bash(rm:/tmp/claude-*)",
+      "Bash(rm -rf /tmp/claude-*)",
+      "Bash(git rm:*)",
+      "Bash(git clean -n:*)",
+      "Bash(npm install:*)",
+      "Bash(npm ci:*)",
+      "Bash(bash _padroes/ferramentas/diag-extrair.sh *)",
+      "Bash(bash _padroes/ferramentas/resumo-sessao.sh)",
+      "Bash(bash _padroes/ferramentas/nivel-contexto.sh --mostrar)"
+    ]
+  },
+  "hooks": {
+    "SessionStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/session-start.sh"
+          },
+          {
+            "type": "command",
+            "command": "$CLAUDE_PROJECT_DIR/_padroes/ferramentas/resumo-sessao.sh",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "PostToolUse": [
+      {
+        "matcher": "Edit|Write",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$CLAUDE_PROJECT_DIR/_padroes/ferramentas/checar-sintaxe.sh",
+            "timeout": 40
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/testar-apps.sh",
+            "timeout": 150
+          },
+          {
+            "type": "command",
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/lembrar-contexto.sh",
+            "timeout": 15
+          },
+          {
+            "type": "command",
+            "command": "$CLAUDE_PROJECT_DIR/_padroes/ferramentas/atualizar-indice.sh",
+            "timeout": 20
+          }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Read",
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$CLAUDE_PROJECT_DIR/.claude/hooks/barrar-leitura-grande.sh",
+            "timeout": 10
+          }
+        ]
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "$CLAUDE_PROJECT_DIR/_padroes/ferramentas/nivel-contexto.sh",
+            "timeout": 10
+          }
+        ]
+      }
+    ]
+  },
+  "skillOverrides": {
+    "android-widget-builder": "off",
+    "anthropic-skills:android-widget-builder": "off",
+    "artifact-emulator": "off",
+    "anthropic-skills:artifact-emulator": "off",
+    "built-in-browser": "off",
+    "anthropic-skills:built-in-browser": "off",
+    "chrome-browser": "off",
+    "anthropic-skills:chrome-browser": "off",
+    "computer-use": "off",
+    "anthropic-skills:computer-use": "off",
+    "deep-research": "off",
+    "anthropic-skills:deep-research": "off",
+    "docs": "off",
+    "anthropic-skills:docs": "off",
+    "docx": "off",
+    "anthropic-skills:docx": "off",
+    "google-workspace": "off",
+    "anthropic-skills:google-workspace": "off",
+    "import-memory": "off",
+    "anthropic-skills:import-memory": "off",
+    "iphone-widget-builder": "off",
+    "anthropic-skills:iphone-widget-builder": "off",
+    "morning": "off",
+    "anthropic-skills:morning": "off",
+    "pdf": "off",
+    "anthropic-skills:pdf": "off",
+    "pptx": "off",
+    "anthropic-skills:pptx": "off",
+    "skill-creator": "off",
+    "anthropic-skills:skill-creator": "off",
+    "xlsx": "off",
+    "anthropic-skills:xlsx": "off"
+  }
+}

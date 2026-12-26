@@ -1,0 +1,33 @@
+name = "anima-mesa"
+main = "mesa.js"
+compatibility_date = "2024-11-01"
+workers_dev = true
+
+# cada mesa é um Durable Object com SQLite (plano grátis): guarda a tiragem, os arquivos e as conexões ao vivo
+[[durable_objects.bindings]]
+name = "MESA"
+class_name = "Mesa"
+
+[[durable_objects.bindings]]
+name = "PAR"
+class_name = "Par"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Mesa"]
+
+# versão 1.23: sala do celular como baralho do computador (só repassa mensagens, não guarda nada)
+[[migrations]]
+tag = "v2"
+new_sqlite_classes = ["Par"]
+
+# a página do cliente e o sino (copiado de ../web/sinos.js pelo fluxo) entram como texto; os sons gravados, como dados
+[[rules]]
+type = "Text"
+globs = ["**/*.html", "**/*.txt"]
+fallthrough = false
+
+[[rules]]
+type = "Data"
+globs = ["**/*.mp3"]
+fallthrough = false
