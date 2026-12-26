@@ -189,5 +189,16 @@ Igual 'zip repetido' (Nome-No-Tarot 'outro.zip' 'abc' $ja (Get-Date)) ''
 Igual 'zip novo' (Nome-No-Tarot 'outro.zip' 'def' $ja (Get-Date)) 'outro.zip'
 Igual 'zip mudado' (Nome-No-Tarot 'Baralho wicca.zip' 'def' $ja ([datetime]'2026-12-26 10:20:30')) 'Baralho wicca 2026-12-26 102030.zip'
 
+$nuvem = Join-Path ([IO.Path]::GetTempPath()) "poco-nuvem-$PID"
+$origem = Join-Path $nuvem 'origem'; [void][IO.Directory]::CreateDirectory((Join-Path $nuvem 'Meu Drive')); [void][IO.Directory]::CreateDirectory($origem)
+Igual 'acha o drive' (Achar-Drive @($origem, $nuvem)) (Join-Path $nuvem 'Meu Drive')
+$z = Join-Path $origem 'Baralho x.zip'; Set-Content -LiteralPath $z 'um'
+$destino = Join-Path $nuvem 'Meu Drive'
+Igual 'copia' (Copiar-Para-Pasta $z $destino (Get-Date)) 'Baralho x.zip'
+Igual 'não repete' (Copiar-Para-Pasta $z $destino (Get-Date)) ''
+Set-Content -LiteralPath $z 'dois'
+Igual 'mudado não apaga' (Copiar-Para-Pasta $z $destino ([datetime]'2026-12-26 10:20:30')) 'Baralho x 2026-12-26 102030.zip'
+Remove-Item -LiteralPath $nuvem -Recurse -Force
+
 if ($falhas) { Write-Host "$falhas falha(s)."; exit 1 }
 Write-Host 'Tudo certo.'

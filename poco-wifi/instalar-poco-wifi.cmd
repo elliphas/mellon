@@ -2313,7 +2313,7 @@ function Recado-Falado {
 
 function Grupo-Arquivos { Abrir-Grupo 'Arquivos' (Itens-Arquivos) }
 
-# ---------- Zip do celular para o tarot (repositório privado de backups) ----------
+# ---------- Zip do celular para a nuvem (Drive ou o repositório privado tarot) ----------
 # A chave só escreve no tarot, fica cifrada para esta conta do Windows e nunca vai ao repositório.
 $Tarot = 'elliphas/tarot'
 $ChaveTarot = "$Base\chave-tarot.txt"
@@ -2373,47 +2373,115 @@ function Configurar-Chave-Tarot {
     return $v
 }
 
-function Guardar-No-Tarot {
+# Pasta do Google Drive para computador ("Meu Drive" numa letra própria).
+function Achar-Drive([string[]]$raizes) {
+    foreach ($r in $raizes) {
+        foreach ($n in 'Meu Drive', 'My Drive') {
+            $p = Join-Path $r $n
+            if (Test-Path -LiteralPath $p) { return $p }
+        }
+    }
+    return ''
+}
+
+function Pasta-Do-Drive {
+    $guardada = "$Base\pasta-drive.txt"
+    if (Test-Path -LiteralPath $guardada) {
+        $p = Get-Content -LiteralPath $guardada -TotalCount 1 -Encoding UTF8
+        if ($p -and (Test-Path -LiteralPath $p)) { return $p }
+    }
+    $p = Achar-Drive @(Get-PSDrive -PSProvider FileSystem | ForEach-Object { $_.Root })
+    if ($p) { return $p }
+    if (-not (Confirmar "Não achei o Google Drive neste computador. Quer escolher a pasta do Drive você?`nResponder Não abre a página para instalar o Google Drive para computador.")) {
+        Start-Process 'https://www.google.com/drive/download/'
+        return ''
+    }
+    $j = New-Object Windows.Forms.FolderBrowserDialog
+    $j.Description = 'Escolha a pasta do Drive onde guardar os backups'
+    if ($j.ShowDialog() -ne 'OK') { return '' }
+    Set-Content -LiteralPath $guardada $j.SelectedPath -Encoding UTF8
+    return $j.SelectedPath
+}
+
+# Copia para a pasta "Backups do Poco" do Drive, sem guardar duas vezes o mesmo arquivo.
+function Copiar-Para-Pasta([string]$arquivo, [string]$pasta, [datetime]$agora) {
+    [void][IO.Directory]::CreateDirectory($pasta)
+    $existentes = @(Get-ChildItem -LiteralPath $pasta -File | ForEach-Object { [pscustomobject]@{ name = $_.Name; sha = (Get-FileHash -LiteralPath $_.FullName).Hash } })
+    $nome = Nome-No-Tarot (Split-Path $arquivo -Leaf) (Get-FileHash -LiteralPath $arquivo).Hash $existentes $agora
+    if ($nome) { Copy-Item -LiteralPath $arquivo (Join-Path $pasta $nome) }
+    return $nome
+}
+
+# Devolve a chave quando o tarot está pronto para receber; senão avisa o motivo.
+function Preparar-Tarot {
     $chave = Ler-Chave-Tarot
     if (-not $chave) { $chave = Configurar-Chave-Tarot }
-    if (-not $chave) { return }
+    if (-not $chave) { return '' }
     try { $repo = Chamar-Tarot '' $chave }
     catch {
         if (Confirmar "O GitHub não aceitou a chave ou não respondeu: $($_.Exception.Message)`nApagar a chave guardada, para colar outra na próxima vez?") { Remove-Item -LiteralPath $ChaveTarot -Force }
-        return
+        return ''
     }
     if (-not $repo.private) {
         Avisar "O tarot está público. Não mandei nada. Na página que vai abrir, em Danger Zone, troque para privado e tente de novo." 'Warning'
         Start-Process "https://github.com/$Tarot/settings"
-        return
+        return ''
+    }
+    return $chave
+}
+
+function Mandar-Ao-Tarot([string]$local, [string]$chave) {
+    $bytes = [IO.File]::ReadAllBytes($local)
+    # Pasta que ainda não existe responde com erro: aí não há nada guardado.
+    $existentes = @()
+    try { $existentes = @(Chamar-Tarot '/contents/backups' $chave | ForEach-Object { $_ }) }
+    catch { if ([int]$_.Exception.Response.StatusCode -ne 404) { throw } }
+    $nome = Nome-No-Tarot (Split-Path $local -Leaf) (Sha-Git $bytes) $existentes (Get-Date)
+    if ($nome) {
+        $corpo = '{"message":"Backup pelo Poco Wifi","content":"' + [Convert]::ToBase64String($bytes) + '"}'
+        [void](Chamar-Tarot "/contents/backups/$([Uri]::EscapeDataString($nome))" $chave $corpo)
+    }
+    return $nome
+}
+
+function Guardar-Na-Nuvem {
+    $onde = Escolher-Item 'Guardar onde' @('No meu Google Drive', 'No repositório tarot, do GitHub') 'Continuar'
+    if ($onde -lt 0) { return }
+    if ($onde -eq 0) {
+        $drive = Pasta-Do-Drive
+        if (-not $drive) { return }
+    }
+    else {
+        $chave = Preparar-Tarot
+        if (-not $chave) { return }
     }
     $a = Aparelho-Ou-Aviso
     if (-not $a) { return }
     $zips = @(Ler-Arquivos (Sh $a "find /sdcard/Download -iname '*.zip' -type f -exec stat -c '%s|%n' {} +") | Sort-Object Caminho)
     if (-not $zips.Count) { Avisar "Não achei nenhum zip na pasta Download do celular. No Ânima, abra o baralho e toque em Guardar uma cópia do baralho na pasta Download." 'Warning'; return }
-    $i = Escolher-Item 'Qual zip guardar no tarot' @($zips | ForEach-Object { "$(($_.Caminho -split '/')[-1]), $([Math]::Round($_.Tamanho / 1MB, 1)) MB" }) 'Guardar'
+    $i = Escolher-Item 'Qual zip guardar' @($zips | ForEach-Object { "$(($_.Caminho -split '/')[-1]), $([Math]::Round($_.Tamanho / 1MB, 1)) MB" }) 'Guardar'
     if ($i -lt 0) { return }
     $z = $zips[$i]
-    if ($z.Tamanho -gt $LimiteTarot) { Avisar "Passa de $($LimiteTarot / 1MB) MB, grande demais para o tarot. Não mandei." 'Warning'; return }
-    $local = Caminho-Local $z.Caminho "$Raiz\tarot"
+    if ($onde -eq 1 -and $z.Tamanho -gt $LimiteTarot) { Avisar "Passa de $($LimiteTarot / 1MB) MB, grande demais para o tarot. Não mandei. No Drive cabe." 'Warning'; return }
+    $local = Caminho-Local $z.Caminho "$Raiz\nuvem"
     [void][IO.Directory]::CreateDirectory((Split-Path $local))
     Titulo 'Trazendo o zip do celular'
-    $r = Rodar @('-s', $a, 'pull', $z.Caminho, $local)
-    if (-not $r.Ok -or -not (Test-Path -LiteralPath $local)) { Avisar "Não consegui trazer do celular. $(Explicar $r.Texto)" 'Warning'; return }
     try {
-        Titulo 'Enviando ao tarot'
-        $bytes = [IO.File]::ReadAllBytes($local)
-        # Pasta que ainda não existe responde com erro: aí não há nada guardado.
-        $existentes = @()
-        try { $existentes = @(Chamar-Tarot '/contents/backups' $chave | ForEach-Object { $_ }) }
-        catch { if ([int]$_.Exception.Response.StatusCode -ne 404) { throw } }
-        $nome = Nome-No-Tarot (Split-Path $local -Leaf) (Sha-Git $bytes) $existentes (Get-Date)
-        if (-not $nome) { Avisar 'Esse zip já está guardado no tarot, igualzinho.'; return }
-        $corpo = '{"message":"Backup pelo Poco Wifi","content":"' + [Convert]::ToBase64String($bytes) + '"}'
-        [void](Chamar-Tarot "/contents/backups/$([Uri]::EscapeDataString($nome))" $chave $corpo)
-        Avisar "Guardado no tarot: $nome. A cópia do PC ficou em $(Split-Path $local)."
+        $r = Rodar @('-s', $a, 'pull', $z.Caminho, $local)
+        if (-not $r.Ok -or -not (Test-Path -LiteralPath $local)) { Avisar "Não consegui trazer do celular. $(Explicar $r.Texto)" 'Warning'; return }
+        Titulo 'Guardando na nuvem'
+        if ($onde -eq 0) {
+            $nome = Copiar-Para-Pasta $local (Join-Path $drive 'Backups do Poco') (Get-Date)
+            $feito = "Guardado no Drive, pasta Backups do Poco: $nome. O Drive termina de subir sozinho."
+        }
+        else {
+            $nome = Mandar-Ao-Tarot $local $chave
+            $feito = "Guardado no tarot: $nome."
+        }
+        if (-not $nome) { Avisar 'Esse zip já está guardado lá, igualzinho.'; return }
+        Avisar "$feito A cópia do PC ficou em $(Split-Path $local)."
     }
-    catch { Avisar "Não consegui enviar ao tarot: $($_.Exception.Message)`nO zip está no PC, em $local." 'Warning' }
+    catch { Avisar "Não consegui guardar: $($_.Exception.Message)`nO que veio do celular fica em $(Split-Path $local)." 'Warning' }
     finally { Titulo 'Poco Wifi' }
 }
 
@@ -2428,7 +2496,7 @@ function Itens-Arquivos {
         @('Mandar to&que ou alarme', { Mandar-Toque }),
         @('&Salvar tudo (antes de atualizar ou trocar)', { Salvar-Tudo }),
         @('De&volver tudo para o celular', { Devolver-Tudo }),
-        @('&Guardar zip no tarot', { Guardar-No-Tarot }))
+        @('&Guardar na nuvem', { Guardar-Na-Nuvem }))
 }
 
 function Instalar-Do-Computador {
@@ -4314,7 +4382,7 @@ $Manual = @{
     'Liberar espaço com segurança' = 'Passa fotos velhas para o D, confere cada uma e só então pergunta se apaga.'
     'Mandar toque ou alarme' = 'Manda um áudio para usar como toque.'
     'Salvar tudo (antes de atualizar ou trocar)' = 'Copia arquivos e APKs para o D.'
-    'Guardar zip no tarot' = 'Traz um zip da pasta Download e guarda no repositório privado.'
+    'Guardar na nuvem' = 'Traz um zip da pasta Download e guarda no Drive ou no tarot privado.'
     'Devolver tudo para o celular' = 'Manda de volta o que foi salvo.'
     'Atualizar meus apps' = 'Atualiza no celular os apps do repositório.'
     'Desinstalar mantendo os dados' = 'Tira o app e guarda os dados dele no celular.'

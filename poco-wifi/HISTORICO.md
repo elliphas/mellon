@@ -9,3 +9,7 @@
 Menus reorganizados (25/12, sintaxe e testar.ps1 ok, sem teste no Windows), valendo sobre os nomes de grupo acima: Arquivos, Apps, Celular, Emprestar (junta Filha, visita e bloqueios), Saúde e espaço, Testes (com o Argus), Ideias.
 
 Regra do programa (25/12): tela de relatório já sai copiada (`Escolher-Item` com Fechar, `Abrir-Relatorio`, `Copiar-Relatorio`). Tela nova de relatório usa um deles. Sem teste no Windows.
+
+## Arquivado do CONTEXTO.md em 2026-12-26
+
+Fora: espiar arquivo sem trazer, celular como unidade no Explorador, foto por IA, voz no PC, internet no modo noite, dados internos de apps.
