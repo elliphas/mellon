@@ -1,0 +1,29 @@
+name: Backup no elliphas/apps
+
+# Uma vez por dia, copia a main do mellon para a branch backup/mellon do elliphas/apps.
+# Não mexe na main de lá. Precisa do segredo BACKUP_TOKEN no mellon: token fine-grained
+# só do repositório apps, com Contents e Workflows em leitura e escrita.
+on:
+  schedule:
+    - cron: '41 7 * * *'   # 4h41 em Brasília
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    if: github.repository == 'elliphas/mellon'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Enviar a main para o backup
+        env:
+          TOKEN: ${{ secrets.BACKUP_TOKEN }}
+        run: |
+          [ -n "$TOKEN" ] || { echo "::error::Falta o segredo BACKUP_TOKEN no mellon."; exit 1; }
+          git push "https://x-access-token:${TOKEN}@github.com/elliphas/apps.git" HEAD:refs/heads/backup/mellon

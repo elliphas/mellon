@@ -7,6 +7,7 @@ name: Motivo da falha
 on:
   workflow_run:
     workflows:
+      - "Backup no elliphas/apps"
       - "Ágata PC - biblioteca do Phonon"
       - "Ânima - servidor do link da mesa"
       - "Ânima - conector do Claude"
