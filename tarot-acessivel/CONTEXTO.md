@@ -8,7 +8,7 @@
 - **Planos e testes:** `PLANO.md` (fases dos oráculos); testes do motor do mapa: `node tarot-acessivel/ferramentas/testar_mapa.js` e `testar_sinastria.js`.
 
 ## Estado Atual
-**Trazido do repo antigo para o mellon (26/12/2026):** código da 1.58 e 1.59, sem compilar aqui. No mellon a 1.58 publicada é só a 1.57 recompilada (teste de build); a próxima compilação sai 1.60, para passar a 1.59 do repo antigo.
+**Trazido do repo antigo para o mellon (26/12/2026):** código da 1.58 e 1.59, sem compilar aqui. No mellon a 1.58 publicada é só a 1.57 recompilada (teste de build); compilada aqui como 1.60, para passar a 1.59 do repo antigo.
 
 **1.59 (26/12/2026), preparada, sem compilar:** Baralhos na tela inicial (`b-inicio-baralhos`), lista separada em Meus baralhos e Vêm com o app, e Deixar disponível no Claude direto na tela do baralho. Motivo: na 1.58, no aparelho, o botão não foi achado dentro do popup Ações do baralho; no Chromium com a página do APK ele aparece, causa não encontrada.
 
