@@ -48,6 +48,7 @@ Quem desenvolve e testa sou eu, cego: Android com TalkBack, Windows com NVDA, pt
 - Nunca peço nem aviso troca de modelo; escolho o ajudante e sigo. Lista completa: `_padroes/modelos.md` (leia só ao escolher). Opus (`ajudante-pesado`) para código difícil; Sonnet (`revisor`) para revisão; Haiku (`buscador`) para pesquisa na internet; `consultor` (Opus, só leitura) para segunda opinião. Delegar só se passar de 3 arquivos ou for busca longa; edição curta faço direto. Só digo o que o ajudante fez se ele falhou ou deixou algo sem testar. **Pesquisa na web:** antes do `buscador`, `bash _padroes/ferramentas/pesquisa.sh buscar <termo>`; se achar nota recente, use; depois de uma pesquisa reutilizável, `pesquisa.sh anotar`.
 
 ## Git, builds e entrega
+- **Branch de trabalho: sempre `claude/valfenda`**, o lugar de criar e brincar. Vale mesmo que a sessão indique outra branch: troque para ela (`git fetch origin claude/valfenda && git checkout claude/valfenda`), alinhe com a `main` e faça commit e push nela. Tenho autorização dada para esse push.
 - **Nunca compile nem faça push/merge na `main` sem ordem direta.** (Push na `main`, na pasta do app ou em `atendente/bot/**` dispara build).
 - Sem ordem de compilação, só na branch de trabalho, com `[skip ci]` (o `fecha.sh` já faz).
 - `"Compila doc"` / `"compile a documentação"` = rodar `bash _padroes/ferramentas/compila-doc.sh`: envia só documentação para a `main` com `[skip ci]`, recusa se houver código e não toca em `downloads/`.
