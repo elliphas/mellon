@@ -2313,6 +2313,110 @@ function Recado-Falado {
 
 function Grupo-Arquivos { Abrir-Grupo 'Arquivos' (Itens-Arquivos) }
 
+# ---------- Zip do celular para o tarot (repositório privado de backups) ----------
+# A chave só escreve no tarot, fica cifrada para esta conta do Windows e nunca vai ao repositório.
+$Tarot = 'elliphas/tarot'
+$ChaveTarot = "$Base\chave-tarot.txt"
+$LimiteTarot = 50MB
+
+# O mesmo código que o git dá ao arquivo: serve para não guardar duas vezes.
+function Sha-Git([byte[]]$bytes) {
+    $cabeca = [Text.Encoding]::ASCII.GetBytes("blob $($bytes.Length)`0")
+    $tudo = New-Object byte[] ($cabeca.Length + $bytes.Length)
+    [Array]::Copy($cabeca, 0, $tudo, 0, $cabeca.Length)
+    [Array]::Copy($bytes, 0, $tudo, $cabeca.Length, $bytes.Length)
+    return ([BitConverter]::ToString([Security.Cryptography.SHA1]::Create().ComputeHash($tudo)) -replace '-', '').ToLower()
+}
+
+# Devolve o nome para guardar, ou '' quando o mesmo conteúdo já está lá.
+function Nome-No-Tarot([string]$nome, [string]$sha, $existentes, [datetime]$agora) {
+    if (@($existentes | Where-Object { $_.sha -eq $sha }).Count) { return '' }
+    if (-not @($existentes | Where-Object { $_.name -eq $nome }).Count) { return $nome }
+    return "$([IO.Path]::GetFileNameWithoutExtension($nome)) $($agora.ToString('yyyy-MM-dd HHmmss'))$([IO.Path]::GetExtension($nome))"
+}
+
+function Chamar-Tarot([string]$caminho, [string]$chave, [string]$corpo = '') {
+    [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
+    $h = @{ 'User-Agent' = 'poco-wifi'; Accept = 'application/vnd.github+json'; Authorization = "Bearer $chave" }
+    $uri = "https://api.github.com/repos/$Tarot$caminho"
+    if (-not $corpo) { return Invoke-RestMethod $uri -Headers $h }
+    return Invoke-RestMethod $uri -Method Put -Headers $h -Body ([Text.Encoding]::UTF8.GetBytes($corpo)) -ContentType 'application/json; charset=utf-8'
+}
+
+function Ler-Chave-Tarot {
+    if (-not (Test-Path -LiteralPath $ChaveTarot)) { return '' }
+    try {
+        $s = Get-Content -LiteralPath $ChaveTarot -TotalCount 1 | ConvertTo-SecureString
+        return (New-Object Net.NetworkCredential('', $s)).Password
+    }
+    catch { return '' }
+}
+
+# Só na primeira vez (ou quando a chave vencer).
+function Configurar-Chave-Tarot {
+    Avisar "Vai abrir o GitHub para criar a chave, já logado no navegador. Lá:`n1. Em Repository access, marque Only select repositories e escolha tarot.`n2. Em Permissions, adicione Contents com Read and write. Nada mais.`n3. Gere, copie e volte aqui." 'Warning'
+    Start-Process 'https://github.com/settings/personal-access-tokens/new'
+    $j = Nova-Janela 'Colar a chave do tarot'
+    $campo = New-Object Windows.Forms.TextBox
+    $campo.Width = 420
+    $campo.UseSystemPasswordChar = $true
+    $campo.AccessibleName = 'Cole a chave aqui'
+    $ok = Novo-Botao 'Guardar a chave'
+    $ok.DialogResult = 'OK'
+    $j.AcceptButton = $ok
+    $j.Controls[0].Controls.AddRange(@($campo, $ok))
+    $j.ActiveControl = $campo
+    if ($j.ShowDialog() -ne 'OK') { return '' }
+    $v = $campo.Text.Trim()
+    if ($v -notmatch '^(github_pat_|ghp_)\w+$') { Avisar 'Isso não parece uma chave do GitHub. Nada foi guardado.' 'Warning'; return '' }
+    ConvertTo-SecureString $v -AsPlainText -Force | ConvertFrom-SecureString | Set-Content -LiteralPath $ChaveTarot
+    return $v
+}
+
+function Guardar-No-Tarot {
+    $chave = Ler-Chave-Tarot
+    if (-not $chave) { $chave = Configurar-Chave-Tarot }
+    if (-not $chave) { return }
+    try { $repo = Chamar-Tarot '' $chave }
+    catch {
+        if (Confirmar "O GitHub não aceitou a chave ou não respondeu: $($_.Exception.Message)`nApagar a chave guardada, para colar outra na próxima vez?") { Remove-Item -LiteralPath $ChaveTarot -Force }
+        return
+    }
+    if (-not $repo.private) {
+        Avisar "O tarot está público. Não mandei nada. Na página que vai abrir, em Danger Zone, troque para privado e tente de novo." 'Warning'
+        Start-Process "https://github.com/$Tarot/settings"
+        return
+    }
+    $a = Aparelho-Ou-Aviso
+    if (-not $a) { return }
+    $zips = @(Ler-Arquivos (Sh $a "find /sdcard/Download -iname '*.zip' -type f -exec stat -c '%s|%n' {} +") | Sort-Object Caminho)
+    if (-not $zips.Count) { Avisar "Não achei nenhum zip na pasta Download do celular. No Ânima, abra o baralho e toque em Guardar uma cópia do baralho na pasta Download." 'Warning'; return }
+    $i = Escolher-Item 'Qual zip guardar no tarot' @($zips | ForEach-Object { "$(($_.Caminho -split '/')[-1]), $([Math]::Round($_.Tamanho / 1MB, 1)) MB" }) 'Guardar'
+    if ($i -lt 0) { return }
+    $z = $zips[$i]
+    if ($z.Tamanho -gt $LimiteTarot) { Avisar "Passa de $($LimiteTarot / 1MB) MB, grande demais para o tarot. Não mandei." 'Warning'; return }
+    $local = Caminho-Local $z.Caminho "$Raiz\tarot"
+    [void][IO.Directory]::CreateDirectory((Split-Path $local))
+    Titulo 'Trazendo o zip do celular'
+    $r = Rodar @('-s', $a, 'pull', $z.Caminho, $local)
+    if (-not $r.Ok -or -not (Test-Path -LiteralPath $local)) { Avisar "Não consegui trazer do celular. $(Explicar $r.Texto)" 'Warning'; return }
+    try {
+        Titulo 'Enviando ao tarot'
+        $bytes = [IO.File]::ReadAllBytes($local)
+        # Pasta que ainda não existe responde com erro: aí não há nada guardado.
+        $existentes = @()
+        try { $existentes = @(Chamar-Tarot '/contents/backups' $chave | ForEach-Object { $_ }) }
+        catch { if ([int]$_.Exception.Response.StatusCode -ne 404) { throw } }
+        $nome = Nome-No-Tarot (Split-Path $local -Leaf) (Sha-Git $bytes) $existentes (Get-Date)
+        if (-not $nome) { Avisar 'Esse zip já está guardado no tarot, igualzinho.'; return }
+        $corpo = '{"message":"Backup pelo Poco Wifi","content":"' + [Convert]::ToBase64String($bytes) + '"}'
+        [void](Chamar-Tarot "/contents/backups/$([Uri]::EscapeDataString($nome))" $chave $corpo)
+        Avisar "Guardado no tarot: $nome. A cópia do PC ficou em $(Split-Path $local)."
+    }
+    catch { Avisar "Não consegui enviar ao tarot: $($_.Exception.Message)`nO zip está no PC, em $local." 'Warning' }
+    finally { Titulo 'Poco Wifi' }
+}
+
 function Itens-Arquivos {
     @(
         @('&Passear pelo celular', { Explorar }),
@@ -2323,7 +2427,8 @@ function Itens-Arquivos {
         @('Música: mandar um álbu&m', { Musica-Por-Pasta }),
         @('Mandar to&que ou alarme', { Mandar-Toque }),
         @('&Salvar tudo (antes de atualizar ou trocar)', { Salvar-Tudo }),
-        @('De&volver tudo para o celular', { Devolver-Tudo }))
+        @('De&volver tudo para o celular', { Devolver-Tudo }),
+        @('&Guardar zip no tarot', { Guardar-No-Tarot }))
 }
 
 function Instalar-Do-Computador {
@@ -3967,7 +4072,7 @@ function Chamar-GitHub([string]$caminho, $corpo = $null) {
 }
 
 function Configurar-Chave {
-    Avisar "Vai abrir o GitHub para você criar a chave. Lá:`n1. Em Repository access, marque Only select repositories e escolha jogos.`n2. Em Permissions, adicione Issues com Read and write. Nada mais.`n3. Gere, copie e volte aqui." 'Warning'
+    Avisar "Vai abrir o GitHub para você criar a chave. Lá:`n1. Em Repository access, marque Only select repositories e escolha mellon.`n2. Em Permissions, adicione Issues com Read and write. Nada mais.`n3. Gere, copie e volte aqui." 'Warning'
     Start-Process 'https://github.com/settings/personal-access-tokens/new'
     $j = Nova-Janela 'Colar a chave'
     $campo = New-Object Windows.Forms.TextBox
@@ -4209,6 +4314,7 @@ $Manual = @{
     'Liberar espaço com segurança' = 'Passa fotos velhas para o D, confere cada uma e só então pergunta se apaga.'
     'Mandar toque ou alarme' = 'Manda um áudio para usar como toque.'
     'Salvar tudo (antes de atualizar ou trocar)' = 'Copia arquivos e APKs para o D.'
+    'Guardar zip no tarot' = 'Traz um zip da pasta Download e guarda no repositório privado.'
     'Devolver tudo para o celular' = 'Manda de volta o que foi salvo.'
     'Atualizar meus apps' = 'Atualiza no celular os apps do repositório.'
     'Desinstalar mantendo os dados' = 'Tira o app e guarda os dados dele no celular.'

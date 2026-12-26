@@ -183,5 +183,11 @@ $dif = @(Comparar-Fotos $antes $depois) -join ';'
 Igual 'o que mudou' ($dif -like 'Atualizado: A;Permissão nova em A: Câmera;Removido: Z;Espaço livre diminuiu*') 'True'
 Igual 'nada mudou' @(Comparar-Fotos $depois $depois).Count 0
 
+Igual 'sha do git' (Sha-Git ([Text.Encoding]::ASCII.GetBytes("hello`n"))) 'ce013625030ba8dba906f756967f9e9ca394464a'
+$ja = @([pscustomobject]@{ name = 'Baralho wicca.zip'; sha = 'abc' })
+Igual 'zip repetido' (Nome-No-Tarot 'outro.zip' 'abc' $ja (Get-Date)) ''
+Igual 'zip novo' (Nome-No-Tarot 'outro.zip' 'def' $ja (Get-Date)) 'outro.zip'
+Igual 'zip mudado' (Nome-No-Tarot 'Baralho wicca.zip' 'def' $ja ([datetime]'2026-12-26 10:20:30')) 'Baralho wicca 2026-12-26 102030.zip'
+
 if ($falhas) { Write-Host "$falhas falha(s)."; exit 1 }
 Write-Host 'Tudo certo.'
