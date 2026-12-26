@@ -12,9 +12,9 @@
 - As versões são lidas pelo commit da main, nunca pelo endereço `main`, que o GitHub guarda por uns minutos.
 
 ## Estado Atual
-**1.0 (26/12/2026), não testada no aparelho:** tudo escrito de uma vez. Passaram aqui: compilação com o android.jar 35, testes de lógica e do conector. Nada rodou em celular: telas com TalkBack, Shizuku, HyperOS, instalação, modo banco, guarda do TalkBack e blocos.
+**Autoteste da 1.0 no Poco (26/12/2026, Android 17):** 27 funcionam; o único "problema" era o próprio Autoteste lendo "No operations." no segundo plano. Consertado no código, ainda sem compilar. Não testado no aparelho: instalar, desinstalar, desligar app, limpar cache, modo banco, emprestar, guarda do TalkBack, perfis, blocos.
 
 ## Próximo Passo
-Instalar, ligar o Shizuku, Dar as permissões de uma vez, rodar o Autoteste e mandar o relatório pelo conector.
+Compilar com o conserto quando houver ordem, e testar no celular o que o Autoteste não mexe.
 
 > Trazido do repo antigo em 26/12/2026; aqui o app atualiza pelo `elliphas/mellon`. Ainda não compilado neste repo.

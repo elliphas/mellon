@@ -46,7 +46,8 @@ final class Autoteste {
         m.put("Tamanho dos apps", () -> tem(!Leitores.tamanhos(Shell.texto("dumpsys diskstats"), "App Sizes").isEmpty(), "não entendi a resposta do Android"));
         m.put("Uso dos apps", () -> tem(!Leitores.usos(Shell.rodar("dumpsys usagestats | grep lastTimeUsed= | head -n 300", 60, 400_000).texto).isEmpty(), "não entendi a resposta do Android"));
         m.put("Permissões dos apps", () -> tem(!Leitores.permissoes(Shell.texto("dumpsys package " + t.getPackageName())).isEmpty() || Build.VERSION.SDK_INT < 33, "não entendi a resposta do Android"));
-        m.put("Segundo plano dos apps", cmd("cmd appops get " + t.getPackageName() + " RUN_ANY_IN_BACKGROUND", "RUN_ANY_IN_BACKGROUND", "não entendi a resposta do Android"));
+        m.put("Segundo plano dos apps", () -> { String s = Shell.texto("cmd appops get " + t.getPackageName() + " RUN_ANY_IN_BACKGROUND"); // sem ajuste, o Android responde "No operations."
+            return tem(s.contains("RUN_ANY_IN_BACKGROUND") || s.contains("No operations"), "não entendi a resposta do Android: " + Tela.curto(s)); });
         m.put("Qual app está aberto", () -> tem(Leitores.appAberto(Shell.texto("dumpsys activity activities")) != null, "não entendi a resposta do Android"));
         m.put("Registro de travamentos", () -> { Shell.Saida s = Shell.rodar("logcat -b crash -d -t 5"); return tem(s.ok(), Tela.curto(s.texto)); });
         m.put("Diário de um app", () -> { Shell.Saida s = Shell.rodar("logcat -d -v threadtime --uid=" + android.os.Process.myUid() + " -t 5"); return tem(s.ok(), Tela.curto(s.texto)); });
