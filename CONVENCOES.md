@@ -2,11 +2,11 @@
 
 O que vale para **todos** os apps do repositório, para ficarem parecidos e eu aplicar igual em qualquer um. Cada app tem o seu `ANOTACOES.md` (com um **Resumo** no topo) para o que é só dele. O `CLAUDE.md` da raiz manda acima de tudo; se algo aqui brigar com ele, vale o `CLAUDE.md`.
 
-Quando a pessoa disser "faça no app X o mesmo que no app Y" (por exemplo, "a mesma aparência do Ânima no Atendente"), o caminho é: ler o Y, ver como ele faz, e **portar a ideia** para o X respeitando a tecnologia de cada um (nem sempre dá para copiar o código: o Lançador e o Orfeu são Java nativo; o Ânima, o Estúdio, o Voz Inteira e o Figurinhas são páginas lidas como assets; o Atendente tem um painel em WebView; o Simulador é C++).
+Quando a pessoa disser "faça no app X o mesmo que no app Y" (por exemplo, "a mesma aparência do Ânima no Atendente"), o caminho é: ler o Y, ver como ele faz, e **portar a ideia** para o X respeitando a tecnologia de cada um (nem sempre dá para copiar o código: o Lançador e o Orfeu são Java nativo; o Ânima e o Figurinhas são páginas lidas como assets; o Atendente tem um painel em WebView).
 
 ## 1. Diretriz: acessível e bonito
 
-- Quem desenvolve é cega, usa **TalkBack** (Android) e **NVDA** (Windows) e fala **português do Brasil**; quem usa os apps pode ser qualquer pessoa. Acessibilidade não é extra: **todo elemento funciona só com som e texto**, e o visual também importa.
+- Quem desenvolve não enxerga, usa **TalkBack** (Android) e **NVDA** (Windows) e fala **português do Brasil**; quem usa os apps pode ser qualquer pessoa. Acessibilidade não é extra: **todo elemento funciona só com som e texto**, e o visual também importa.
 - Cada controle tem rótulo. Cada ação é anunciada (nas páginas, uma região `#status` com `aria-live`; no Java nativo, `falar(...)` / anúncio de acessibilidade; no NVDA, o controller client).
 - Nativo (Lançador, Orfeu): **views nativas**, porque as ações do TalkBack precisam delas (nada de WebView onde a ação do leitor importa).
 - **Bonito também é diretriz** (não só acessível): o app deve ser agradável de ver para quem enxerga e que dê para **controlar tudo o que aparece ou não**. Toda escolha visual deve ter um ajuste (ligar/desligar, trocar), nunca ficar fixa "porque sim".
@@ -35,13 +35,13 @@ O padrão nasceu no Lançador 2.8 (`Visual.aplicarBarras`). Vale para qualquer t
 ## 4. IA (padrão)
 
 - Serviços aceitos: **Gemini, Groq, Claude, GPT e Grok** (o da xAI, com K; o Groq, com Q, é outro). Várias chaves com **reserva automática** (se uma falha ou fica sem cota, a próxima entra) e escolha de **qual IA para cada tarefa** (conversa, imagem, áudio).
-- Chaves **nunca** no repositório. O repositório original é público.
+- Chaves **nunca** no repositório. O repositório é público.
 
 ## 5. Compilar, assinar e atualizar (padrão)
 
 - **Nunca compilar sem a pessoa mandar.** Compilar = push que dispara um fluxo de APK/Windows (push na `main` ou na pasta do app). Sem a ordem, commit com `[skip ci]` e **não** mandar para a `main`.
 - Repositório de trabalho: `elliphas/mellon` (`origin`, público). Branch de trabalho conforme o `CLAUDE.md`.
-- APKs assinados pela frase do segredo `VOZ_FRASE` (menos o Meu Bebê e o Estúdio, que seguem o que seus fluxos dizem). Link direto de cada um em `downloads/`.
+- APKs assinados pela frase do segredo `VOZ_FRASE`. Link direto de cada um em `downloads/`.
 - Apps que se atualizam sozinhos leem um `downloads/<app>.json` (versionCode, versionName, url, sha256, novidades) e mostram as novidades de um `novidades.txt`. Toda versão nova: subir `versionCode` e `versionName`, atualizar as novidades.
 - Cada versão nova, testar o que der **aqui** antes (Android: `javac` com os jars da sessão; páginas: Playwright; bot: `npm test`; C++: `--roteiro`).
 
@@ -53,4 +53,4 @@ O padrão nasceu no Lançador 2.8 (`Visual.aplicarBarras`). Vale para qualquer t
 
 ## 7. Operações raras
 
-Vivem em skills, carregadas só quando a tarefa pede: `nova-versao` (lançar versão), `novo-app` (app novo), `freesound` (sons novos), `imagens-livres` (imagens do Commons), `caderno` (ideias) e `copia-elliphas` (cópia no `elliphas/apps`), em `.claude/skills/`.
+Vivem em skills, carregadas só quando a tarefa pede: `nova-versao` (lançar versão), `novo-app` (app novo), `freesound` (sons novos), `imagens-livres` (imagens do Commons) e `caderno` (ideias), em `.claude/skills/`.
