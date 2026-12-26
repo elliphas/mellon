@@ -1,0 +1,1 @@
+O Autoteste não acusa mais problema no segundo plano dos apps quando o Android responde que não há ajuste nenhum (No operations).
