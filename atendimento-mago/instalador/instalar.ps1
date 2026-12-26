@@ -1,7 +1,7 @@
 # Instalador do Atendimento do Mago para Windows 10 e 11.
 #
 # Como usar: abra o PowerShell (tecla Windows, escreva powershell, Enter), cole a linha abaixo e tecle Enter.
-#   irm https://raw.githubusercontent.com/bibifofinhabb2012-a11y/jogos/atendimento-mago/atendimento-mago/instalador/instalar.ps1 | iex
+#   irm https://raw.githubusercontent.com/elliphas/mellon/main/atendimento-mago/instalador/instalar.ps1 | iex
 #
 # Não precisa de administrador. Tudo fica em C:\Users\<você>\AtendimentoMago.
 # Rodar de novo atualiza o programa e mantém pedidos, ajustes e a conexão do WhatsApp.
@@ -12,8 +12,8 @@ function Instalar-AtendimentoMago {
   [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12
   try { [Console]::OutputEncoding = [Text.Encoding]::UTF8 } catch { }
 
-  $repo = 'bibifofinhabb2012-a11y/jogos'
-  $ramo = 'atendimento-mago'
+  $repo = 'elliphas/mellon'
+  $ramo = 'main'
   $base = Join-Path $env:USERPROFILE 'AtendimentoMago'
   $temp = Join-Path $env:TEMP ('atendimento-mago-' + [guid]::NewGuid().ToString('N'))
   $totalPassos = 6

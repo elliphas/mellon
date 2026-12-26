@@ -230,7 +230,7 @@ if ($SemKits) {
 
 # ---------- scripts de bateria dentro do Reaper ----------
 # Baixados da branch do projeto, copiados para <config do Reaper>\Scripts\bateria e registrados na lista de ações.
-$urlScripts = "https://raw.githubusercontent.com/elliphas/mellon/claude/friendly-tesla-cr3340/bateria-pc/reaper/"
+$urlScripts = "https://raw.githubusercontent.com/elliphas/mellon/main/bateria-pc/reaper/"
 $scriptsReaper = @(
     @{ Arq = "aprender-pads.lua"; Nome = "Bateria: aprender pads do módulo" }
 )

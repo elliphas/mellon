@@ -28,7 +28,7 @@ O assistente roda no WhatsApp pessoal do Mago, como um "aparelho conectado", do 
 2. Cole a linha abaixo e tecle Enter:
 
 ```powershell
-irm https://raw.githubusercontent.com/bibifofinhabb2012-a11y/jogos/atendimento-mago/atendimento-mago/instalador/instalar.ps1 | iex
+irm https://raw.githubusercontent.com/elliphas/mellon/main/atendimento-mago/instalador/instalar.ps1 | iex
 ```
 
 3. Responda as perguntas: seu nome, usuário e senha do painel, seu WhatsApp, o WhatsApp do Mago e os dados do Pix.
@@ -56,7 +56,7 @@ O assistente também roda no próprio celular, pelo app Termux. O instalador `in
 Abra o Termux, cole a linha abaixo e tecle Enter:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/bibifofinhabb2012-a11y/jogos/atendimento-mago/atendimento-mago/instalador/termux.sh | bash
+curl -fsSL https://raw.githubusercontent.com/elliphas/mellon/main/atendimento-mago/instalador/termux.sh | bash
 ```
 
 O instalador pergunta:
@@ -107,7 +107,7 @@ Tudo fica em `~/AtendimentoMago`, dentro do Termux. Desinstalar o Termux apaga t
 É preciso um servidor ligado o tempo todo (uma VPS Linux pequena serve), com Node.js 22.13 ou mais novo. Hospedagem gratuita que desliga quando ninguém usa não funciona, porque a conexão com o WhatsApp precisa ficar aberta.
 
 ```bash
-git clone -b atendimento-mago https://github.com/bibifofinhabb2012-a11y/jogos && cd jogos/atendimento-mago
+git clone -b atendimento-mago https://github.com/elliphas/mellon && cd jogos/atendimento-mago
 npm ci
 ```
 

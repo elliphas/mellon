@@ -2,7 +2,7 @@
 # Instalador do Atendimento do Mago no celular Android, pelo app Termux.
 #
 # Como usar: abra o Termux, cole a linha abaixo e tecle Enter.
-#   curl -fsSL https://raw.githubusercontent.com/elliphas/mellon/atendimento-mago/atendimento-mago/instalador/termux.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/elliphas/mellon/main/atendimento-mago/instalador/termux.sh | bash
 #
 # Tudo fica em ~/AtendimentoMago (dentro do Termux). Rodar de novo atualiza o programa e mantém pedidos,
 # ajustes, usuários e a conexão do WhatsApp.
@@ -10,7 +10,7 @@
 
 set -u
 REPO='elliphas/mellon'
-RAMO='atendimento-mago'
+RAMO='main'
 BASE="$HOME/AtendimentoMago"
 ENTRADA="${MAGO_ENTRADA:-/dev/tty}"   # as respostas vêm do teclado mesmo com o script chegando pelo curl
 TESTE="${MAGO_TESTE:-}"               # só para testar fora do Termux: pula o pkg
