@@ -12,9 +12,9 @@
 - As versões são lidas pelo commit da main, nunca pelo endereço `main`, que o GitHub guarda por uns minutos.
 
 ## Estado Atual
-**Autoteste da 1.0 no Poco (26/12/2026, Android 17):** 27 funcionam; o único "problema" era o próprio Autoteste lendo "No operations." no segundo plano. Consertado no código, ainda sem compilar. Não testado no aparelho: instalar, desinstalar, desligar app, limpar cache, modo banco, emprestar, guarda do TalkBack, perfis, blocos.
+**Autoteste da 1.0 no Poco (26/12/2026, Android 17):** 27 funcionam; o único "problema" era o próprio Autoteste lendo "No operations." no segundo plano. Consertado na 1.0.1, a primeira compilada no mellon. Não testado no aparelho: instalar, desinstalar, desligar app, limpar cache, modo banco, emprestar, guarda do TalkBack, perfis, blocos.
 
 ## Próximo Passo
-Compilar com o conserto quando houver ordem, e testar no celular o que o Autoteste não mexe.
+Instalar a 1.0.1, rodar o Autoteste e testar no celular o que o Autoteste não mexe.
 
-> Trazido do repo antigo em 26/12/2026; aqui o app atualiza pelo `elliphas/mellon`. Ainda não compilado neste repo.
+> Trazido do repo antigo em 26/12/2026; aqui o app atualiza pelo `elliphas/mellon`.
