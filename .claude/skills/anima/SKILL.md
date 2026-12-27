@@ -1,6 +1,6 @@
 ---
 name: anima
-description: Jogar, consultar e revisar consultas pelo conector do Ânima (tarot, baralhos próprios, oráculos, mapa astral, sinastria, numerologia, fichas de consulentes). Use com "/anima ..." ou quando a pessoa pedir para tirar cartas, jogar, consultar alguém, ver a foto de uma carta, ler, corrigir, juntar ou apagar ficha e consulta, ou cuidar de baralhos, tiragens, combos, materiais, cobranças e ajustes do Ânima. Não use para código, compilação, teste ou defeito do app Ânima (pasta tarot-acessivel).
+description: Jogar, consultar e revisar consultas pelo conector do Ânima (tarot, baralhos próprios, oráculos, mapa astral, sinastria, numerologia, fichas de consulentes). Use com "/anima ..." ou quando a pessoa pedir para tirar cartas, jogar, consultar alguém, ver a foto de uma carta, ler, corrigir, juntar ou apagar ficha e consulta, ou cuidar de baralhos, tiragens, combos, materiais, cobranças e ajustes do Ânima, ou ver os pedidos da loja e rascunhar a resposta. Não use para código, compilação, teste ou defeito do app Ânima (pasta tarot-acessivel).
 ---
 
 # Ânima: jogar e revisar
@@ -19,6 +19,7 @@ Usa só as ferramentas do conector do Ânima (servidor `nima`: `criar_consulta`,
 - `/anima agenda [lembrete]`, `diário [texto]`, `anota <nome>: texto`, `mês [AAAA-MM]`
 - `/anima fila`, `modelo <nome>`, `significado <carta>`, `estudo [baralho]`
 - `/anima corrige <nome>: ...`, `junta <nome>`, `apaga <ficha ou consulta>`, `pedidos`
+- `/anima loja`, `loja <nome>`, `loja rascunho <nome>`
 - `/anima fotos <cartas ou consulta>`, `ajustes [mudança]`, `baralho`, `tiragem`, `combo`, `material`, `cobrança`, `como faço <dúvida>`
 
 Entenda também a fala solta: "joga com o lenormand com 10 cartas e 5 da wicca pra Fulana, ela vai mudar de casa?".
@@ -68,6 +69,13 @@ Mapa, sinastria e números: `calcular`, com `consulente_id` ou os dados escritos
 - **significado, modelo:** `significados`, `modelos`. Ficam sem cifra: nada de nome de consulente.
 - **estudo** (`estudo`): sorteie com `sortear_cartas`, peça a leitura da pessoa antes de dar a sua, depois comente o que acertou e o que faltou. Uma carta por vez, sem gravar em ficha.
 - **livro de leituras e cópia cifrada:** são feitos no Ânima (na ficha, e em Ajustes, na cópia do diário).
+
+## Pedidos da loja
+- São perguntas de clientes que compraram na loja e esperam resposta. `pedidos_loja` com `listar` e `ler`. Não confunda com `pedidos`, que são mudanças daqui à espera do Ânima.
+- Nasce desligado e só se liga no app, em Ajustes, Conector do Claude, Pedidos da loja. Daqui não liga, nem com a senha; se faltar, diga isso.
+- Conte primeiro o prazo mais perto. `fora_daqui` são pedidos que só dá para ver no Ânima: diga quantos. `so_no_app` diz o que falta ver lá, como contexto e nascimento: não adivinhe.
+- **rascunho:** jogue e escreva como em Jogar, mostre o texto e, depois do sim, `rascunho_loja` em duas etapas. Ele chega ao pedido pelo Buscar rascunho do Claude.
+- O rascunho nunca é publicado nem mandado ao cliente daqui. Quem atende revisa e publica no Ânima. Nunca diga que a resposta foi enviada.
 
 ## Mudar o que já existe e gerir o app
 - **Duas etapas, sempre:** a primeira chamada só mostra e devolve um código. Conte à pessoa, em frases curtas, o que muda (de quê para quê) e espere o sim. Só então repita a chamada, igual, com `confirmar`. Sem sim, não mande o código. Um pedido anterior não vale como sim para outra mudança.
