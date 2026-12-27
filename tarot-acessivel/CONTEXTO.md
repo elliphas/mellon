@@ -8,6 +8,14 @@
 - **Planos e testes:** `PLANO.md` (fases dos oráculos); testes do motor do mapa: `node tarot-acessivel/ferramentas/testar_mapa.js` e `testar_sinastria.js`.
 
 ## Estado Atual
+**Página da loja acolhedora (27/12/2026), 1.67 por compilar:**
+- Boas-vindas (`saudacao`), textos curtos, explicações em Perguntas frequentes (`faq`, `LJ_FAQ`; `{prazo}`, `{validade}` e `{guardar}` saem dos ajustes). Aviso de gasto e de privacidade continua curto junto do botão; o texto inteiro da privacidade abre ali e em Regras.
+- App: telas `loja-aparencia` (tema, cores, foto, capa, boas-vindas, prévia), `loja-faq` e `loja-avulso`; ícone por serviço em `loja-item`. Cores em `ljPaleta` (`web/loja-dados.js`): ajusta o destaque até 4,5 para 1.
+- Imagens: o app reduz para WebP de até 300 KB, o servidor confere pelo conteúdo (sem SVG), guarda em `img:`/`imq:` e apaga a que ninguém usa. Prévia: `/previa` e `/previa-loja`, com código de 1 hora; nada é mandado.
+- Quantidade à escolha (`avulso`): de 20 a 5000, R$ 1,00 por crédito, faixas de bônus. `ljAvulso` faz a conta na página e no servidor; o valor cobrado é sempre o do servidor. Aprovação igual à dos pacotes.
+- Loja já configurada recebe tudo pelos padrões, sem perder textos nem preços.
+- Teste: `node tarot-acessivel/ferramentas/testar_loja_aparencia.js [pasta]`. Não testado: Cloudflare, Telegram real, Pix no banco, aparelho, TalkBack e NVDA.
+
 **Livro de leituras na loja (27/12/2026), 1.67 por compilar:**
 - Serviço `livro` (tipo `direto`), no lugar do PDF completo: 50 créditos, uma vez, com 10 de volta (`volta`, editável). Entregue na hora: `venderLivro` em `loja/loja.js`; `desfazerLivro` (app, na compra) devolve o preço e tira o crédito de volta.
 - O PDF é montado no aparelho do cliente (`loja/paginas/livro.js`, com `web/pdf-base.js`), porque o servidor não lê as respostas. Texto de verdade, marcado (idioma, títulos, marcadores). Leva a pergunta e o que foi publicado, também antes da compra. Nunca contexto, nascimento, rascunho nem ficha.

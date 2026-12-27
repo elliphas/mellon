@@ -58,10 +58,7 @@ export async function cupomPara(loja, c, codigo, cfg) {
   if (usos.size >= k.limite) throw new Problema('Este cupom já se esgotou.', 409);
   return k;
 }
-export function comCupom(p, k) {
-  if (!k) return { nome: p.nome, creditos: p.creditos, valor: p.valor };
-  return k.tipo === 'desconto' ? { nome: p.nome, creditos: p.creditos, valor: Math.max(100, Math.min(p.valor, Math.round(p.valor * (100 - k.valor) / 100))), cupom: k.id } : { nome: p.nome, creditos: p.creditos + k.valor, valor: p.valor, cupom: k.id };
-}
+export { ljComCupom as comCupom } from './dados-gerados.mjs';
 export const falarCupom = (k) => k.id + ': ' + (k.tipo === 'desconto' ? k.valor + ' por cento de desconto' : 'mais ' + creditos(k.valor) + ' na compra') + ', até ' + plural(k.limite, 'uso', 'usos') + (k.ate ? ', vale até ' + k.ate.split('-').reverse().join('/') : '') + (k.ativo ? '' : ', desligado');
 /** Compra desfeita: a pessoa pode usar o cupom de novo. */
 export async function devolverCupom(loja, o) { const k = o.pacote.cupom && 'u:' + o.pacote.cupom + ':' + o.cid; if (k && await loja.st.get(k) === o.id) await loja.st.delete(k); }

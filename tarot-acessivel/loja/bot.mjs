@@ -15,7 +15,7 @@ export const duracao = (s) => [s >= 60 ? plural(Math.floor(s / 60), 'minuto', 'm
 const TEMPO_RASCUNHO = 6 * HORA;
 
 export function avisoCompra(o, c) {
-  return { texto: 'Compra ' + curto(o.id) + ' de ' + c.nome + '.\nDiz que pagou ' + reais(o.pacote.valor) + ' por ' + creditos(o.pacote.creditos) + '.\nConfira no extrato do banco e escolha.',
+  return { texto: 'Compra ' + curto(o.id) + ' de ' + c.nome + '.\nDiz que pagou ' + reais(o.pacote.valor) + ' por ' + creditos(o.pacote.creditos) + '.' + (o.pacote.quantidade ? '\nA pessoa escolheu a quantidade: ' + creditos(o.pacote.quantidade) + (o.pacote.bonus ? ', mais ' + o.pacote.bonus + ' de bônus' : '') + '.' : '') + (o.pacote.cupom ? '\nCom o cupom ' + o.pacote.cupom + '.' : '') + '\nConfira no extrato do banco e escolha.',
     botoes: [[['Recebi', 'aprovar:' + o.id], ['Não recebi', 'negar:' + o.id]], [['Ver depois', 'depois:' + o.id]]] };
 }
 export function avisoPedido(p, c) {

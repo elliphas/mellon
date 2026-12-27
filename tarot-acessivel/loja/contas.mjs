@@ -3,7 +3,7 @@
 // O saldo nunca é um número solto: é a soma dos lançamentos do cliente. Cada lançamento tem
 //   n (ordem), quando, tipo, d (muda o disponível), r (muda o reservado), texto e, nos que entram, vence (0 = não vence).
 // O nome do lançamento sai do que o causou (compra:<id>, reserva:<id>...). Por isso repetir não credita nem cobra duas vezes.
-import { LJ_TIPOS, LJ_PADRAO, LJ_MAX, LJ_TEMAS, LJ_SERVICOS, LJ_CATALOGO, pixChaveNormal } from './dados-gerados.mjs';
+import { LJ_TIPOS, LJ_PADRAO, LJ_MAX, LJ_TEMAS, LJ_SERVICOS, LJ_CATALOGO, LJ_FUNDOS, LJ_DESTAQUES, LJ_ICONES, LJ_APRESENTACAO_VELHA, pixChaveNormal } from './dados-gerados.mjs';
 
 export const DIA = 86400000, HORA = 3600000;
 export class Problema extends Error { constructor(msg, status) { super(msg); this.status = status || 400; } }
@@ -41,6 +41,32 @@ export function inteiro(v, min, max, nome) {
 const idServe = (i) => /^[a-z0-9]{1,24}$/.test(i || '');
 
 // ---------------------------------------------------------------- ajustes da loja
+const tem = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
+function perguntaCerta(f) {
+  if (!f || !idServe(f.id)) throw new Problema('Pergunta sem código.');
+  const p = texto(f.p, 200), r = texto(f.r, 3000);
+  if (!p || !r) throw new Problema('A pergunta frequente precisa da pergunta e da resposta.');
+  return { id: f.id, p, r, ativo: f.ativo !== false };
+}
+/** Imagem da loja: só o código do que já foi mandado. Sem texto alternativo não entra. */
+function imagemCerta(i, nome) {
+  if (!i) return null;
+  const alt = texto(i.alt, 200).replace(/\s+/g, ' ');
+  if (!/^[a-f0-9]{12}$/.test(i.v || '')) throw new Problema('A imagem não foi guardada. Escolha de novo.');
+  if (!alt) throw new Problema('Escreva o texto alternativo: ' + nome + '.');
+  return { v: i.v, alt };
+}
+/** Quantidade escolhida por quem compra. */
+function avulsoCerto(a) {
+  if (!a || !Array.isArray(a.faixas || [])) throw new Problema('Ajuste da quantidade mal escrito.');
+  const min = inteiro(a.min, 1, LJ_MAX.creditos, 'Mínimo de créditos'), max = inteiro(a.max, 1, LJ_MAX.creditos, 'Máximo de créditos'), preco = inteiro(a.preco, 1, 100000, 'Preço por crédito, em centavos');
+  if (max < min) throw new Problema('O máximo de créditos precisa ser igual ou maior que o mínimo.');
+  if (max * preco > LJ_MAX.valor) throw new Problema('Com esse preço, o máximo passaria de ' + reais(LJ_MAX.valor) + '. Diminua o máximo de créditos.');
+  const faixas = (a.faixas || []).map((f) => ({ de: inteiro(f && f.de, min, max, 'Começo da faixa de bônus'), bonus: inteiro(f && f.bonus, 1, LJ_MAX.creditos, 'Créditos de bônus') })).sort((x, y) => x.de - y.de);
+  if (faixas.length > LJ_MAX.faixas) throw new Problema('Até ' + LJ_MAX.faixas + ' faixas de bônus.');
+  if (new Set(faixas.map((f) => f.de)).size !== faixas.length) throw new Problema('Há duas faixas de bônus com o mesmo começo.');
+  return { ativo: a.ativo !== false, min, max, preco, faixas };
+}
 export function pacoteCerto(p) {
   if (!p || !idServe(p.id)) throw new Problema('Pacote sem código.');
   const nome = texto(p.nome, LJ_MAX.nome);
@@ -54,6 +80,7 @@ export function servicoCerto(s) {
   const nome = texto(s.nome, LJ_MAX.nome);
   if (!nome) throw new Problema('O serviço precisa de um nome.');
   const c = { id: s.id, nome, desc: texto(s.desc, 300), tipo: s.tipo, preco: inteiro(s.preco, 0, LJ_MAX.creditos, 'Preço em créditos'), ativo: s.ativo !== false, oraculo: /^[a-z]{0,20}$/.test(s.oraculo || '') ? s.oraculo || '' : '' };
+  if (s.icone) { if (!tem(LJ_ICONES, s.icone)) throw new Problema('Ícone desconhecido.'); c.icone = s.icone; }
   if (s.tipo === 'livro') { c.volta = inteiro(s.volta || 0, 0, LJ_MAX.creditos, 'Créditos que voltam'); if (c.volta > c.preco) throw new Problema('O livro devolve ' + c.volta + ' créditos, mais do que o preço. Mude primeiro quanto volta.'); }
   return c;
 }
@@ -69,7 +96,7 @@ export function catalogoEmDia(c) {
   const l = c.servicos.slice(), i = l.findIndex((s) => s.tipo === 'pdf'), livro = Object.assign({}, LJ_SERVICOS.find((s) => s.tipo === 'livro'));
   if (i >= 0 && l[i].preco !== 30) { livro.preco = l[i].preco; livro.volta = Math.min(livro.volta, livro.preco); }
   if (!l.some((s) => s.tipo === 'livro')) l.splice(i < 0 ? l.length : i, i < 0 ? 0 : 1, livro);
-  return Object.assign({}, c, { servicos: l.filter((s) => s.tipo !== 'pdf'), catalogo: LJ_CATALOGO });
+  return Object.assign({}, c, { servicos: l.filter((s) => s.tipo !== 'pdf'), catalogo: LJ_CATALOGO }, c.apresentacao === LJ_APRESENTACAO_VELHA ? { apresentacao: LJ_PADRAO.apresentacao } : {});
 }
 const semRepetir = (l, oque) => { if (new Set(l.map((x) => x.id)).size !== l.length) throw new Problema('Há ' + oque + ' com o mesmo código.'); return l; };
 /** Junta as mudanças aos ajustes. Só passa o que se conhece; o que vier errado derruba tudo, com o motivo. */
@@ -80,6 +107,11 @@ export function ajustesCertos(antes, m) {
   ['apresentacao', 'regras', 'reembolso'].forEach((k) => poe(k, (v) => texto(v, LJ_MAX.texto)));
   poe('avisoPausa', (v) => texto(v, 500));
   poe('tema', (v) => { if (!Object.prototype.hasOwnProperty.call(LJ_TEMAS, v)) throw new Problema('Aparência desconhecida.'); return v; });
+  poe('cores', (v) => { if (!v || !tem(LJ_FUNDOS, v.fundo) || !tem(LJ_DESTAQUES, v.destaque)) throw new Problema('Cor desconhecida.'); return { fundo: v.fundo, destaque: v.destaque }; });
+  poe('saudacao', (v) => texto(v, 600));
+  poe('imagens', (v) => ({ logo: imagemCerta(v && v.logo, 'foto ou logotipo'), capa: imagemCerta(v && v.capa, 'imagem de capa') }));
+  poe('faq', (v) => { if (!Array.isArray(v) || v.length > LJ_MAX.faq) throw new Problema('Até ' + LJ_MAX.faq + ' perguntas frequentes.'); return semRepetir(v.map(perguntaCerta), 'perguntas'); });
+  poe('avulso', avulsoCerto);
   poe('pausada', (v) => !!v);
   poe('prazo', (v) => inteiro(v, 1, 720, 'Prazo de resposta em horas'));
   poe('lembrete', (v) => inteiro(v, 0, 240, 'Lembrete em horas antes do prazo'));

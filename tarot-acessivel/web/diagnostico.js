@@ -6,6 +6,24 @@
 // Cada item: [texto, aviso]. O aviso diz o que já foi conferido e onde.
 const DIAG_LISTAS = {
   '1.67': [
+    ['Aparência da loja (novo)', [
+      ['Loja, Aparência da loja: trocar as cores. O app fala o contraste. Em As minhas cores, escolher Creme e Dourado: ele diz que escureceu a cor.', 'testado no navegador; TalkBack não testado'],
+      ['Foto ou logotipo, escolher a imagem: uma foto da galeria. O foco vai para o texto alternativo. Sem ele, Guardar não deixa.', 'testado no navegador; galeria do aparelho não testada'],
+      ['Ver a prévia: abre no navegador com a Pessoa de Exemplo, e há um link para a outra página. A loja ainda está como antes.', 'testado com servidor local; aparelho não testado'],
+      ['Guardar a aparência: abrir a loja e ouvir as boas-vindas e o texto da foto.', 'testado no navegador; TalkBack e NVDA não testados'],
+      ['Pacotes, preços e cupons, abrir um serviço, Ícone na página: trocar. O leitor de tela não lê o ícone na página.', 'testado no navegador; TalkBack e NVDA não testados']
+    ]],
+    ['Perguntas frequentes (novo)', [
+      ['Na página da loja e na do cliente: as perguntas vêm fechadas, dá para pular por títulos, e cada uma abre num toque.', 'testado no navegador; TalkBack e NVDA não testados'],
+      ['Loja, Perguntas frequentes da página: criar uma, mudar o lugar, desligar outra e apagar.', 'testado no navegador; TalkBack não testado'],
+      ['Mudar as horas para responder em Ajustes da loja: a resposta de Quando a minha resposta chega muda junto.', 'testado com servidor local']
+    ]],
+    ['Comprar a quantidade que quiser (novo)', [
+      ['Na página do cliente, Comprar créditos, Escolher a quantidade: escrever 1000 e tocar em Ver o total. Ouvir o total, o bônus e a validade antes de confirmar.', 'testado no navegador; TalkBack e NVDA não testados'],
+      ['Confirmar e gerar o Pix, Já paguei: o bot diz o valor e a quantidade. Os créditos só entram depois de Recebi.', 'testado com Telegram de mentira; Pix no banco não testado'],
+      ['Pacotes, preços e cupons, o botão em Quantidade à escolha: mudar mínimo, máximo e preço, acrescentar uma faixa de bônus, e desligar.', 'testado no navegador; TalkBack não testado'],
+      ['Se vender para o ano todo: em Ajustes da loja, Prazos, conferir os dias que o crédito vale. De fábrica são 180.', 'testado com servidor local']
+    ]],
     ['Pedidos da loja no Claude (novo)', [
       ['Ajustes, Conector do Claude, Pedidos da loja: vem desligada. Ao ligar, o app avisa que a pergunta do cliente passa a ficar no conector e é lida pelo Claude.', 'testado no navegador com servidores locais; aparelho não testado'],
       ['Ligar todas não liga Pedidos da loja. Pedir ao Claude para ligar também não liga.', 'testado com servidor local; claude.ai não testado'],

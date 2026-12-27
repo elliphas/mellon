@@ -50,7 +50,7 @@ const DONO = 501, OUTRO = 777, CLI = 888;
     const a11y = async (rotulo) => { await p.evaluate(() => { document.querySelector('main').id = 'principal'; }); const a = await p.evaluate('(() => {' + auditar.toString() + '\n' + auditarDocumento.toString() + ';return { t: auditar("principal"), d: auditarDocumento() }; })()'); ok(!a.t.falhas.length && !a.d.length, 'acessibilidade: ' + rotulo, [a.t.falhas, a.d]); };
     const falou = async (re) => { await p.waitForFunction((s) => new RegExp(s).test(document.getElementById('fala').textContent + document.getElementById('alerta').textContent), re.source, { timeout: 8000 }).catch(async () => { throw new Error('não falou ' + re + ': ' + await p.evaluate(() => document.getElementById('fala').textContent + '|' + document.getElementById('alerta').textContent + '|' + document.getElementById('faixa').textContent)); }); };
     await p.goto(t.base + '/'); await p.waitForSelector('#corpo:not([hidden])');
-    ok(await p.evaluate(() => document.querySelectorAll('main img').length === 0 && document.getElementById('apresentacao').textContent.includes('<img')), 'texto com HTML aparece como texto');
+    ok(await p.evaluate(() => document.querySelectorAll('main img:not([hidden]), #apresentacao *').length === 0 && document.getElementById('apresentacao').textContent.includes('<img')), 'texto com HTML aparece como texto');
     await a11y('página da loja'); await foto('1-loja');
     await p.click('#c-criar'); await falou(/Escreva o seu nome/);
     await p.fill('#c-nome', 'William Inventado'); await p.click('#c-criar'); await falou(/concorda/);

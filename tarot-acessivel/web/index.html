@@ -268,6 +268,8 @@
     <button id="lj-ir-pedidos">Todos os pedidos e compras</button>
     <button id="lj-ir-clientes" data-icone="perfil">Clientes e saldos</button>
     <button id="lj-ir-precos">Pacotes, preços e cupons</button>
+    <button id="lj-ir-aparencia">Aparência da loja: cores, foto e boas-vindas</button>
+    <button id="lj-ir-faq">Perguntas frequentes da página</button>
     <button id="lj-ir-depoimentos">Depoimentos</button>
     <button id="lj-ir-ajustes" data-icone="engrenagem">Ajustes da loja</button>
     <button id="lj-copiar" data-icone="link">Copiar o link da loja</button>
@@ -332,6 +334,60 @@
   <button id="lf-mandar">Mandar este texto</button>
   <button class="voltar">Voltar</button>
 </section>
+<section class="tela" id="tela-loja-aparencia" hidden>
+  <h2 tabindex="-1">Aparência da loja</h2>
+  <p class="ajuda">Nada muda na loja até você tocar em Guardar. O ícone de cada serviço se escolhe em Pacotes, preços e cupons, no serviço.</p>
+  <h3>Cores</h3>
+  <label for="lx-tema">Cores da página</label><select id="lx-tema"></select>
+  <div id="lx-cores" hidden>
+    <label for="lx-fundo">Cor do fundo</label><select id="lx-fundo"></select>
+    <label for="lx-destaque">Cor dos títulos e botões</label><select id="lx-destaque"></select>
+  </div>
+  <p id="lx-contraste"></p>
+  <h3>Boas-vindas</h3>
+  <label for="lx-saudacao">Mensagem de boas-vindas, no alto da página</label><textarea id="lx-saudacao" rows="3" maxlength="600"></textarea>
+  <h3>Foto ou logotipo</h3>
+  <p class="ajuda" id="lx-logo-ajuda">Aparece num círculo, no lugar do desenho. Melhor quadrada, com o assunto no meio.</p>
+  <p id="lx-logo-diz"></p>
+  <img id="lx-logo-img" class="previa" alt="" hidden>
+  <label for="lx-logo">Foto ou logotipo: escolher a imagem</label><input type="file" id="lx-logo" accept="image/*" aria-describedby="lx-logo-ajuda">
+  <div id="lx-logo-caixa" hidden><label for="lx-logo-alt">Foto ou logotipo: texto alternativo, o que o leitor de tela diz</label><input type="text" id="lx-logo-alt" maxlength="200" autocomplete="off">
+  <button id="lx-logo-tirar">Tirar: foto ou logotipo</button></div>
+  <h3>Imagem de capa</h3>
+  <p class="ajuda" id="lx-capa-ajuda">Uma faixa larga no alto. As beiradas de cima e de baixo podem ser cortadas.</p>
+  <p id="lx-capa-diz"></p>
+  <img id="lx-capa-img" class="previa" alt="" hidden>
+  <label for="lx-capa">Imagem de capa: escolher a imagem</label><input type="file" id="lx-capa" accept="image/*" aria-describedby="lx-capa-ajuda">
+  <div id="lx-capa-caixa" hidden><label for="lx-capa-alt">Imagem de capa: texto alternativo, o que o leitor de tela diz</label><input type="text" id="lx-capa-alt" maxlength="200" autocomplete="off">
+  <button id="lx-capa-tirar">Tirar: imagem de capa</button></div>
+  <h3>Conferir e guardar</h3>
+  <p class="ajuda" id="lx-ajuda-previa">A prévia abre no navegador, com uma pessoa de exemplo. Vale por 1 hora e só para quem tem o link.</p>
+  <button id="lx-previa" aria-describedby="lx-ajuda-previa">Ver a prévia</button>
+  <button id="lx-guardar" class="principal">Guardar a aparência</button>
+  <button class="voltar">Voltar</button>
+</section>
+<section class="tela" id="tela-loja-faq" hidden>
+  <h2 tabindex="-1">Perguntas frequentes</h2>
+  <p class="ajuda">Ficam na página da loja e na de cada cliente, fechadas, e abrem num toque. Na resposta, {prazo}, {validade} e {guardar}, com as chaves, viram o que está nos Ajustes da loja.</p>
+  <div id="lz-lista"></div>
+  <button id="lz-padrao">Voltar às perguntas prontas</button>
+  <button class="voltar">Voltar</button>
+</section>
+<section class="tela" id="tela-loja-avulso" hidden>
+  <h2 tabindex="-1">Quantidade à escolha</h2>
+  <p class="ajuda">Além dos pacotes, a pessoa escreve quantos créditos quer. A página mostra o total antes de confirmar, e a compra espera a sua aprovação, como as outras.</p>
+  <label class="marca"><input type="checkbox" id="lu-ativo"> A pessoa pode escolher a quantidade</label>
+  <label for="lu-min">Mínimo de créditos</label><input type="text" id="lu-min" inputmode="numeric" autocomplete="off">
+  <label for="lu-max">Máximo de créditos</label><input type="text" id="lu-max" inputmode="numeric" autocomplete="off">
+  <label for="lu-preco">Preço de cada crédito em reais, por exemplo 1,00</label><input type="text" id="lu-preco" inputmode="decimal" autocomplete="off">
+  <h3>Bônus por faixa</h3>
+  <p class="ajuda">Quem compra a partir da quantidade ganha os créditos a mais. Vale só a maior faixa alcançada.</p>
+  <div id="lu-faixas"></div>
+  <button id="lu-nova">Acrescentar uma faixa</button>
+  <p id="lu-validade"></p>
+  <button id="lu-guardar" class="principal">Guardar</button>
+  <button class="voltar">Voltar</button>
+</section>
 <section class="tela" id="tela-loja-ajustes" hidden>
   <h2 tabindex="-1">Ajustes da loja</h2>
   <h3>Chave Pix</h3>
@@ -374,7 +430,6 @@
   <label class="marca"><input type="checkbox" id="la-fechoAviso"> O bot manda o fecho na virada do mês</label>
   <h3>Página</h3>
   <label for="la-nome">Nome da loja</label><input type="text" id="la-nome" maxlength="60">
-  <label for="la-tema">Cores da página</label><select id="la-tema"></select>
   <label for="la-apresentacao">Apresentação</label><textarea id="la-apresentacao" rows="3" maxlength="4000"></textarea>
   <label for="la-regras">Regras</label><textarea id="la-regras" rows="3" maxlength="4000"></textarea>
   <label for="la-reembolso">Devolução do dinheiro</label><textarea id="la-reembolso" rows="3" maxlength="4000"></textarea>
@@ -2037,6 +2092,9 @@
   <p>Com o conector do Claude ligado e as fichas destravadas, dá para pedir na conversa: corrija a data de nascimento, junte as duas fichas dessa pessoa, apague aquela consulta, crie uma tiragem de quatro cartas, mude o tema, crie um material com esta leitura. O Claude mostra o que vai mudar e espera o seu sim.</p>
   <p>Nada muda aqui sozinho. Em Consulentes, toque em Buscar consultas do Claude: as mudanças entram nessa hora. Se você escreveu outra coisa no aparelho, eu pergunto qual fica. Para apagar, juntar ou mexer em cobrança, eu pergunto sempre.</p>
   <p>Para o Claude ver ajustes, baralhos, materiais e tiragens guardadas, marque o envio em Perfil e ajustes, Fichas e consultas no Claude. Cada função se desliga em Ajustes, Conector do Claude.</p>
+  <h3>Embelezar a loja</h3>
+  <p>Em Loja, Aparência da loja, você escolhe as cores, a foto ou logotipo, a imagem de capa e a mensagem de boas-vindas. O app confere o contraste e só aceita imagem com texto alternativo. Ver a prévia mostra como fica antes de guardar. O ícone de cada serviço muda em Pacotes, preços e cupons.</p>
+  <p>As explicações da loja ficam em Perguntas frequentes da página: crie, mude, desligue ou troque a ordem. Em Pacotes, preços e cupons, Quantidade à escolha deixa a pessoa comprar quantos créditos quiser, com mínimo, máximo, preço e bônus que você define.</p>
   <h3>Pedidos da loja no Claude</h3>
   <p>Nasce desligado. Para ligar: Ajustes, Conector do Claude, Pedidos da loja. Antes, ligue a loja e crie a senha em Fichas e consultas no Claude. Ligado, a pergunta do cliente passa a ficar no conector, cifrada com a sua senha, e o Claude a lê quando estiver destravado. Vão só os pedidos sem resposta, com o nome, o serviço, as datas e o prazo. Pergunta em áudio só vai se você anotar em uma linha. Não vão o áudio, o contexto, o nascimento, o contato nem nada de pagamento.</p>
   <p>Só vai pedido de quem aceitou, na página da loja, o texto que fala do Claude. Quem está em Nunca mandar esta ficha fica de fora. Abra o pedido para saber por que ele não foi. Pedido respondido, recusado ou cancelado sai do conector quando o Ânima atualizar a loja: se você respondeu pelo bot, abra o Ânima.</p>

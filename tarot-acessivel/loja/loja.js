@@ -3,6 +3,8 @@
 // Rotas de fora (qualquer pessoa):
 //   GET  /  /c  /loja.js  /cliente.js  /estilo.css    as páginas (paginas/)
 //   GET  /api/loja                    pacotes, serviços e textos. Nunca a chave Pix nem nada de cliente
+//   GET  /api/imagem/<código>         a foto e a capa da loja, que quem atende mandou
+//   GET  /previa  /previa-loja  /api/previa    a prévia da aparência, só com o código que o app pede (1 hora)
 //   POST /api/cadastro                cria a página de um cliente
 //   POST /telegram                    o Telegram avisa aqui; só entra com o segredo combinado
 // Rotas do cliente (Authorization: Bearer <prova que sai do segredo do link>): /api/eu, /api/compra/<id>, /api/pedido/<id>, /api/arquivo/<pedido>/<item>, /api/telegram
@@ -14,7 +16,7 @@
 //   Resposta fica fechada para o cliente. Pelo app já chega fechada; pelo bot, o servidor fecha na hora.
 //   No Telegram só aparecem nome, valor, tipo e código do pedido.
 //   Tudo o que muda passa por uma fila (so), um de cada vez, e pode ser repetido sem creditar nem cobrar de novo.
-import { PAGINAS, pixMontar, seloFechar, seloFecharBytes, seloPubServe, seloResumo, seloHex, seloSorte, LJ_TIPOS, LJ_PADRAO, LJ_MAX, LJ_PRIVACIDADE } from './dados-gerados.mjs';
+import { PAGINAS, pixMontar, seloFechar, seloFecharBytes, seloPubServe, seloResumo, seloHex, seloSorte, LJ_TIPOS, LJ_PADRAO, LJ_MAX, LJ_PRIVACIDADE, ljAvulso } from './dados-gerados.mjs';
 import { DIA, HORA, Problema, ordenar, saldoDe, lotes, texto, nomePessoa, inteiro, ajustesCertos, reais, creditos, hoje, diaHora, catalogoEmDia } from './contas.mjs';
 import { tratarTelegram, avisoCompra, avisoPedido } from './bot.mjs';
 import { ligarComandos } from './bot-comandos.mjs';
@@ -32,6 +34,8 @@ const json = (o, status) => new Response(JSON.stringify(o), { status: status || 
 const resumo = async (t) => seloHex(await seloResumo(t));
 const idServe = (i) => /^[a-f0-9]{12}$/.test(i || '');
 const provaServe = (a) => /^[a-f0-9]{64}$/.test(a || '');
+/** Pelo começo do arquivo, não pelo que dizem dele. */
+const tipoDaImagem = (b) => { const c = (i, t) => [...t].every((x, k) => b[i + k] === x.charCodeAt(0)); return b.length < 24 ? '' : b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff ? 'image/jpeg' : b[0] === 0x89 && c(1, 'PNG') ? 'image/png' : c(0, 'RIFF') && c(8, 'WEBP') ? 'image/webp' : ''; };
 /** Compara sem revelar, pelo tempo, onde parou de bater. */
 function igual(a, b) { if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; }
 function selo(v, max, nome) { if (typeof v !== 'string' || v.length < 20 || v.length > max || !/^[A-Za-z0-9+/]+={0,2}$/.test(v)) throw new Problema((nome || 'O conteúdo') + ' veio errado ou grande demais.', 413); return v; }
@@ -56,7 +60,7 @@ export default {
     const u = new URL(req.url), p = u.pathname;
     if (Object.prototype.hasOwnProperty.call(PAGINAS, p) && (req.method === 'GET' || req.method === 'HEAD')) {
       const ext = p.includes('.') ? p.split('.').pop() : 'html';
-      return new Response(req.method === 'HEAD' ? null : PAGINAS[p], { headers: Object.assign({ 'Content-Type': TIPOS_ARQUIVO[ext], 'Cache-Control': 'no-cache' }, SEGURO, p === '/c' ? { 'X-Robots-Tag': 'noindex' } : {}) });
+      return new Response(req.method === 'HEAD' ? null : PAGINAS[p], { headers: Object.assign({ 'Content-Type': TIPOS_ARQUIVO[ext], 'Cache-Control': 'no-cache' }, SEGURO, /^\/(c$|previa)/.test(p) ? { 'X-Robots-Tag': 'noindex' } : {}) });
     }
     const doDono = p.startsWith('/api/dono');
     if (!p.startsWith('/api/') && p !== '/telegram') return new Response('Não há nada aqui.', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
@@ -86,7 +90,11 @@ export class Loja {
       const chave = (req.headers.get('Authorization') || '').replace(/^Bearer /, '');
       let r;
       if (p.startsWith('/api/dono')) r = await this.doDono(req, u, chave);
-      else if (p === '/api/loja' && m === 'GET') { this.frear('ip:' + this.ip(req), 120, 60000); r = json(await this.publico()); } else if (p === '/api/cadastro' && m === 'POST') {
+      else if (p === '/api/loja' && m === 'GET') { this.frear('ip:' + this.ip(req), 120, 60000); r = json(await this.publico()); } else if (p.startsWith('/api/imagem/') && m === 'GET') r = await this.imagem(req, p.slice(12)); else if (p === '/api/previa' && m === 'GET') {
+        this.frear('pv:' + this.ip(req), 60, 60000);
+        const v = await this.st.get('previa'); if (!v || v.ate < this.agora() || !igual(v.h, await resumo(chave))) throw new Problema('Esta prévia venceu. No Ânima, toque de novo em Ver a prévia.', 404);
+        r = json({ loja: Object.assign(await this.publico(v.cfg), { aberta: true, pronta: true, pausada: false, cheia: false }) });
+      } else if (p === '/api/cadastro' && m === 'POST') {
         const ip = this.ip(req); this.frear('ip:' + ip, 120, 60000);
         const corpo = await lerJson(req);
         r = await this.so(() => this.cadastro(corpo, ip));
@@ -156,14 +164,34 @@ export class Loja {
   vencimento(cfg) { return cfg.validade ? this.agora() + cfg.validade * DIA : 0; }
 
   // ---------------------------------------------------------------- o que qualquer pessoa vê
-  async publico() {
-    const c = await this.cfg(), d = await this.dono(), pronta = !!(d && c.pix);
-    const o = { nome: c.nome, tema: c.tema, aberta: pronta && !c.pausada, pronta, pausada: c.pausada, avisoPausa: avisoDaPausa(c), privacidade: LJ_PRIVACIDADE };
+  async publico(rascunho) {
+    const c = rascunho || await this.cfg(), d = await this.dono(), pronta = !!(d && c.pix);
+    const o = { nome: c.nome, tema: c.tema, cores: c.cores, imagens: c.imagens, saudacao: c.saudacao, aberta: pronta && !c.pausada, pronta, pausada: c.pausada, avisoPausa: avisoDaPausa(c), privacidade: LJ_PRIVACIDADE };
     if (!d) return o;
     return Object.assign(o, { apresentacao: c.apresentacao, regras: c.regras, reembolso: c.reembolso, prazo: c.prazo, validade: c.validade, guardar: c.guardar, dono: d.pub, bot: d.bot || '', cheia: await cheia(this, c), depoimentos: await depoimentosPublicos(this, c), depoe: c.depoimentos,
       brinde: c.boasVindas.tipo === 'nada' ? undefined : c.boasVindas, indicacao: c.indicacao.ativa ? c.indicacao : undefined, temCupom: c.cupons.some((x) => x.ativo),
+      faq: c.faq.filter((x) => x.ativo).map(({ id, p, r }) => ({ id, p, r })), avulso: c.avulso.ativo ? c.avulso : undefined,
       pacotes: c.pacotes.filter((x) => x.ativo).map(({ id, nome, creditos: n, valor }) => ({ id, nome, creditos: n, valor })),
-      servicos: c.servicos.filter((x) => x.ativo).map(({ id, nome, desc, tipo, preco, volta }) => ({ id, nome, desc, tipo, preco, volta })) });
+      servicos: c.servicos.filter((x) => x.ativo).map(({ id, nome, desc, tipo, preco, volta, icone, oraculo }) => ({ id, nome, desc, tipo, preco, volta, icone, oraculo })) });
+  }
+  // ---------------------------------------------------------------- foto e capa
+  /** O app já manda reduzida e sem os dados da câmera. Aqui se confere o tamanho e se é mesmo imagem. */
+  async guardarImagem(bytes) {
+    if (!tipoDaImagem(bytes)) throw new Problema('A imagem precisa ser JPEG, PNG ou WebP.', 415);
+    if ((await this.st.list({ prefix: 'imq:' })).size >= 30) await this.limparImagens(0);
+    const v = seloSorte(6); await this.st.put({ ['img:' + v]: bytes, ['imq:' + v]: this.agora() });
+    return { v };
+  }
+  async imagem(req, v) {
+    this.frear('im:' + this.ip(req), 300, 60000);
+    const b = idServe(v) && await this.st.get('img:' + v); if (!b) throw new Problema('Não há nada aqui.', 404);
+    const u = new Uint8Array(b); return new Response(u, { headers: { 'Content-Type': tipoDaImagem(u), 'Cache-Control': 'public, max-age=86400', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'" } });
+  }
+  /** Tira a imagem que nenhum ajuste usa. A recém-mandada espera um dia, porque a pessoa pode estar na prévia. */
+  async limparImagens(espera) {
+    const i = (await this.cfg()).imagens, usa = [i.logo, i.capa].filter(Boolean).map((x) => x.v), fora = [];
+    (await this.st.list({ prefix: 'imq:' })).forEach((q, k) => { const v = k.slice(4); if (!usa.includes(v) && q + espera <= this.agora()) fora.push('imq:' + v, 'img:' + v); });
+    await this.apagar(fora);
   }
   async exigirAberta() {
     const c = await this.cfg();
@@ -228,7 +256,7 @@ export class Loja {
       if (rota === 'POST telegram') return json(await this.codigoCliente(c));
       if (rota === 'DELETE telegram') { delete c.tg; await this.st.put('c:' + c.id, c); return json({ ok: true }); }
       if (!c.aceite || c.aceite.versao !== LJ_PRIVACIDADE) throw new Problema('Primeiro, leia e aceite o uso dos dados.', 403);
-      if (rota === 'POST cupom') { this.frear('cup:' + c.id, 10, 60000); const cfg = await this.cfg(), k = await cupomPara(this, c, corpo.codigo, cfg); return json({ codigo: k.id, texto: falarCupom(k).replace(/, até \d+ usos?/, ''), pacotes: Object.fromEntries(cfg.pacotes.filter((x) => x.ativo).map((x) => [x.id, comCupom(x, k)])) }); }
+      if (rota === 'POST cupom') { this.frear('cup:' + c.id, 10, 60000); const cfg = await this.cfg(), k = await cupomPara(this, c, corpo.codigo, cfg); return json({ codigo: k.id, tipo: k.tipo, valor: k.valor, texto: falarCupom(k).replace(/, até \d+ usos?/, ''), pacotes: Object.fromEntries(cfg.pacotes.filter((x) => x.ativo).map((x) => [x.id, comCupom(x, k)])) }); }
       if (!idServe(id)) throw new Problema('Não há nada aqui.', 404);
       if (rota === 'PUT depoimento') { await escreverDepoimento(this, c, id, corpo); return json({ ok: true }); }
       if (rota === 'DELETE depoimento') { await this.st.delete('d:' + c.id + ':' + id); return json({ ok: true }); }
@@ -297,10 +325,13 @@ export class Loja {
     if (ja) { if (ja.cid !== c.id || ja.t !== 'o') throw new Problema('Código repetido. Tente de novo.', 409); return this.compraVer(await this.achar('o', id), cfg); }
     await this.exigirAberta();
     if (c.bloqueado) throw new Problema('Não é possível comprar agora. Fale com quem atende.', 403);
-    const pacote = cfg.pacotes.find((x) => x.id === corpo.pacote && x.ativo);
+    // o valor é sempre contado aqui; o que a página diz só serve para conferir que a pessoa viu o mesmo preço
+    const avulsa = corpo.quantidade !== undefined, pacote = avulsa ? ljAvulso(cfg.avulso, corpo.quantidade) : cfg.pacotes.find((x) => x.id === corpo.pacote && x.ativo);
+    if (avulsa && !pacote) throw new Problema(cfg.avulso.ativo ? 'Escolha de ' + cfg.avulso.min + ' a ' + cfg.avulso.max + ' créditos.' : 'A loja não vende mais por quantidade. Recarregue a página.', cfg.avulso.ativo ? 400 : 409);
     if (!pacote) throw new Problema('Esse pacote não está mais à venda. Recarregue a página.', 409);
     const certo = comCupom(pacote, corpo.cupom ? await cupomPara(this, c, corpo.cupom, cfg) : null);
-    if (corpo.valor !== certo.valor || corpo.creditos !== certo.creditos) throw new Problema('O preço deste pacote mudou. Recarregue a página e confira.', 409);
+    if (avulsa) Object.assign(certo, { quantidade: pacote.quantidade, bonus: pacote.bonus });
+    if (corpo.valor !== certo.valor || corpo.creditos !== certo.creditos) throw new Problema('O preço mudou. Recarregue a página e confira.', 409);
     if ((await this.lista('o:' + c.id + ':')).filter((o) => this.aberta(o, 'o')).length >= MAX_COMPRAS) throw new Problema('Você já tem ' + MAX_COMPRAS + ' compras em aberto. Termine ou desista de uma.', 409);
     const o = { id, cid: c.id, pacote: certo, estado: 'aguardando', criado: this.agora() };
     await this.gravar('o', o, certo.cupom ? { ['u:' + certo.cupom + ':' + c.id]: id } : {});
@@ -406,6 +437,7 @@ export class Loja {
       const bytes = await ler(req, LJ_MAX.arquivo + 1024), s = selo(u.searchParams.get('selo'), 3000);
       return this.so(async () => json(await this.guardarArquivo(partes[1], partes[2], s, bytes)));
     }
+    if (partes[0] === 'imagem' && m === 'POST') { this.frear('imagem', 30, 600000); const b = await ler(req, LJ_MAX.imagem); return this.so(async () => json(await this.guardarImagem(b))); }
     if (partes[0] === 'audio' && m === 'GET') {
       const v = await this.achar('p', partes[1]);
       if (!v.audio || v.audio.foi) throw new Problema('Este áudio não está mais aqui.', 404);
@@ -418,6 +450,7 @@ export class Loja {
       if (!p.split('/')[3] && m === 'GET') return json(await this.painel());
       if (!p.split('/')[3] && m === 'DELETE') { await this.tg('deleteWebhook', {}); await this.st.deleteAlarm(); await this.st.deleteAll(); return json({ ok: true }); }
       if (partes[0] === 'config' && m === 'PUT') { await this.ajustar(corpo); return json({ ok: true, config: await this.cfg() }); }
+      if (partes[0] === 'previa' && m === 'POST') { const cod = seloSorte(16), cfg = await this.conferir(corpo); await this.st.put('previa', { h: await resumo(cod), ate: this.agora() + HORA, cfg }); return json({ link: u.origin + '/previa#' + cod }); }
       if (partes[0] === 'codigo' && m === 'POST') return json(await this.codigoDono());
       if (partes[0] === 'telegram' && m === 'DELETE') { delete d.tg; await this.st.put('dono', d); return json({ ok: true }); }
       if (partes[0] === 'bot' && m === 'POST') return json({ aviso: await this.ligarBot(d, u.origin), bot: d.bot || '' });
@@ -455,7 +488,13 @@ export class Loja {
     await this.st.put('dono', Object.assign(d, { cod: { h: await resumo(cod), ate } })); // um só por vez: pedir outro anula o anterior
     return { link: 'https://t.me/' + d.bot + '?start=dono_' + cod, comando: '/start dono_' + cod, ate };
   }
-  async ajustar(m) { const c = ajustesCertos(catalogoEmDia(await this.st.get('cfg')), m); await this.st.put('cfg', c); return c; }
+  /** Os ajustes com as mudanças, conferidos e ainda não guardados. */
+  async conferir(m) {
+    const c = ajustesCertos(catalogoEmDia(await this.st.get('cfg')), m);
+    if (m.imagens) for (const i of [c.imagens.logo, c.imagens.capa]) if (i && !(await this.st.get('imq:' + i.v))) throw new Problema('Uma imagem não está mais no servidor. Escolha de novo.', 409);
+    return c;
+  }
+  async ajustar(m) { const c = await this.conferir(m); await this.st.put('cfg', c); return c; }
   pedidoDono(p) { return { id: p.id, cid: p.cid, servico: p.servico, estado: p.estado, criado: p.criado, prazo: p.prazo, publicado: p.publicado, sobre: p.sobre, cif: p.cif, minha: p.dono, voz: p.voz, duas: p.duas, nota: p.nota && p.nota.dono, audio: !!(p.audio && !p.audio.foi), itens: p.itens.map(({ id, tipo, tam, quando, pub, foi, via, de }) => ({ id, tipo, tam, quando, pub, foi, via, de })) }; }
   async painel() {
     const d = await this.dono(), t = this.agora(), livros = new Map();
@@ -628,7 +667,7 @@ export class Loja {
     if (((await this.st.get('limpo')) || 0) + DIA <= t) {
       const velho = [];
       for (const pre of ['lim:', 'cod:', 'cf:', 'vz:']) (await this.st.list({ prefix: pre })).forEach((v, k) => { if (v.ate <= t) velho.push(k); });
-      await this.apagar(velho);
+      await this.apagar(velho); await this.limparImagens(DIA);
       for (const p of await this.lista('p:')) {
         const fora = p.itens.filter((i) => i.tipo === 'arquivo' && !i.foi && i.vence && i.vence <= t);
         for (const i of fora) { await this.tirarPartes(p, i); i.foi = true; }
