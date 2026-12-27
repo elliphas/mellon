@@ -8,7 +8,7 @@
 - **Planos e testes:** `PLANO.md` (fases dos oráculos); testes do motor do mapa: `node tarot-acessivel/ferramentas/testar_mapa.js` e `testar_sinastria.js`.
 
 ## Estado Atual
-**Loja (27/12/2026), para a 1.66, código na `claude/valfenda`, nada compilado nem publicado:**
+**Loja (27/12/2026), 1.66 (mandada compilar em 27/12/2026):**
 - `loja/`: Worker `anima-loja` separado do conector (uma loja só). `loja.js` (contas, pedidos, API do dono), `contas.mjs` (livro de lançamentos), `bot.mjs`, `bot-comandos.mjs`, `voz.mjs` (pergunta em áudio até 2 min), `mais.mjs` (férias, limite, fecho, boas-vindas, cupom, indicação, depoimento), `paginas/`. Fluxo `anima-loja.yml`, só pela main ou à mão.
 - App: `web/loja.js` (telas `loja-*`), `web/loja-dados.js` (dados de fábrica, lidos também pelo servidor), `web/selo.js` (cifra), `web/pix.js`. Desligada de fábrica; `anima.loja*` fica fora da cópia.
 - Perguntas pela página e nascimento só abrem no app. Voz e resposta pelo bot passam pelo Telegram. Depoimento fica sem cifra. Telegram é opcional para o cliente. Saldo mora no servidor.
