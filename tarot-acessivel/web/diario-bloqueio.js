@@ -8,7 +8,7 @@
 'use strict';
 
 const TEMPO_FORA_MS = 120000;                 // volta a fechar depois de 2 minutos com o app em segundo plano
-const TELAS_DIARIO = new Set(['historico', 'consulentes', 'consulente', 'arquivo']);
+const TELAS_DIARIO = new Set(['historico', 'consulentes', 'consulente', 'arquivo', 'agenda', 'diario-pessoal']);
 const dbl = { abertoDe: '', saiuEm: 0 };       // abertoDe: id do perfil cujo diário está aberto agora
 
 // no navegador (testes), uma ponte de mentira para o cofre e para a cópia do diário
@@ -157,6 +157,7 @@ function atualizarTelaDiario() {
     $('dbl-manter-caixa').hidden = !i.tem; $('dbl-manter').checked = !!CFG.diarioManter;
   }
   if (temCopiaDiario) {
+    $('dcp-cifrada-bloco').hidden = !fnLigada('copia');
     const c = contagemDoDiario();
     $('dcp-estado').textContent = 'Neste perfil: ' + diarioFraseContagem(c) + '.' + (guardadoAntes() ? ' Há uma substituição que dá para desfazer.' : '');
     $('dcp-desfazer').hidden = !guardadoAntes();
@@ -225,6 +226,7 @@ function apagarDiarioDoPerfil() {
   consulentes = []; csSalvarC();
   consultas = []; csSalvarQ();
   csDefinirAtiva(null);
+  mmApagarDoPerfil(perfilId);
   localStorage.removeItem(chaveDoAntes());
 }
 
@@ -234,20 +236,49 @@ const guardadoAntes = () => !!localStorage.getItem(chaveDoAntes());
 const contagemDoDiario = () => ({ historico: historico.length, consulentes: consulentes.length, consultas: consultas.length });
 const montarDoAgora = () => diarioMontar(perfilAtual(), historico, consulentes, consultas, A.versao ? A.versao() : '');
 
+const DCP_BOTOES = ['dcp-guardar', 'dcp-mandar', 'dcp-cifrada-guardar', 'dcp-cifrada-mandar'];
 let fazendoDiario = false;
-async function copiarDiario(modo) {
+async function copiarDiario(modo, senha) {
   if (fazendoDiario) return;
   const c = contagemDoDiario();
   if (!c.historico && !c.consulentes && !c.consultas) { falar('O diário está vazio. Não há o que copiar.', true); return; }
   if (!(await liberar())) { falar('O diário está fechado, então não fiz a cópia.', true); return; }
-  fazendoDiario = true; $('dcp-guardar').disabled = true; $('dcp-mandar').disabled = true;
+  fazendoDiario = true; DCP_BOTOES.forEach((id) => { $(id).disabled = true; });
   falar('Preparando a cópia do diário.');
-  A.diarioFazer(JSON.stringify(montarDoAgora()), modo);
+  try { A.diarioFazer(JSON.stringify(senha ? await cifrarDiario(senha) : montarDoAgora()), modo); }
+  catch (e) { window.diarioCopiaFeita(false, 'a cifra falhou'); }
+}
+/** O diário inteiro, com a agenda e o diário pessoal, num arquivo que só abre com a senha. A versão 2 faz um Ânima antigo recusar com o motivo certo. */
+async function cifrarDiario(senha) {
+  const sal = cofreSal(), tudo = Object.assign(montarDoAgora(), { memoria: mmParaCopia() });
+  return { formato: 'anima-diario', versao: 2, cifrado: true, data: Date.now(), sal, cif: await cofreCifrar(await cofreDerivar(senha, sal), tudo) };
+}
+/** Um arquivo cifrado vira o texto do diário; os outros passam como vieram. null: a pessoa desistiu. */
+async function abrirCifrado(texto) {
+  let o; try { o = JSON.parse(texto); } catch (e) { return texto; }
+  if (!o || !o.cifrado || !o.sal || !o.cif) return texto;
+  let aviso = '';
+  for (;;) {
+    const s = await perguntar(aviso + 'Esta cópia é cifrada. Escreva a senha dela.', { campo: true, rotulo: 'Senha da cópia', sim: 'Abrir' });
+    if (s === null) return null;
+    try { return JSON.stringify(await cofreDecifrar(await cofreDerivar(s, o.sal), o.cif)); } catch (e) { aviso = 'A senha não é esta, ou o arquivo está estragado. '; falar(aviso.trim(), true); }
+  }
 }
 $('dcp-guardar').onclick = () => copiarDiario('guardar');
 $('dcp-mandar').onclick = () => copiarDiario('mandar');
+['guardar', 'mandar'].forEach((modo) => {
+  $('dcp-cifrada-' + modo).onclick = async () => {
+    const s = await perguntar('Senha para esta cópia, com pelo menos ' + COFRE_MINIMO + ' letras ou números. Anote: sem ela, ninguém abre o arquivo, nem você. Maiúsculas, acentos e pontuação não contam.', { campo: true, rotulo: 'Senha da cópia', sim: 'Continuar' });
+    if (s === null) return;
+    if (!cofreSenhaServe(s)) { falar('Senha curta. Use pelo menos ' + COFRE_MINIMO + ' letras ou números. Não fiz a cópia.', true); return; }
+    const outra = await perguntar('Escreva a mesma senha de novo.', { campo: true, rotulo: 'Repita a senha', sim: 'Fazer a cópia' });
+    if (outra === null) return;
+    if (cofreNormal(outra) !== cofreNormal(s)) { falar('As duas senhas não são iguais. Não fiz a cópia.', true); return; }
+    copiarDiario(modo, s);
+  };
+});
 window.diarioCopiaFeita = (ok, msg) => {
-  fazendoDiario = false; $('dcp-guardar').disabled = false; $('dcp-mandar').disabled = false;
+  fazendoDiario = false; DCP_BOTOES.forEach((id) => { $(id).disabled = false; });
   falar(ok ? msg : 'Não consegui fazer a cópia do diário: ' + msg, true);
 };
 
@@ -267,6 +298,8 @@ window.diarioEscolhido = async (ok, erro) => {
   if (!ok) { if (erro !== 'cancelado') falar('Não importei: ' + erro + '. Nada mudou.', true); return; }
   let texto = '';
   try { texto = A.diarioConteudo() || ''; } catch (e) { texto = ''; }
+  texto = await abrirCifrado(texto);
+  if (texto === null) { falar('Não importei. Nada mudou.', true); return; }
   const conf = diarioConferir(texto);
   if (!conf.ok) { falar('Não importei: ' + conf.erro + '. Nada mudou.', true); return; }
   const agora = { historico, consulentes, consultas };
@@ -275,7 +308,7 @@ window.diarioEscolhido = async (ok, erro) => {
   const resumo = 'O arquivo tem ' + diarioFraseContagem(conf.contagem) + '. Já existem aqui ' + (j.jaTinha.historico + j.jaTinha.consulentes + j.jaTinha.consultas) + ' deles, e entram ' + novos + ' novos. ';
   const juntar = await perguntar(resumo + 'Juntar não apaga nada nem repete o que já existe.', { sim: 'Juntar', nao: 'Outras opções' });
   if (juntar) {
-    aplicarDiario(j.resultado);
+    aplicarDiario(j.resultado); mmDaCopia(conf.diario.memoria);
     atualizarTelaDiario();
     falar(novos ? 'Juntei. Entraram ' + novos + ' itens novos.' : 'Não entrou nada novo: o diário já tinha tudo o que estava no arquivo.', true);
     return;
@@ -285,6 +318,7 @@ window.diarioEscolhido = async (ok, erro) => {
   try { localStorage.setItem(chaveDoAntes(), JSON.stringify(montarDoAgora())); }
   catch (e) { falar('Não consegui guardar a cópia de segurança do diário atual, então não substituí. Nada mudou.', true); return; }
   aplicarDiario({ historico: conf.diario.historico, consulentes: conf.diario.consulentes, consultas: conf.diario.consultas });
+  mmDaCopia(conf.diario.memoria);
   atualizarTelaDiario();
   falar('Substituí. A cópia do diário de antes ficou guardada no app: use Desfazer a última substituição se precisar.', true);
 };

@@ -5,6 +5,28 @@
 // ou, se não houver, a mais nova que existir.
 // Cada item: [texto, aviso]. O aviso diz o que já foi conferido e onde.
 const DIAG_LISTAS = {
+  '1.63': [
+    ['Ligar e desligar o conector (novo)', [
+      ['Em Ajustes, Conector do Claude: desligar uma função e pedir por ela no Claude. Ele recusa e diz como ligar.', 'testado no navegador com servidor local; aparelho e claude.ai não testados'],
+      ['No Claude, perguntar o que está liberado, e pedir para ligar uma função com a senha. Em Ajustes, a caixa muda.', 'testado no navegador com servidor local; aparelho e claude.ai não testados']
+    ]],
+    ['Agenda, diário, significados e modelos (novo)', [
+      ['Consulentes, Agenda e datas: marcar um lembrete para hoje, voltar à tela inicial e achar o botão da agenda. Marcar Feito.', 'testado no navegador; TalkBack não testado'],
+      ['No Claude: marca a volta dessa pessoa em 15 dias. No app, o lembrete aparece na agenda.', 'testado no navegador com servidor local; aparelho e claude.ai não testados'],
+      ['Consulentes, Diário pessoal: escrever, mudar e apagar uma entrada.', 'testado no navegador, menos mudar e apagar'],
+      ['Baralhos, Meus significados das cartas: escrever o de uma carta e pedir no Claude uma leitura com ela.', 'testado no navegador com servidor local; aparelho e claude.ai não testados'],
+      ['Perfil e ajustes, Modelos de leitura no Claude: criar o modelo amor e jogar com ele.', 'testado no navegador com servidor local; aparelho e claude.ai não testados']
+    ]],
+    ['Na consulta e na ficha (novo)', [
+      ['Recado pronto para mandar: escrever, copiar e mandar.', 'tela testada no navegador; mandar e copiar não testados no aparelho'],
+      ['Recado em áudio com o Kendra instalado: gerar, ouvir e mandar.', 'não testado, só dá no aparelho'],
+      ['No Claude, ditar uma anotação e tirar uma carta esclarecedora. Buscar no app: entram na consulta certa, uma vez só.', 'testado no navegador com servidor local; aparelho e claude.ai não testados'],
+      ['Na ficha, Livro de leituras em PDF: tudo em ordem de data, com as imagens.', 'a ordem foi testada; o PDF não']
+    ]],
+    ['Cópia cifrada (novo)', [
+      ['Em Ajustes, na cópia do diário: guardar a cópia cifrada na pasta Download e importar de volta com a senha.', 'a cifra foi testada no navegador; o arquivo no aparelho não']
+    ]]
+  ],
   '1.62': [
     ['Fichas e consultas no Claude (novo)', [
       ['Em Perfil e ajustes, Fichas e consultas no Claude: criar a senha, ligar o envio das fichas e mandar agora.', 'testado no navegador; TalkBack e servidor real não testados'],

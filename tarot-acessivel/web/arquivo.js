@@ -100,13 +100,14 @@ const arqOrdemDe = (c) => (c && c.ordemArquivo) || arq().ordem || 'recente';
 /** { unicos, sec }: oráculos únicos (o mais recente de cada) e as consultas na ordem escolhida. */
 function csMontarArquivo(c, q, escopo) {
   const a = arq(), it = a.itens, ordem = arqOrdemDe(c);
+  const livro = escopo === 'livro'; // tudo em ordem de data, também o que nos outros arquivos sai uma vez só
   const qs = escopo === 'consulta' && q ? [q] : csConsultasDe(c.id);
   const unicos = new Map(), sec = [];
   qs.forEach((x) => {
     const rec = it.recadoConsulta ? (x.recado || '').trim() : '';
     const itens = [];
     csItensDe(x).forEach((i) => {
-      const k = arqUnicoChave(i);
+      const k = livro ? '' : arqUnicoChave(i);
       if (!k) { itens.push(i); return; }
       const g = k.split('|')[0];
       if (!it[g]) return;
@@ -119,7 +120,7 @@ function csMontarArquivo(c, q, escopo) {
   if (c && !(escopo === 'consulta' && q)) {
     csTiragensAvulsas(c.id).forEach((h) => sec.push({ data: h.data, titulo: 'Tiragem de cartas de ' + csData(h.data), oraculos: 'Cartas', itens: [csItemDeLeitura(h, '')], recado: '' }));
   }
-  sec.sort((x, y) => (ordem === 'antiga' ? x.data - y.data : y.data - x.data));
+  sec.sort((x, y) => (livro || ordem === 'antiga' ? x.data - y.data : y.data - x.data));
   const lista = Array.from(unicos.values()).sort((x, y) => x.data - y.data);
   return { unicos: lista, sec };
 }
@@ -208,6 +209,16 @@ async function csArquivoFazer(c, q, escopo, formato, acao) {
   await maisFazerPdf(nome, await csBlocosArquivo(c, m), acao);
   const i = window.__pdfInfo;
   if (i && i.nome === nome) falar('PDF de ' + csPlural(i.folhas, 'folha', 'folhas') + ', ' + (i.bytes / 1048576).toFixed(1).replace('.', ',') + ' megabytes.');
+}
+
+/** Livro de leituras: um PDF com tudo da pessoa, da primeira consulta à última. */
+async function csLivroFazer(c, acao) {
+  if (!c) return;
+  const m = csMontarArquivo(c, null, 'livro');
+  if (!m.sec.length) { falar('Ainda não há nada para colocar no livro.', true); return; }
+  const b = await csBlocosArquivo(Object.assign({}, c, { ordemArquivo: 'antiga' }), m), titulo = { t: 'h1', s: 'Livro de leituras de ' + c.nome };
+  if (arq().itens.capa) b[0] = titulo; else b.unshift(titulo);
+  await maisFazerPdf(arqNomeSeguro('Livro de leituras de ' + c.nome + ', ' + isoDoDia(Date.now())), b, acao);
 }
 
 /** O que o arquivo terá, em frases curtas para ouvir (sem montar o PDF). */

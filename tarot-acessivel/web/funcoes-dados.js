@@ -1,0 +1,61 @@
+// Ânima: as funções do conector do Claude que se ligam e desligam em Ajustes. Só dados, sem tela.
+// O app e o servidor leem esta mesma lista (conector/preparar.js junta este arquivo ao do conector).
+// Tudo nasce ligado. Função nova: uma linha aqui, e o id no porteiro do conector (FUNCAO_DA) ou na skill anima.
+'use strict';
+
+// [grupo, [[id, nome, o que faz]]]
+const CF_GRUPOS = [
+  ['Jogar', [
+    ['sorteio', 'Sortear cartas', 'Tira cartas de um baralho na conversa, sem gravar.'],
+    ['oraculos', 'Outros oráculos', 'I Ching, Ogham, pêndulo, chakras e os outros que não são baralho.'],
+    ['calculos', 'Mapa, sinastria e números', 'Mapa astral, sinastria, numerologia e os outros cálculos do app.'],
+    ['mesa', 'Link da mesa', 'Cria o link para a pessoa ver as cartas no navegador.'],
+    ['padrao', 'Padrão de jogo', 'Lê e muda o jogo que vale quando você só faz a pergunta.'],
+    ['modelos', 'Modelos de leitura', 'Jogos com nome, como amor ou trabalho, cada um com baralho, tiragem e tom.'],
+    ['esclarecedora', 'Carta esclarecedora', 'Tira mais uma carta ligada a uma que já saiu, na mesma consulta.'],
+    ['pergunta', 'Sugerir pergunta melhor', 'Antes de sortear, propõe outra forma de perguntar. Você decide.'],
+    ['estudo', 'Modo estudo', 'Treina as cartas com você, sem gravar nada.']
+  ]],
+  ['Fichas e consultas', [
+    ['fichas', 'Ler fichas', 'Lista e lê as fichas que você mandou.'],
+    ['consultas', 'Criar consultas', 'Faz a consulta na conversa, e ela entra na ficha.'],
+    ['fila', 'Fila de atendimentos', 'Cria as consultas de várias pessoas de uma vez.'],
+    ['revisar', 'Revisar consultas', 'Lê a consulta que você mandou e grava o que você aprovar.'],
+    ['ditado', 'Ditar anotação', 'Guarda a anotação que você ditar na consulta certa.'],
+    ['preparar', 'Preparar o atendimento', 'Resume a pessoa antes de atender: últimas consultas, lembretes e datas.']
+  ]],
+  ['Leitura', [
+    ['abertura', 'Frase de abertura', 'Começa a leitura com uma frase tirada da primeira carta.'],
+    ['significados', 'Meus significados', 'Usa nas leituras o sentido que você escreveu para cada carta.'],
+    ['comparar', 'Comparar com a última consulta', 'Diz o que mudou e o que voltou desde a vez anterior.'],
+    ['estatistica', 'Estatística da ficha', 'Conta as cartas e os assuntos que voltam para a mesma pessoa.'],
+    ['irmas', 'Cartas irmãs', 'Avisa quando um par de cartas reaparece junto para a mesma pessoa.'],
+    ['segunda', 'Segunda leitura', 'Relê a consulta e aponta o que ficou de fora.'],
+    ['recado', 'Recado pronto', 'Escreve um recado curto para você mandar à pessoa.']
+  ]],
+  ['Rotina', [
+    ['agenda', 'Agenda e lembretes', 'Marca voltas e lembretes. Aparecem aqui no Ânima.'],
+    ['diario', 'Diário pessoal', 'Guarda o seu diário e o resumo do mês.'],
+    ['mes', 'Fecho do mês', 'Soma o mês: consultas, pessoas, cartas e assuntos.']
+  ]],
+  ['Céu e datas', [
+    ['ceu', 'Céu do dia no mapa', 'Compara os planetas do dia com o mapa da pessoa.'],
+    ['datas', 'Datas importantes', 'Aniversários e retorno solar que estão chegando.'],
+    ['luas', 'Calendário de luas', 'Dia e hora de cada fase da lua.']
+  ]],
+  ['Aqui no aplicativo', [
+    ['livro', 'Livro de leituras', 'Na ficha, um PDF único com tudo da pessoa, em ordem de data.'],
+    ['audio', 'Recado em áudio', 'Na consulta, uma voz do Kendra lê o recado pronto. Precisa do Kendra instalado.'],
+    ['copia', 'Cópia cifrada', 'No Diário, bloqueio e cópia: guarda as fichas num arquivo que só abre com senha.']
+  ]],
+  ['Administrar pela conversa', [
+    ['destrancar', 'Destrancar com a senha escrita', 'Desligado, só o botão Destravar daqui abre as fichas.'],
+    ['zerar', 'Zerar o conector', 'Apaga tudo do servidor, depois de você confirmar na conversa.']
+  ]]
+];
+const CF_FUNCOES = CF_GRUPOS.flatMap(([grupo, l]) => l.map(([id, nome, ajuda]) => ({ id, nome, ajuda, grupo })));
+const cfFuncao = (id) => CF_FUNCOES.find((f) => f.id === id);
+/** ligadas: {id: false} para as desligadas; o que não está escrito está ligado. */
+const cfLigada = (ligadas, id) => !(ligadas && ligadas[id] === false);
+/** Só os ids que existem, em verdadeiro ou falso. */
+function cfLimpar(ligadas) { const o = {}; CF_FUNCOES.forEach((f) => { if (ligadas && typeof ligadas[f.id] === 'boolean') o[f.id] = ligadas[f.id]; }); return o; }

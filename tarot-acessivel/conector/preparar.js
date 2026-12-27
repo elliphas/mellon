@@ -1,4 +1,4 @@
-// Gera dados-gerados.mjs a partir dos dados e sorteios do app (baralhos, tiragens, runas, oráculos, mapa, cálculos e a cifra do cofre), para o servidor não repetir nada.
+// Gera dados-gerados.mjs a partir dos dados e sorteios do app (baralhos, tiragens, runas, oráculos, mapa, céu, cálculos, a cifra do cofre e a lista de funções), para o servidor não repetir nada.
 'use strict';
 const fs = require('fs'), path = require('path');
 const ler = (n) => fs.readFileSync(path.join(__dirname, '..', 'web', n), 'utf8').replace(/^'use strict';$/m, '');
@@ -35,7 +35,7 @@ const sorteios = [
 ];
 // mapa astral e sinastria: as contas e os textos, sem a parte da tela
 const mapas = [
-  ';' + ler('vendor/astronomy.browser.min.js'), ...['mapa-asteroides.js', 'mapa-cidades.js', 'mapa-motor.js', 'mapa-dados.js', 'sinastria-motor.js', 'sinastria-dados.js', 'sinastria-temas.js'].map(ler),
+  ';' + ler('vendor/astronomy.browser.min.js'), ...['mapa-asteroides.js', 'mapa-cidades.js', 'mapa-motor.js', 'mapa-dados.js', 'sinastria-motor.js', 'sinastria-dados.js', 'sinastria-temas.js', 'mapa-ceu.js'].map(ler),
   trecho('mapa.js', 'const MPT_LUGARES', '/** Garante que o seletor'),
   trecho('mapa.js', 'const mptSemAcento', 'function mptAcharCidade'),
   trecho('mapa.js', 'const mptGraus', 'let mptUltimo'),
@@ -43,7 +43,7 @@ const mapas = [
   trecho('sinastria.js', 'const sntPlural', 'function sntItens'),
   trecho('sinastria.js', '/** O texto que vai para a consulta', '// ---------------------------------------------------------------- PDF')
 ];
-const proprio = ['oraculos.js', 'calculos.js'].map((n) => fs.readFileSync(path.join(__dirname, n), 'utf8')).join('\n');
+const proprio = ['oraculos.js', 'calculos.js', 'estatistica.js'].map((n) => fs.readFileSync(path.join(__dirname, n), 'utf8')).join('\n');
 fs.writeFileSync(path.join(__dirname, 'dados-gerados.mjs'), ['// Gerado por preparar.js. Não editar.', ler('dados.js'), ler('runas-dados.js'), ler('runas.js'), semTela,
-  ...dados, ...sorteios, ...mapas, proprio, ler('cofre-cripto.js'),
-  'export { EMBUTIDOS, TIRAGENS, RUNAS_ELDER, RUNAS_NOVO, ORACULOS, consultarOraculo, CALCULOS, calcular, cofreNormal, cofreDerivar, cofreCifrar, cofreDecifrar, cofreConfere };', ''].join('\n'));
+  ...dados, ...sorteios, ...mapas, proprio, ler('cofre-cripto.js'), ler('funcoes-dados.js'),
+  'export { EMBUTIDOS, TIRAGENS, RUNAS_ELDER, RUNAS_NOVO, ORACULOS, consultarOraculo, CALCULOS, calcular, cofreNormal, cofreDerivar, cofreCifrar, cofreDecifrar, cofreConfere, CF_FUNCOES, cfFuncao, cfLigada, cfLimpar, estCartas, estIrmas, estIrmasDe, estAssuntos, calcNascimento, ceuIso, ceuHora, ceuPartes, ceuRetorno, ceuAniversario };', ''].join('\n'));

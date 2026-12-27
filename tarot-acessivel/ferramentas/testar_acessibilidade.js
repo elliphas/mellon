@@ -37,6 +37,13 @@ function semear() {
   m.paginas.push({ tipo: 'texto', titulo: 'Um texto', texto: 'palavras do texto' });
   window.__mat = m.id;
   window.__rws = rws.id;
+  const dia = isoDoDia(hoje), antes = isoDoDia(hoje - 2 * 864e5);
+  mmGravar('agenda', 'ag1', { texto: 'Lembrete de teste', data: dia, hora: '15:00', consulente_id: 'c-teste', consulente: 'Pessoa Teste', perfil: perfilId, feito: false });
+  mmGravar('agenda', 'ag2', { texto: 'Lembrete atrasado', data: antes, hora: '', consulente_id: '', consulente: '', perfil: '', feito: false });
+  mmGravar('diario', 'di1', { texto: 'primeira linha\nsegunda linha', data: dia, tipo: 'dia', perfil: perfilId });
+  mmGravar('diario', 'mes-' + dia.slice(0, 7), { texto: 'Resumo de teste', data: dia.slice(0, 7) + '-01', tipo: 'mes', perfil: '' });
+  mmGravar('significados', 'rws.m00', { baralho: 'rws', carta: 'm00', nome: 'O Louco', sentido: 'Começo', invertida: 'Freio' });
+  mmGravar('modelos', 'amor', { nome: 'Amor', principal: { baralho: 'rws', tiragem: 'tres', quantidade: 0 }, apoio: { baralho: 'lenormand', tiragem: '', quantidade: 2 }, estilo: 'com calma' });
 }
 
 // Cenários das telas que só abrem com estado: { rotulo, tela, preparo (roda na página), depois (opcional, roda depois de abrir) }.
@@ -45,6 +52,9 @@ const CENARIOS = [
   { rotulo: 'consulta de consulente em andamento', tela: 'consulta', preparo: "csVendoQ = 'q1'; csDefinirAtiva('q1'); csUltimoItemId = 'i1';" },
   { rotulo: 'consulta encerrada', tela: 'consulta', preparo: "csVendoQ = 'q2'; csDefinirAtiva(null); csUltimoItemId = null;" },
   { rotulo: 'consulta Para mim', tela: 'consulta', preparo: "csVendoQ = 'q-eu'; csDefinirAtiva('q-eu'); csUltimoItemId = '*';" },
+  { rotulo: 'consulta com recado pronto', tela: 'consulta', preparo: "consultas.find((q) => q.id === 'q1').mensagem = 'Oi'; csVendoQ = 'q1';" },
+  { rotulo: 'modelo de leitura', tela: 'padrao-jogo', preparo: "pjModelo = 'amor';" },
+  { rotulo: 'padrão de jogo', tela: 'padrao-jogo', preparo: 'pjModelo = null;' },
   { rotulo: 'embaralhar', tela: 'embaralhar', preparo: "leitura = JSON.parse(JSON.stringify(__leitura)); leitura.cartas = leitura.cartas.map(() => null); embaralhandoClar = null;" },
   { rotulo: 'mesa, tirando', tela: 'mesa', preparo: "leituraNaMesa = JSON.parse(JSON.stringify(__leitura)); mesaSoLeitura = false; baralhoDoMonte = acharBaralho(__rws); monte = monteSemAsDaMesa(baralhoDoMonte, leituraNaMesa);", abas: true },
   { rotulo: 'mesa, só leitura', tela: 'mesa', preparo: "leituraNaMesa = JSON.parse(JSON.stringify(__leitura)); leituraNaMesa.id += 'g'; mesaSoLeitura = true;", abas: true },

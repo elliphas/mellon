@@ -8,6 +8,14 @@
 - **Planos e testes:** `PLANO.md` (fases dos oráculos); testes do motor do mapa: `node tarot-acessivel/ferramentas/testar_mapa.js` e `testar_sinastria.js`.
 
 ## Estado Atual
+**As 23 ideias do conector (27/12/2026), conector 1.3.0, para a 1.63, não compilada:**
+- Liga e desliga: Ajustes, Conector do Claude (`web/funcoes-dados.js`, uma lista para app e servidor). Desligada, o conector recusa (`FUNCAO_DA`); no chat, `listar_funcoes` e `mudar_funcoes`, este só com a senha.
+- No servidor (`conector/conector.js`, `estatistica.js`, `calculos.js` com `web/mapa-ceu.js`): agenda, diário, significados, modelos, anotar, criar_fila, tirar_esclarecedora, comparar, estatística, preparar, datas, fecho do mês, céu do dia, luas, cartas irmãs.
+- No app (`web/conector-mais.js`): agenda e datas, diário pessoal, meus significados, modelos, recado pronto (texto e áudio), livro em PDF, cópia cifrada. Agenda e diário vão cifrados e só com o envio marcado em Fichas e consultas no Claude; significados e modelos vão sem cifra.
+- Só na skill `/anima`: pergunta melhor, estudo, frase de abertura, segunda leitura, redação do recado e dos resumos.
+- Limites: lembrete não toca com o app fechado (faltaria alarme em Java); o áudio só sai no Android com o Kendra instalado, o conector não gera.
+- Teste: `node tarot-acessivel/ferramentas/testar_conector_funcoes.js`. Não testado na Cloudflare, no aparelho nem no claude.ai.
+
 **Fichas, consultas, mapa e padrão de jogo pelo Claude (27/12/2026), conector 1.2.0, 1.62:**
 - Cofre: senha criada no app, fichas e consultas cifradas (`web/cofre-cripto.js`, o mesmo código no servidor). Destravar por 30 minutos no app ou `destrancar` no chat; 3 erros bloqueiam; some com 30 dias sem uso; zerar pelo app ou `zerar_tudo`. Envio das fichas desligado de fábrica, por perfil. Com senha, a consulta mandada para revisar também vai cifrada.
 - `criar_consulta` (sorteia ou aceita cartas já tiradas, apoio, cálculos) e `calcular` (mapa, sinastria, numerologia; `conector/calculos.js`, com as contas do app). O app busca em Consulentes ou na tela Fichas e consultas no Claude (`web/conector-fichas.js`), sem repetir e sem passar por cima do que foi escrito aqui; a roda do mapa é redesenhada no aparelho.
@@ -26,6 +34,4 @@
 
 **1.57 (26/12/2026), Conector do Claude, não testada no aparelho:** `conector/` (Worker `anima-conector`, MCP em `/mcp/<chave>`; fluxo `anima-conector.yml`) sorteia cartas, cria e apaga o link da mesa e lê e revisa consultas; `web/conector.js` tem o botão Revisar com o Claude na consulta e o ajuste Conector do Claude em Perfil e ajustes. A chave nasce no aparelho (fora da cópia); o conector é sem login, o endereço é o segredo. Testado aqui com `wrangler dev` (os dois servidores) e o app no navegador; não testado na Cloudflare, no celular nem no claude.ai.
 
-**Próximo passo:** no Poco, instalar a 1.62, criar a senha, mandar uma ficha inventada, jogar com `/anima` e buscar a consulta. Depois: seção em Ajustes para ligar e desligar cada função do conector (regra: toda ideia aprovada ganha um liga e desliga ali; o chat pergunta o que está liberado; mudar pelo chat só com a senha).
-
-**Ideias aprovadas para o conector (27/12/2026), ainda não feitas; cada uma com liga e desliga em Ajustes:** comparar com a última consulta; agenda e lembretes; recado pronto para mandar; diário pessoal; dicionário de significados de quem atende; ditado de anotação; estatística da ficha; fila de atendimentos; resumo antes do atendimento; céu do dia sobre o mapa; datas importantes; modelos de leitura; modo estudo; livro de leituras em PDF; recado em áudio com a voz Kendra; segunda leitura que aponta o que ficou de fora; carta esclarecedora na mesma consulta; calendário de luas; sugerir pergunta melhor antes de sortear; fecho do mês.
+**Próximo passo:** compilar a 1.63 quando mandarem (o build.gradle segue em 1.62) e, com o conector 1.3.0 publicado, passar a lista da 1.63 no diagnóstico, no Poco e no claude.ai. Regra: toda ideia nova do conector entra em `web/funcoes-dados.js`, com liga e desliga.
