@@ -43,6 +43,7 @@ const LEMBRADO = 'loja.pagina';
 const lembrada = () => { try { const s = localStorage.getItem(LEMBRADO); return seloSegredoServe(s) ? s : ''; } catch (e) { return ''; } };
 function lembrar(s) { try { if (s) localStorage.setItem(LEMBRADO, s); else localStorage.removeItem(LEMBRADO); } catch (e) { /* navegador sem memória */ } }
 const linkDe = (s) => location.origin + '/c#' + s;
+const falarBrinde = (b) => (!b ? '' : b.tipo === 'credito' ? 'Boas-vindas: quem cria a primeira página ganha ' + creditos(b.valor) + '.' : b.valor === 100 ? 'Boas-vindas: a primeira pergunta é grátis.' : 'Boas-vindas: a primeira pergunta tem ' + b.valor + ' por cento de desconto.');
 function vestir(l) { document.documentElement.dataset.tema = l.tema; }
 function mostrarRegras(l) {
   $('regras').textContent = l.regras || ''; $('reembolso').textContent = l.reembolso ? 'Devolução: ' + l.reembolso : '';
@@ -53,6 +54,8 @@ function mostrarPrivacidade(caixa, l) {
     'Guardamos o seu nome, o contato que você deixar, os seus pedidos, as respostas, as compras e o extrato.',
     'Perguntas, contato e dados de nascimento são fechados no seu aparelho antes de sair, e só quem atende abre. As respostas só abrem com o seu link ou por quem atende.',
     'No Telegram de quem atende aparecem só o seu nome, o valor e o tipo do pedido. Se a resposta for mandada por lá, ela passa pelo Telegram antes de chegar aqui.',
+    'Você não precisa de Telegram. Se escolher mandar a pergunta em áudio pelo bot, o áudio passa pelo Telegram, e quem atende ouve por lá ou no Ânima.',
+    'Depoimento é opcional e só vai para a página da loja se você autorizar. Diferente das perguntas, ele fica guardado sem cifra.',
     'O servidor fica na Cloudflare. Nada é vendido nem usado para propaganda.',
     'Quem atende pode copiar o seu pedido para uma ficha de atendimento, no aplicativo Ânima.',
     'Você pode baixar ou apagar os seus dados quando quiser, na sua página. Fica só o registro da venda, com data e valor, sem o seu nome.'

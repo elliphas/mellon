@@ -58,28 +58,41 @@ function avisarMudanca(a, b) {
 }
 async function desenhar() {
   const l = eu.loja, s = eu.saldo;
-  $('pausa').hidden = !l.pausada && !eu.bloqueado; $('pausa').textContent = eu.bloqueado ? 'Compras e pedidos novos não estão disponíveis para você agora. Fale com quem atende.' : 'A loja está em pausa e não recebe compras nem pedidos novos. ' + (l.avisoPausa || '');
+  $('pausa').hidden = !l.pausada && !eu.bloqueado && !l.cheia; $('pausa').textContent = eu.bloqueado ? 'Compras e pedidos novos não estão disponíveis para você agora. Fale com quem atende.' : l.pausada ? 'A loja está em pausa e não recebe compras nem pedidos novos. ' + (l.avisoPausa || '') : 'Os pedidos de hoje já se esgotaram. Amanhã abrem de novo. Você pode comprar créditos.';
+  $('cupom').hidden = !l.temCupom; if (!l.temCupom) cupom = null;
+  $('ind-caixa').hidden = !eu.ind; if (eu.ind) { $('ind-link').value = location.origin + '/?i=' + eu.ind; const i = l.indicacao; $('ind-texto').textContent = 'Quando alguém que chegou pelo seu link tiver a primeira compra confirmada, ' + [i.quemIndica && 'você ganha ' + creditos(i.quemIndica), i.indicado && 'a pessoa ganha ' + creditos(i.indicado)].filter(Boolean).join(' e ') + '. Vale até ' + i.limite + (i.limite === 1 ? ' indicação.' : ' indicações.'); }
   parte('saldo', s, $('saldo'), () => [el('span', { classe: 'numero' }, String(s.disponivel)), ' ' + (s.disponivel === 1 ? 'crédito disponível' : 'créditos disponíveis')]);
   $('saldo-mais').textContent = [s.reservado ? creditos(s.reservado) + ' em pedidos que esperam resposta.' : '', eu.vencem.length ? creditos(eu.vencem[0].creditos) + (eu.vencem[0].creditos === 1 ? ' vence' : ' vencem') + ' em ' + dia(eu.vencem[0].vence) + '.' : ''].filter(Boolean).join(' ');
   const vivas = eu.compras.filter((c) => ['aguardando', 'avisou', 'negado'].includes(c.estado));
   parte('compras', vivas, $('compras'), () => vivas.map(cartaoCompra)); $('s-compras').hidden = !vivas.length;
-  parte('pacotes', l.pacotes, $('pacotes'), () => l.pacotes.map((p) => el('li', { classe: 'cartao' }, el('h3', {}, p.nome), el('p', { classe: 'preco' }, reais(p.valor)), el('p', {}, creditos(p.creditos)), botao('pc-' + p.id, 'Comprar ' + p.nome, () => comprar(p), 'principal'))));
+  parte('pacotes', [l.pacotes, cupom], $('pacotes'), () => l.pacotes.map(comDesconto).map((p) => el('li', { classe: 'cartao' }, el('h3', {}, p.nome), el('p', { classe: 'preco' }, reais(p.valor)), el('p', {}, creditos(p.creditos) + (cupom ? ', com o cupom' : '')), botao('pc-' + p.id, 'Comprar ' + p.nome, () => comprar(p), 'principal'))));
   $('sem-pacotes').hidden = l.pacotes.length > 0;
   desenharServicos();
   parte('extrato', eu.extrato, $('extrato'), () => (eu.extrato.length ? eu.extrato.map((x) => el('li', {}, el('strong', {}, (TIPO_LIVRO[x.tipo] || x.tipo) + (x.texto && x.tipo !== 'venceu' ? ': ' + x.texto : '')), dia(x.quando) + '. ' + (x.d > 0 ? 'Entraram ' + creditos(x.d) : x.d < 0 ? 'Saíram ' + creditos(-x.d) : x.r < 0 ? creditos(-x.r) + ' que estavam reservados foram gastos' : 'Sem custo') + '.' + (x.vence ? ' Valem até ' + dia(x.vence) + '.' : ''))) : [el('li', {}, 'Nada ainda.')]));
   $('sem-pedidos').hidden = eu.pedidos.length > 0;
   for (const p of eu.pedidos) await abrirPedido(p);
-  parte('pedidos', [eu.pedidos, l.servicos], $('pedidos'), () => eu.pedidos.map(cartaoPedido));
-  $('tg-caixa').hidden = !l.bot; $('tg-texto').textContent = eu.telegram ? 'Ligados. O bot avisa quando algo muda aqui, sem mostrar a resposta.' : 'O bot avisa quando o pagamento for confirmado e quando a resposta chegar. O aviso não mostra a resposta.';
+  parte('pedidos', [eu.pedidos, l.servicos, eu.falas, l.depoe], $('pedidos'), () => eu.pedidos.map(cartaoPedido));
+  $('tg-caixa').hidden = !l.bot; $('tg-texto').textContent = eu.telegram ? 'Ligados. O bot avisa quando algo muda aqui, sem mostrar a resposta. Para perguntar em áudio, mande ao bot uma mensagem de voz com até 2 minutos.' : 'Se você usa o Telegram, o bot avisa quando o pagamento for confirmado e quando a resposta chegar, sem mostrar a resposta. Por lá você também pode mandar a pergunta em áudio, com até 2 minutos. É opcional: tudo funciona por esta página.';
   $('tg-ligar').hidden = eu.telegram || !$('tg-link').hidden; $('tg-parar').hidden = !eu.telegram; if (eu.telegram) $('tg-link').hidden = true;
 }
 
 // ---------------------------------------------------------------- compras
 const tentativa = {}; // o mesmo código até dar certo: tocar de novo não cria outra compra
+let cupom = null; // {codigo, pacotes: {id: {creditos, valor}}}
+const comDesconto = (p) => (cupom && cupom.pacotes[p.id] ? Object.assign({}, p, { creditos: cupom.pacotes[p.id].creditos, valor: cupom.pacotes[p.id].valor }) : p);
+$('cupom').addEventListener('submit', (ev) => {
+  ev.preventDefault();
+  trabalhar($('cp-usar'), async () => {
+    const codigo = $('cp-campo').value.trim(); cupom = null; $('cp-texto').textContent = '';
+    try { if (codigo) { cupom = await pedir('POST', '/api/cupom', { codigo }); $('cp-texto').textContent = 'Cupom ' + cupom.texto + '. Os preços abaixo já mudaram.'; } } catch (e) { $('cp-texto').textContent = e.message; throw e; } finally { await desenhar(); }
+    falar(cupom ? $('cp-texto').textContent : 'Sem cupom.');
+  });
+});
+$('ind-copiar').onclick = () => copiar($('ind-link'), 'Link para indicar copiado.');
 async function comprar(p) {
   const id = tentativa[p.id] = tentativa[p.id] || seloSorte(6);
-  await pedir('PUT', '/api/compra/' + id, { pacote: p.id, valor: p.valor, creditos: p.creditos });
-  delete tentativa[p.id];
+  await pedir('PUT', '/api/compra/' + id, { pacote: p.id, valor: p.valor, creditos: p.creditos, cupom: cupom ? cupom.codigo : undefined });
+  delete tentativa[p.id]; if (cupom) { cupom = null; $('cp-campo').value = ''; $('cp-texto').textContent = ''; }
   await atualizar(); $('t-compras').focus(); falar('Compra aberta. O código Pix está logo abaixo.');
 }
 function cartaoCompra(c) {
@@ -95,11 +108,12 @@ function cartaoCompra(c) {
 }
 
 // ---------------------------------------------------------------- fazer um pedido
+const precoDe = (s) => (s.id in eu.precos ? eu.precos[s.id] : s.preco); // a primeira pergunta pode ter desconto
 const servico = () => eu.loja.servicos.find((s) => s.id === $('f-servico').value);
 const entregues = () => eu.pedidos.filter((p) => p.estado === 'publicado' && !LJ_TIPOS[p.servico.tipo].sobre);
 function opcoes(sel, lista) { const v = sel.value; sel.replaceChildren(...lista.map(([a, b]) => el('option', { value: a }, b))); if (lista.some(([a]) => a === v)) sel.value = v; }
 function desenharServicos() {
-  opcoes($('f-servico'), eu.loja.servicos.filter((s) => !LJ_TIPOS[s.tipo].sobre || entregues().length).map((s) => [s.id, s.nome + ', ' + custo(s.preco)]));
+  opcoes($('f-servico'), eu.loja.servicos.filter((s) => !LJ_TIPOS[s.tipo].sobre || entregues().length).map((s) => [s.id, s.nome + ', ' + custo(precoDe(s))]));
   opcoes($('f-sobre'), entregues().map((p) => [p.id, p.servico.nome + ', ' + dia(p.publicado)]));
   desenharForm();
 }
@@ -110,8 +124,8 @@ function desenharForm() {
   $('f-sobre-caixa').hidden = !t.sobre;
   ['pergunta', 'detalhes', 'nascimento', 'outra'].forEach((c) => { $('f-' + c + '-caixa').hidden = !t.campos.includes(c); });
   $('f-pergunta-rot').textContent = t.campos.includes('nascimento') ? 'O que você quer saber, se quiser dizer' : s.tipo === 'esclarecimento' ? 'Sua dúvida' : 'Sua pergunta';
-  const falta = s.preco - eu.saldo.disponivel;
-  $('f-custo').textContent = s.preco ? 'Custa ' + creditos(s.preco) + '. Você tem ' + eu.saldo.disponivel + '.' + (falta > 0 ? ' Faltam ' + falta + ': compre créditos antes de mandar.' : ' Os créditos ficam reservados e só são gastos quando a resposta chegar.') : 'Este pedido não custa créditos.';
+  const falta = precoDe(s) - eu.saldo.disponivel;
+  $('f-custo').textContent = precoDe(s) ? 'Custa ' + creditos(precoDe(s)) + '. Você tem ' + eu.saldo.disponivel + '.' + (falta > 0 ? ' Faltam ' + falta + ': compre créditos antes de mandar.' : ' Os créditos ficam reservados e só são gastos quando a resposta chegar.') : 'Este pedido não custa créditos.';
 }
 $('f-servico').onchange = desenharForm;
 function errar(campo, msg) { $('f-erro').textContent = msg; if (campo) { $(campo).setAttribute('aria-invalid', 'true'); $(campo).focus(); } falar(msg, true); }
@@ -120,7 +134,7 @@ let pedidoId = '';
 $('pedir').addEventListener('submit', (ev) => {
   ev.preventDefault();
   trabalhar($('f-mandar'), async () => {
-    const s = servico(), t = LJ_TIPOS[s.tipo], v = (id) => $(id).value.trim(), o = { servico: s.nome };
+    const s = servico(), t = LJ_TIPOS[s.tipo], v = (id) => $(id).value.trim(), o = { servico: s.nome }, custa = precoDe(s);
     $('f-erro').textContent = ''; $('pedir').querySelectorAll('[aria-invalid]').forEach((x) => x.removeAttribute('aria-invalid'));
     for (const [c, pre, quem] of [['nascimento', 'f-n-', ''], ['outra', 'f-o-', ' da outra pessoa']]) {
       if (!t.campos.includes(c)) continue;
@@ -131,35 +145,57 @@ $('pedir').addEventListener('submit', (ev) => {
     }
     if (t.campos.includes('pergunta')) { o.pergunta = v('f-pergunta'); if (!o.pergunta && !t.campos.includes('nascimento')) return errar('f-pergunta', 'Escreva a sua pergunta.'); }
     if (t.campos.includes('detalhes')) o.detalhes = v('f-detalhes');
-    if (eu.saldo.disponivel < s.preco) return errar('', 'Faltam ' + creditos(s.preco - eu.saldo.disponivel) + ' para este pedido. Compre créditos primeiro.');
+    if (eu.saldo.disponivel < precoDe(s)) return errar('', 'Faltam ' + creditos(precoDe(s) - eu.saldo.disponivel) + ' para este pedido. Compre créditos primeiro.');
     pedidoId = pedidoId || seloSorte(6);
     try {
-      await pedir('PUT', '/api/pedido/' + pedidoId, { servico: s.id, preco: s.preco, sobre: t.sobre ? $('f-sobre').value : undefined, dono: eu.loja.dono, cif: await seloFechar(eu.loja.dono, o), copia: await seloFechar(eu.pub, o) });
+      await pedir('PUT', '/api/pedido/' + pedidoId, { servico: s.id, preco: precoDe(s), sobre: t.sobre ? $('f-sobre').value : undefined, dono: eu.loja.dono, cif: await seloFechar(eu.loja.dono, o), copia: await seloFechar(eu.pub, o) });
     } catch (e) { if (e.status) pedidoId = ''; $('f-erro').textContent = e.message; throw e; }
     pedidoId = ''; $('pedir').reset(); await atualizar(); $('t-pedidos').focus();
-    falar('Pedido mandado: ' + s.nome + '. ' + (s.preco ? creditos(s.preco) + (s.preco === 1 ? ' reservado.' : ' reservados.') : ''));
+    falar('Pedido mandado: ' + s.nome + '. ' + (custa ? creditos(custa) + (custa === 1 ? ' reservado.' : ' reservados.') : ''));
   });
 });
 
 // ---------------------------------------------------------------- pedidos e respostas
 async function abrirUm(id, s) { if (s && !abertas.has(id)) { try { abertas.set(id, await seloAbrir(priv, s)); } catch (e) { abertas.set(id, null); } } }
-async function abrirPedido(p) { await abrirUm('q' + p.id, p.copia); await abrirUm('m' + p.id, p.motivo); for (const i of p.itens) await abrirUm(i.id, i.selo); }
+async function abrirPedido(p) { await abrirUm('q' + p.id, p.copia); await abrirUm('m' + p.id, p.motivo); await abrirUm('n' + p.nota, p.nota); for (const i of p.itens) await abrirUm(i.id, i.selo); }
+const rascunhos = new Map();
+function depoimento(p) {
+  const d = eu.falas[p.id], id = 'dep-' + p.id, aberto = desdobrados.has(id), caixa = el('form', { id, hidden: !aberto, novalidate: true });
+  const b = el('button', { type: 'button', classe: 'dobra', 'data-chave': id, 'aria-expanded': String(aberto), 'aria-controls': id }, d ? 'Seu depoimento' : 'Deixar um depoimento');
+  dobrar(b, caixa, (sim) => { if (sim) desdobrados.add(id); else desdobrados.delete(id); });
+  const campo = el('textarea', { id: id + '-t', rows: '3', maxlength: '600' }), aut = el('input', { type: 'checkbox', id: id + '-a' }), nome = el('input', { type: 'checkbox', id: id + '-n' });
+  const r = rascunhos.get(p.id); // o que estava sendo escrito quando a lista mudou
+  if (r) { campo.value = r[0]; aut.checked = r[1]; nome.checked = r[2]; } else if (d) { campo.value = d.texto; aut.checked = d.autoriza; nome.checked = d.assina; }
+  const manda = el('button', { 'data-chave': id + '-m', classe: 'principal' }, d ? 'Mandar de novo' : 'Mandar o depoimento');
+  caixa.append(el('p', { classe: 'suave' }, d ? (d.estado === 'publicado' ? 'Está na página da loja.' : d.autoriza ? 'Recebido. Só vai para a página da loja se quem atende aprovar.' : 'Recebido. Só quem atende lê.') : 'É opcional. Não ponha nada que não queira tornar público.'),
+    el('label', { for: id + '-t' }, 'Como foi para você'), campo,
+    el('label', { classe: 'marca' }, aut, ' ', el('span', {}, 'Autorizo publicar na página da loja')), el('label', { classe: 'marca' }, nome, ' ', el('span', {}, 'Pode mostrar o meu primeiro nome')), manda);
+  caixa.addEventListener('input', () => rascunhos.set(p.id, [campo.value, aut.checked, nome.checked]));
+  if (d) caixa.append(botao(id + '-x', 'Apagar o depoimento', async () => { await pedir('DELETE', '/api/depoimento/' + p.id); await atualizar(); falar('Depoimento apagado.'); }));
+  caixa.addEventListener('submit', (ev) => { ev.preventDefault(); trabalhar(manda, async () => { await pedir('PUT', '/api/depoimento/' + p.id, { texto: campo.value.trim(), autoriza: aut.checked, assina: nome.checked }); rascunhos.delete(p.id); await atualizar(); falar('Depoimento recebido. Agradeço.'); }); });
+  return [b, caixa];
+}
 const SITUACAO = { novo: 'Recebido', aceito: 'Aceito, em andamento', publicado: 'Respondido', recusado: 'Não atendido', cancelado: 'Você desistiu' };
 const pessoa = (r, n) => el('p', { classe: 'solto' }, r + ': ' + [n.nome, n.data.split('-').reverse().join('/'), n.hora, n.lugar].filter(Boolean).join(', ') + '.');
 function cartaoPedido(p) {
   const q = abertas.get('q' + p.id) || {}, m = abertas.get('m' + p.id), a = el('article', { classe: 'cartao' });
   a.append(el('h3', {}, p.servico.nome + ', ' + dia(p.criado)), el('p', {}, el('strong', {}, SITUACAO[p.estado] + '.'), p.estado === 'novo' || p.estado === 'aceito' ? ' Resposta até ' + diaHora(p.prazo) + '.' : p.estado === 'recusado' ? ' Os créditos voltaram para o seu saldo.' : ''));
   if (m && m.texto) a.append(el('p', { classe: 'solto' }, 'Motivo: ' + m.texto));
+  if (p.duas === 'pediu' && ['novo', 'aceito'].includes(p.estado)) {
+    const decidir = (sim) => async () => { const r = await pedir('POST', '/api/pedido/' + p.id + '/duas', { sim }); await atualizar(); falar(r.texto); };
+    a.append(el('p', {}, 'Quem atende entendeu duas perguntas no seu áudio. Responder às duas ' + (p.precoDuas ? 'custa mais ' + creditos(p.precoDuas) + '.' : 'não custa nada a mais.')), botao('d2s-' + p.id, 'Autorizar as duas perguntas', decidir(true), 'principal'), botao('d2n-' + p.id, 'Quero só uma', decidir(false)));
+  }
   if (p.itens.length) a.append(el('h4', {}, 'Resposta'));
   p.itens.forEach((i) => a.append(item(p, i)));
-  const det = [q.nascimento && pessoa('Nascimento', q.nascimento), q.outra && pessoa('Outra pessoa', q.outra), q.pergunta && el('p', { classe: 'solto' }, q.pergunta), q.detalhes && el('p', { classe: 'solto' }, q.detalhes)].filter(Boolean);
+  const nota = p.nota && abertas.get('n' + p.nota), det = [p.voz && el('p', {}, 'Pergunta em áudio, ' + Math.floor(p.voz.dur / 60) + ' min ' + (p.voz.dur % 60) + ' s.'), nota && el('p', { classe: 'solto' }, 'Anotada por quem atende: ' + nota.texto), q.nascimento && pessoa('Nascimento', q.nascimento), q.outra && pessoa('Outra pessoa', q.outra), q.pergunta && el('p', { classe: 'solto' }, q.pergunta), q.detalhes && el('p', { classe: 'solto' }, q.detalhes)].filter(Boolean);
   if (det.length) {
     const id = 'mandou-' + p.id, aberto = desdobrados.has(id), caixa = el('div', { id, hidden: !aberto }, det), b = el('button', { type: 'button', classe: 'dobra', 'data-chave': id, 'aria-expanded': String(aberto), 'aria-controls': id }, 'O que você mandou');
     dobrar(b, caixa, (sim) => { if (sim) desdobrados.add(id); else desdobrados.delete(id); });
     a.append(b, caixa);
   }
   if (p.estado === 'novo') a.append(botao('dp-' + p.id, 'Desistir deste pedido', async () => { await pedir('POST', '/api/pedido/' + p.id + '/cancelar', {}); await atualizar(); falar('Pedido desfeito. Os créditos voltaram.'); }));
-  if (p.estado === 'publicado' && !LJ_TIPOS[p.servico.tipo].sobre) eu.loja.servicos.filter((s) => LJ_TIPOS[s.tipo].sobre && !eu.pedidos.some((x) => x.sobre === p.id && x.servico.tipo === s.tipo && ['novo', 'aceito', 'publicado'].includes(x.estado))).forEach((s) => a.append(botao('so-' + s.id + p.id, 'Pedir ' + s.nome + ', ' + custo(s.preco), async () => { $('f-servico').value = s.id; desenharForm(); $('f-sobre').value = p.id; $(s.tipo === 'pdf' ? 'f-mandar' : 'f-pergunta').focus(); })));
+  if (p.estado === 'publicado' && !LJ_TIPOS[p.servico.tipo].sobre) eu.loja.servicos.filter((s) => LJ_TIPOS[s.tipo].sobre && !eu.pedidos.some((x) => x.sobre === p.id && x.servico.tipo === s.tipo && ['novo', 'aceito', 'publicado'].includes(x.estado))).forEach((s) => a.append(botao('so-' + s.id + p.id, 'Pedir ' + s.nome + ', ' + custo(precoDe(s)), async () => { $('f-servico').value = s.id; desenharForm(); $('f-sobre').value = p.id; $(s.tipo === 'pdf' ? 'f-mandar' : 'f-pergunta').focus(); })));
+  if (p.estado === 'publicado' && (eu.loja.depoe || eu.falas[p.id])) a.append(...depoimento(p));
   return a;
 }
 const MIMES = /^(application\/pdf|text\/plain|audio\/[\w.+-]+|video\/(mp4|webm)|image\/(jpeg|png|webp|gif))$/;
@@ -202,7 +238,7 @@ $('tg-ligar').onclick = () => trabalhar($('tg-ligar'), async () => { const r = a
 $('tg-parar').onclick = () => trabalhar($('tg-parar'), async () => { await pedir('DELETE', '/api/telegram'); await atualizar(); $('tg-ligar').focus(); falar('Avisos parados.'); });
 $('d-baixar').onclick = () => trabalhar($('d-baixar'), async () => {
   await atualizar();
-  const o = { nome: eu.nome, contato: (await seloAbrir(priv, eu.meu)).contato, desde: new Date(eu.desde).toISOString(), saldo: eu.saldo, extrato: eu.extrato, compras: eu.compras.map(({ pix, ...c }) => c), pedidos: eu.pedidos.map((p) => ({ servico: p.servico.nome, estado: p.estado, criado: new Date(p.criado).toISOString(), enviado: abertas.get('q' + p.id), motivo: (abertas.get('m' + p.id) || {}).texto, resposta: p.itens.map((i) => abertas.get(i.id)) })) };
+  const o = { nome: eu.nome, contato: (await seloAbrir(priv, eu.meu)).contato, desde: new Date(eu.desde).toISOString(), saldo: eu.saldo, extrato: eu.extrato, compras: eu.compras.map(({ pix, ...c }) => c), pedidos: eu.pedidos.map((p) => ({ servico: p.servico.nome, estado: p.estado, criado: new Date(p.criado).toISOString(), enviado: abertas.get('q' + p.id), motivo: (abertas.get('m' + p.id) || {}).texto, resposta: p.itens.map((i) => abertas.get(i.id)), depoimento: eu.falas[p.id] })) };
   const a = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify(o, null, 2)], { type: 'application/json' })), download: 'meus-dados.json' });
   document.body.append(a); a.click(); a.remove(); falar('Arquivo com os seus dados pronto.');
 });

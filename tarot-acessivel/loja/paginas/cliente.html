@@ -44,10 +44,11 @@
 <button class="principal" id="f-mandar">Mandar o pedido</button>
 </form></section>
 <section aria-labelledby="t-pedidos"><h2 id="t-pedidos" tabindex="-1">Pedidos e respostas</h2><p id="sem-pedidos">Nenhum pedido ainda.</p><div class="pilha" id="pedidos"></div></section>
-<section aria-labelledby="t-comprar"><h2 id="t-comprar" tabindex="-1">Comprar créditos</h2><ul class="grade" id="pacotes"></ul><p id="sem-pacotes" hidden>Nenhum pacote à venda agora.</p></section>
+<section aria-labelledby="t-comprar"><h2 id="t-comprar" tabindex="-1">Comprar créditos</h2><form id="cupom" hidden novalidate><label for="cp-campo">Cupom, se tiver</label><input type="text" id="cp-campo" maxlength="30" autocomplete="off" autocapitalize="characters" aria-describedby="cp-texto"><button id="cp-usar">Usar o cupom</button><p id="cp-texto" class="suave"></p></form><ul class="grade" id="pacotes"></ul><p id="sem-pacotes" hidden>Nenhum pacote à venda agora.</p></section>
 <section aria-labelledby="t-extrato"><h2 id="t-extrato">Extrato</h2><button class="dobra" aria-expanded="false" aria-controls="extrato">Ver todos os lançamentos</button><ul class="servicos" id="extrato" hidden></ul></section>
 <section aria-labelledby="t-conta"><h2 id="t-conta">Minha conta</h2><div class="cartao">
 <div id="tg-caixa"><h3>Avisos no Telegram</h3><p id="tg-texto"></p><button id="tg-ligar">Receber avisos no Telegram</button><a class="botao principal" id="tg-link" hidden target="_blank" rel="noopener noreferrer">Abrir o Telegram e tocar em Iniciar</a><button id="tg-parar" hidden>Parar os avisos</button></div>
+<div id="ind-caixa" hidden><h3>Indicar a loja</h3><p id="ind-texto"></p><label for="ind-link">Link para indicar. Ele não abre a sua página</label><input type="text" id="ind-link" readonly><button id="ind-copiar">Copiar o link para indicar</button></div>
 <h3>Meu link</h3><p>O link é a sua chave. Se alguém viu, troque: o antigo para de abrir.</p>
 <label for="k-link">Link desta página</label><input type="text" id="k-link" readonly>
 <button id="k-copiar">Copiar o meu link</button><button id="k-trocar">Trocar o meu link</button>

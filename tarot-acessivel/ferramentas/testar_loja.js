@@ -170,7 +170,7 @@ const DONO = 501, OUTRO = 777, CLI = 888;
     await p.click('#d-apagar'); await p.fill('#d-campo', 'apagar'); await foto('5-conta');
     av = await t.novas(async () => { await p.click('#d-sim'); await p.waitForFunction(() => document.getElementById('nome').textContent === 'Tudo apagado'); await t.quieto(); });
     ok(![...guarda.m].some(([k, v]) => k.includes(cid) || (!k.startsWith('av') && JSON.stringify(v).includes('William'))) && /apagou os próprios dados/.test(t.falas(av)), 'apagar some com tudo daquela pessoa e avisa', [...guarda.m.keys()]);
-    r = await chamar('GET', '/api/dono', null, chave2); ok(r.resumo.vendas === 1 && r.resumo.total === 10000, 'fica só a venda, sem nome');
+    r = await chamar('GET', '/api/dono', null, chave2); ok(r.resumo.vendas === 1 && r.resumo.total === 10000 && r.resumo.entregues === 1, 'fica só a venda, sem nome');
     ok(!tudo().includes(t.TOKEN) && !JSON.stringify(tg.chamadas).includes(t.TOKEN), 'o token do bot não aparece em lugar nenhum');
     ok(!erros.length && !t.falhas.length, 'nenhum erro no navegador nem no servidor', [erros, t.falhas]);
     console.log('\n' + feitos + ' conferências, todas certas.');

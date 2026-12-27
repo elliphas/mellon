@@ -34,6 +34,7 @@ const LJ_PADRAO = {
   regras: 'Cada pedido é lido e respondido por uma pessoa. As leituras são para reflexão e não substituem médico, psicólogo, advogado nem outro profissional.',
   reembolso: 'Créditos não usados podem ser devolvidos em dinheiro até 7 dias depois da compra. Pedido recusado devolve os créditos na hora.',
   prazo: 72, lembrete: 12, validade: 180, guardar: 180,
+  volta: '', limiteDia: 0, fechoAviso: true, depoimentos: true, boasVindas: { tipo: 'nada', valor: 0 }, cupons: [], indicacao: { ativa: false, quemIndica: 10, indicado: 5, limite: 10 },
   pacotes: [{ id: 'p20', nome: 'Pacote de 20', creditos: 20, valor: 2000, ativo: true }, { id: 'p100', nome: 'Pacote de 100', creditos: 100, valor: 10000, ativo: true }],
   servicos: LJ_SERVICOS
 };

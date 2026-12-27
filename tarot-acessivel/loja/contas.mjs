@@ -54,6 +54,12 @@ export function servicoCerto(s) {
   if (!nome) throw new Problema('O serviço precisa de um nome.');
   return { id: s.id, nome, desc: texto(s.desc, 300), tipo: s.tipo, preco: inteiro(s.preco, 0, LJ_MAX.creditos, 'Preço em créditos'), ativo: s.ativo !== false, oraculo: /^[a-z]{0,20}$/.test(s.oraculo || '') ? s.oraculo || '' : '' };
 }
+export function cupomCerto(k) {
+  if (!k || !/^[A-Z0-9]{3,20}$/.test(k.id || '')) throw new Problema('O cupom precisa de um código de 3 a 20 letras e números.');
+  const tipo = k.tipo === 'desconto' ? 'desconto' : 'bonus';
+  if (k.ate && !/^\d{4}-\d{2}-\d{2}$/.test(k.ate)) throw new Problema('A data do cupom está errada.');
+  return { id: k.id, tipo, valor: inteiro(k.valor, 1, tipo === 'desconto' ? 90 : 10000, tipo === 'desconto' ? 'Desconto por cento' : 'Créditos do cupom'), limite: inteiro(k.limite, 1, 10000, 'Limite de usos'), ate: k.ate || '', ativo: k.ativo !== false };
+}
 const semRepetir = (l, oque) => { if (new Set(l.map((x) => x.id)).size !== l.length) throw new Problema('Há ' + oque + ' com o mesmo código.'); return l; };
 /** Junta as mudanças aos ajustes. Só passa o que se conhece; o que vier errado derruba tudo, com o motivo. */
 export function ajustesCertos(antes, m) {
@@ -70,6 +76,13 @@ export function ajustesCertos(antes, m) {
   poe('guardar', (v) => inteiro(v, 7, 3650, 'Dias que o arquivo fica na página'));
   poe('pacotes', (v) => { if (!Array.isArray(v) || v.length > LJ_MAX.pacotes) throw new Problema('Até ' + LJ_MAX.pacotes + ' pacotes.'); return semRepetir(v.map(pacoteCerto), 'pacotes'); });
   poe('servicos', (v) => { if (!Array.isArray(v) || v.length > LJ_MAX.servicos) throw new Problema('Até ' + LJ_MAX.servicos + ' serviços.'); return semRepetir(v.map(servicoCerto), 'serviços'); });
+  poe('volta', (v) => { if (!v) return ''; if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || isNaN(Date.parse(v + 'T12:00:00Z')) || new Date(v + 'T12:00:00Z').toISOString().slice(0, 10) !== v) throw new Problema('A data de volta não existe.'); return v; });
+  poe('limiteDia', (v) => inteiro(v, 0, 1000, 'Limite de pedidos por dia'));
+  poe('fechoAviso', (v) => !!v);
+  poe('depoimentos', (v) => !!v);
+  poe('boasVindas', (v) => { const tipo = ['credito', 'desconto'].includes(v && v.tipo) ? v.tipo : 'nada'; return { tipo, valor: tipo === 'nada' ? 0 : inteiro(v.valor, 1, tipo === 'desconto' ? 100 : 1000, tipo === 'desconto' ? 'Desconto por cento' : 'Créditos de boas-vindas') }; });
+  poe('indicacao', (v) => { const i = Object.assign({}, c.indicacao, v); return { ativa: !!i.ativa, quemIndica: inteiro(i.quemIndica, 0, 1000, 'Créditos para quem indica'), indicado: inteiro(i.indicado, 0, 1000, 'Créditos para quem chega'), limite: inteiro(i.limite, 1, 1000, 'Limite de indicações por pessoa') }; });
+  poe('cupons', (v) => { if (!Array.isArray(v) || v.length > 50) throw new Problema('Até 50 cupons.'); return semRepetir(v.map(cupomCerto), 'cupons'); });
   poe('pix', (v) => {
     if (!v) return null;
     const chave = pixChaveNormal(v.chave, v.tipo);
@@ -85,5 +98,8 @@ export const reais = (centavos) => { const [i, d] = (centavos / 100).toFixed(2).
 export const creditos = (n) => n + (Math.abs(n) === 1 ? ' crédito' : ' créditos');
 export const plural = (n, um, varios) => n + ' ' + (n === 1 ? um : varios);
 const FUSO = { timeZone: 'America/Sao_Paulo' };
+/** O dia no Brasil, AAAA-MM-DD. */
+export const hoje = (t) => new Intl.DateTimeFormat('en-CA', Object.assign({ year: 'numeric', month: '2-digit', day: '2-digit' }, FUSO)).format(t);
+export const mesNome = (m) => new Intl.DateTimeFormat('pt-BR', { month: 'long', year: 'numeric', timeZone: 'UTC' }).format(new Date(m + '-15T12:00:00Z'));
 export const dia = (t) => new Intl.DateTimeFormat('pt-BR', Object.assign({ day: '2-digit', month: '2-digit', year: 'numeric' }, FUSO)).format(t);
 export const diaHora = (t) => new Intl.DateTimeFormat('pt-BR', Object.assign({ day: '2-digit', month: '2-digit' }, FUSO)).format(t) + ' às ' + new Intl.DateTimeFormat('pt-BR', Object.assign({ hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }, FUSO)).format(t);

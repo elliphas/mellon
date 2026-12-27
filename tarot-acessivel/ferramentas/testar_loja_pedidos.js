@@ -43,7 +43,7 @@ const DONO = 501, DIA = 864e5;
     // ---- arquivos pelo bot
     const pdf = Buffer.concat([Buffer.from('%PDF-1.4 inventado '), crypto.randomBytes(2300000)]), voz = crypto.randomBytes(5000);
     tg.arquivos.arqpdf = pdf; tg.arquivos.arqvoz = voz;
-    let av = await t.escrever(DONO, undefined, { document: { file_id: 'arqpdf', file_name: 'solto.pdf', file_size: 10 } }); ok(/Não sei de quem/.test(t.falas(av)), 'arquivo sem pedido escolhido é explicado');
+    let av = await t.escrever(DONO, undefined, { document: { file_id: 'arqpdf', file_name: 'solto.pdf', file_size: 10 } }); ok(/qual pedido/.test(t.falas(av)) && t.botoes(av).some((x) => x.callback_data === 'pra:' + ps.id), 'arquivo sem pedido escolhido: o bot pergunta de quem é');
     await t.tocar(DONO, 'resp:' + ps.id);
     av = await t.escrever(DONO, undefined, { document: { file_id: 'arqpdf', file_name: 'enorme.pdf', file_size: 21 * 1048576 } }); ok(/20 megabytes/.test(t.falas(av)), 'acima de 20 MB, o bot diz para usar o Ânima');
     await t.escrever(DONO, undefined, { document: { file_id: 'arqpdf', file_name: 'Sinastria.pdf', mime_type: 'application/pdf', file_size: pdf.length }, caption: 'legenda minha' });
