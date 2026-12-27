@@ -15,10 +15,12 @@
 ## Estado Atual
 **Autoteste da 1.0 no Poco (26/12/2026, Android 17):** 27 funcionam; o único "problema" era o próprio Autoteste lendo "No operations." no segundo plano. Consertado na 1.0.1, a primeira compilada no mellon. Não testado no aparelho: instalar, desinstalar, desligar app, limpar cache, modo banco, emprestar, guarda do TalkBack, perfis, blocos.
 
+**1.0.2 (27/12/2026):** o app se chama Sam (pasta, pacote e endereços continuam poco-de-bolso). Não testado no aparelho.
+
 **Conector 1.1.0 (27/12/2026):** separa celular e PC. Testado no Node, ainda não publicado. O app não mudou.
 
 ## Próximo Passo
 Publicar o conector (vai para a main em `conector/`) e conferir no claude.ai que `sugerir_comando` tem o campo aparelho.
-Instalar a 1.0.1, rodar o Autoteste e testar no celular o que o Autoteste não mexe.
+Instalar a 1.0.2, rodar o Autoteste e testar no celular o que o Autoteste não mexe.
 
 > Trazido do repo antigo em 26/12/2026; aqui o app atualiza pelo `elliphas/mellon`.
