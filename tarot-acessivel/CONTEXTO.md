@@ -8,7 +8,7 @@
 - **Planos e testes:** `PLANO.md` (fases dos oráculos); testes do motor do mapa: `node tarot-acessivel/ferramentas/testar_mapa.js` e `testar_sinastria.js`.
 
 ## Estado Atual
-**Editar a loja pelo Claude (27/12/2026), para a 1.68, conector 1.6.0:**
+**Editar a loja pelo Claude (27/12/2026), 1.68 mandada compilar, conector 1.6.0:**
 - Função `loja_ajustes` (nasce desligada, só se liga no app). O app manda os ajustes a `PUT /api/loja/ajustes` cifrados, só as chaves de `LJ_REGRAS.paraClaude`: sem Pix, imagens, indicação, boas-vindas em créditos nem cliente.
 - Ferramenta `editar_loja` (`conector/gerir.mjs`), ler e mudar, em duas etapas. O pedido vai por caminhos (`servicos/<id>/preco`); `GA_OPS['loja.mudar']` (`web/loja-claude.js`) lê a loja na hora, compara, confere e publica por `PUT /config`. Botão Buscar mudanças do Claude, em Loja.
 - A conferência saiu de `loja/contas.mjs` para `LJ_REGRAS`, no fim de `web/loja-dados.js`: uma só para loja, app e conector. `loja/preparar.js` corta essa parte da página do cliente, na marca `// ==== REGRAS ====`.
@@ -82,4 +82,4 @@
 
 **1.57 (26/12/2026), Conector do Claude, não testada no aparelho:** `conector/` (Worker `anima-conector`, MCP em `/mcp/<chave>`; fluxo `anima-conector.yml`) sorteia cartas, cria e apaga o link da mesa e lê e revisa consultas; `web/conector.js` tem o botão Revisar com o Claude na consulta e o ajuste Conector do Claude em Perfil e ajustes. A chave nasce no aparelho (fora da cópia); o conector é sem login, o endereço é o segredo. Testado aqui com `wrangler dev` (os dois servidores) e o app no navegador; não testado na Cloudflare, no celular nem no claude.ai.
 
-**Próximo passo:** compilar a 1.68 (publica também o conector 1.6.0 e a loja, porque as regras mudaram de lugar) e passar as listas da 1.68 e da 1.67. A loja já está ligada no aparelho e o bot responde (1.66); a lista da 1.66 ainda está por passar. Ainda por conferir: lista da 1.64 no Poco e no claude.ai. Regra: toda ideia nova do conector entra em `web/funcoes-dados.js`, com liga e desliga.
+**Próximo passo:** 1.68 mandada compilar (com conector 1.6.0 e loja); passar as listas da 1.68 e da 1.67. A loja já está ligada no aparelho e o bot responde (1.66); a lista da 1.66 ainda está por passar. Ainda por conferir: lista da 1.64 no Poco e no claude.ai. Regra: toda ideia nova do conector entra em `web/funcoes-dados.js`, com liga e desliga.
