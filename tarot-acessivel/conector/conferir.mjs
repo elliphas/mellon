@@ -1,6 +1,6 @@
 // Confere o cofre e a sinastria num servidor de verdade: node conferir.mjs https://endereco-do-conector
 // Usa uma chave sorteada na hora e dados inventados, e zera tudo no fim. Rode preparar.js antes.
-import { cofreDerivar, cofreCifrar, cofreDecifrar } from './dados-gerados.mjs';
+import { LJ_REGRAS, LJ_PADRAO, cofreDerivar, cofreCifrar, cofreDecifrar } from './dados-gerados.mjs';
 const url = process.argv[2].replace(/\/$/, '');
 const hex = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (x) => x.toString(16).padStart(2, '0')).join('');
 const chave = hex(32), senha = 'conferir ' + hex(8);
@@ -50,6 +50,14 @@ try {
   const rasc = { id: 'abc123', texto: 'rascunho inventado' }, prova = JSON.parse(await mcp('rascunho_loja', rasc));
   await mcp('rascunho_loja', Object.assign({ confirmar: prova.codigo }, rasc));
   if ((await api('GET', '/novas')).pedidos.length !== 2) throw new Error('o rascunho da loja não voltou');
+  // os ajustes da loja: a primeira chamada só mostra, e a mudança volta conferida
+  await api('PUT', '/funcoes', { ligadas: { loja: true, loja_ajustes: true } });
+  await api('PUT', '/loja/ajustes', { cif: await cofreCifrar(k, LJ_REGRAS.paraClaude(LJ_PADRAO)) });
+  const muda = { acao: 'mudar', mudar: { servicos: [{ id: 'runas', preco: 15 }] } }, mostra = JSON.parse(await mcp('editar_loja', muda));
+  await mcp('editar_loja', Object.assign({ confirmar: mostra.codigo }, muda));
+  const ultimo = (await api('GET', '/novas')).pedidos; let achou = false;
+  for (const x of ultimo) { const p = await cofreDecifrar(k, x.cif); if (p.op === 'loja.mudar' && p.valores['servicos/runas/preco'] === 15) achou = true; }
+  if (!achou) throw new Error('a mudança da loja não voltou');
   // a foto vem do servidor da mesa
   const v = await (await fetch(url + '/mcp/' + chave, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'ver_cartas', arguments: { cartas: ['m00'] } } }) })).json();
   if (!v.result || !v.result.content.some((x) => x.type === 'image')) throw new Error('a foto da carta não veio');
@@ -57,4 +65,4 @@ try {
 } catch (e) { falha = e; }
 try { await api('DELETE', '/cofre'); } catch (e) { falha = falha || e; }
 if (falha) { console.error('O cofre falhou: ' + falha.message); process.exit(1); }
-console.log('Cofre conferido: senha, consulta criada, sinastria, busca, funções, agenda, esclarecedora, pedidos, loja, foto, trancar e zerar.');
+console.log('Cofre conferido: senha, consulta criada, sinastria, busca, funções, agenda, esclarecedora, pedidos, loja, ajustes da loja, foto, trancar e zerar.');

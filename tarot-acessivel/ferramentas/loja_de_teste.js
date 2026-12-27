@@ -1,7 +1,7 @@
 // A loja inteira no Node, para os testes: o servidor (loja/loja.js) com armazenamento de mentira e um Telegram de mentira. Só dados inventados.
 const fs = require('fs'), os = require('os'), path = require('path'), http = require('http'), assert = require('assert'), crypto = require('crypto');
 const { execFileSync } = require('child_process');
-const LOJA = path.join(__dirname, '..', 'loja'), WEB = path.join(__dirname, '..', 'web');
+const LOJA = path.join(__dirname, '..', 'loja'), CON = path.join(__dirname, '..', 'conector'), WEB = path.join(__dirname, '..', 'web');
 const TOKEN = 'token-de-mentira';
 
 class Guarda {
@@ -82,4 +82,22 @@ async function montar() {
   const botoes = (l) => l.filter((c) => c.reply_markup).flatMap((c) => c.reply_markup.inline_keyboard.flat());
   return { base, loja, guarda, tg, env, selo, sha, chamar, mandar, escrever, tocar, novas, falas, botoes, quieto, falhas, TOKEN, passar: (ms) => { passou += ms; }, alarme: async () => { guarda.alarme = null; await loja.alarm(); await quieto(); }, fechar: () => { srv.close(); srvT.close(); srv.closeAllConnections(); srvT.closeAllConnections(); fs.rmSync(tmp, { recursive: true, force: true }); } };
 }
-module.exports = { montar, WEB };
+/** O conector no Node. Guarda: a classe do armazenamento de mentira (guarda.constructor, de montar). */
+async function montarConector(Guarda) {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'conector-')), gerado = path.join(CON, 'dados-gerados.mjs'), havia = fs.existsSync(gerado);
+  execFileSync('node', [path.join(CON, 'preparar.js')]);
+  ['dados-gerados.mjs', 'gerir.mjs'].forEach((f) => fs.copyFileSync(path.join(CON, f), path.join(tmp, f)));
+  if (!havia) fs.unlinkSync(gerado);
+  fs.copyFileSync(path.join(CON, 'conector.js'), path.join(tmp, 'conector.mjs'));
+  const { default: worker, Caixa } = await import(path.join(tmp, 'conector.mjs')), caixas = {}, env = {}, estado = { fora: false };
+  env.CAIXA = { idFromName: (n) => n, get: (n) => (caixas[n] = caixas[n] || new Caixa({ storage: new Guarda() }, env)) };
+  const srv = http.createServer(async (q, r) => {
+    const partes = []; for await (const x of q) partes.push(x);
+    if (estado.fora) { r.writeHead(503, { 'Access-Control-Allow-Origin': '*' }); return r.end(); }
+    const res = await worker.fetch(new Request('http://x' + q.url, { method: q.method, headers: q.headers, body: ['GET', 'HEAD', 'OPTIONS'].includes(q.method) ? undefined : Buffer.concat(partes) }), env);
+    r.writeHead(res.status, Object.fromEntries(res.headers)); r.end(Buffer.from(await res.arrayBuffer()));
+  });
+  await new Promise((f) => srv.listen(0, '127.0.0.1', f));
+  return { base: 'http://127.0.0.1:' + srv.address().port, caixas, estado, fechar: () => { srv.close(); srv.closeAllConnections(); fs.rmSync(tmp, { recursive: true, force: true }); } };
+}
+module.exports = { montar, montarConector, WEB };

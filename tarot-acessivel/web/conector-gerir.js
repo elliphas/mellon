@@ -126,6 +126,8 @@ const gaMesmo = (a, b) => JSON.stringify(a === undefined || a === null ? '' : a)
 const gaVazio = (v) => v === undefined || v === null || v === '' || (Array.isArray(v) && !v.length);
 const gaDizer = (v) => { const t = gaVazio(v) ? 'vazio' : v === true ? 'sim' : v === false ? 'não' : Array.isArray(v) ? v.join(', ') : typeof v === 'object' ? 'outra lista' : String(v); return t.length > 160 ? t.slice(0, 160) + '…' : t; };
 class GaErro extends Error {}
+/** O servidor da loja não respondeu: a mudança continua no conector para a próxima busca. */
+class GaDepois extends Error {}
 const gaFalta = (oque) => { throw new GaErro(oque); };
 /**
  * Troca campos sem passar por cima do que foi escrito aqui. ler(campo) e por(campo, valor) dizem onde ficam.
@@ -362,16 +364,17 @@ const GA_OPS = {
 /** Aplica os pedidos, um a um. Devolve as frases do que aconteceu. */
 async function gaReceberPedidos(l) {
   if (l.length) await fnSincronizar().catch(() => {}); // a função pode ter sido ligada ou desligada na conversa
-  const f = [], fizemos = [], conta = { recusado: 0, outro: 0, desligada: 0, ruim: 0 };
+  const f = [], fizemos = [], conta = { recusado: 0, outro: 0, desligada: 0, ruim: 0 }, parados = new Set();
   for (const x of l.sort((a, b) => a.quando - b.quando)) {
     let p; try { p = await cofreDecifrar(fcCofre().k, x.cif); } catch (e) { conta.ruim++; continue; }
     if (p.perfil && p.perfil !== perfilId && perfis.some((y) => y.id === p.perfil)) { conta.outro++; continue; }
     if (!GA_OPS[p.op]) { f.push('Um pedido precisa de uma versão mais nova do Ânima: ' + p.frase); continue; }
     if (!fnLigada(p.funcao)) { conta.desligada++; continue; }
+    if (parados.has(p.op)) continue; // na ordem: o seguinte espera o que não entrou
     const feitos = guardado(GA_FEITOS, {});
     if (!feitos[x.id]) {
       let r;
-      try { r = await GA_OPS[p.op](p); } catch (e) { r = 'erro'; f.push('Não fiz: ' + p.frase + ' Motivo: ' + (e instanceof GaErro ? '' : 'erro do app, ') + e.message + '.'); }
+      try { r = await GA_OPS[p.op](p); } catch (e) { if (e instanceof GaDepois) { parados.add(p.op); f.push('Ainda não entrou: ' + p.frase + ' ' + e.message + ' Continua esperando. Busque de novo depois.'); continue; } r = 'erro'; f.push('Não fiz: ' + p.frase + ' Motivo: ' + (e instanceof GaErro ? '' : 'erro do app, ') + e.message + '.'); }
       if (r === 'feito') fizemos.push(p.frase); else if (r === 'recusado') conta.recusado++;
       feitos[x.id] = Date.now();
       guardar(GA_FEITOS, Object.fromEntries(Object.entries(feitos).sort((a, b) => b[1] - a[1]).slice(0, 300)));

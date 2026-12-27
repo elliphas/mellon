@@ -90,11 +90,11 @@ class Guarda {
     const senha = 'lua pedra e rio';
     // ---- ligar e desligar
     let f = await mcp('listar_funcoes');
-    ok(f.desligadas.map((x) => x.id).join() === 'loja' && f.ligadas.length === 48 && f.ligadas.every((x) => x.nome && x.o_que_faz), 'de fábrica, tudo ligado, menos os pedidos da loja');
+    ok(f.desligadas.map((x) => x.id).join() === 'loja,loja_ajustes' && f.ligadas.length === 48 && f.ligadas.every((x) => x.nome && x.o_que_faz), 'de fábrica, tudo ligado, menos o que é da loja');
     const semSenha = await mcp('mudar_funcoes', { desligar: ['sorteio'], senha });
-    ok(semSenha.erro && (await mcp('listar_funcoes')).desligadas.length === 1, 'sem senha criada, o chat não muda nada');
+    ok(semSenha.erro && (await mcp('listar_funcoes')).desligadas.length === 2, 'sem senha criada, o chat não muda nada');
     await tela('aj-conector');
-    ok(await p.evaluate(() => document.querySelectorAll('#fn-lista input').length === CF_FUNCOES.length && [...document.querySelectorAll('#fn-lista input')].every((c) => c.checked === (c.id !== 'fn-loja') && $(c.getAttribute('aria-describedby')).textContent.length > 10)), 'Ajustes mostra uma caixa explicada por função');
+    ok(await p.evaluate(() => document.querySelectorAll('#fn-lista input').length === CF_FUNCOES.length && [...document.querySelectorAll('#fn-lista input')].every((c) => c.checked === !/^fn-loja/.test(c.id) && $(c.getAttribute('aria-describedby')).textContent.length > 10)), 'Ajustes mostra uma caixa explicada por função');
     await fala(/Sortear|sorte|desligada/i, () => p.click('#fn-sorteio'));
     await p.waitForTimeout(300);
     const recusa = (await mcp('sortear_cartas', { quantidade: 1 })).erro;
@@ -103,7 +103,7 @@ class Guarda {
     await fala(/Senha criada/, () => criarSenha(senha));
     await p.click('#fc-mandar'); await fala(/2 fichas mandadas/, () => p.click('#dlg-sim'));
     ok(/Destrancado/.test(await mcp('destrancar', { senha })), 'destrancado');
-    ok((await mcp('mudar_funcoes', { ligar: ['sorteio'] })).erro && /Senha errada/.test((await mcp('mudar_funcoes', { ligar: ['sorteio'], senha: 'outra coisa' })).erro) && (await mcp('listar_funcoes')).desligadas.length === 2, 'mesmo destrancado, mudar pelo chat pede a senha certa');
+    ok((await mcp('mudar_funcoes', { ligar: ['sorteio'] })).erro && /Senha errada/.test((await mcp('mudar_funcoes', { ligar: ['sorteio'], senha: 'outra coisa' })).erro) && (await mcp('listar_funcoes')).desligadas.length === 3, 'mesmo destrancado, mudar pelo chat pede a senha certa');
     ok(/Ligado/.test(await mcp('mudar_funcoes', { ligar: ['sorteio'], desligar: ['luas', 'consultas', 'recado'], senha })) && (await caixa().get('cofre')).erros === 0, 'com a senha, muda');
     ok(!(await mcp('sortear_cartas', { quantidade: 1 })).erro && /desligada/.test((await mcp('calcular', { calculo: 'luas' })).erro), 'vale na hora, também dentro dos cálculos');
     const filaSem = await mcp('criar_fila', { atendimentos: [{ consulente_id: 'c1', tiragens: [{ quantidade: 1 }] }] });
@@ -111,7 +111,7 @@ class Guarda {
     await fala(/mudaram na conversa/, () => tela('aj-conector'));
     ok(await p.evaluate(() => $('fn-sorteio').checked && !$('fn-luas').checked && !$('fn-recado').checked), 'o app mostra o que mudou na conversa');
     await fala(/Liguei todas/, () => p.click('#fn-ligar')); await p.waitForTimeout(300);
-    ok((await mcp('listar_funcoes')).desligadas.map((x) => x.id).join() === 'loja' && !(await p.isChecked('#fn-loja')), 'ligar todas não liga os pedidos da loja');
+    ok((await mcp('listar_funcoes')).desligadas.map((x) => x.id).join() === 'loja,loja_ajustes' && !(await p.isChecked('#fn-loja')) && !(await p.isChecked('#fn-loja_ajustes')), 'ligar todas não liga os pedidos da loja');
     ok(/só se liga no Ânima/i.test((await mcp('mudar_funcoes', { ligar: ['loja'], senha })).erro), 'a conversa não liga os pedidos da loja, nem com a senha');
 
     // ---- cada ferramenta recusa quando a sua função está desligada
@@ -234,7 +234,7 @@ class Guarda {
     await tela('claude-fichas'); await p.click('#fc-memoria'); await p.waitForTimeout(700);
     ok(![...caixa().m.keys()].some((k) => /^[ev]:/.test(k)) && await p.evaluate(() => agPendentes().length === 2 && mmLista('modelos').length === 2), 'desmarcar o envio tira do servidor e deixa no app');
     const z = await mcp('zerar_tudo', {});
-    ok(JSON.stringify(z).length > 10 && (await mcp('listar_funcoes')).desligadas.length === 2, 'antes de zerar, conta o que há');
+    ok(JSON.stringify(z).length > 10 && (await mcp('listar_funcoes')).desligadas.length === 3, 'antes de zerar, conta o que há');
     await fetch(base + '/api/cofre', { method: 'DELETE', headers: { Authorization: 'Bearer ' + chave } });
     ok((await mcp('listar_funcoes')).desligadas[0].id === 'diario', 'zerar não religa o que foi desligado');
     ok(!erros.length, 'nenhum erro de página' + (erros.length ? ': ' + erros : ''));

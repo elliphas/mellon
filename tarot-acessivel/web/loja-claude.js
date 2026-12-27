@@ -8,13 +8,16 @@
 //   Vai tudo numa lista só, cifrada com a senha do cofre: o que saiu da lista some do servidor no envio seguinte.
 //   O rascunho feito na conversa fica só neste aparelho até a pessoa publicar. Ele não entra no rascunho da loja,
 //   porque publicar lá (aqui ou pelo bot) leva junto tudo o que está no rascunho.
+//   Os ajustes da loja vão à parte, com a função 'loja_ajustes': só o que LJ_REGRAS.paraClaude deixa. Nada de cliente, saldo, chave Pix nem token.
+//   A mudança feita na conversa só entra em Buscar, é conferida aqui com as regras das telas e então publicada na loja.
 'use strict';
 
 const LC_FOI = 'anima.lojaClaudeFoi', LC_RASC = 'anima.lojaClaudeRascunhos'; // {h, quando}; {código curto: {texto, quando}}
 const LC_MAX = 100, LC_DIA = 86400000;
 const lcCurto = (id) => String(id).slice(0, 6); // o mesmo código que o bot mostra
 const lcAberto = (p) => ['novo', 'aceito'].includes(p.estado);
-const lcVai = () => !!(fcCofre() && ljEu() && fnLigada('loja'));
+const lcVai = (id) => !!(fcCofre() && ljEu() && fnLigada(id || 'loja'));
+const LC_ENVIOS = [{ id: 'loja', rota: '/api/loja', foi: LC_FOI, montar: () => lcMontar() }, { id: 'loja_ajustes', rota: '/api/loja/ajustes', foi: 'anima.lojaClaudeAjustesFoi', montar: () => LJ_REGRAS.paraClaude(lj.dados.config) }];
 
 /** Se a pessoa está em "Nunca mandar esta ficha": pela ficha ligada, de qualquer perfil, ou pelo mesmo nome neste. */
 function lcNunca(cid) {
@@ -43,19 +46,24 @@ async function lcMontar() {
 }
 
 let lcFila = Promise.resolve();
-/** Manda a lista se mudou; com o envio desligado, tira a que estiver lá. */
-function lcSincronizar() { const r = lcFila.then(lcTrocar); lcFila = r.catch(() => {}); return r; }
-async function lcTrocar() {
-  if (!lcVai() && !guardado(LC_FOI, null)) return;
-  if (lcVai()) await fnSincronizar(); // pode ter sido desligada na conversa
-  if (!lcVai()) { await cnPedir('DELETE', '/api/loja'); localStorage.removeItem(LC_FOI); return; }
-  if (!(await fcGarantir()) || !lcVai()) return; // sem senha, ou o conector foi zerado
+/** Manda o que mudou; com o envio desligado, tira o que estiver lá. soTirar: não busca a loja só para mandar. */
+function lcSincronizar(soTirar) { const r = lcFila.then(() => lcTrocar(soTirar)); lcFila = r.catch(() => {}); return r; }
+async function lcTrocar(soTirar) {
+  const ha = LC_ENVIOS.filter((e) => guardado(e.foi, null) || (lcVai(e.id) && !soTirar));
+  if (!ha.length) return;
+  if (ha.some((e) => lcVai(e.id))) await fnSincronizar(); // pode ter sido desligada na conversa
+  for (const e of ha) if (!lcVai(e.id)) { await cnPedir('DELETE', e.rota); localStorage.removeItem(e.foi); }
+  const vao = ha.filter((e) => lcVai(e.id));
+  if (soTirar || !vao.length || !(await fcGarantir())) return; // sem senha, ou o conector foi zerado
   if (!lj.dados) lj.dados = await ljPedir('GET', '');
-  const k = fcCofre().k, l = await lcMontar(), h = await fcResumo(k + JSON.stringify(l)), foi = guardado(LC_FOI, null);
-  if (foi && foi.h === h && Date.now() - foi.quando < LC_DIA) return;
-  guardar(LC_FOI, { h: '', quando: 0 }); // antes de mandar: se a resposta se perder, desligar ainda tira de lá
-  await cnPedir('PUT', '/api/loja', { cif: await cofreCifrar(k, l) });
-  guardar(LC_FOI, { h, quando: Date.now() });
+  for (const e of vao) {
+    if (!lcVai(e.id)) continue;
+    const k = fcCofre().k, l = await e.montar(), h = await fcResumo(k + JSON.stringify(l)), foi = guardado(e.foi, null);
+    if (foi && foi.h === h && Date.now() - foi.quando < LC_DIA) continue;
+    guardar(e.foi, { h: '', quando: 0 }); // antes de mandar: se a resposta se perder, desligar ainda tira de lá
+    await cnPedir('PUT', e.rota, { cif: await cofreCifrar(k, l) });
+    guardar(e.foi, { h, quando: Date.now() });
+  }
 }
 /** Depois de cada busca na loja: limpa os rascunhos de pedidos já fechados e atualiza o conector, em silêncio. */
 function lcQuieto() {
@@ -63,22 +71,25 @@ function lcQuieto() {
     const t = guardado(LC_RASC, {}), vivos = new Set(lj.dados.pedidos.filter(lcAberto).map((p) => lcCurto(p.id))), sobram = Object.keys(t).filter((id) => vivos.has(id));
     if (sobram.length !== Object.keys(t).length) guardar(LC_RASC, Object.fromEntries(sobram.map((id) => [id, t[id]])));
   }
-  if (!lcVai() || lj.dados) lcSincronizar().catch(() => {}); // sem a lista da loja, espera a próxima busca
+  lcSincronizar(!lj.dados).catch(() => {}); // sem os dados da loja, só tira o que foi desligado
 }
 
 // ---------------------------------------------------------------- ligar e desligar, na lista de funções
 /** Pergunta antes de ligar. Devolve falso se não dá ou se a pessoa não quis. */
-async function lcPermitir() {
+async function lcPermitir(id) {
   if (!fcCofre()) { falar('Crie a senha primeiro, em Perfil e ajustes, Fichas e consultas no Claude.', true); return false; }
   if (!ljEu()) { falar('Ligue a loja primeiro, em Perfil e ajustes, Loja.', true); return false; }
+  if (id === 'loja_ajustes') return !!(await perguntar('Deixar o Claude editar a loja? Vão ao conector, cifrados com a sua senha, os serviços, os preços, os pacotes, os cupons, as perguntas frequentes, os textos, os prazos e as cores. O Claude propõe a mudança, e ela só entra na loja quando você buscar aqui. Não vão clientes, pedidos, saldos, chave Pix nem o token do bot.', { sim: 'Ligar' }));
   return !!(await perguntar('Mandar ao conector os pedidos da loja sem resposta? A pergunta do cliente passa a ficar no conector, cifrada com a sua senha, e o Claude a lê quando estiver destravado. Vão também o nome, o serviço e o prazo. São dados de outras pessoas, e o que o Claude ler fica no histórico da conversa.', { sim: 'Ligar' }));
 }
 /** Depois de mudar a função: manda ou tira na hora, e diz se não deu. */
-async function lcMudou(sim) {
+async function lcMudou(id, sim) {
+  const nome = cfFuncao(id).nome, pedidos = id === 'loja';
+  if (sim) guardar(LC_ENVIOS.find((e) => e.id === id).foi, { h: '', quando: 0 }); // desligada pela conversa, já saiu de lá: manda de novo mesmo sem mudança
   try {
     await lcSincronizar();
-    const fora = sim && lj.dados ? lj.dados.pedidos.filter((p) => lcAberto(p) && lcMotivo(p)).length : 0;
-    falar(sim ? 'Pedidos da loja, ligada. Os pedidos sem resposta já estão no conector.' + (fora ? ' ' + csPlural(fora, 'ficou', 'ficaram') + ' de fora: abra o pedido para saber por quê.' : '') : 'Pedidos da loja, desligada. Os pedidos saíram do conector.', true);
+    const fora = pedidos && sim && lj.dados ? lj.dados.pedidos.filter((p) => lcAberto(p) && lcMotivo(p)).length : 0;
+    falar(nome + (sim ? ', ligada. ' + (pedidos ? 'Os pedidos sem resposta já estão no conector.' : 'Os ajustes da loja já estão no conector.') + (fora ? ' ' + csPlural(fora, 'ficou', 'ficaram') + ' de fora: abra o pedido para saber por quê.' : '') : ', desligada. ' + (pedidos ? 'Os pedidos saíram do conector.' : 'Os ajustes saíram do conector.')), true);
   } catch (e) { falar((sim ? 'Ligada, mas não consegui mandar agora: ' : 'Desligada, mas não consegui tirar do conector agora: ') + fcErro(e) + '. Vou tentar de novo quando a tela inicial abrir.', true); }
 }
 
@@ -92,6 +103,26 @@ GA_OPS['loja.rascunho'] = async (p) => {
   guardar(LC_RASC, Object.assign(guardado(LC_RASC, {}), { [p.alvo]: { texto: String(p.valores.texto || ''), quando: Date.now() } }));
   return 'feito';
 };
+/** Sem resposta da loja, a mudança espera; recusa da loja é definitiva. */
+async function lcNaLoja(f) { try { return await f(); } catch (e) { if (!e.status || e.status >= 500 || e.status === 429) throw new GaDepois(e.message); return gaFalta(e.message.replace(/\.$/, '')); } }
+/** Mudança nos ajustes da loja: confere com as regras das telas sobre o que está na loja agora, e publica. */
+GA_OPS['loja.mudar'] = async (p) => {
+  const R = LJ_REGRAS, regra = (f) => { try { return f(); } catch (e) { if (e instanceof R.Problema) gaFalta(e.message.replace(/\.$/, '')); throw e; } }, caminhos = Object.keys(p.valores);
+  if (!ljEu()) gaFalta('a loja não está ligada neste aparelho');
+  regra(() => caminhos.forEach(R.podeMudar));
+  const c = (await lcNaLoja(() => ljPedir('GET', ''))).config, nova = structuredClone(c), item = (x) => x.split('/').slice(0, 2).join('/');
+  const sumiu = caminhos.find((x) => x.split('/').length === 3 && !R.ler(c, item(x)) && !p.valores[item(x)]);
+  if (sumiu) gaFalta('não está mais na loja: ' + R.falarCaminho(c, item(sumiu)));
+  if (caminhos.some((x) => /^(servicos|pacotes|cupons|faq)\/[^/]+$/.test(x) && p.valores[x] === null && R.ler(c, x)) && !(await gaPerguntar(p, 'Mudar a loja', 'O que já foi comprado ou pedido continua.'))) return 'recusado';
+  const r = await gaCampos(p, 'a loja', (x) => { const v = R.ler(c, x); return v === undefined ? null : v; }, (x, v) => regra(() => R.por(nova, x, v)), (x) => R.falarCaminho(c, x), (x, v) => R.falarValor(c, x, v));
+  if (r !== 'feito') return r;
+  const { muda } = regra(() => R.fechar(c, nova, isoDoDia(Date.now())));
+  if (!Object.keys(muda).length) return 'nada';
+  await lcNaLoja(() => ljPedir('PUT', '/config', muda));
+  await ljAtualizar().catch(() => {}); // já está publicado: a tela se acerta na próxima busca
+  return 'feito';
+};
+$('lj-claude').onclick = () => fcBuscar();
 /** A parte do Claude na tela de um pedido. */
 function lcNoPedido(p) {
   if (!lcAberto(p)) return [];
