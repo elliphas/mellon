@@ -84,7 +84,8 @@ ok "compila-app não leva arquivo de fora do app" "$(git show origin/main:fora.t
 # 8. nivel-contexto: avisa só ao subir de nível, mostra o tamanho
 novo_repo nc
 mk() { python3 -I -c 'import json,sys;print(json.dumps({"type":"assistant","message":{"usage":{"input_tokens":1,"cache_creation_input_tokens":0,"cache_read_input_tokens":int(sys.argv[1])}}}))' "$1" > nc.jsonl; }
-nc() { echo "{\"transcript_path\":\"$PWD/nc.jsonl\",\"session_id\":\"s$$\"}" | CONTEXTO_LIMITE=1000 CONTEXTO_ESTADO="$PWD" bash _padroes/ferramentas/nivel-contexto.sh; }
+nc() { echo "{\"transcript_path\":\"$PWD/nc.jsonl\",\"session_id\":\"s$$\"}" | CONTEXTO_PAUSA_ATE= CONTEXTO_LIMITE=1000 CONTEXTO_ESTADO="$PWD" bash _padroes/ferramentas/nivel-contexto.sh; }
+mk 950; ok "nivel-contexto calado durante a pausa" "$([ -z "$(echo "{\"transcript_path\":\"$PWD/nc.jsonl\",\"session_id\":\"p$$\"}" | CONTEXTO_PAUSA_ATE=2999-01-01 CONTEXTO_LIMITE=1000 CONTEXTO_ESTADO="$PWD" bash _padroes/ferramentas/nivel-contexto.sh)" ] && echo 0 || echo 1)"
 mk 300; ok "nivel-contexto calado abaixo do primeiro nível" "$([ -z "$(nc)" ] && echo 0 || echo 1)"
 mk 650; ok "nivel-contexto avisa no primeiro nível" "$(nc | grep -q 'chegando perto' && echo 0 || echo 1)"
 ok "nivel-contexto não repete o aviso" "$([ -z "$(nc)" ] && echo 0 || echo 1)"

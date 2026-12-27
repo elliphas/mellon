@@ -3,6 +3,9 @@
 # Hook UserPromptSubmit: lê o JSON do hook no stdin; sem aviso novo, não imprime nada (não gasta token).
 # Uso manual: nivel-contexto.sh --mostrar [arquivo.jsonl]   (sem arquivo, usa a sessão mais recente deste projeto)
 # Ajuste por variável: CONTEXTO_LIMITE (tokens, padrão 300000), CONTEXTO_NIVEIS (porcentagens "60 80 90").
+# Pausa: até a data abaixo (inclusive) o hook fica calado; --mostrar continua. CONTEXTO_PAUSA_ATE vazio liga já.
+pausa="${CONTEXTO_PAUSA_ATE-2027-01-03}"
+if [ "$1" != "--mostrar" ] && [ -n "$pausa" ] && [[ ! "$(date +%F)" > "$pausa" ]]; then exit 0; fi
 # padrão: o tamanho escolhido com /autocompact (autoCompactWindow em ~/.claude/settings.json, por modelo ou geral), senão 300000
 escolhido=$(python3 -I -c 'import json,os
 try:
