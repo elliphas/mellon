@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/estilo.css">
+<link rel="icon" href="data:,">
+<meta name="robots" content="noindex">
+<title>Minha página</title>
+</head>
+<body>
+<main>
+<header>
+<svg class="enfeite" viewBox="0 0 100 100" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="50" cy="50" r="44"/><circle cx="50" cy="50" r="39" stroke-dasharray="1 5" stroke-linecap="round"/><path d="M50 18 L56 44 L82 50 L56 56 L50 82 L44 56 L18 50 L44 44 Z" fill="currentColor" stroke="none"/><path d="M30 30 L40 40 M70 30 L60 40 M30 70 L40 60 M70 70 L60 60"/><circle cx="50" cy="50" r="5" fill="var(--cartao)"/></svg>
+<h1 id="nome" tabindex="-1">Abrindo a sua página</h1>
+</header>
+<noscript><p class="cartao">Esta página precisa do JavaScript ligado no navegador.</p></noscript>
+<div id="fechada" class="cartao aviso" hidden><p id="fechada-texto"></p><button id="fechada-de-novo">Tentar de novo</button> <a class="botao" href="/">Ir para a loja</a></div>
+<section id="aceite" hidden aria-labelledby="t-aceite"><h2 id="t-aceite" tabindex="-1">Antes de começar</h2><div class="cartao"><div id="privacidade"></div><button class="principal" id="aceitar">Li e concordo</button></div></section>
+<div id="corpo" hidden>
+<p class="cartao aviso solto" id="pausa" hidden></p>
+<section class="cartao saldo" aria-labelledby="t-saldo"><h2 id="t-saldo" class="fala">Saldo</h2><p id="saldo"></p><p class="suave" id="saldo-mais"></p></section>
+<section id="s-compras" aria-labelledby="t-compras" hidden><h2 id="t-compras" tabindex="-1">Compras em andamento</h2><div class="pilha" id="compras"></div></section>
+<section aria-labelledby="t-pedir"><h2 id="t-pedir" tabindex="-1">Fazer um pedido</h2>
+<form id="pedir" class="cartao" novalidate>
+<label for="f-servico">O que você quer</label>
+<select id="f-servico" aria-describedby="f-desc"></select>
+<p class="suave" id="f-desc"></p>
+<div id="f-sobre-caixa" hidden><label for="f-sobre">Sobre qual resposta</label><select id="f-sobre"></select></div>
+<div id="f-pergunta-caixa"><label for="f-pergunta" id="f-pergunta-rot">Sua pergunta</label><textarea id="f-pergunta" rows="4" maxlength="3000" aria-describedby="f-erro"></textarea></div>
+<div id="f-detalhes-caixa" hidden><label for="f-detalhes">Contexto, se quiser</label><textarea id="f-detalhes" rows="3" maxlength="3000"></textarea></div>
+<fieldset id="f-nascimento-caixa" hidden><legend>Seus dados de nascimento</legend>
+<label for="f-n-nome">Nome completo</label><input type="text" id="f-n-nome" maxlength="120" autocomplete="off">
+<label for="f-n-data">Data, com dia, mês e ano</label><input type="text" id="f-n-data" inputmode="numeric" maxlength="10" placeholder="25/03/1990" autocomplete="off">
+<label for="f-n-hora">Hora, se souber</label><input type="text" id="f-n-hora" maxlength="10" placeholder="14:30" autocomplete="off">
+<label for="f-n-lugar">Cidade e estado</label><input type="text" id="f-n-lugar" maxlength="120" autocomplete="off"></fieldset>
+<fieldset id="f-outra-caixa" hidden><legend>Dados da outra pessoa</legend><p class="suave">Mande só com a permissão dela.</p>
+<label for="f-o-nome">Nome da outra pessoa</label><input type="text" id="f-o-nome" maxlength="120" autocomplete="off">
+<label for="f-o-data">Data de nascimento da outra pessoa</label><input type="text" id="f-o-data" inputmode="numeric" maxlength="10" placeholder="25/03/1990" autocomplete="off">
+<label for="f-o-hora">Hora de nascimento da outra pessoa, se souber</label><input type="text" id="f-o-hora" maxlength="10" placeholder="14:30" autocomplete="off">
+<label for="f-o-lugar">Cidade e estado onde a outra pessoa nasceu</label><input type="text" id="f-o-lugar" maxlength="120" autocomplete="off"></fieldset>
+<p id="f-custo"></p>
+<p class="erro" id="f-erro"></p>
+<button class="principal" id="f-mandar">Mandar o pedido</button>
+</form></section>
+<section aria-labelledby="t-pedidos"><h2 id="t-pedidos" tabindex="-1">Pedidos e respostas</h2><p id="sem-pedidos">Nenhum pedido ainda.</p><div class="pilha" id="pedidos"></div></section>
+<section aria-labelledby="t-comprar"><h2 id="t-comprar" tabindex="-1">Comprar créditos</h2><ul class="grade" id="pacotes"></ul><p id="sem-pacotes" hidden>Nenhum pacote à venda agora.</p></section>
+<section aria-labelledby="t-extrato"><h2 id="t-extrato">Extrato</h2><button class="dobra" aria-expanded="false" aria-controls="extrato">Ver todos os lançamentos</button><ul class="servicos" id="extrato" hidden></ul></section>
+<section aria-labelledby="t-conta"><h2 id="t-conta">Minha conta</h2><div class="cartao">
+<div id="tg-caixa"><h3>Avisos no Telegram</h3><p id="tg-texto"></p><button id="tg-ligar">Receber avisos no Telegram</button><a class="botao principal" id="tg-link" hidden target="_blank" rel="noopener noreferrer">Abrir o Telegram e tocar em Iniciar</a><button id="tg-parar" hidden>Parar os avisos</button></div>
+<h3>Meu link</h3><p>O link é a sua chave. Se alguém viu, troque: o antigo para de abrir.</p>
+<label for="k-link">Link desta página</label><input type="text" id="k-link" readonly>
+<button id="k-copiar">Copiar o meu link</button><button id="k-trocar">Trocar o meu link</button>
+<label class="marca"><input type="checkbox" id="k-lembrar"> <span>Lembrar da minha página neste aparelho</span></label>
+<h3>Meus dados</h3><button id="d-baixar">Baixar os meus dados</button><button id="d-apagar" class="perigo">Apagar os meus dados</button>
+<div id="d-caixa" hidden><p class="solto" id="d-texto"></p><label for="d-campo">Para confirmar, escreva apagar</label><input type="text" id="d-campo" autocomplete="off" autocapitalize="none"><button id="d-sim" class="perigo">Apagar tudo agora</button><button id="d-nao">Não apagar</button></div>
+</div></section>
+<section aria-labelledby="t-regras"><h2 id="t-regras">Regras</h2><button class="dobra" aria-expanded="false" aria-controls="regras-caixa">Ver regras, prazo, devolução e uso dos dados</button><div id="regras-caixa" hidden><p class="solto" id="regras"></p><ul class="lista" id="prazos"></ul><p class="solto" id="reembolso"></p><div id="privacidade2"></div></div></section>
+</div>
+</main>
+<div class="fala" id="fala" aria-live="polite"></div><div class="fala" id="alerta" aria-live="assertive"></div>
+<p id="faixa" aria-hidden="true" hidden></p>
+<script src="/cliente.js"></script>
+</body>
+</html>

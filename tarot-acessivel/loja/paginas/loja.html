@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/estilo.css">
+<link rel="icon" href="data:,">
+<title>Leituras e oráculos</title>
+<meta name="description" content="Tarot e oráculos, com resposta na sua página particular.">
+</head>
+<body>
+<main>
+<header>
+<svg class="enfeite" viewBox="0 0 100 100" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="50" cy="50" r="44"/><circle cx="50" cy="50" r="39" stroke-dasharray="1 5" stroke-linecap="round"/><path d="M50 18 L56 44 L82 50 L56 56 L50 82 L44 56 L18 50 L44 44 Z" fill="currentColor" stroke="none"/><path d="M30 30 L40 40 M70 30 L60 40 M30 70 L40 60 M70 70 L60 60"/><circle cx="50" cy="50" r="5" fill="var(--cartao)"/></svg>
+<h1 id="nome" tabindex="-1">Carregando</h1>
+<p class="abre solto" id="apresentacao"></p>
+</header>
+<noscript><p class="cartao">Esta página precisa do JavaScript ligado no navegador.</p></noscript>
+<p class="cartao aviso solto" id="pausa" hidden></p>
+<div id="ja" class="cartao aviso" hidden>
+<p>A sua página está lembrada neste aparelho.</p>
+<a class="botao principal" id="ja-abrir" href="/c">Abrir a minha página</a>
+</div>
+<div id="corpo" hidden>
+<section aria-labelledby="t-como"><h2 id="t-como">Como funciona</h2>
+<ol class="lista"><li>Crie a sua página. Leva um minuto e não precisa de senha: o link é a sua chave.</li><li>Compre créditos por Pix. Eles aparecem depois que o pagamento for conferido por uma pessoa.</li><li>Faça o seu pedido. Os créditos ficam reservados e só são gastos quando a resposta chega.</li><li>Leia ou ouça a resposta na sua página.</li></ol></section>
+<section aria-labelledby="t-pacotes"><h2 id="t-pacotes">Pacotes de créditos</h2><ul class="grade" id="pacotes"></ul><p id="sem-pacotes" hidden>Nenhum pacote à venda agora.</p></section>
+<section aria-labelledby="t-servicos"><h2 id="t-servicos">O que você pode pedir</h2><ul class="servicos" id="servicos"></ul></section>
+<section aria-labelledby="t-regras"><h2 id="t-regras">Regras, prazo e devolução</h2><p class="solto" id="regras"></p><ul class="lista" id="prazos"></ul><p class="solto" id="reembolso"></p></section>
+<section aria-labelledby="t-privacidade"><h2 id="t-privacidade">Seus dados</h2><div id="privacidade"></div></section>
+<section aria-labelledby="t-criar" id="criar"><h2 id="t-criar" tabindex="-1">Criar a minha página</h2>
+<form id="cadastro" class="cartao" novalidate>
+<label for="c-nome">Seu nome</label>
+<input type="text" id="c-nome" autocomplete="name" maxlength="60" required aria-describedby="erro">
+<label for="c-contato">WhatsApp ou e-mail, se quiser</label>
+<input type="text" id="c-contato" maxlength="120" autocomplete="off" aria-describedby="contato-exp">
+<p class="suave" id="contato-exp">Serve para falar com você se algo der errado ou se você perder o link. Só quem atende lê.</p>
+<label class="marca"><input type="checkbox" id="c-aceite" aria-describedby="erro"> <span>Li como os meus dados são usados e concordo</span></label>
+<label class="marca"><input type="checkbox" id="c-lembrar" checked> <span>Lembrar da minha página neste aparelho. Desmarque se o aparelho não for seu</span></label>
+<p class="erro" id="erro"></p>
+<button class="principal" id="c-criar">Criar a minha página</button>
+</form></section>
+<section aria-labelledby="t-pronta" id="pronta" hidden><h2 id="t-pronta" tabindex="-1">Sua página está pronta</h2>
+<div class="cartao">
+<p><strong>Guarde este link.</strong> Ele é a sua chave: quem tiver o link abre a sua página. Não mande a ninguém.</p>
+<label for="p-link">Seu link</label>
+<input type="text" id="p-link" readonly>
+<button id="p-copiar">Copiar o link</button>
+<button id="p-mandar" hidden>Mandar o link para mim</button>
+<a class="botao principal" id="p-abrir" href="/c">Abrir a minha página</a>
+</div></section>
+</div>
+<footer><p>Esta página não usa cookies nem propaganda.</p></footer>
+</main>
+<div class="fala" id="fala" aria-live="polite"></div><div class="fala" id="alerta" aria-live="assertive"></div>
+<p id="faixa" aria-hidden="true" hidden></p>
+<script src="/loja.js"></script>
+</body>
+</html>

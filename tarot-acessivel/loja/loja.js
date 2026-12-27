@@ -1,0 +1,688 @@
+// Ânima: a loja. Página para clientes, créditos, pedidos e o bot do Telegram de quem atende. Separada do conector e da mesa.
+//
+// Rotas de fora (qualquer pessoa):
+//   GET  /  /c  /loja.js  /cliente.js  /estilo.css    as páginas (paginas/)
+//   GET  /api/loja                    pacotes, serviços e textos. Nunca a chave Pix nem nada de cliente
+//   POST /api/cadastro                cria a página de um cliente
+//   POST /telegram                    o Telegram avisa aqui; só entra com o segredo combinado
+// Rotas do cliente (Authorization: Bearer <prova que sai do segredo do link>): /api/eu, /api/compra/<id>, /api/pedido/<id>, /api/arquivo/<pedido>/<item>, /api/telegram
+// Rotas de quem atende (Authorization: Bearer <chave do app>): /api/dono/...
+//
+// Regras:
+//   Só uma loja por servidor. Para abrir, o app prova que conhece o token do bot, mandando só o resumo dele.
+//   Pergunta e dados de nascimento chegam fechados com a chave pública do app (web/selo.js): o servidor não lê.
+//   Resposta fica fechada para o cliente. Pelo app já chega fechada; pelo bot, o servidor fecha na hora.
+//   No Telegram só aparecem nome, valor, tipo e código do pedido.
+//   Tudo o que muda passa por uma fila (so), um de cada vez, e pode ser repetido sem creditar nem cobrar de novo.
+import { PAGINAS, pixMontar, seloFechar, seloFecharBytes, seloPubServe, seloResumo, seloHex, seloSorte, LJ_TIPOS, LJ_PADRAO, LJ_MAX, LJ_PRIVACIDADE } from './dados-gerados.mjs';
+import { DIA, HORA, Problema, ordenar, saldoDe, lotes, texto, nomePessoa, inteiro, ajustesCertos, creditos, dia, diaHora } from './contas.mjs';
+import { tratarTelegram, avisoCompra, avisoPedido } from './bot.mjs';
+
+const MAX_CLIENTES = 2000, MAX_COMPRAS = 3, MAX_PEDIDOS = 10, MAX_ITENS = 30, MAX_AVISOS = 3, COTA = 800 * 1048576, PARTE = 1000000;
+const TIPOS_ARQUIVO = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8' };
+const SEGURO = {
+  'X-Content-Type-Options': 'nosniff', 'Referrer-Policy': 'no-referrer', 'X-Frame-Options': 'DENY', 'Permissions-Policy': 'camera=(), microphone=(), geolocation=()',
+  'Content-Security-Policy': "default-src 'none'; script-src 'self'; style-src 'self'; connect-src 'self'; img-src 'self' data: blob:; media-src blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'"
+};
+const CORS = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Methods': 'GET, POST, PUT, DELETE, OPTIONS', 'Access-Control-Allow-Headers': 'Authorization, Content-Type', 'Access-Control-Max-Age': '86400' };
+const json = (o, status) => new Response(JSON.stringify(o), { status: status || 200, headers: { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
+const resumo = async (t) => seloHex(await seloResumo(t));
+const idServe = (i) => /^[a-f0-9]{12}$/.test(i || '');
+const provaServe = (a) => /^[a-f0-9]{64}$/.test(a || '');
+/** Compara sem revelar, pelo tempo, onde parou de bater. */
+function igual(a, b) { if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; }
+function selo(v, max, nome) { if (typeof v !== 'string' || v.length < 20 || v.length > max || !/^[A-Za-z0-9+/]+={0,2}$/.test(v)) throw new Problema((nome || 'O conteúdo') + ' veio errado ou grande demais.', 413); return v; }
+
+/** Lê o corpo sem passar do limite, mesmo que o tamanho anunciado seja falso. */
+async function ler(req, max) {
+  if (Number(req.headers.get('Content-Length')) > max) throw new Problema('Grande demais.', 413);
+  if (!req.body) return new Uint8Array();
+  const l = req.body.getReader(), p = []; let n = 0;
+  for (;;) { const { done, value } = await l.read(); if (done) break; n += value.length; if (n > max) { l.cancel().catch(() => {}); throw new Problema('Grande demais.', 413); } p.push(value); }
+  const t = new Uint8Array(n); let i = 0; p.forEach((x) => { t.set(x, i); i += x.length; });
+  return t;
+}
+async function lerJson(req, max) {
+  let o; try { o = JSON.parse(new TextDecoder().decode(await ler(req, max || 65536)) || '{}'); } catch (e) { if (e instanceof Problema) throw e; throw new Problema('Pedido mal escrito.'); }
+  if (!o || typeof o !== 'object' || Array.isArray(o)) throw new Problema('Pedido mal escrito.');
+  return o;
+}
+
+export default {
+  async fetch(req, env) {
+    const u = new URL(req.url), p = u.pathname;
+    if (Object.prototype.hasOwnProperty.call(PAGINAS, p) && (req.method === 'GET' || req.method === 'HEAD')) {
+      const ext = p.includes('.') ? p.split('.').pop() : 'html';
+      return new Response(req.method === 'HEAD' ? null : PAGINAS[p], { headers: Object.assign({ 'Content-Type': TIPOS_ARQUIVO[ext], 'Cache-Control': 'no-cache' }, SEGURO, p === '/c' ? { 'X-Robots-Tag': 'noindex' } : {}) });
+    }
+    const doDono = p.startsWith('/api/dono');
+    if (!p.startsWith('/api/') && p !== '/telegram') return new Response('Não há nada aqui.', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
+    if (req.method === 'OPTIONS') return new Response(null, { status: doDono ? 204 : 405, headers: doDono ? CORS : {} });
+    // site de fora não usa a loja pelo navegador de ninguém; o app é o único que chama de outro endereço
+    if (!doDono && req.headers.get('Origin') && req.headers.get('Origin') !== u.origin) return json({ erro: 'Endereço de fora.' }, 403);
+    let r;
+    try { r = await env.LOJA.get(env.LOJA.idFromName('loja')).fetch(req); } catch (e) { r = json({ erro: 'A loja não respondeu. Tente de novo.' }, 503); }
+    if (!doDono) return r;
+    const h = new Headers(r.headers); Object.entries(CORS).forEach(([k, v]) => h.set(k, v));
+    return new Response(r.body, { status: r.status, headers: h });
+  }
+};
+
+export class Loja {
+  constructor(ctx, env) { this.ctx = ctx; this.st = ctx.storage; this.env = env; this.fila = Promise.resolve(); this.conta = new Map(); this.origem = ''; }
+  get token() { return this.env.TELEGRAM_BOT_TOKEN || ''; }
+  agora() { return Date.now(); }
+  /** Um de cada vez: duas chamadas juntas nunca leem o mesmo saldo antes de uma delas gravar. */
+  so(f) { const r = this.fila.then(f); this.fila = r.then(() => {}, () => {}); return r; }
+  depois(p) { const q = p.catch(() => {}); if (this.ctx.waitUntil) this.ctx.waitUntil(q); return q; }
+
+  async fetch(req) {
+    const u = new URL(req.url), p = u.pathname, m = req.method;
+    try {
+      if (p === '/telegram') return await this.doTelegram(req);
+      const chave = (req.headers.get('Authorization') || '').replace(/^Bearer /, '');
+      let r;
+      if (p.startsWith('/api/dono')) r = await this.doDono(req, u, chave);
+      else if (p === '/api/loja' && m === 'GET') { this.frear('ip:' + this.ip(req), 120, 60000); r = json(await this.publico()); } else if (p === '/api/cadastro' && m === 'POST') {
+        const ip = this.ip(req); this.frear('ip:' + ip, 120, 60000);
+        const corpo = await lerJson(req);
+        r = await this.so(() => this.cadastro(corpo, ip));
+      } else r = await this.doCliente(req, p, m, chave);
+      return r;
+    } catch (e) {
+      if (e instanceof Problema) return json({ erro: e.message }, e.status);
+      return json({ erro: 'Algo falhou aqui. Tente de novo.' }, 500);
+    } finally { this.depois(this.soltar()); }
+  }
+
+  // ---------------------------------------------------------------- limites
+  ip(req) { return req.headers.get('CF-Connecting-IP') || 'local'; }
+  /** Freio na memória: segura rajada. */
+  frear(k, max, janela) {
+    const t = this.agora(), c = this.conta.get(k);
+    if (this.conta.size > 5000) this.conta.clear();
+    if (!c || c.ate < t) { this.conta.set(k, { n: 1, ate: t + janela }); return; }
+    if (++c.n > max) throw new Problema('Muitos pedidos seguidos. Espere um minuto e tente de novo.', 429);
+  }
+  /** Freio guardado: vale mesmo que o servidor adormeça. O endereço de internet nunca é guardado, só um resumo com sal. */
+  async frearGuardado(quem, max, janela, msg) {
+    let sal = await this.st.get('sal'); if (!sal) { sal = seloSorte(16); await this.st.put('sal', sal); }
+    const k = 'lim:' + (await resumo(sal + quem)).slice(0, 32), t = this.agora(), c = await this.st.get(k), v = c && c.ate > t ? c : { n: 0, ate: t + janela };
+    if (v.n >= max) throw new Problema(msg, 429);
+    v.n++; await this.st.put(k, v);
+  }
+
+  // ---------------------------------------------------------------- guardados
+  async cfg() { return Object.assign({}, LJ_PADRAO, await this.st.get('cfg')); }
+  dono() { return this.st.get('dono'); }
+  async lista(prefixo) { return [...(await this.st.list({ prefix: prefixo })).values()]; }
+  async apagar(chaves) { for (let i = 0; i < chaves.length; i += 100) await this.st.delete(chaves.slice(i, i + 100)); }
+  async por(mudancas) { const e = Object.entries(mudancas); for (let i = 0; i < e.length; i += 100) await this.st.put(Object.fromEntries(e.slice(i, i + 100))); }
+  async cliente(id) { const c = /^[a-f0-9]{12}$/.test(id || '') && await this.st.get('c:' + id); if (!c) throw new Problema('Não achei esse cliente.', 404); return c; }
+  /** Compra (o) ou pedido (p) pelo código. */
+  async achar(t, id) {
+    const x = idServe(id) && await this.st.get('x:' + id);
+    const v = x && x.t === t && await this.st.get(t + ':' + x.cid + ':' + id);
+    if (!v) throw new Problema(t === 'o' ? 'Não achei essa compra.' : 'Não achei esse pedido.', 404);
+    return v;
+  }
+  aberta(v, t) { return t === 'o' ? ['aguardando', 'avisou'].includes(v.estado) : ['novo', 'aceito'].includes(v.estado); }
+  /** Grava a compra ou o pedido, com o índice do que está aberto, junto com o que mais mudar (lançamentos). */
+  async gravar(t, v, mais) {
+    const m = Object.assign({ [t + ':' + v.cid + ':' + v.id]: v, ['x:' + v.id]: { cid: v.cid, t } }, mais);
+    const aberta = this.aberta(v, t); if (aberta) m['i:' + v.id] = t;
+    await Promise.all([this.por(m), aberta ? null : this.st.delete('i:' + v.id)]); // sem espera no meio: grava tudo ou nada
+  }
+
+  // ---------------------------------------------------------------- o livro
+  async livro(cid) { return ordenar(await this.lista('l:' + cid + ':')); }
+  /** O lançamento pronto para gravar, ou nada, se este já existe. */
+  lancar(l, cid, id, x) {
+    if (l.some((y) => y.id === id)) return {};
+    const v = Object.assign({ id, n: l.length ? l[l.length - 1].n + 1 : 1, quando: this.agora(), d: 0, r: 0, texto: '' }, x);
+    l.push(v);
+    return { ['l:' + cid + ':' + id]: v };
+  }
+  /** Tira do saldo o que venceu e devolve o livro em dia. */
+  async emDia(cid) {
+    const l = await this.livro(cid), t = this.agora(); let m = {};
+    lotes(l).filter((x) => x.vence && x.vence <= t).forEach((x) => { m = Object.assign(m, this.lancar(l, cid, 'venceu-' + x.id, { tipo: 'venceu', d: -x.resta, lote: x.id, texto: 'Créditos vencidos' })); });
+    if (Object.keys(m).length) await this.por(m);
+    return l;
+  }
+  vencimento(cfg) { return cfg.validade ? this.agora() + cfg.validade * DIA : 0; }
+
+  // ---------------------------------------------------------------- o que qualquer pessoa vê
+  async publico() {
+    const c = await this.cfg(), d = await this.dono(), pronta = !!(d && c.pix);
+    const o = { nome: c.nome, tema: c.tema, aberta: pronta && !c.pausada, pronta, pausada: c.pausada, avisoPausa: c.avisoPausa, privacidade: LJ_PRIVACIDADE };
+    if (!d) return o;
+    return Object.assign(o, { apresentacao: c.apresentacao, regras: c.regras, reembolso: c.reembolso, prazo: c.prazo, validade: c.validade, guardar: c.guardar, dono: d.pub, bot: d.bot || '',
+      pacotes: c.pacotes.filter((x) => x.ativo).map(({ id, nome, creditos: n, valor }) => ({ id, nome, creditos: n, valor })),
+      servicos: c.servicos.filter((x) => x.ativo).map(({ id, nome, desc, tipo, preco }) => ({ id, nome, desc, tipo, preco })) });
+  }
+  async exigirAberta() {
+    const c = await this.cfg();
+    if (!(await this.dono()) || !c.pix) throw new Problema('A loja ainda não está aberta.', 409);
+    if (c.pausada) throw new Problema('A loja está em pausa. ' + (c.avisoPausa || 'Volte mais tarde.'), 409);
+    return c;
+  }
+
+  // ---------------------------------------------------------------- cadastro
+  async clienteNovo(corpo, aceite) {
+    const d = await this.dono();
+    if (!d) throw new Problema('A loja ainda não está aberta.', 409);
+    const nome = nomePessoa(corpo.nome);
+    if (corpo.dono !== d.pub) throw new Problema('A loja mudou enquanto esta página estava aberta. Recarregue e tente de novo.', 409);
+    if (!provaServe(corpo.auth) || !(await seloPubServe(corpo.pub))) throw new Problema('Cadastro mal formado.');
+    const a = 'a:' + (await resumo(corpo.auth)), ja = await this.st.get(a);
+    if (ja) return this.cliente(ja); // o mesmo cadastro mandado de novo
+    if ((await this.st.list({ prefix: 'c:' })).size >= MAX_CLIENTES) throw new Problema('A loja não está aceitando cadastros agora.', 503);
+    const c = { id: seloSorte(6), nome, criado: this.agora(), pub: corpo.pub, priv: selo(corpo.priv, 2000), paraDono: selo(corpo.paraDono, 6000), meu: selo(corpo.meu, 6000), dono: d.pub, a, aceite };
+    await this.por({ ['c:' + c.id]: c, [a]: c.id });
+    return c;
+  }
+  async cadastro(corpo, ip) {
+    if ((await this.cfg()).pausada) await this.exigirAberta();
+    if (corpo.aceite !== LJ_PRIVACIDADE) throw new Problema('Para criar a página, é preciso aceitar o uso dos dados.');
+    nomePessoa(corpo.nome);
+    if (!(provaServe(corpo.auth) && await this.st.get('a:' + (await resumo(corpo.auth))))) {
+      await this.frearGuardado('cad:' + ip, 5, HORA, 'Muitos cadastros daqui. Tente de novo em uma hora.');
+      await this.frearGuardado('cad:todos', 100, DIA, 'A loja recebeu cadastros demais hoje. Tente amanhã.');
+    }
+    const antes = (await this.st.list({ prefix: 'c:' })).size, c = await this.clienteNovo(corpo, { versao: LJ_PRIVACIDADE, quando: this.agora() });
+    if ((await this.st.list({ prefix: 'c:' })).size > antes) await this.avisar('dono', 'Cadastro novo: ' + c.nome + '.');
+    return json({ ok: true });
+  }
+
+  // ---------------------------------------------------------------- o cliente
+  async doCliente(req, p, m, chave) {
+    this.frear('cl:' + this.ip(req), 240, 60000);
+    const cid = provaServe(chave) && await this.st.get('a:' + (await resumo(chave)));
+    if (!cid) throw new Problema('Este link não abre mais. Peça um link novo a quem atende.', 401);
+    this.frear('c:' + cid, 120, 60000);
+    const partes = p.split('/').slice(2); // ['', 'api', ...]
+    if (partes[0] === 'arquivo' && m === 'GET') return this.arquivo(cid, partes[1], partes[2]);
+    const corpo = m === 'GET' ? {} : await lerJson(req);
+    return this.so(async () => {
+      const c = await this.cliente(cid), rota = m + ' ' + partes[0] + (partes[2] ? '/' + partes[2] : ''), id = partes[1];
+      if (rota === 'GET eu') return json(await this.eu(c));
+      if (rota === 'DELETE eu') {
+        const nome = c.nome;
+        await this.apagarCliente(c);
+        await this.avisar('dono', nome + ' apagou os próprios dados da loja. Se houver ficha dessa pessoa no Ânima, ela continua lá até você apagar.');
+        return json({ ok: true });
+      }
+      if (rota === 'POST aceite') { if (corpo.versao !== LJ_PRIVACIDADE) throw new Problema('Recarregue a página.'); c.aceite = { versao: LJ_PRIVACIDADE, quando: this.agora() }; await this.st.put('c:' + c.id, c); return json({ ok: true }); }
+      if (rota === 'POST selo') return json(await this.resselar(c, corpo));
+      if (rota === 'POST link') { await this.trocarLink(c, corpo); return json({ ok: true }); }
+      if (rota === 'POST telegram') return json(await this.codigoCliente(c));
+      if (rota === 'DELETE telegram') { delete c.tg; await this.st.put('c:' + c.id, c); return json({ ok: true }); }
+      if (!c.aceite || c.aceite.versao !== LJ_PRIVACIDADE) throw new Problema('Primeiro, leia e aceite o uso dos dados.', 403);
+      if (!idServe(id)) throw new Problema('Não há nada aqui.', 404);
+      if (rota === 'PUT compra') return json(await this.comprar(c, id, corpo));
+      if (rota === 'POST compra/paguei') return json(await this.paguei(c, id));
+      if (rota === 'POST compra/cancelar') return json(await this.desistirCompra(c, id));
+      if (rota === 'PUT pedido') return json(await this.pedir(c, id, corpo));
+      if (rota === 'POST pedido/cancelar') return json(await this.desistirPedido(c, id));
+      throw new Problema('Não há nada aqui.', 404);
+    });
+  }
+  compraVer(o, cfg) {
+    const v = { id: o.id, nome: o.pacote.nome, creditos: o.pacote.creditos, valor: o.pacote.valor, estado: o.estado, criado: o.criado };
+    if (['aguardando', 'negado'].includes(o.estado) && cfg.pix) v.pix = pixMontar(cfg.pix, o.pacote.valor / 100, 'LOJA' + o.id);
+    if (o.avisos) v.avisos = o.avisos;
+    return v;
+  }
+  pedidoVer(p) { return { id: p.id, servico: p.servico, estado: p.estado, criado: p.criado, prazo: p.prazo, publicado: p.publicado, sobre: p.sobre, copia: p.copia, motivo: p.motivo, itens: p.itens.filter((i) => i.pub).map(({ id, tipo, selo: s, tam, quando, vence, foi }) => ({ id, tipo, selo: s, tam, quando, vence, foi })) }; }
+  async eu(c) {
+    const cfg = await this.cfg(), d = (await this.dono()) || {}, l = await this.emDia(c.id), recente = (a, b) => b.criado - a.criado;
+    const pedidos = (await this.lista('p:' + c.id + ':')).sort(recente);
+    return {
+      loja: await this.publico(), nome: c.nome, desde: c.criado, aceite: c.aceite ? c.aceite.versao : 0, bloqueado: !!c.bloqueado, telegram: !!c.tg, pub: c.pub, priv: c.priv, meu: c.meu, dono: c.dono,
+      saldo: saldoDe(l), vencem: lotes(l).filter((x) => x.vence).sort((a, b) => a.vence - b.vence).map((x) => ({ creditos: x.resta, vence: x.vence })).slice(0, 5),
+      extrato: l.slice().reverse().slice(0, 200).map(({ quando, tipo, d, r, texto: t, vence }) => ({ quando, tipo, d, r, texto: t, vence })),
+      compras: (await this.lista('o:' + c.id + ':')).sort(recente).slice(0, 50).map((o) => this.compraVer(o, cfg)), pedidos: pedidos.map((p) => this.pedidoVer(p)),
+      refazer: pedidos.filter((p) => this.aberta(p, 'p') && p.dono !== d.pub).map((p) => p.id)
+    };
+  }
+  /** O app de quem atende mudou de chave: a página fecha de novo, para a chave nova, o que é preciso. */
+  async resselar(c, corpo) {
+    const d = await this.dono();
+    if (!d || corpo.dono !== d.pub) throw new Problema('Recarregue a página.', 409);
+    c.paraDono = selo(corpo.paraDono, 6000); c.dono = d.pub;
+    const m = { ['c:' + c.id]: c };
+    for (const [id, cif] of Object.entries(corpo.pedidos || {}).slice(0, 200)) {
+      const p = idServe(id) && await this.st.get('p:' + c.id + ':' + id);
+      if (p && p.dono !== d.pub) { p.cif = selo(cif, 30000); p.dono = d.pub; m['p:' + c.id + ':' + id] = p; }
+    }
+    await this.por(m);
+    return { ok: true };
+  }
+  async trocarLink(c, corpo) {
+    if (!provaServe(corpo.auth)) throw new Problema('Link mal formado.');
+    const a = 'a:' + (await resumo(corpo.auth)), dele = await this.st.get(a);
+    if (dele && dele !== c.id) throw new Problema('Link repetido.', 409);
+    const velho = c.a;
+    c.priv = selo(corpo.priv, 2000); c.a = a;
+    if (velho && velho !== a) await this.st.delete(velho);
+    await this.por({ ['c:' + c.id]: c, [a]: c.id });
+  }
+  async codigoCliente(c) {
+    const d = await this.dono();
+    if (!d || !d.bot) throw new Problema('Os avisos pelo Telegram não estão ligados nesta loja.', 409);
+    const cod = seloSorte(16);
+    await this.st.put('cod:' + (await resumo(cod)), { cid: c.id, ate: this.agora() + HORA });
+    return { link: 'https://t.me/' + d.bot + '?start=c_' + cod };
+  }
+
+  // ---- compras
+  async comprar(c, id, corpo) {
+    const ja = await this.st.get('x:' + id), cfg = await this.cfg();
+    if (ja) { if (ja.cid !== c.id || ja.t !== 'o') throw new Problema('Código repetido. Tente de novo.', 409); return this.compraVer(await this.achar('o', id), cfg); }
+    await this.exigirAberta();
+    if (c.bloqueado) throw new Problema('Não é possível comprar agora. Fale com quem atende.', 403);
+    const pacote = cfg.pacotes.find((x) => x.id === corpo.pacote && x.ativo);
+    if (!pacote) throw new Problema('Esse pacote não está mais à venda. Recarregue a página.', 409);
+    if (corpo.valor !== pacote.valor || corpo.creditos !== pacote.creditos) throw new Problema('O preço deste pacote mudou. Recarregue a página e confira.', 409);
+    if ((await this.lista('o:' + c.id + ':')).filter((o) => this.aberta(o, 'o')).length >= MAX_COMPRAS) throw new Problema('Você já tem ' + MAX_COMPRAS + ' compras em aberto. Termine ou desista de uma.', 409);
+    const o = { id, cid: c.id, pacote: { nome: pacote.nome, creditos: pacote.creditos, valor: pacote.valor }, estado: 'aguardando', criado: this.agora() };
+    await this.gravar('o', o);
+    return this.compraVer(o, cfg);
+  }
+  async doCliente1(t, c, id) { const v = await this.achar(t, id); if (v.cid !== c.id) throw new Problema('Não há nada aqui.', 404); return v; }
+  async paguei(c, id) {
+    const o = await this.doCliente1('o', c, id), cfg = await this.cfg();
+    if (['aguardando', 'negado'].includes(o.estado)) {
+      if ((o.avisos || 0) >= MAX_AVISOS) throw new Problema('Você já avisou ' + MAX_AVISOS + ' vezes. Fale com quem atende.', 429);
+      o.estado = 'avisou'; o.avisos = (o.avisos || 0) + 1; o.avisou = this.agora(); o.lembrar = this.agora() + 12 * HORA;
+      await this.gravar('o', o);
+      const a = avisoCompra(o, c); await this.avisar('dono', a.texto, a.botoes);
+    }
+    return this.compraVer(o, cfg);
+  }
+  async desistirCompra(c, id) {
+    const o = await this.doCliente1('o', c, id);
+    if (o.estado === 'avisou') throw new Problema('Você já avisou que pagou. Espere a confirmação.', 409);
+    if (o.estado === 'aguardando' || o.estado === 'negado') { o.estado = 'cancelado'; await this.gravar('o', o); }
+    return this.compraVer(o, await this.cfg());
+  }
+
+  // ---- pedidos
+  async pedir(c, id, corpo) {
+    const ja = await this.st.get('x:' + id);
+    if (ja) { if (ja.cid !== c.id || ja.t !== 'p') throw new Problema('Código repetido. Tente de novo.', 409); return this.pedidoVer(await this.achar('p', id)); }
+    const cfg = await this.exigirAberta(), d = await this.dono();
+    if (c.bloqueado) throw new Problema('Não é possível pedir agora. Fale com quem atende.', 403);
+    const s = cfg.servicos.find((x) => x.id === corpo.servico && x.ativo);
+    if (!s) throw new Problema('Esse serviço não está mais disponível. Recarregue a página.', 409);
+    if (corpo.preco !== s.preco) throw new Problema('O preço deste serviço mudou. Recarregue a página e confira.', 409);
+    if (corpo.dono !== d.pub) throw new Problema('Recarregue a página e tente de novo.', 409);
+    const todos = await this.lista('p:' + c.id + ':');
+    if (todos.filter((p) => this.aberta(p, 'p')).length >= MAX_PEDIDOS) throw new Problema('Você já tem ' + MAX_PEDIDOS + ' pedidos esperando resposta.', 409);
+    const p = { id, cid: c.id, servico: { id: s.id, nome: s.nome, tipo: s.tipo, preco: s.preco, oraculo: s.oraculo }, estado: 'novo', criado: this.agora(), prazo: this.agora() + cfg.prazo * HORA, dono: d.pub, cif: selo(corpo.cif, 30000, 'O pedido'), copia: selo(corpo.copia, 30000, 'O pedido'), itens: [] };
+    if (LJ_TIPOS[s.tipo].sobre) {
+      const o = todos.find((x) => x.id === corpo.sobre && x.estado === 'publicado' && !LJ_TIPOS[x.servico.tipo].sobre);
+      if (!o) throw new Problema('Escolha uma resposta que você já recebeu.');
+      if (todos.some((x) => x.sobre === o.id && x.servico.tipo === s.tipo && (this.aberta(x, 'p') || (x.estado === 'publicado' && s.preco === 0)))) throw new Problema(s.tipo === 'pdf' ? 'O PDF dessa resposta já foi pedido.' : 'Essa resposta já teve o esclarecimento.', 409);
+      p.sobre = o.id;
+    }
+    const l = await this.emDia(c.id), tem = saldoDe(l).disponivel;
+    if (tem < s.preco) throw new Problema('Faltam ' + creditos(s.preco - tem) + '. Você tem ' + tem + ' e este pedido custa ' + s.preco + '.', 402);
+    await this.gravar('p', p, this.lancar(l, c.id, 'reserva-' + id, { tipo: 'reserva', d: -s.preco || 0, r: s.preco, texto: s.nome }));
+    const a = avisoPedido(p, c); await this.avisar('dono', a.texto, a.botoes);
+    return this.pedidoVer(p);
+  }
+  /** Devolve o que estava reservado. Os créditos voltam com o prazo de validade inteiro. */
+  async devolver(p, estado) {
+    const l = await this.emDia(p.cid), n = p.servico.preco;
+    p.estado = estado;
+    await this.gravar('p', p, this.lancar(l, p.cid, 'devolucao-' + p.id, { tipo: 'devolucao', d: n, r: -n || 0, texto: p.servico.nome, vence: this.vencimento(await this.cfg()) }));
+  }
+  async desistirPedido(c, id) {
+    const p = await this.doCliente1('p', c, id);
+    if (p.estado === 'aceito') throw new Problema('Este pedido já está sendo feito. Fale com quem atende.', 409);
+    if (p.estado === 'novo') { await this.devolver(p, 'cancelado'); await this.avisar('dono', c.nome + ' desistiu do pedido ' + p.id.slice(0, 6) + ': ' + p.servico.nome + '. Os créditos voltaram para o saldo.'); }
+    return this.pedidoVer(p);
+  }
+  async arquivo(cid, pid, iid) {
+    const p = idServe(pid) && await this.st.get('p:' + cid + ':' + pid), i = p && p.itens.find((x) => x.id === iid && x.pub && x.tipo === 'arquivo');
+    if (!i) throw new Problema('Não há nada aqui.', 404);
+    if (i.foi) throw new Problema('O prazo deste arquivo passou.', 410);
+    return new Response(await this.juntarPartes(p, i), { headers: { 'Content-Type': 'application/octet-stream', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff', 'Content-Disposition': 'attachment' } });
+  }
+  async juntarPartes(p, i) {
+    const t = new Uint8Array(i.tam); let n = 0;
+    for (let k = 0; k < i.partes; k++) { const b = new Uint8Array(await this.st.get('f:' + p.cid + ':' + p.id + ':' + i.id + ':' + k)); t.set(b, n); n += b.length; }
+    return t;
+  }
+
+  // ---------------------------------------------------------------- quem atende
+  async doDono(req, u, chave) {
+    const p = u.pathname, m = req.method;
+    if (!provaServe(chave)) throw new Problema('Falta a chave do app.', 401);
+    if (p === '/api/dono/ativar' && m === 'POST') { this.frear('at:' + this.ip(req), 10, 600000); const c = await lerJson(req); return this.so(() => this.ativar(c, chave, u.origin)); }
+    const ha = await this.dono();
+    if (!ha || !igual(ha.chave, await resumo(chave))) { this.frear('ch:' + this.ip(req), 30, 60000); throw new Problema(ha ? 'Este aparelho não é o da loja. Ative de novo com o token do bot.' : 'A loja ainda não foi ativada.', 401); }
+    const partes = p.split('/').slice(3);
+    if (partes[0] === 'arquivo' && m === 'PUT') { // /api/dono/arquivo/<pedido>/<item>?selo=
+      const bytes = await ler(req, LJ_MAX.arquivo + 1024), s = selo(u.searchParams.get('selo'), 3000);
+      return this.so(async () => json(await this.guardarArquivo(partes[1], partes[2], s, bytes)));
+    }
+    const corpo = m === 'GET' ? {} : await lerJson(req, 400000);
+    return this.so(async () => {
+      const d = await this.dono(); // de novo, já na vez: pode ter mudado enquanto esperava
+      if (!d || !igual(d.chave, await resumo(chave))) throw new Problema('Este aparelho não é o da loja.', 401);
+      if (!p.split('/')[3] && m === 'GET') return json(await this.painel());
+      if (!p.split('/')[3] && m === 'DELETE') { await this.tg('deleteWebhook', {}); await this.st.deleteAlarm(); await this.st.deleteAll(); return json({ ok: true }); }
+      if (partes[0] === 'config' && m === 'PUT') { await this.ajustar(corpo); return json({ ok: true, config: await this.cfg() }); }
+      if (partes[0] === 'codigo' && m === 'POST') return json(await this.codigoDono());
+      if (partes[0] === 'telegram' && m === 'DELETE') { delete d.tg; await this.st.put('dono', d); return json({ ok: true }); }
+      if (partes[0] === 'bot' && m === 'POST') return json({ aviso: await this.ligarBot(d, u.origin), bot: d.bot || '' });
+      if (partes[0] === 'cliente' && m === 'GET') { const c = await this.cliente(partes[1]), l = await this.emDia(c.id); return json({ id: c.id, nome: c.nome, saldo: saldoDe(l), extrato: l.slice().reverse().slice(0, 300).map(({ quando, tipo, d: x, r, texto: t, vence }) => ({ quando, tipo, d: x, r, texto: t, vence })) }); }
+      if (partes[0] === 'acao' && m === 'POST') return json(await this.agir(corpo));
+      throw new Problema('Não há nada aqui.', 404);
+    });
+  }
+  /** Quem conhece o token do bot é quem manda na loja. Ativar de novo troca o aparelho. */
+  async ativar(corpo, chave, origem) {
+    if (!this.token) throw new Problema('Falta o token do bot no servidor. Crie o segredo TELEGRAM_BOT_TOKEN no GitHub e publique de novo.', 409);
+    if (!igual(corpo.prova, await resumo('anima-loja:' + this.token))) throw new Problema('Esse não é o token do bot desta loja. Copie de novo no BotFather.', 403);
+    if (!(await seloPubServe(corpo.pub))) throw new Problema('Chave mal formada.');
+    const antes = await this.dono(), d = Object.assign({}, antes, { chave: await resumo(chave), pub: corpo.pub, desde: this.agora() });
+    await this.st.put('dono', d);
+    const aviso = await this.ligarBot(d, origem);
+    if (antes && antes.tg && antes.chave !== d.chave) await this.avisar('dono', 'A loja foi ativada em outro aparelho. Se não foi você, troque o token no BotFather agora.');
+    return json({ ok: true, havia: !!antes, bot: d.bot || '', aviso });
+  }
+  async segredoTelegram() { return resumo('anima-webhook:' + this.token); }
+  /** Diz ao Telegram onde avisar e guarda o nome do bot. Devolve o motivo, se falhar. */
+  async ligarBot(d, origem) {
+    const eu = await this.tg('getMe', {});
+    if (!eu.ok) return 'O Telegram não respondeu: ' + eu.motivo + '. Toque em Ligar o bot de novo.';
+    d.bot = eu.result.username; await this.st.put('dono', d);
+    const w = await this.tg('setWebhook', { url: origem + '/telegram', secret_token: await this.segredoTelegram(), allowed_updates: ['message', 'callback_query'], max_connections: 5 });
+    return w.ok ? '' : 'O bot não ficou ligado: ' + w.motivo + '. Toque em Ligar o bot de novo.';
+  }
+  async codigoDono() {
+    const d = await this.dono();
+    if (!d.bot) throw new Problema('O bot ainda não está ligado. Toque em Ligar o bot de novo.', 409);
+    const cod = seloSorte(16), ate = this.agora() + 10 * 60000;
+    await this.st.put('dono', Object.assign(d, { cod: { h: await resumo(cod), ate } })); // um só por vez: pedir outro anula o anterior
+    return { link: 'https://t.me/' + d.bot + '?start=dono_' + cod, comando: '/start dono_' + cod, ate };
+  }
+  async ajustar(m) { const c = ajustesCertos(await this.st.get('cfg'), m); await this.st.put('cfg', c); return c; }
+  pedidoDono(p) { return { id: p.id, cid: p.cid, servico: p.servico, estado: p.estado, criado: p.criado, prazo: p.prazo, publicado: p.publicado, sobre: p.sobre, cif: p.cif, minha: p.dono, itens: p.itens.map(({ id, tipo, tam, quando, pub, foi, via }) => ({ id, tipo, tam, quando, pub, foi, via })) }; }
+  async painel() {
+    const d = await this.dono(), t = this.agora(), livros = new Map();
+    (await this.st.list({ prefix: 'l:' })).forEach((v, k) => { const c = k.split(':')[1]; if (!livros.has(c)) livros.set(c, []); livros.get(c).push(v); });
+    // o que já venceu e ainda não foi lançado também não conta
+    const saldo = (l) => { const s = saldoDe(l); lotes(l).forEach((x) => { if (x.vence && x.vence <= t) s.disponivel -= x.resta; }); return s; };
+    const aberto = (tipo, l) => { const o = l.sort((a, b) => b.criado - a.criado), ab = o.filter((x) => this.aberta(x, tipo)); return ab.concat(o.filter((x) => !this.aberta(x, tipo)).slice(0, 100)); };
+    return {
+      config: await this.cfg(), telegram: !!d.tg, bot: d.bot || '', pub: d.pub, cota: (await this.st.get('cota')) || 0,
+      clientes: (await this.lista('c:')).map((c) => ({ id: c.id, nome: c.nome, criado: c.criado, pub: c.pub, paraDono: c.paraDono, minha: c.dono === d.pub, aceite: !!c.aceite, bloqueado: !!c.bloqueado, telegram: !!c.tg, link: !!c.a, saldo: saldo(livros.get(c.id) || []) })),
+      compras: aberto('o', await this.lista('o:')).map((o) => ({ id: o.id, cid: o.cid, nome: o.pacote.nome, creditos: o.pacote.creditos, valor: o.pacote.valor, estado: o.estado, criado: o.criado, avisou: o.avisou })),
+      pedidos: aberto('p', await this.lista('p:')).map((p) => this.pedidoDono(p)), resumo: await this.vendas()
+    };
+  }
+  async vendas() {
+    const v = (await this.lista('v:')).filter((x) => !x.devolvida), mes = dia(this.agora()).slice(3), doMes = v.filter((x) => dia(x.quando).slice(3) === mes);
+    const soma = (l) => l.reduce((s, x) => s + x.valor, 0);
+    return { mes: soma(doMes), vendasMes: doMes.length, total: soma(v), vendas: v.length };
+  }
+
+  /** Tudo o que quem atende faz, pelo app ou pelo bot. Repetir não faz duas vezes. Devolve { texto } para falar. */
+  async agir(a) {
+    const f = Object.prototype.hasOwnProperty.call(ACOES, a.acao) && ACOES[a.acao];
+    if (!f) throw new Problema('Ação desconhecida.', 404);
+    const r = await f.call(this, a);
+    return typeof r === 'string' ? { texto: r } : r;
+  }
+  async nomeDe(cid) { const c = await this.st.get('c:' + cid); return c ? c.nome : 'cliente que saiu'; }
+
+  // ---- respostas
+  itemNovo(p, iid) {
+    if (!['novo', 'aceito', 'publicado'].includes(p.estado)) throw new Problema('Este pedido está ' + ESTADOS[p.estado] + '. Não dá para responder.', 409);
+    if (!idServe(iid)) throw new Problema('Item mal formado.');
+    if (p.itens.length >= MAX_ITENS) throw new Problema('Este pedido já tem ' + MAX_ITENS + ' itens.');
+  }
+  async guardarTexto(pid, iid, s, via) {
+    const p = await this.achar('p', pid);
+    if (p.itens.some((i) => i.id === iid)) return { texto: 'Já estava guardado.' };
+    this.itemNovo(p, iid);
+    if (p.itens.reduce((n, i) => n + (i.selo || '').length, 0) + s.length > 900000) throw new Problema('Este pedido já tem texto demais. Mande como arquivo.', 413);
+    p.itens.push({ id: iid, tipo: 'texto', selo: selo(s, 120000, 'O texto'), quando: this.agora(), pub: false, via });
+    await this.gravar('p', p);
+    return { texto: 'Texto guardado como rascunho.' };
+  }
+  async guardarArquivo(pid, iid, s, bytes, via) {
+    const p = await this.achar('p', pid);
+    if (p.itens.some((i) => i.id === iid)) return { texto: 'Já estava guardado.' };
+    this.itemNovo(p, iid);
+    if (bytes.length < 78) throw new Problema('O arquivo veio vazio.');
+    const cota = (await this.st.get('cota')) || 0;
+    if (cota + bytes.length > COTA) throw new Problema('A loja está cheia de arquivos. Apague respostas antigas ou diminua os dias que o arquivo fica na página.', 507);
+    let k = 0;
+    for (let i = 0; i < bytes.length; i += PARTE) await this.st.put('f:' + p.cid + ':' + p.id + ':' + iid + ':' + k++, bytes.slice(i, i + PARTE));
+    p.itens.push({ id: iid, tipo: 'arquivo', selo: s, tam: bytes.length, partes: k, quando: this.agora(), pub: false, via });
+    await this.gravar('p', p, { cota: cota + bytes.length });
+    return { texto: 'Arquivo guardado como rascunho.' };
+  }
+  async tirarPartes(p, i) {
+    if (i.tipo !== 'arquivo' || i.foi) return;
+    await this.apagar(Array.from({ length: i.partes }, (_, k) => 'f:' + p.cid + ':' + p.id + ':' + i.id + ':' + k));
+    await this.st.put('cota', Math.max(0, ((await this.st.get('cota')) || 0) - i.tam));
+  }
+  async apagarCliente(c) {
+    for (const p of await this.lista('p:' + c.id + ':')) for (const i of p.itens) await this.tirarPartes(p, i);
+    const chaves = ['c:' + c.id]; if (c.a) chaves.push(c.a);
+    for (const pre of ['l:', 'o:', 'p:', 'f:']) chaves.push(...(await this.st.list({ prefix: pre + c.id + ':' })).keys());
+    chaves.slice().filter((k) => /^[op]:/.test(k)).forEach((k) => { const id = k.split(':')[2]; chaves.push('x:' + id, 'i:' + id); });
+    (await this.st.list({ prefix: 'cod:' })).forEach((v, k) => { if (v.cid === c.id) chaves.push(k); });
+    (await this.st.list({ prefix: 'av:' })).forEach((v, k) => { if (v.para === c.id) chaves.push(k); });
+    await this.apagar(chaves);
+  }
+
+  // ---------------------------------------------------------------- Telegram: mandar
+  /** Fala com o Telegram. O endereço leva o token: por isso nenhum erro sai daqui com ele. */
+  async tg(metodo, corpo) {
+    if (!this.token) return { ok: false, motivo: 'falta o token', status: 0 };
+    try {
+      const r = await fetch((this.env.TELEGRAM_API || 'https://api.telegram.org') + '/bot' + this.token + '/' + metodo, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(corpo), signal: AbortSignal.timeout(15000) });
+      const j = await r.json().catch(() => ({}));
+      return j.ok ? j : { ok: false, status: r.status, motivo: r.status === 401 || r.status === 404 ? 'o token não vale mais' : 'erro ' + r.status, espera: j.parameters && j.parameters.retry_after };
+    } catch (e) { return { ok: false, status: 0, motivo: 'sem resposta' }; }
+  }
+  async baixarTelegram(fileId) {
+    const f = await this.tg('getFile', { file_id: fileId });
+    if (!f.ok || !f.result.file_path) throw new Problema('O Telegram não entregou o arquivo. O limite dele para o bot é 20 megabytes. Maior que isso, publique pelo Ânima.');
+    let r; try { r = await fetch((this.env.TELEGRAM_API || 'https://api.telegram.org') + '/file/bot' + this.token + '/' + f.result.file_path, { signal: AbortSignal.timeout(60000) }); } catch (e) { r = null; }
+    if (!r || !r.ok) throw new Problema('O Telegram não entregou o arquivo. Mande de novo.');
+    return ler(r, LJ_MAX.arquivo);
+  }
+  /** Põe um recado na saída. para: 'dono' ou o código do cliente. Sai logo depois; se falhar, o alarme tenta de novo. */
+  async avisar(para, t, botoes) { await this.saida(para, 'sendMessage', { text: t.slice(0, 4000), link_preview_options: { is_disabled: true }, reply_markup: botoes && botoes.length ? { inline_keyboard: botoes.map((l) => l.map(([text, callback_data]) => ({ text, callback_data }))) } : undefined }); }
+  async saida(para, metodo, corpo, chat) {
+    const n = ((await this.st.get('avn')) || 0) + 1;
+    await this.por({ avn: n, ['av:' + String(n).padStart(10, '0')]: { para, metodo, corpo, chat, criado: this.agora(), vezes: 0, quando: 0 } });
+  }
+  soltar() {
+    if (this.soltando) { this.denovo = true; return this.soltando; }
+    this.soltando = (async () => { do { this.denovo = false; await this.soltarTudo(); } while (this.denovo); })().finally(() => { this.soltando = null; });
+    return this.soltando;
+  }
+  async soltarTudo() {
+    const t = this.agora(), parou = new Set();
+    for (const [k, v] of await this.st.list({ prefix: 'av:' })) {
+      const fio = v.chat || v.para; // cada conversa na sua ordem
+      if (v.quando > t || parou.has(fio)) { parou.add(fio); continue; }
+      const alvo = v.chat || (v.para === 'dono' ? ((await this.dono()) || {}).tg : ((await this.st.get('c:' + v.para)) || {}).tg);
+      if (!alvo) { if (v.para !== 'dono' || t - v.criado > 7 * DIA) await this.st.delete(k); continue; } // o recado de quem atende espera o vínculo
+      const r = await this.tg(v.metodo, Object.assign({}, v.corpo, v.metodo === 'answerCallbackQuery' ? {} : { chat_id: alvo }));
+      if (r.ok || r.status === 400 || (r.status === 403 && v.para !== 'dono') || v.vezes >= 30) {
+        await this.st.delete(k);
+        if (r.status === 403) await this.so(async () => { const c = await this.st.get('c:' + v.para); if (c && c.tg === alvo) { delete c.tg; await this.st.put('c:' + c.id, c); } }); // bloqueou o bot
+        continue;
+      }
+      parou.add(fio);
+      await this.st.put(k, Object.assign(v, { vezes: v.vezes + 1, quando: t + (r.espera ? r.espera * 1000 : Math.min(HORA, 30000 * 2 ** v.vezes)) }));
+    }
+    await this.so(() => this.agendar());
+  }
+
+  // ---------------------------------------------------------------- Telegram: receber
+  async doTelegram(req) {
+    if (req.method !== 'POST' || !this.token || !igual(req.headers.get('X-Telegram-Bot-Api-Secret-Token') || '', await this.segredoTelegram())) return new Response('não', { status: 403 });
+    const u = await lerJson(req, 200000).catch(() => null);
+    if (u && Number.isInteger(u.update_id)) {
+      const tarefa = await this.so(async () => {
+        const vistos = (await this.st.get('tgvistos')) || [];
+        if (vistos.includes(u.update_id)) return null; // o Telegram repete quando não recebe a resposta
+        await this.st.put('tgvistos', vistos.concat(u.update_id).slice(-300));
+        try { return await tratarTelegram(this, u); } catch (e) { return null; }
+      });
+      if (tarefa) this.depois(tarefa().then(() => this.soltar())); // baixar arquivo demora: o Telegram não espera
+    }
+    return new Response('ok');
+  }
+
+  // ---------------------------------------------------------------- alarme: lembretes, prazos e limpeza
+  async abertos() { const r = []; for (const [k, t] of await this.st.list({ prefix: 'i:' })) { try { r.push([t, await this.achar(t, k.slice(2))]); } catch (e) { await this.st.delete(k); } } return r; }
+  async agendar() {
+    if (!(await this.dono())) return;
+    const cfg = await this.cfg(), t = this.agora(), q = [((await this.st.get('limpo')) || t) + DIA];
+    (await this.abertos()).forEach(([tipo, v]) => {
+      if (tipo === 'o') q.push(v.estado === 'avisou' ? v.lembrar : v.criado + 7 * DIA);
+      else { if (cfg.lembrete && !v.lembrado) q.push(v.prazo - cfg.lembrete * HORA); if (!v.passou) q.push(v.prazo); }
+    });
+    (await this.lista('av:')).forEach((v) => { if (v.quando) q.push(v.quando); });
+    const novo = Math.max(t + 1000, Math.min(...q));
+    if ((await this.st.getAlarm()) !== novo) await this.st.setAlarm(novo);
+  }
+  async alarm() { await this.so(() => this.acordar()); await this.soltar(); }
+  async acordar() {
+    const cfg = await this.cfg(), t = this.agora();
+    for (const [tipo, v] of await this.abertos()) {
+      if (tipo === 'o') {
+        if (v.estado === 'avisou' && v.lembrar <= t) { v.lembrar = t + DIA; await this.gravar('o', v); const a = avisoCompra(v, await this.cliente(v.cid)); await this.avisar('dono', 'Ainda sem conferir.\n' + a.texto, a.botoes); } else if (v.estado === 'aguardando' && v.criado + 7 * DIA <= t) { v.estado = 'cancelado'; await this.gravar('o', v); }
+      } else if (!v.passou && v.prazo <= t) { v.passou = v.lembrado = true; await this.gravar('p', v); const a = avisoPedido(v, await this.cliente(v.cid)); await this.avisar('dono', 'O prazo deste pedido passou.\n' + a.texto, a.botoes); } else if (cfg.lembrete && !v.lembrado && v.prazo - cfg.lembrete * HORA <= t) { v.lembrado = true; await this.gravar('p', v); const a = avisoPedido(v, await this.cliente(v.cid)); await this.avisar('dono', 'O prazo deste pedido está perto.\n' + a.texto, a.botoes); }
+    }
+    if (((await this.st.get('limpo')) || 0) + DIA <= t) {
+      const velho = [];
+      for (const pre of ['lim:', 'cod:', 'cf:']) (await this.st.list({ prefix: pre })).forEach((v, k) => { if (v.ate <= t) velho.push(k); });
+      await this.apagar(velho);
+      for (const p of await this.lista('p:')) {
+        const fora = p.itens.filter((i) => i.tipo === 'arquivo' && !i.foi && i.vence && i.vence <= t);
+        for (const i of fora) { await this.tirarPartes(p, i); i.foi = true; }
+        if (fora.length) await this.gravar('p', p);
+      }
+      await this.st.put('limpo', t);
+    }
+    await this.agendar();
+  }
+}
+
+export const ESTADOS = { aguardando: 'esperando o pagamento', avisou: 'esperando a sua conferência', pago: 'paga', negado: 'não confirmada', cancelado: 'cancelado', novo: 'novo', aceito: 'aceito', recusado: 'recusado', publicado: 'publicado', devolvido: 'devolvida' };
+
+const ACOES = {
+  // ---- compras
+  async aprovar({ id }) {
+    const o = await this.achar('o', id), c = await this.cliente(o.cid);
+    if (o.estado === 'pago') return 'Esta compra já estava aprovada. Nada mudou.';
+    if (o.estado === 'devolvido') throw new Problema('Esta compra já foi devolvida.', 409);
+    const l = await this.emDia(c.id);
+    o.estado = 'pago'; o.pago = this.agora();
+    await this.gravar('o', o, Object.assign({ ['v:' + o.id]: { quando: o.pago, valor: o.pacote.valor, creditos: o.pacote.creditos } }, this.lancar(l, c.id, 'compra-' + o.id, { tipo: 'compra', d: o.pacote.creditos, texto: o.pacote.nome, vence: this.vencimento(await this.cfg()) })));
+    if (c.tg) await this.avisar(c.id, 'Pagamento confirmado: ' + creditos(o.pacote.creditos) + ' na sua página.');
+    return 'Aprovado. ' + c.nome + ' recebeu ' + creditos(o.pacote.creditos) + ' e tem ' + saldoDe(l).disponivel + '.';
+  },
+  async negar({ id }) {
+    const o = await this.achar('o', id), c = await this.cliente(o.cid);
+    if (o.estado === 'pago') throw new Problema('Esta compra já foi aprovada. Para desfazer, use Devolver a compra, no Ânima.', 409);
+    if (o.estado === 'negado') return 'Já estava marcada como não recebida. Nada mudou.';
+    if (o.estado !== 'avisou') throw new Problema('Esta compra está ' + ESTADOS[o.estado] + '.', 409);
+    o.estado = 'negado'; await this.gravar('o', o);
+    if (c.tg) await this.avisar(c.id, 'O pagamento ainda não foi encontrado. Confira na sua página.');
+    return 'Marquei como não recebido. ' + c.nome + ' vê isso na página e pode avisar de novo.';
+  },
+  async depois({ id }) {
+    const o = await this.achar('o', id);
+    if (o.estado !== 'avisou') return 'Esta compra está ' + ESTADOS[o.estado] + '. Nada mudou.';
+    o.lembrar = this.agora() + 3 * HORA; await this.gravar('o', o);
+    return 'Certo. Lembro você às ' + diaHora(o.lembrar).split(' às ')[1] + '.';
+  },
+  /** O dinheiro foi devolvido no banco: tira os créditos daquela compra, se ainda estiverem lá. */
+  async devolverCompra({ id }) {
+    const o = await this.achar('o', id), c = await this.cliente(o.cid);
+    if (o.estado === 'devolvido') return 'Esta compra já estava devolvida. Nada mudou.';
+    if (o.estado !== 'pago') throw new Problema('Só dá para devolver compra aprovada.', 409);
+    const l = await this.emDia(c.id), n = o.pacote.creditos, tem = saldoDe(l).disponivel;
+    if (tem < n) throw new Problema(c.nome + ' só tem ' + creditos(tem) + ' livres, e a compra foi de ' + n + '. Use o ajuste para tirar uma parte.', 409);
+    const v = await this.st.get('v:' + o.id); o.estado = 'devolvido';
+    await this.gravar('o', o, Object.assign(v ? { ['v:' + o.id]: Object.assign(v, { devolvida: true }) } : {}, this.lancar(l, c.id, 'estorno-' + o.id, { tipo: 'estorno', d: -n, texto: o.pacote.nome })));
+    return 'Compra devolvida. Tirei ' + creditos(n) + ' de ' + c.nome + '. O dinheiro você devolve pelo banco.';
+  },
+  // ---- pedidos
+  async aceitar({ id }) {
+    const p = await this.achar('p', id), nome = await this.nomeDe(p.cid);
+    if (p.estado === 'aceito') return 'Este pedido já estava aceito.';
+    if (p.estado !== 'novo') throw new Problema('Este pedido está ' + ESTADOS[p.estado] + '.', 409);
+    p.estado = 'aceito'; await this.gravar('p', p);
+    return 'Pedido de ' + nome + ' aceito. Prazo: ' + diaHora(p.prazo) + '.';
+  },
+  async recusar({ id, motivo }) {
+    const p = await this.achar('p', id), c = await this.cliente(p.cid);
+    if (p.estado === 'recusado') return 'Este pedido já estava recusado. Nada mudou.';
+    if (!this.aberta(p, 'p')) throw new Problema('Este pedido está ' + ESTADOS[p.estado] + '.', 409);
+    const m = texto(motivo, 1000); if (m) p.motivo = await seloFechar(c.pub, { texto: m });
+    for (const i of p.itens) await this.tirarPartes(p, i);
+    p.itens = [];
+    await this.devolver(p, 'recusado');
+    if (c.tg) await this.avisar(c.id, 'Um pedido seu não pôde ser atendido, e os créditos voltaram. Veja na sua página.');
+    return 'Pedido recusado. ' + (p.servico.preco ? creditos(p.servico.preco) + ' de volta para ' + c.nome + '.' : 'Era sem custo.');
+  },
+  responder({ id, item, selo: s }) { return this.guardarTexto(id, item, s, 'app'); },
+  async tirarItem({ id, item }) {
+    const p = await this.achar('p', id), i = p.itens.find((x) => x.id === item);
+    if (!i) return 'Já não estava lá.';
+    await this.tirarPartes(p, i); p.itens = p.itens.filter((x) => x !== i); await this.gravar('p', p);
+    return i.pub ? 'Tirei da página do cliente.' : 'Tirei do rascunho.';
+  },
+  async descartar({ id }) {
+    const p = await this.achar('p', id), fora = p.itens.filter((i) => !i.pub);
+    for (const i of fora) await this.tirarPartes(p, i);
+    p.itens = p.itens.filter((i) => i.pub); await this.gravar('p', p);
+    return 'Rascunho apagado.';
+  },
+  /** Só aqui o crédito é gasto. Publicar mais coisa num pedido já publicado não cobra de novo. */
+  async publicar({ id }) {
+    const p = await this.achar('p', id), c = await this.cliente(p.cid), novos = p.itens.filter((i) => !i.pub);
+    if (!['novo', 'aceito', 'publicado'].includes(p.estado)) throw new Problema('Este pedido está ' + ESTADOS[p.estado] + '.', 409);
+    if (!novos.length) { if (p.estado === 'publicado') return 'Já estava publicado. Nada mudou.'; throw new Problema('Ainda não há resposta para publicar.', 409); }
+    const cfg = await this.cfg(), t = this.agora();
+    novos.forEach((i) => { i.pub = true; i.quando = t; if (i.tipo === 'arquivo') i.vence = t + cfg.guardar * DIA; });
+    const primeira = p.estado !== 'publicado', n = p.servico.preco;
+    p.estado = 'publicado'; p.publicado = p.publicado || t;
+    await this.gravar('p', p, this.lancar(await this.emDia(c.id), c.id, 'gasto-' + p.id, { tipo: 'gasto', r: -n || 0, texto: p.servico.nome }));
+    if (c.tg) await this.avisar(c.id, primeira ? 'A sua resposta chegou. Abra a sua página.' : 'Há algo novo numa resposta sua. Abra a sua página.');
+    return 'Publicado na página de ' + c.nome + '.' + (primeira && n ? ' ' + creditos(n) + ' ' + (n === 1 ? 'gasto' : 'gastos') + '.' : '');
+  },
+  // ---- clientes
+  async ajuste({ cliente, creditos: quanto, motivo, ref }) {
+    const c = await this.cliente(cliente), n = inteiro(quanto, -LJ_MAX.creditos, LJ_MAX.creditos, 'Créditos'), l = await this.emDia(c.id);
+    if (!n) throw new Problema('Diga quantos créditos.');
+    if (!/^[a-z0-9-]{8,40}$/.test(ref || '')) throw new Problema('Falta o código do ajuste.');
+    if (l.some((x) => x.id === 'ajuste-' + ref)) return 'Este ajuste já foi feito. Nada mudou.';
+    if (saldoDe(l).disponivel + n < 0) throw new Problema(c.nome + ' só tem ' + creditos(saldoDe(l).disponivel) + '.', 409);
+    await this.por(this.lancar(l, c.id, 'ajuste-' + ref, { tipo: n > 0 ? 'cortesia' : 'ajuste', d: n, texto: texto(motivo, 120), vence: n > 0 ? this.vencimento(await this.cfg()) : undefined }));
+    if (c.tg && n > 0) await this.avisar(c.id, 'Você ganhou ' + creditos(n) + ' de cortesia.');
+    return (n > 0 ? 'Dei ' + creditos(n) + ' a ' : 'Tirei ' + creditos(-n) + ' de ') + c.nome + '. Saldo: ' + saldoDe(l).disponivel + '.';
+  },
+  async bloquear({ cliente, sim }) { const c = await this.cliente(cliente); c.bloqueado = !!sim; await this.st.put('c:' + c.id, c); return c.nome + (sim ? ': compras e pedidos bloqueados. A página continua abrindo.' : ': liberado.'); },
+  async renomear({ cliente, nome }) { const c = await this.cliente(cliente); c.nome = nomePessoa(nome); await this.st.put('c:' + c.id, c); return 'Agora é ' + c.nome + '.'; },
+  async criarCliente({ corpo }) { const c = await this.clienteNovo(corpo || {}, null); return { texto: 'Página criada para ' + c.nome + '.', cliente: c.id }; },
+  async trocarLink({ cliente, corpo }) { const c = await this.cliente(cliente); await this.trocarLink(c, corpo || {}); return 'Link novo pronto. O antigo não abre mais.'; },
+  async revogar({ cliente }) { const c = await this.cliente(cliente); if (c.a) { await this.st.delete(c.a); c.a = ''; await this.st.put('c:' + c.id, c); } return 'O link de ' + c.nome + ' não abre mais. Para dar outro, use Link novo, no Ânima.'; },
+  async apagarCliente({ cliente }) { const c = await this.cliente(cliente); await this.apagarCliente(c); return 'Apaguei tudo de ' + c.nome + ' na loja. No Ânima, a ficha continua até você apagar lá.'; }
+};

@@ -1,0 +1,85 @@
+name: Ânima - loja
+
+# Publica a loja do Ânima (página para clientes, créditos e bot do Telegram): Worker + Durable Object, plano grátis da Cloudflare.
+# É um servidor separado do conector e da mesa. Só sai pela main ou à mão.
+# Segredos do repositório: CLOUDFLARE_API_TOKEN (o mesmo dos outros) e TELEGRAM_BOT_TOKEN (o token que o BotFather deu).
+# Sem TELEGRAM_BOT_TOKEN a página publica, mas a loja não pode ser ativada no app.
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'tarot-acessivel/loja/**'
+      - 'tarot-acessivel/web/pix.js'
+      - 'tarot-acessivel/web/selo.js'
+      - 'tarot-acessivel/web/cofre-cripto.js'
+      - 'tarot-acessivel/web/loja-dados.js'
+      - '.github/workflows/anima-loja.yml'
+
+concurrency: anima-loja
+
+permissions:
+  contents: read
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: tarot-acessivel/loja
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Conferir o segredo
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then
+            echo "::error::Falta o segredo CLOUDFLARE_API_TOKEN no repositório (Settings, Secrets and variables, Actions)."
+            exit 1
+          fi
+      - name: Achar a conta
+        run: |
+          api=https://api.cloudflare.com/client/v4
+          h="Authorization: Bearer $CLOUDFLARE_API_TOKEN"
+          conta=$(curl -sS -H "$h" "$api/accounts?per_page=5" | jq -r '.result[0].id // empty')
+          if [ -z "$conta" ]; then conta=$(curl -sS -H "$h" "$api/memberships" | jq -r '.result[0].account.id // empty'); fi
+          if [ -z "$conta" ]; then echo "::error::O token não enxerga nenhuma conta. Confira as permissões."; exit 1; fi
+          echo "::add-mask::$conta"
+          echo "CLOUDFLARE_ACCOUNT_ID=$conta" >> "$GITHUB_ENV"
+          sub=$(curl -sS -H "$h" "$api/accounts/$conta/workers/subdomain" | jq -r '.result.subdomain // empty')
+          echo "SUBDOMINIO=$sub" >> "$GITHUB_ENV"
+      - name: Gerar as páginas e os dados a partir do app
+        run: node preparar.js
+      - run: npm install --no-audit --no-fund
+      - name: Publicar
+        run: npx wrangler deploy
+      - name: Guardar o token do bot no servidor
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+        run: |
+          if [ -z "$TELEGRAM_BOT_TOKEN" ]; then
+            echo "::warning::Falta o segredo TELEGRAM_BOT_TOKEN. A página abre, mas a loja não pode ser ativada. Crie o segredo e rode este fluxo de novo."
+          else
+            printf '%s' "$TELEGRAM_BOT_TOKEN" | tr -d '[:space:]' | npx wrangler secret put TELEGRAM_BOT_TOKEN > /dev/null || { echo "::error::A Cloudflare não guardou o token do bot."; exit 1; }
+          fi
+      - name: Conferir de ponta a ponta
+        run: |
+          url="https://anima-loja.$SUBDOMINIO.workers.dev"
+          for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
+            if curl -fsS "$url/api/loja" | jq -e 'has("pronta")' > /dev/null; then break; fi
+            sleep 10
+          done
+          curl -fsS "$url/api/loja" | jq -e 'has("pronta")' > /dev/null || { echo "::error::a loja não respondeu"; exit 1; }
+          for p in / /c /loja.js /cliente.js /estilo.css; do curl -fsS -o /dev/null "$url$p" || { echo "::error::a página $p não abriu"; exit 1; }; done
+          espera() { c=$(curl -sS -o /dev/null -w '%{http_code}' "${@:2}"); [ "$c" = "$1" ] || { echo "::error::esperava $1 e veio $c em ${*: -1}"; exit 1; }; }
+          espera 403 -X POST -H 'Content-Type: application/json' -d '{}' "$url/telegram"
+          espera 401 "$url/api/eu"
+          espera 401 "$url/api/dono"
+          echo "Loja no ar: $url" | tee -a "$GITHUB_STEP_SUMMARY"
+          if ! grep -q "anima-loja.$SUBDOMINIO.workers.dev" ../web/loja.js; then
+            echo "::warning::O endereço no app (loja.js, SERVIDOR_LOJA) não é $url. Mude lá."
+          fi

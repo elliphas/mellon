@@ -1,0 +1,14 @@
+name = "anima-loja"
+main = "loja.js"
+compatibility_date = "2024-11-01"
+workers_dev = true
+
+# a loja inteira num Durable Object com SQLite (plano grátis). Nada daqui alcança o conector nem a mesa.
+# O token do bot não fica neste arquivo: é o segredo TELEGRAM_BOT_TOKEN, posto pelo fluxo.
+[[durable_objects.bindings]]
+name = "LOJA"
+class_name = "Loja"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Loja"]
