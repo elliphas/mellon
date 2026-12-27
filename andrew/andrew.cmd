@@ -138,7 +138,7 @@ function Escolher-Favorito {
     $usar = Botao $j 'Usar' 12 290 180 $null; $usar.DialogResult = 'OK'; $j.AcceptButton = $usar
     [void](Botao $j 'Apagar' 200 290 180 {
         $nome = $lista.SelectedItem
-        if ($nome -and (Perguntar "Apagar o favorito $nome?")) { Remove-Item -LiteralPath "$Favoritos\$nome.ps1"; $lista.Items.Remove($nome) }
+        if ($nome -and (Perguntar "Apagar o favorito $($nome)?")) { Remove-Item -LiteralPath "$Favoritos\$nome.ps1"; $lista.Items.Remove($nome) }
     })
     $volta = Botao $j 'Voltar' 388 290 180 $null; $volta.DialogResult = 'Cancel'; $j.CancelButton = $volta
     $r = $j.ShowDialog(); $nome = $lista.SelectedItem; $j.Dispose()
@@ -163,12 +163,12 @@ $(if ($Error.Count) { "`r`nErros: $($Error.Count)"; $Error | ForEach-Object { "$
 
 function Argumentos($extra) { "-NoProfile -ExecutionPolicy Bypass -STA -WindowStyle Hidden -File `"$Pasta\andrew.ps1`" $extra" }
 
-function Nova-Tarefa($nome, $comando, [switch]$Admin, $Depois = 'Não fazer nada') {
+function Nova-Tarefa($nome, $comando, [switch]$Admin, $Depois = 'Não fazer nada', [string]$Sugestao = '') {
     $dir = "$Tarefas\$(Get-Date -Format 'yyyy-MM-dd_HH-mm-ss_fff')"
     New-Item -ItemType Directory -Force $dir | Out-Null
     [IO.File]::WriteAllText("$dir\comando.ps1", $comando, $utf8)
     [IO.File]::WriteAllText("$dir\envoltorio.ps1", $Envoltorio, $utf8)
-    [IO.File]::WriteAllText("$dir\info.json", (@{ nome = $nome; admin = [bool]$Admin; depois = $Depois } | ConvertTo-Json), $utf8)
+    [IO.File]::WriteAllText("$dir\info.json", (@{ nome = $nome; admin = [bool]$Admin; depois = $Depois; sugestao = $Sugestao } | ConvertTo-Json), $utf8)
     $v = Start-Process powershell.exe (Argumentos "-Tarefa `"$dir`"") -WindowStyle Hidden -PassThru
     Set-Content "$dir\vigia.txt" $v.Id
     Falar "Começando: $nome"
@@ -177,14 +177,14 @@ function Nova-Tarefa($nome, $comando, [switch]$Admin, $Depois = 'Não fazer nada
         Where-Object { Test-Path "$($_.FullName)\resultado.txt" } | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
 }
 
-function Listar-Tarefas {
-    foreach ($d in @(Get-ChildItem $Tarefas -Directory -ErrorAction SilentlyContinue | Sort-Object Name -Descending | Select-Object -First 20)) {
+function Listar-Tarefas($quantas = 20) {
+    foreach ($d in @(Get-ChildItem $Tarefas -Directory -ErrorAction SilentlyContinue | Sort-Object Name -Descending | Select-Object -First $quantas)) {
         $info = Get-Content "$($d.FullName)\info.json" -Raw -Encoding UTF8 | ConvertFrom-Json
         $vigia = "$(Get-Content "$($d.FullName)\vigia.txt" -ErrorAction SilentlyContinue)"
         $vivo = $vigia -and (Get-Process -Id ([int]$vigia) -ErrorAction SilentlyContinue | Where-Object ProcessName -eq 'powershell')
         $estado = if (Test-Path "$($d.FullName)\resultado.txt") { if (Test-Path "$($d.FullName)\erro.txt") { 'Com erro' } else { 'Terminou' } }
             elseif ($vivo) { "Rodando há $([int]((Get-Date) - $d.CreationTime).TotalMinutes) minutos" } else { 'Interrompida' }
-        [pscustomobject]@{ dir = $d.FullName; vigia = $vigia; rodando = ($estado -like 'Rodando*'); texto = "$($info.nome). $estado" }
+        [pscustomobject]@{ dir = $d.FullName; vigia = $vigia; rodando = ($estado -like 'Rodando*'); texto = "$($info.nome). $estado"; nome = "$($info.nome)"; sugestao = "$($info.sugestao)"; respondida = (Test-Path "$($d.FullName)\respondida.txt") }
     }
 }
 
@@ -227,6 +227,7 @@ function Vigiar($dir) {
     $fala = "$($info.nome): $(if ($deuErro) { 'terminou com erro.' } else { 'terminou.' })"
     if ($copiar) { $fala += ' O resultado está copiado.' }
     if ($aj.lerFim) { $fala += ' Fim do resultado: ' + ((@($texto -split '\r?\n' | Where-Object { $_.Trim() }) | Select-Object -Last 3) -join '. ') }
+    if ($info.sugestao) { $fala += ' Para responder, abra o Andrew, Claude, Responder.' }
     Falar $fala
     $outras = @(Listar-Tarefas | Where-Object rodando).Count
     $aviso = if ($outras) { " Atenção: ainda tem tarefa rodando, $outras no total." } else { '' }
@@ -457,7 +458,7 @@ function Mover-Pasta {
     if (-not $para) { return }
     $destino = Join-Path $para (Split-Path $origem -Leaf)
     if ("$destino\" -like "$($origem.TrimEnd('\'))\*") { Avisar 'O destino fica dentro da própria pasta.'; return }
-    if (-not (Perguntar "Mover $origem para $destino? Feche antes os programas que usam essa pasta.")) { return }
+    if (-not (Perguntar "Mover $origem para $($destino)? Feche antes os programas que usam essa pasta.")) { return }
     $juncao = Perguntar 'Deixar um atalho de pasta no lugar antigo, para os programas continuarem achando os arquivos? Recomendo Sim.'
     $cab = "`$origem = $(Aspas $origem)`r`n`$destino = $(Aspas $destino)`r`n`$juncao = `$$juncao`r`n`$movimentos = $(Aspas $Movimentos)`r`n"
     Nova-Tarefa "Mover $(Split-Path $origem -Leaf)" ($cab + $Medidas + "`r`n" + $CmdMover)
@@ -523,7 +524,7 @@ function Desinstalar-Programa {
     if ($itens.Count) { Menu-De 'Programas instalados. Digite as primeiras letras para achar' $itens }
 }
 function Desinstalar($nome) {
-    if (-not (Perguntar "Desinstalar $nome?")) { return }
+    if (-not (Perguntar "Desinstalar $($nome)?")) { return }
     Nova-Tarefa "Desinstalar $nome" "winget uninstall --name $(Aspas $nome) --exact --accept-source-agreements`r`nif (`$LASTEXITCODE) { 'Não desinstalou por aqui. Use a tela de aplicativos do Windows, no menu Programas.'; Set-Content `"`$PSScriptRoot\erro.txt`" 'sim' }"
 }
 function Menu-Programas {
@@ -535,9 +536,301 @@ function Menu-Programas {
         @('Abrir a tela de aplicativos do Windows', { Start-Process 'ms-settings:appsfeatures' })
     )
 }
+# ---------- Claude: o mesmo conector do Poco de Bolso. Nada sai sem prévia e nada roda sem confirmação ----------
+$HostClaude = 'poco-de-bolso-conector.valfenda-sam.workers.dev'
+$ArqClaude = "$Pasta\claude-endereco.txt"; $ArqPalavras = "$Pasta\claude-palavras.txt"
+
+# Separa servidor e chave de https://servidor/mcp/<64 letras e números>; qualquer outra coisa não devolve nada.
+function Ler-Endereco($t) {
+    if ("$t".Trim() -cmatch '^https://([a-z0-9.-]+)/mcp/([a-f0-9]{64})/?$') { @{ base = "https://$($Matches[1])"; servidor = $Matches[1]; chave = $Matches[2] } }
+}
+# O endereço é secreto: fica cifrado pelo Windows (DPAPI) e só abre nesta conta deste PC.
+function Guardar-Endereco($t) {
+    [IO.File]::WriteAllText($ArqClaude, (ConvertTo-SecureString "$t".Trim() -AsPlainText -Force | ConvertFrom-SecureString), $utf8)
+}
+function Endereco-Claude {
+    if (-not (Test-Path $ArqClaude)) { return }
+    try { Ler-Endereco (New-Object Net.NetworkCredential('', (ConvertTo-SecureString ([IO.File]::ReadAllText($ArqClaude).Trim())))).Password } catch { }
+}
+# A chave vai só no cabeçalho, então não aparece em mensagem de erro.
+function Chamar-Claude($metodo, $caminho, $corpo) {
+    $e = Endereco-Claude
+    if (-not $e) { throw 'falta configurar o endereço do conector' }
+    [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
+    $q = [Net.WebRequest]::Create($e.base + $caminho)
+    $q.Method = $metodo; $q.Timeout = 30000; $q.ReadWriteTimeout = 30000; $q.AllowAutoRedirect = $false
+    $q.Headers.Add('Authorization', "Bearer $($e.chave)")
+    $r = $null
+    try {
+        if ($corpo) {
+            $b = [Text.Encoding]::UTF8.GetBytes(($corpo | ConvertTo-Json -Compress))
+            $q.ContentType = 'application/json; charset=utf-8'; $q.ContentLength = $b.Length
+            $s = $q.GetRequestStream(); $s.Write($b, 0, $b.Length); $s.Close()
+        }
+        try { $r = $q.GetResponse() }
+        catch {
+            $w = $_.Exception; while ($w -and $w -isnot [Net.WebException]) { $w = $w.InnerException }
+            if (-not $w) { throw }
+            if (-not $w.Response) { throw "sem resposta do servidor: $($w.Message)" }
+            $r = $w.Response
+        }
+        $l = New-Object IO.StreamReader($r.GetResponseStream(), [Text.Encoding]::UTF8)
+        $j = $null; try { $j = $l.ReadToEnd() | ConvertFrom-Json } catch { }
+        if ([int]$r.StatusCode -ne 200) { throw $(if ($j -and $j.erro) { "$($j.erro)" } else { "o servidor respondeu $([int]$r.StatusCode)" }) }
+        if (-not $j) { throw 'o servidor não respondeu como o conector' }
+        $j
+    } finally { if ($r) { $r.Close() } }
+}
+# Só as do PC. Servidor antigo não diz o aparelho e devolve as do celular: essas nunca passam daqui.
+function Buscar-Sugestoes {
+    foreach ($s in @((Chamar-Claude 'GET' '/api/sugestoes?aparelho=pc').sugestoes)) {
+        if ($s -and $s.aparelho -ceq 'pc' -and "$($s.id)" -cmatch '^[A-Za-z0-9_-]{1,40}$' -and "$($s.comando)".Trim()) { $s }
+    }
+}
+
+# Tampa dados pessoais. Não garante tudo: por isso existe a prévia. Devolve o texto e quantas trocas fez.
+function Esconder($t, $nomes = @($env:USERNAME, "$(Split-Path "$env:USERPROFILE" -Leaf)", $env:COMPUTERNAME), $palavras = @()) {
+    $m = @{ t = ("$t" -replace '[\x00-\x08\x0b\x0c\x0e-\x1f]', '' -replace '\r?\n', "`r`n"); n = 0 }
+    $trocar = { param($regra, $por) $g = [regex]$regra; $m.n += $g.Matches($m.t).Count; $m.t = $g.Replace($m.t, $por) }
+    $segredo = 'senha|password|passwd|pwd|secret|segredo|token|api[_-]?key|access[_-]?key|account[_-]?key|cookie|session[_-]?id|auth[_-]?key|private[_-]?key'
+    & $trocar '(?s)-----BEGIN [A-Z ]*PRIVATE KEY-----.*?(?:-----END [A-Z ]*PRIVATE KEY-----|$)' '[chave privada]'
+    & $trocar '(https?://[^\s"'']*?/mcp/)[A-Za-z0-9_-]{8,}' '$1[chave]'
+    & $trocar '(?i)(://)[^\s/:@"'']+:[^\s/@"'']+@' '$1[segredo]@'
+    & $trocar '(?im)^([ \t]*(?:set-)?cookie[ \t]*:[ \t]*)[^\r\n]+' '$1[segredo]'
+    & $trocar '(?i)(authorization["'']?\s*[:=]\s*["'']?(?:bearer|basic)\s+)[^\s"'',]+' '$1[segredo]'
+    & $trocar "(?i)\b([\w-]*(?:$segredo)[`"']?[ \t]*[:=][ \t]*)(?:`"[^`"\r\n]+`"|'[^'\r\n]+'|(?!\[|null\b|true\b|false\b|\d\b)[^\s`"',;&}]{3,})" '$1[segredo]'
+    & $trocar "(?i)(?<!\S)(--?(?:$segredo)[ \t]+)(?:`"[^`"\r\n]+`"|'[^'\r\n]+'|[^\s\[-]\S*)" '$1[segredo]'
+    & $trocar '\b(?:sk-[\w-]{16,}|gh[pousr]_\w{20,}|github_pat_\w{20,}|AIza[\w-]{30,}|AKIA[A-Z0-9]{16}|xox[abp]-[\w-]{10,}|eyJ[\w-]{10,}\.[\w-]{10,}\.[\w-]*)' '[segredo]'
+    & $trocar '\b(?:[A-Z0-9]{5}-){4}[A-Z0-9]{5}\b' '[chave de produto]'
+    & $trocar '[\w.+-]+@[\w-]+(?:\.[\w-]+)*\.[a-zA-Z]{2,}\b' '[e-mail]'
+    & $trocar '(?i)(?<=(?:\b[A-Z]:[\\/]+Users|[\\/]Documents and Settings|/home)[\\/]+)(?!(?:Public|Default|All Users)\b)(?:[^\\/:*?"<>|\r\n]+(?=[\\/])|[^\\/\s:*?"''<>|,;)]+)' '[usuário]'
+    & $trocar '\bS-1-(?:5-21|12-1)(?:-\d+){3,5}\b' '[conta do Windows]'
+    & $trocar '\b\d{3}\.\d{3}\.\d{3}-\d{2}\b' '[CPF]'
+    & $trocar '\b\d{2}\.\d{3}\.\d{3}/\d{4}-\d{2}\b' '[CNPJ]'
+    & $trocar '\b(?:\d{4}[ -]){3}\d{4}\b' '[cartão]'
+    & $trocar '(?<![\w.])\+\d{1,3}[ -]?\(?\d{2,3}\)?[ -]?\d{4,5}[ -]?\d{4}(?!\w)' '[telefone]'
+    & $trocar '\(\d{2}\)[ ]?\d{4,5}[ -]?\d{4}\b' '[telefone]'
+    & $trocar '\b(?:\d{2} )?9\d{4}-\d{4}\b|\b\d{2} 9\d{4} ?\d{4}\b|\b(?:55)?[1-9]{2}9\d{8}\b' '[telefone]'
+    & $trocar '(?i)\b((?:c[óo]digo|code|otp|pin)\b[^\d\r\n]{0,24})\d{4,8}\b' '$1[código]'
+    & $trocar '(?i)\b[0-9A-F]{2}(?:([:-])[0-9A-F]{2})(?:\1[0-9A-F]{2}){4}\b' '[endereço de rede]'
+    # Versão de programa também tem quatro números: depois da palavra versão fica.
+    & $trocar '(?<!\d\.|\d|(?i:vers(?:ão|ion))[ \t:=]{1,3})(?!127\.0\.0\.1\b|0\.0\.0\.0\b|255\.)(?:(?:25[0-5]|2[0-4]\d|1?\d?\d)\.){3}(?:25[0-5]|2[0-4]\d|1?\d?\d)(?!\d|\.\d)' '[IP]'
+    $m.t = ([regex]'(?i)(?<![\w\]])[0-9A-F]{0,4}(?::[0-9A-F]{0,4}){2,8}(?![\w:])').Replace($m.t, [Text.RegularExpressions.MatchEvaluator]{
+        param($a) $ip = $null; $v = $a.Value
+        if ($v -notin '::', '::1' -and [Net.IPAddress]::TryParse($v, [ref]$ip) -and $ip.AddressFamily -eq 'InterNetworkV6') { $m.n++; '[IP]' } else { $v }
+    })
+    & $trocar '(?im)^([ \t]*(?:SSID(?: name| \d+)?|Nome (?:do )?SSID|Conteúdo da Chave|Key Content|Perfil de Todos os Usu\S+|All User Profile)[ \t]*:[ \t]*)[^\r\n]+' '$1[rede Wi-Fi]'
+    & $trocar '(?i)((?:serial ?number|n[úu]mero de s[ée]rie|product ?id|identifica\S+ do produto)["'']?[ \t]*[:=][ \t]*["'']?)[^\s"'',;]+' '$1[identificador]'
+    & $trocar '\b[0-9a-fA-F]{48,}\b' '[chave longa]'
+    foreach ($p in @($nomes | Where-Object { "$_".Trim().Length -gt 1 } | Sort-Object Length -Descending -Unique)) { & $trocar ('(?i)(?<![\p{L}\p{N}])' + [regex]::Escape("$p".Trim()) + '(?![\p{L}\p{N}])') '[escondido]' }
+    foreach ($p in @($palavras | Where-Object { "$_".Trim().Length -gt 1 })) { & $trocar ('(?i)' + [regex]::Escape("$p".Trim())) '[escondido]' }
+    [pscustomobject]@{ texto = $m.t; trocas = $m.n }
+}
+function Palavras-Escondidas { if (Test-Path $ArqPalavras) { @([IO.File]::ReadAllLines($ArqPalavras) | Where-Object { $_.Trim() }) } }
+
+# Verdadeiro só quando cada pedaço do comando está na lista do que lê. Na dúvida, falso.
+function So-Le($c) {
+    $tokens = $null; $erros = $null
+    $ast = [Management.Automation.Language.Parser]::ParseInput("$c", [ref]$tokens, [ref]$erros)
+    if (@($erros).Count -or $ast.ScriptRequirements -or -not "$c".Trim()) { return $false }
+    # endereço de rede (o Windows manda a senha cifrada para lá) e a classe que manda reparar os programas instalados
+    if ("$c" -match '[\\/]{2}|Win32_Product\b') { return $false }
+    $tipos = 'ScriptBlockAst', 'NamedBlockAst', 'StatementBlockAst', 'PipelineAst', 'CommandAst', 'CommandParameterAst', 'CommandExpressionAst', 'StringConstantExpressionAst',
+        'ConstantExpressionAst', 'ExpandableStringExpressionAst', 'VariableExpressionAst', 'MemberExpressionAst', 'IndexExpressionAst', 'ArrayLiteralAst', 'ArrayExpressionAst', 'SubExpressionAst',
+        'ParenExpressionAst', 'BinaryExpressionAst', 'UnaryExpressionAst', 'HashtableAst', 'ScriptBlockExpressionAst', 'IfStatementAst', 'AssignmentStatementAst', 'MergingRedirectionAst', 'FileRedirectionAst'
+    $leem = @(('Get-ChildItem Get-Item Get-ItemProperty Get-ItemPropertyValue Get-Content Get-Process Get-Service Get-Date Get-Location Get-PSDrive Get-Volume Get-Disk Get-PhysicalDisk Get-Partition ' +
+        'Get-CimInstance Get-WmiObject Get-NetAdapter Get-NetIPAddress Get-NetIPConfiguration Get-NetTCPConnection Get-ScheduledTask Get-ScheduledTaskInfo Get-EventLog Get-WinEvent Get-HotFix Get-ComputerInfo ' +
+        'Get-AppxPackage Get-PnpDevice Get-MpComputerStatus Get-Printer Get-Culture Get-Host Get-FileHash Get-Acl Get-Counter Get-Command Get-Module Get-Member Get-Unique Get-Alias ' +
+        'Where-Object ForEach-Object Select-Object Sort-Object Measure-Object Group-Object Compare-Object Select-String Format-Table Format-List Format-Wide Out-String Out-Null Out-Host Write-Output Write-Host ' +
+        'ConvertTo-Json ConvertTo-Csv ConvertFrom-Json ConvertFrom-Csv Import-Csv Test-Path Join-Path Split-Path Resolve-Path ' +
+        'dir ls gci gi gp cat type gc ps gps gsv gcim gwmi pwd gl where ? foreach % select sort measure group compare sls ft fl fw echo write gm') -split ' ')
+    $programas = @{ ipconfig = '^/all$'; whoami = '^/(all|user|groups|priv)$'; netstat = '^-[abnorq]+$'; systeminfo = '^$'; tasklist = '^$'; hostname = '^$'; driverquery = '^$' }
+    foreach ($n in $ast.FindAll({ $true }, $true)) {
+        $tipo = $n.GetType().Name
+        if ($tipos -cnotcontains $tipo) { return $false }
+        if ($tipo -eq 'FileRedirectionAst' -and $n.Location.Extent.Text -ne '$null') { return $false }
+        if ($tipo -eq 'UnaryExpressionAst' -and "$($n.TokenKind)" -match 'PlusPlus|MinusMinus') { return $false }
+        if ($tipo -eq 'VariableExpressionAst' -and $n.Splatted) { return $false }
+        if ($tipo -eq 'AssignmentStatementAst' -and ($n.Left -isnot [Management.Automation.Language.VariableExpressionAst] -or $n.Left.VariablePath.UserPath -notmatch '^(?!PS)[A-Za-z_]\w*$')) { return $false }
+        if ($tipo -ne 'CommandAst') { continue }
+        $nome = $n.GetCommandName(); $resto = @($n.CommandElements | Select-Object -Skip 1)
+        if (-not $nome -or "$($n.InvocationOperator)" -ne 'Unknown') { return $false }
+        if ($programas.ContainsKey($nome)) { foreach ($r in $resto) { if ($r.Extent.Text -notmatch $programas[$nome]) { return $false } }; continue }
+        if ($leem -notcontains $nome) { return $false }
+        foreach ($r in $resto) {
+            $ehParametro = $r -is [Management.Automation.Language.CommandParameterAst]
+            # ligar em outro computador ou pedir senha não é só ler este PC
+            if ($ehParametro -and $r.ParameterName -match '^(c|cn|co|com|comp.*|ci|cim|cims.*|cr|cre.*)$') { return $false }
+            # ForEach-Object com um nome chama método: "| % Delete" apaga
+            if ($nome -in 'ForEach-Object', 'foreach', '%' -and -not $(if ($ehParametro) { $r.ParameterName -in 'Process', 'Begin', 'End' -and -not $r.Argument } else { $r -is [Management.Automation.Language.ScriptBlockExpressionAst] })) { return $false }
+        }
+    }
+    $true
+}
+# O aviso de um comando do Claude; vazio só quando ele claramente só lê.
+function Aviso-Comando($c) {
+    if (So-Le $c) { return '' }
+    $a = @(Alertas $c)
+    if ($a.Count) { "este comando parece: $($a -join '; ')" } else { 'este comando pode mudar algo no PC: não o reconheci como comando que só lê' }
+}
+
+function Leitura($j, $rotulo, $texto, $y, $a) {
+    Rotulo $j $rotulo $y
+    Por $j (New-Object Windows.Forms.TextBox -Property @{ ReadOnly = $true; Multiline = $true; ScrollBars = 'Vertical'; Text = ("$texto" -replace '\r?\n', "`r`n") }) 12 ($y + 24) 560 $a
+}
+# Devolve a posição do escolhido, ou -1.
+function Escolher-Da-Lista($titulo, $nomes) {
+    $j = Janela $titulo 584 340
+    Rotulo $j 'Escolha e aperte Enter' 8
+    $lista = Por $j (New-Object Windows.Forms.ListBox) 12 34 560 240
+    foreach ($n in $nomes) { [void]$lista.Items.Add("$n") }
+    $lista.SelectedIndex = 0
+    $ok = Botao $j 'Abrir' 12 290 180 $null; $ok.DialogResult = 'OK'; $j.AcceptButton = $ok
+    $volta = Botao $j 'Voltar' 200 290 180 $null; $volta.DialogResult = 'Cancel'; $j.CancelButton = $volta
+    $j.Add_Shown({ $j.Activate() })
+    $r = $j.ShowDialog(); $n = $lista.SelectedIndex; $j.Dispose()
+    if ($r -eq 'OK') { $n } else { -1 }
+}
+
+function Configurar-Claude {
+    $copiado = "$([Windows.Forms.Clipboard]::GetText())".Trim()
+    $j = Janela 'Endereço do conector' 584 260
+    Rotulo $j 'Endereço copiado no Sam (antes Poco de Bolso), Claude, Copiar o endereço' 8
+    $campo = Por $j (New-Object Windows.Forms.TextBox -Property @{ UseSystemPasswordChar = $true }) 12 34 560 30
+    if (Ler-Endereco $copiado) { $campo.Text = $copiado }
+    $aviso = Leitura $j 'Aviso' ($(if ($campo.Text) { 'Já colei o endereço que estava copiado. ' } else { 'Cole o endereço com Control V. ' }) + 'Ele é secreto: quem tiver lê seus relatórios e pode sugerir comandos. Fica cifrado neste PC.') 74 70
+    $ok = Botao $j 'Salvar' 12 200 180 $null; $ok.DialogResult = 'OK'; $j.AcceptButton = $ok
+    $volta = Botao $j 'Cancelar' 200 200 180 $null; $volta.DialogResult = 'Cancel'; $j.CancelButton = $volta
+    $j.Add_Shown({ $j.Activate() })
+    $r = $j.ShowDialog(); $novo = $campo.Text.Trim(); $j.Dispose()
+    if ($r -ne 'OK') { return }
+    $e = Ler-Endereco $novo
+    if (-not $e) { Avisar 'Esse não é o endereço do conector. No celular, abra o Sam, antes chamado Poco de Bolso, vá em Claude, e toque em Copiar o endereço do conector.'; return }
+    if ($e.servidor -ne $HostClaude -and -not (Perguntar "Atenção: esse endereço é de outro servidor, $($e.servidor), e não o do seu conector. Usar mesmo assim?")) { return }
+    Guardar-Endereco $novo
+    if ($copiado -eq $novo) { [Windows.Forms.Clipboard]::Clear() }
+    try { [void](Chamar-Claude 'GET' '/api/sugestoes?aparelho=pc'); Avisar "Endereço guardado, e o servidor respondeu.$(if ($copiado -eq $novo) { ' Tirei o endereço da área de transferência.' })" }
+    catch { Avisar "Endereço guardado, mas o teste falhou: $($_.Exception.Message)." }
+}
+
+# Mostra o texto exato que vai sair e só manda com confirmação. Devolve se mandou.
+function Mandar-Relatorio([string]$titulo, [string]$texto, [string]$sugestao) {
+    if ($texto.Length -gt 500000) { $texto = $texto.Substring(0, 500000) + "`r`n(cortado: o relatório era maior que isso)" }
+    while ($true) {
+        $p = @(Palavras-Escondidas)
+        $t = Esconder $titulo -palavras $p; $c = Esconder $texto -palavras $p
+        [string]$vaiTitulo = ($t.texto -replace '\s+', ' ').Trim(); [string]$vai = $c.texto
+        if ($vaiTitulo.Length -gt 200) { $vaiTitulo = $vaiTitulo.Substring(0, 200) }
+        $j = Janela 'Prévia para o Claude' 584 560
+        $aviso = Leitura $j 'Aviso' "Vai exatamente o que está nos dois campos abaixo, $($vai.Length) letras. Escondi $($t.trocas + $c.trocas) dados que pareciam pessoais. O filtro pode deixar passar algum: confira. O servidor apaga sozinho em 7 dias." 8 70
+        [void](Leitura $j 'Título que vai' $vaiTitulo 108 30)
+        [void](Leitura $j 'Texto que vai' $vai 168 300)
+        $b = Botao $j 'Mandar' 12 510 180 $null; $b.DialogResult = 'OK'
+        $b = Botao $j 'Esconder uma palavra' 200 510 180 $null; $b.DialogResult = 'Retry'
+        $b = Botao $j 'Não mandar' 388 510 184 $null; $b.DialogResult = 'Cancel'; $j.CancelButton = $b
+        $j.Add_Shown({ $j.ActiveControl = $aviso; $aviso.Select(0, 0); $j.Activate() })
+        $r = $j.ShowDialog(); $j.Dispose()
+        if ($r -eq 'Retry') {
+            $nova = [Microsoft.VisualBasic.Interaction]::InputBox('Palavra ou nome para esconder sempre, com pelo menos duas letras', 'Esconder uma palavra').Trim()
+            if ($nova.Length -gt 1) { [IO.File]::AppendAllText($ArqPalavras, "$nova`r`n", $utf8) }
+            continue
+        }
+        if ($r -ne 'OK' -or -not (Perguntar 'Mandar para o Claude o texto que você acabou de conferir?')) { Falar 'Não mandei nada'; return $false }
+        try {
+            $id = "pc-$(Get-Date -Format 'yyyyMMdd-HHmmss-fff')"
+            [void](Chamar-Claude 'PUT' "/api/relatorio/$id" @{ titulo = $vaiTitulo; texto = $vai; aparelho = 'pc' })
+        } catch { Avisar "Não mandei: $($_.Exception.Message)."; return $false }
+        if ($sugestao -and -not (Responder-Sugestao $sugestao 'executada' $id)) { return $false }
+        Avisar "Mandado. Peça ao Claude para ler o relatório do PC: $vaiTitulo."
+        return $true
+    }
+}
+# Conta ao servidor o que foi feito com a sugestão. Se ela já sumiu de lá, não há mais o que responder.
+function Responder-Sugestao([string]$id, [string]$estado, [string]$relatorio) {
+    $corpo = @{ estado = $estado }; if ($relatorio) { $corpo.relatorio = $relatorio }
+    try { [void](Chamar-Claude 'PUT' "/api/sugestao/$id" $corpo); $true }
+    catch {
+        $sumiu = "$($_.Exception.Message)" -like '*não existe mais*'
+        Avisar "$(if ($relatorio) { 'O relatório foi, mas não consegui ligar à sugestão' } else { 'Não consegui avisar' }): $($_.Exception.Message)."
+        $sumiu
+    }
+}
+
+function Relatorio-Claude {
+    $arqs = @(Get-ChildItem $Historico -Filter *.txt | Sort-Object Name -Descending | Select-Object -First 50)
+    if (-not $arqs.Count) { Avisar 'Ainda não há relatório. Rode algo no Andrew, por exemplo PC pesado, e volte aqui.'; return }
+    $nomes = @($arqs | ForEach-Object { "$([IO.File]::ReadAllLines($_.FullName)[0]), $($_.LastWriteTime.ToString('dd/MM HH:mm'))" })
+    $n = Escolher-Da-Lista 'Qual relatório mandar? Você confere antes' $nomes
+    if ($n -ge 0) { [void](Mandar-Relatorio $nomes[$n] ([IO.File]::ReadAllText($arqs[$n].FullName)) '') }
+}
+
+function Sugestoes-Claude {
+    Falar 'Buscando'
+    try { $l = @(Buscar-Sugestoes) } catch { Avisar "Não consegui buscar: $($_.Exception.Message)."; return }
+    if (-not $l.Count) { Avisar 'Nenhuma sugestão para o PC. Se você trocou o endereço no celular, configure de novo aqui.'; return }
+    $feitas = @(Listar-Tarefas 50 | Where-Object sugestao)
+    $n = Escolher-Da-Lista 'Sugestões do Claude. Nada roda sozinho' @($l | ForEach-Object { "$($_.titulo)$(if ($feitas.sugestao -contains $_.id) { '. Já executada, falta responder' })" })
+    if ($n -lt 0) { return }
+    $feita = @($feitas | Where-Object sugestao -eq $l[$n].id)[0]
+    if ($feita) { Responder-Tarefa $feita } else { Ver-Sugestao $l[$n] }
+}
+function Ver-Sugestao($s) {
+    [string]$cmd = "$($s.comando)" -replace '\r?\n', "`r`n"; [string]$titulo = ("$($s.titulo)" -replace '\s+', ' ').Trim(); [string]$id = $s.id
+    # letra invisível pode esconder parte do comando de quem lê com leitor de tela
+    $invisivel = "$cmd$titulo$($s.motivo)" -match '[\p{Cf}\p{Zl}\p{Zp}\x00-\x08\x0b\x0c\x0e-\x1f\x7f-\x9f]'
+    $aviso = Aviso-Comando $cmd
+    $j = Janela 'Sugestão do Claude' 584 590
+    $alerta = Leitura $j 'Atenção' $(if ($invisivel) { 'O comando tem letras invisíveis. Não deixo executar: recuse.' } elseif ($aviso) { "Atenção: $aviso." } else { 'Pela minha conferência, este comando só lê.' }) 8 48
+    [void](Leitura $j 'Título e motivo, escritos pelo Claude' "$titulo`r`n$($s.motivo)" 90 110)
+    [void](Leitura $j "Comando inteiro do PowerShell, $(@($cmd -split '\n').Count) linhas" $cmd 234 220)
+    $b = Botao $j 'Executar' 12 490 180 $null; $b.DialogResult = 'OK'; $b.Enabled = -not $invisivel
+    $b = Botao $j 'Recusar' 200 490 180 $null; $b.DialogResult = 'No'
+    [void](Botao $j 'Copiar o comando' 388 490 184 { [Windows.Forms.Clipboard]::SetText($cmd); Falar 'Copiado' })
+    $b = Botao $j 'Voltar' 388 540 184 $null; $b.DialogResult = 'Cancel'; $j.CancelButton = $b
+    $j.Add_Shown({ $j.ActiveControl = $alerta; $alerta.Select(0, 0); $j.Activate() })
+    $r = $j.ShowDialog(); $j.Dispose()
+    if ($r -eq 'No') {
+        if ((Perguntar "Recusar $($titulo)?") -and (Responder-Sugestao $id 'recusada')) { Falar 'Recusada. O Claude vai ver que você não quis.' }
+    }
+    elseif ($r -eq 'OK' -and -not $invisivel) {
+        $pergunta = if ($aviso) { "Atenção: $aviso. Você leu o comando inteiro? Executar mesmo assim?" } else { "Executar $($titulo)?" }
+        if (Perguntar $pergunta) { Nova-Tarefa $titulo $cmd -Sugestao $id }
+    }
+}
+
+function Responder-Claude {
+    $l = @(Listar-Tarefas 50 | Where-Object { $_.sugestao -and -not $_.respondida })
+    if (-not $l.Count) { Avisar 'Nenhum comando do Claude esperando resposta.'; return }
+    $n = Escolher-Da-Lista 'Comandos do Claude que você executou' $l.texto
+    if ($n -ge 0) { Responder-Tarefa $l[$n] }
+}
+function Responder-Tarefa($t) {
+    if ($t.rodando) { Avisar 'Esse comando ainda está rodando. O Andrew avisa quando terminar.'; return }
+    $n = Escolher-Da-Lista $t.nome @('Mandar a resposta, com prévia', 'Só avisar que executei', 'Ver a resposta')
+    $arq = @("$($t.dir)\resultado.txt", "$($t.dir)\saida.txt" | Where-Object { Test-Path $_ })[0]
+    $feito = $false
+    if ($n -eq 0) {
+        $resposta = if ($arq) { [IO.File]::ReadAllText($arq) } else { '(foi interrompido antes de mostrar algo)' }
+        $feito = Mandar-Relatorio "Resposta: $($t.nome)" "$($t.texto)`r`nComando:`r`n$([IO.File]::ReadAllText("$($t.dir)\comando.ps1"))`r`n`r`nResposta:`r`n$resposta" $t.sugestao
+    }
+    elseif ($n -eq 1) { $feito = Responder-Sugestao $t.sugestao 'executada'; if ($feito) { Falar 'Avisado' } }
+    elseif ($n -eq 2) { if ($arq) { Start-Process notepad.exe "`"$arq`"" } else { Avisar 'Não há nada escrito.' } }
+    if ($feito) { Set-Content "$($t.dir)\respondida.txt" 'sim' }
+}
+
+function Menu-Claude {
+    if (-not (Endereco-Claude)) { Configurar-Claude; return }
+    Menu-De 'Claude' @(
+        @('Ver o que o Claude sugeriu', { Sugestoes-Claude }),
+        @('Responder: comandos do Claude que você executou', { Responder-Claude }),
+        @('Mandar um relatório', { Relatorio-Claude }),
+        @('Trocar o endereço do conector', { Configurar-Claude }),
+        @('Esquecer o endereço neste PC', { if (Perguntar 'Esquecer o endereço neste PC? O celular e o que está no servidor continuam.') { Remove-Item -LiteralPath $ArqClaude; Falar 'Esquecido' } })
+    )
+}
 # ---------- Janela principal ----------
 function Principal($inicial) {
-    $j = Janela 'Andrew' 584 600
+    $j = Janela 'Andrew' 584 610
     Rotulo $j 'Atenção' 8
     $alerta = Por $j (New-Object Windows.Forms.TextBox -Property @{ ReadOnly = $true; Multiline = $true }) 12 32 560 48
     Rotulo $j 'Comando. Só rode se você sabe de onde ele veio.' 90
@@ -585,9 +878,10 @@ function Principal($inicial) {
     [void](Botao $j 'PC pesado' 12 460 180 { Pronta 'PC pesado' $CmdPesado })
     [void](Botao $j 'Programas' 200 460 180 { Menu-Programas })
     [void](Botao $j 'Downloads' 388 460 184 { Menu-Downloads })
-    [void](Botao $j 'Ajustes' 12 510 180 { Ajustes })
-    [void](Botao $j 'Abrir o histórico' 200 510 180 { Start-Process explorer.exe "`"$Historico`"" })
-    $fechar = Botao $j 'Fechar' 388 510 184 $null; $fechar.DialogResult = 'Cancel'; $j.CancelButton = $fechar
+    [void](Botao $j 'Claude' 12 510 180 { Menu-Claude })
+    [void](Botao $j 'Ajustes' 200 510 180 { Ajustes })
+    [void](Botao $j 'Abrir o histórico' 388 510 184 { Start-Process explorer.exe "`"$Historico`"" })
+    $fechar = Botao $j 'Fechar' 388 560 184 $null; $fechar.DialogResult = 'Cancel'; $j.CancelButton = $fechar
     $j.Add_Shown({ & $mostrar $atual.c; $j.Activate() })
     [void]$j.ShowDialog(); $j.Dispose()
 }
@@ -596,6 +890,8 @@ function Principal($inicial) {
 function Ler-Copiado {
     $c = ("$([Windows.Forms.Clipboard]::GetText())" -replace '(?m)^\s*```.*$', '').Trim()
     $ultimo = "$(Get-Content "$Pasta\resultado.txt" -Raw -Encoding UTF8 -ErrorAction SilentlyContinue)"
+    # O endereço do conector é secreto: não aparece como comando nem vai para o histórico.
+    if ($c -match '/mcp/[a-f0-9]{64}') { return '' }
     if ($ultimo -and ($c -replace '\r', '') -eq ($ultimo -replace '\r', '').Trim()) { return '' }
     $c
 }
