@@ -26,11 +26,12 @@ let feito = null; // se a internet cair no meio, o mesmo cadastro é mandado de 
 $('cadastro').addEventListener('submit', (ev) => {
   ev.preventDefault();
   trabalhar($('c-criar'), async () => {
-    $('erro').textContent = ''; ['c-nome', 'c-aceite'].forEach((i) => $(i).removeAttribute('aria-invalid'));
+    $('erro').textContent = ''; ['c-nome', 'c-data', 'c-hora', 'c-lugar', 'c-aceite'].forEach((i) => $(i).removeAttribute('aria-invalid'));
     const nome = $('c-nome').value.trim(), contato = $('c-contato').value.trim();
-    if (nome.length < 2) return errar('c-nome', 'Escreva o seu nome.');
+    if (nome.length < 2) return errar('c-nome', 'Escreva o seu nome completo.');
+    const n = lerNascimento('c-', nome); if (n.erro) return errar(n.campo, n.erro);
     if (!$('c-aceite').checked) return errar('c-aceite', 'Para criar a página, marque que você concorda com o uso dos dados.');
-    if (!feito || feito.chave !== nome + '\n' + contato) feito = Object.assign({ chave: nome + '\n' + contato }, await seloCliente(nome, contato, loja.dono));
+    const chave = JSON.stringify([contato, n]); if (!feito || feito.chave !== chave) feito = Object.assign({ chave }, await seloCliente(nome, contato, loja.dono, n));
     if (PREVIA) throw new Error('Isto é só uma prévia. Nada foi mandado.');
     try { await chamar('POST', '/api/cadastro', Object.assign({ aceite: LJ_PRIVACIDADE }, Object.assign({ indicou }, feito.corpo))); } catch (e) { $('erro').textContent = e.message; throw e; }
     lembrar($('c-lembrar').checked ? feito.segredo : '');

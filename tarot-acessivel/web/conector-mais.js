@@ -161,7 +161,7 @@ async function mmAbrir(tela, desenhar) {
   try { if (await mmSincronizar() && telaAtual === tela && !mmEscrevendo()) { desenhar(); falar('Chegaram mudanças da conversa com o Claude.'); } } catch (e) { /* sem internet: fica o daqui */ }
 }
 const mmEscrevendo = () => { const e = document.activeElement; return !!(e && /^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName)); };
-const mmOnde = () => (mmVai() ? 'O Claude também vê, quando estiver destravado.' : 'Fica só neste aparelho. Para o Claude ver, marque o envio em Fichas e consultas no Claude.');
+const mmOnde = () => (mmVai() ? 'O Claude também vê, quando estiver destravado.' : 'Fica só neste aparelho. Para o Claude ver, marque o envio em Claude, Fichas e consultas.');
 
 const mostrarFichasAntesMais = PREPARAR['claude-fichas'];
 PREPARAR['claude-fichas'] = () => { mostrarFichasAntesMais(); $('fc-memoria').checked = mmVai(); };
@@ -376,10 +376,13 @@ PREPARAR.consulentes = () => {
   prepararConsulentesAntesMais();
   $('cs-agenda').hidden = !['agenda', 'datas', 'luas'].some(fnLigada); $('cs-diario').hidden = !fnLigada('diario');
 };
-const prepararBaralhosAntesMais = PREPARAR.baralhos, prepararBaralhoAntesMais = PREPARAR.baralho, prepararConfigAntesMais = PREPARAR.config;
+const prepararBaralhosAntesMais = PREPARAR.baralhos, prepararBaralhoAntesMais = PREPARAR.baralho;
 PREPARAR.baralhos = () => { prepararBaralhosAntesMais(); $('bar-significados').hidden = !fnLigada('significados'); };
 PREPARAR.baralho = () => { prepararBaralhoAntesMais(); $('bd-significados').hidden = !fnLigada('significados'); };
-PREPARAR.config = () => { if (prepararConfigAntesMais) prepararConfigAntesMais(); $('b-modelos').hidden = !fnLigada('modelos'); };
+// a tela Claude: tudo da conversa num lugar só
+PREPARAR.claude = () => { $('b-modelos').hidden = !fnLigada('modelos'); $('cl-buscar').hidden = !fcCofre(); };
+$('b-claude').onclick = () => ir('claude'); $('b-claude-funcoes').onclick = () => ir('aj-conector');
+$('cl-buscar').onclick = () => fcBuscar(); $('cl-abrir').onclick = () => lpAbrirClaude();
 
 // a tela inicial troca em silêncio, no máximo a cada 5 minutos, com quem já criou a senha; o que foi desligado sem internet vai antes
 let maisVez = 0;

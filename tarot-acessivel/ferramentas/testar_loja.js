@@ -18,7 +18,7 @@ const DONO = 501, OUTRO = 777, CLI = 888;
     // ---- fechada
     let r = await chamar('GET', '/api/loja');
     ok(r.status === 200 && !r.pronta && !r.pacotes, 'sem dono, a loja diz que não está aberta');
-    ok((await chamar('POST', '/api/cadastro', { nome: 'Teste', aceite: 2 })).status >= 400 && (await dono('GET', '')).status === 401, 'sem dono, ninguém cadastra nem manda');
+    ok((await chamar('POST', '/api/cadastro', { nome: 'Teste', aceite: 3 })).status >= 400 && (await dono('GET', '')).status === 401, 'sem dono, ninguém cadastra nem manda');
     ok((await dono('POST', '/ativar', { prova: t.sha('anima-loja:outro'), pub: par.pub })).status === 403, 'sem o token do bot, não ativa');
     r = await dono('POST', '/ativar', { prova: t.sha('anima-loja:' + t.TOKEN), pub: par.pub });
     const wh = tg.chamadas.find((c) => c.metodo === 'setWebhook');
@@ -53,16 +53,19 @@ const DONO = 501, OUTRO = 777, CLI = 888;
     ok(await p.evaluate(() => document.querySelectorAll('main img:not([hidden]), #apresentacao *').length === 0 && document.getElementById('apresentacao').textContent.includes('<img')), 'texto com HTML aparece como texto');
     await a11y('página da loja'); await foto('1-loja');
     await p.click('#c-criar'); await falou(/Escreva o seu nome/);
-    await p.fill('#c-nome', 'William Inventado'); await p.click('#c-criar'); await falou(/concorda/);
+    await p.fill('#c-nome', 'William Inventado'); await p.click('#c-criar'); await falou(/data de nascimento com dia, mês e ano/); ok(await p.evaluate(() => document.activeElement.id === 'c-data' && document.activeElement.getAttribute('aria-invalid') === 'true'), 'sem a data, diz o que falta e leva ao campo');
+    await p.fill('#c-data', '25/03/1990'); await p.fill('#c-lugar', 'lugar-secreto'); await p.fill('#c-hora', '99:99'); await p.click('#c-criar'); await falou(/Não entendi a hora/); await p.fill('#c-hora', '1430');
+    await p.click('#c-criar'); await falou(/concorda/);
     ok(await p.evaluate(() => document.activeElement.id === 'c-aceite'), 'sem o aceite não cadastra, e o foco vai para a caixa');
     await p.fill('#c-contato', 'contato-secreto'); await p.check('#c-aceite');
     let av = await t.novas(async () => { await p.click('#c-criar'); await p.waitForSelector('#pronta:not([hidden])'); await t.quieto(); });
     const link = await p.inputValue('#p-link'), segredo = link.split('#')[1];
     ok(/Cadastro novo: William Inventado/.test(t.falas(av, DONO)) && await p.evaluate(() => document.activeElement.id === 't-pronta'), 'cadastro cria o link e avisa quem atende');
     await a11y('página pronta'); await foto('2-pronta');
-    ok(!tudo().includes(segredo) && !tudo().includes('contato-secreto'), 'o servidor não guarda o segredo do link nem lê o contato');
+    ok(!tudo().includes(segredo) && !tudo().includes('contato-secreto') && !/lugar-secreto|1990-03-25/.test(tudo()), 'o servidor não guarda o segredo do link nem lê o contato e o nascimento');
     let painel = await dono('GET', ''); const cli = painel.clientes[0], cid = cli.id;
     ok((await selo.seloAbrir(par.priv, cli.paraDono)).contato === 'contato-secreto', 'quem atende lê o contato');
+    ok(JSON.stringify((await selo.seloAbrir(par.priv, cli.paraDono)).nascimento) === JSON.stringify({ nome: 'William Inventado', data: '1990-03-25', hora: '14:30', lugar: 'lugar-secreto' }), 'e o nome completo, a data, a hora e a cidade');
 
     // ---- compra
     await p.click('#p-abrir'); await p.waitForSelector('#corpo:not([hidden])');
@@ -135,15 +138,15 @@ const DONO = 501, OUTRO = 777, CLI = 888;
     const soma = (await eu()).extrato.reduce((s, x) => [s[0] + x.d, s[1] + x.r], [0, 0]); ok(soma[0] === 80 && soma[1] === 0, 'o saldo é a soma do extrato');
 
     // ---- isolamento
-    const b = await selo.seloCliente('Outra Pessoa', '', par.pub); await chamar('POST', '/api/cadastro', Object.assign({ aceite: 2 }, b.corpo));
+    const b = await selo.seloCliente('Outra Pessoa', '', par.pub); await chamar('POST', '/api/cadastro', Object.assign({ aceite: 3 }, b.corpo));
     const bAuth = b.corpo.auth;
     for (const [m, c] of [['POST', '/api/pedido/' + ped2 + '/cancelar'], ['POST', '/api/compra/' + compra.id + '/paguei'], ['PUT', '/api/pedido/' + ped2], ['PUT', '/api/compra/' + compra.id]]) ok([404, 409].includes((await chamar(m, c, {}, bAuth)).status), 'cliente não mexe no que é de outro: ' + m + ' ' + c.split('/')[2]);
     ok(!(await chamar('GET', '/api/eu', null, bAuth)).pedidos.length && (await chamar('GET', '/api/dono', null, bAuth)).status === 401, 'cliente não vê os outros nem vira dono');
     ok((await chamar('POST', '/api/cadastro', {}, '', { Origin: 'https://outro.exemplo' })).status === 403, 'site de fora não chama a loja');
-    for (const n of ['http://golpe.com', 'Clique golpe.com', 'x', 'A<b>', '12345']) assert((await chamar('POST', '/api/cadastro', Object.assign({ aceite: 2 }, (await selo.seloCliente('Teste', '', par.pub)).corpo, { nome: n }))).status === 400, n);
+    for (const n of ['http://golpe.com', 'Clique golpe.com', 'x', 'A<b>', '12345']) assert((await chamar('POST', '/api/cadastro', Object.assign({ aceite: 3 }, (await selo.seloCliente('Teste', '', par.pub)).corpo, { nome: n }))).status === 400, n);
     ok(true, 'nome com endereço ou símbolo é recusado');
     ok((await chamar('POST', '/api/cadastro', { nome: 'x'.repeat(70000) })).status === 413, 'corpo grande demais é recusado');
-    let barrou = 0; for (let i = 0; i < 6; i++) if ((await chamar('POST', '/api/cadastro', Object.assign({ aceite: 2 }, (await selo.seloCliente('Mais Gente', '', par.pub)).corpo))).status === 429) barrou++;
+    let barrou = 0; for (let i = 0; i < 6; i++) if ((await chamar('POST', '/api/cadastro', Object.assign({ aceite: 3 }, (await selo.seloCliente('Mais Gente', '', par.pub)).corpo))).status === 429) barrou++;
     ok(barrou > 0, 'muitos cadastros do mesmo lugar são barrados');
 
     // ---- link trocado, revogado e novo
@@ -167,7 +170,7 @@ const DONO = 501, OUTRO = 777, CLI = 888;
     ok(r.havia && (await dono('GET', '')).status === 401, 'ativar em outro aparelho tira o antigo');
     await p.goto('about:blank'); await p.goto(t.base + '/c#' + tr.segredo); await p.waitForSelector('#corpo:not([hidden])'); await p.waitForTimeout(300); await t.quieto();
     const cn = (await chamar('GET', '/api/dono', null, chave2)).clientes.find((c) => c.id === cid);
-    ok(cn.minha && (await selo.seloAbrir(par2.priv, cn.paraDono)).contato === 'contato-secreto', 'quando o cliente abre a página, a chave nova passa a ler');
+    ok(cn.minha && (await selo.seloAbrir(par2.priv, cn.paraDono)).contato === 'contato-secreto' && (await selo.seloAbrir(par2.priv, cn.paraDono)).nascimento.lugar === 'lugar-secreto', 'quando o cliente abre a página, a chave nova passa a ler');
     // ---- Telegram fora do ar
     tg.fora = true; await chamar('PUT', '/api/compra/' + selo.seloSorte(6), { pacote: 'p20', valor: 2000, creditos: 20 }, tr.corpo.auth); const c2 = (await chamar('GET', '/api/eu', null, tr.corpo.auth)).compras[0].id;
     await chamar('POST', '/api/compra/' + c2 + '/paguei', {}, tr.corpo.auth); tg.fora = false; t.passar(120000);

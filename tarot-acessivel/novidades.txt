@@ -1,3 +1,5 @@
+Novo: responder um pedido da loja numa tela só. As cartas ou o mapa saem ali mesmo, o texto vem do Claude com um botão, e Conferir e publicar diz o que vai. Loja e Claude na tela inicial, e cadastro de clientes com os dados de nascimento.
+Novo: responder um pedido da loja numa tela só. As cartas ou o mapa saem ali mesmo, o texto vem do Claude com um botão, e Conferir e publicar diz o que vai. Loja e Claude na tela inicial, e cadastro de clientes com os dados de nascimento.
 Novo: a resposta da loja leva as fotos das cartas, na página e no livro. E, se você ligar em Ajustes, o Claude publica respostas depois do seu sim.
 Novo: editar a loja pela conversa com o Claude (preços, serviços, cupons, textos, cores, pausa). Vem desligado, em Ajustes, Conector; você confirma e busca na Loja. Dinheiro continua só com você.
 Novo na loja: página mais acolhedora, com aparência do seu jeito, perguntas frequentes e prévia; a pessoa escolhe quantos créditos quer; Livro de leituras que cresce; e pedidos da loja no conector do Claude, onde a resposta fica em rascunho até você publicar.

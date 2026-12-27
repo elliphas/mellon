@@ -8,7 +8,15 @@
 - **Planos e testes:** `PLANO.md` (fases dos oráculos); testes do motor do mapa: `node tarot-acessivel/ferramentas/testar_mapa.js` e `testar_sinastria.js`.
 
 ## Estado Atual
-**Pedido anotado (27/12/2026), para a 1.70, nada feito:** reorganizar o app (Loja sempre na tela inicial; tudo do Claude num lugar só; Perfil só dados da pessoa, Ajustes sem repetir a Loja); quem atende criar conta de cliente; cadastro com nome completo, nascimento, hora (opcional) e cidade, indo para a ficha e servindo a mapa e cálculos.
+**Pedido da loja numa tela só, telas reorganizadas e cadastro (27/12/2026), 1.70 mandada compilar, conector 1.8.0:**
+- `web/loja-pedido.js` cuida do pedido: Jogar o padrão, mapa, sinastria e numerologia calculados ao abrir, Pedir o texto ao Claude, Buscar do Claude (o texto cai no campo vazio) e Conferir e publicar (diz o que vai e avisa se faltar imagem). Ficha e consulta se preenchem por trás (`ljGarantirConsulta`). Outros oráculos (I Ching, runas de mesa, método europeu) ainda abrem a consulta.
+- Ao Claude vai `jogo` só nos pedidos em que se tocou em Pedir o texto: cartas, ou signos, casas, aspectos e números. Nunca data, hora, cidade nem nomes. O cálculo só vai de quem aceitou a privacidade 3 (`LJ_PRIVACIDADE_CALCULO`). O nascimento que a loja pôs na ficha (`nascLoja`) também não vai pelo envio de fichas.
+- `rascunho_loja` usa as cartas do pedido, sem consulta. `publicar_resposta_loja` avisa que a roda do mapa não vai por lá.
+- Telas: Loja e Claude sempre na inicial; `tela-claude` junta tudo do Claude; Perfil e Ajustes não repetem. Todos os botões de buscar se chamam Buscar do Claude (`FC_BUSCAR`).
+- Cadastro: nome completo, data, hora opcional e cidade, cifrados em `paraDono` e `meu` (`seloCliente`); quem já tinha página completa em Minha conta (`POST /api/dados`). Quem atende cria a conta em `loja-cliente-novo`. Vai para a ficha sem passar por cima do que foi escrito. Se faltar algo no pedido, o cálculo usa o cadastro, e a tela diz.
+- Privacidade 3: todo cliente aceita de novo ao abrir a página.
+- Teste: `node tarot-acessivel/ferramentas/testar_loja_atender.js [pasta]`. Não testado: Cloudflare, claude.ai, Telegram, aparelho, TalkBack e NVDA.
+- **Próximo Passo:** ao mandar compilar, subir a versão do app e a do conector, publicar loja, conector e app nesta ordem, e trocar em `.claude/skills/anima/SKILL.md` os nomes antigos dos botões e caminhos.
 
 **Fotos das cartas na resposta da loja e publicar pelo Claude (27/12/2026), 1.69 mandada compilar, conector 1.7.0:**
 - Item `arquivo` com `foto: true` (`PUT /api/dono/arquivo/…?foto=1`, até 300 KB): não vence, entra na página e no livro. O selo leva título e nomes das cartas. A leitura é um texto com `de` = id da foto; o id sai do pedido e da tiragem (`ljIdFoto`), e a mesma não vai duas vezes. A foto vem de `desenharTiragem(h, true)`, sem o nome da ficha. Anotação nunca vai.
@@ -87,7 +95,3 @@
 **Trazido do repo antigo para o mellon (26/12/2026):** código da 1.58 e 1.59. No mellon a 1.58 publicada é só a 1.57 recompilada (teste de build); compilada aqui como 1.60, para passar a 1.59 do repo antigo.
 
 **1.59 (26/12/2026), compilada e publicada no repo antigo; aqui saiu como 1.60:** Baralhos na tela inicial (`b-inicio-baralhos`), lista separada em Meus baralhos e Vêm com o app, e Deixar disponível no Claude direto na tela do baralho. Motivo: na 1.58, no aparelho, o botão não foi achado dentro do popup Ações do baralho; no Chromium com a página do APK ele aparece, causa não encontrada.
-
-**1.58 (26/12/2026), baralho próprio no conector do Claude, não testada no aparelho:** em Ações do baralho, Deixar disponível no Claude manda nomes, descrições e fotos (700 px, só as novas ou mudadas) para o `anima-conector`; `listar_baralhos`, `sortear_cartas` e `criar_mesa` passam a aceitar o baralho. Fica no servidor até tirar pelo app, apagar o baralho ou trocar o endereço. Teste: `node tarot-acessivel/ferramentas/testar_conector_baralho.js`. Não testado na Cloudflare nem no celular.
-
-**1.57 (26/12/2026), Conector do Claude, não testada no aparelho:** `conector/` (Worker `anima-conector`, MCP em `/mcp/<chave>`; fluxo `anima-conector.yml`) sorteia cartas, cria e apaga o link da mesa e lê e revisa consultas; `web/conector.js` tem o botão Revisar com o Claude na consulta e o ajuste Conector do Claude em Perfil e ajustes. A chave nasce no aparelho (fora da cópia); o conector é sem login, o endereço é o segredo. Testado aqui com `wrangler dev` (os dois servidores) e o app no navegador; não testado na Cloudflare, no celular nem no claude.ai.

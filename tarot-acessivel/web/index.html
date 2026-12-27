@@ -91,6 +91,7 @@
   .resultado-item { background: var(--cartao); border-radius: 0.6rem; padding: 0.4rem 0.9rem; margin: 0.6rem 0; }
   .resultado-item summary { min-height: 2.8rem; display: flex; align-items: center; cursor: pointer; font-weight: bold; }
   .texto-loja { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .roda-loja { display: block; max-width: min(100%, 420px); height: auto; margin: 8px auto; border-radius: 12px; }
   .barra-consulta { background: var(--cartao); border-radius: 0.6rem; padding: 0.6rem 0.9rem; margin: 0.8rem 0; }
   .barra-som { margin: 0.5rem 0; }
   fieldset { border: 1px solid var(--borda); border-radius: 0.6rem; margin: 0.6rem 0; padding: 0.4rem 0.8rem; }
@@ -198,7 +199,8 @@
   <button id="b-consulta-aberta" data-icone="mesa" hidden>Voltar para a consulta em andamento</button>
   <button id="b-consulentes" data-icone="perfil">Consulentes</button>
   <button id="b-inicio-baralhos" data-icone="baralho">Baralhos</button>
-  <button id="b-inicio-loja" data-icone="link" hidden>Loja</button>
+  <button id="b-inicio-loja" data-icone="link">Loja</button>
+  <button id="b-claude" data-icone="livro">Claude</button>
   <button id="b-config" data-icone="engrenagem">Perfil e ajustes</button>
   <button id="b-nova" hidden>Cartas</button>
 </section>
@@ -231,17 +233,26 @@
   <button id="b-perfil" data-icone="perfil">Perfil</button>
   <button id="b-ajustes" data-icone="engrenagem">Ajustes</button>
   <button id="b-remoto" data-icone="cartas">Usar o celular como baralho do computador</button>
-  <button id="b-loja" data-icone="link">Loja: página para clientes, créditos e bot</button>
-  <details id="cf-claude-det"><summary>Conector do Claude</summary>
+  <button id="b-diagnostico" data-icone="livro">Diagnóstico: lista para testar esta versão</button>
+  <button id="b-como" data-icone="ajuda">Como usar e créditos</button>
+  <button class="voltar">Voltar</button>
+</section>
+
+<!-- ===================== Claude ===================== -->
+<section class="tela" id="tela-claude" hidden>
+  <h2 tabindex="-1">Claude</h2>
+  <p class="ajuda">Tudo o que liga o Ânima ao Claude está aqui. O que foi feito na conversa só entra no aparelho quando você toca em Buscar do Claude. O botão tem o mesmo nome no pedido, em Consulentes e na Loja, e traz sempre tudo.</p>
+  <button id="cl-buscar" class="principal" hidden>Buscar do Claude</button>
+  <button id="cl-abrir" data-icone="link">Abrir o Claude</button>
+  <button id="b-claude-fichas" data-icone="perfil">Fichas e consultas: senha, destravar e o que vai</button>
+  <button id="b-claude-funcoes" data-icone="engrenagem">O que o Claude pode fazer</button>
+  <button id="b-padrao-jogo" data-icone="cartas">Padrão de jogo</button>
+  <button id="b-modelos" data-icone="cartas">Modelos de leitura</button>
+  <details id="cf-claude-det"><summary>Ligar o Claude ao Ânima: endereço do conector</summary>
   <p class="ajuda">Para revisar consultas e sortear cartas numa conversa com o Claude. Copie o endereço e cole em claude.ai, nos conectores, como conector personalizado. O endereço é secreto: quem tiver lê as consultas e os baralhos que você mandar. A consulta vai com nomes, perguntas, recados e anotações, e fica no servidor por 30 dias. Para sortear de um baralho seu, abra Baralhos na tela inicial, escolha o seu e toque em Deixar disponível no Claude.</p>
   <button id="cf-claude-copiar">Copiar o endereço do conector</button>
   <button id="cf-claude-trocar">Trocar o endereço</button>
   </details>
-  <button id="b-claude-fichas" data-icone="perfil">Fichas e consultas no Claude</button>
-  <button id="b-padrao-jogo" data-icone="cartas">Padrão de jogo no Claude</button>
-  <button id="b-modelos" data-icone="cartas">Modelos de leitura no Claude</button>
-  <button id="b-diagnostico" data-icone="livro">Diagnóstico: lista para testar esta versão</button>
-  <button id="b-como" data-icone="ajuda">Como usar e créditos</button>
   <button class="voltar">Voltar</button>
 </section>
 
@@ -251,7 +262,7 @@
   <p id="lj-estado"></p>
   <div id="lj-ligar-caixa">
     <p class="ajuda">Uma página para divulgar, onde a pessoa compra créditos por Pix, faz pedidos e recebe as respostas. Você cuida por aqui ou por um bot no Telegram. Quem compra não precisa de Telegram.</p>
-    <p class="ajuda">Desligada, nada sai deste aparelho. Ligada, ficam no servidor da loja: nomes, saldos, vendas e pedidos. As perguntas e os dados de nascimento vão fechados, e só este aparelho abre. Para o Claude ler as perguntas, há uma opção à parte, em Ajustes, Conector do Claude, que nasce desligada.</p>
+    <p class="ajuda">Desligada, nada sai deste aparelho. Ligada, ficam no servidor da loja: nomes, saldos, vendas e pedidos. As perguntas e os dados de nascimento vão fechados, e só este aparelho abre. Para o Claude ler as perguntas, há uma opção à parte, em Claude, O que o Claude pode fazer, que nasce desligada.</p>
     <p id="lj-pix-vai"></p>
     <label for="lj-token">Token do bot, que o BotFather deu</label>
     <input type="password" id="lj-token" autocomplete="off" aria-describedby="lj-token-d">
@@ -268,7 +279,7 @@
     <button id="lj-ir-pedidos">Todos os pedidos e compras</button>
     <button id="lj-ir-clientes" data-icone="perfil">Clientes e saldos</button>
     <button id="lj-ir-precos">Pacotes, preços e cupons</button>
-    <button id="lj-claude" hidden>Buscar mudanças do Claude</button>
+    <button id="lj-claude" hidden>Buscar do Claude</button>
     <button id="lj-ir-aparencia">Aparência da loja: cores, foto e boas-vindas</button>
     <button id="lj-ir-faq">Perguntas frequentes da página</button>
     <button id="lj-ir-depoimentos">Depoimentos</button>
@@ -293,19 +304,33 @@
   <h2 tabindex="-1" id="lq-titulo">Pedido</h2>
   <div id="lq-corpo"></div>
   <div id="lq-responder" hidden>
-    <h3>Responder por aqui</h3>
+    <h3 id="lq-cartas-t">Cartas</h3>
+    <div id="lq-mapa"></div>
+    <div id="lq-jogar"></div>
     <div id="lq-tiragens" hidden>
       <h4>Tiragens que vão junto</h4>
       <p id="lq-tiragens-d" tabindex="-1"></p>
-      <label class="marca"><input type="checkbox" id="lq-fotos"> Levar as fotos das cartas</label>
       <div id="lq-leituras"></div>
     </div>
+    <div id="lq-fotos-cx" hidden><label class="marca"><input type="checkbox" id="lq-fotos"> Levar as imagens: a foto das cartas e a roda do mapa</label></div>
+    <h3>Texto</h3>
+    <div id="lq-claude"></div>
     <label for="lq-texto" id="lq-texto-r">Resposta em texto</label>
     <textarea id="lq-texto" rows="5" maxlength="20000"></textarea>
-    <button id="lq-publicar" class="principal">Publicar este texto</button>
-    <button id="lq-guardar">Pôr no rascunho</button>
-    <label for="lq-arquivo">Áudio, PDF ou imagem, até 20 megabytes. Vai para o rascunho</label>
-    <input type="file" id="lq-arquivo">
+    <button id="lq-publicar" class="principal" aria-describedby="lq-publicar-d">Conferir e publicar</button>
+    <p id="lq-publicar-d" class="ajuda">Antes de publicar, digo o que vai e se falta alguma imagem.</p>
+  </div>
+  <div id="lq-mais-cx" hidden>
+    <details id="lq-mais-det">
+      <summary>Mais opções deste pedido</summary>
+      <div id="lq-mais"></div>
+      <div id="lq-guardar-cx">
+        <button id="lq-guardar" aria-describedby="lq-guardar-d">Pôr no rascunho</button>
+        <p id="lq-guardar-d" class="ajuda">Guarda na loja o que está na tela, sem publicar. Só você vê.</p>
+        <label for="lq-arquivo">Áudio, PDF ou imagem, até 20 megabytes. Vai para o rascunho</label>
+        <input type="file" id="lq-arquivo">
+      </div>
+    </details>
   </div>
   <button class="voltar">Voltar</button>
 </section>
@@ -313,6 +338,23 @@
   <h2 tabindex="-1">Clientes e saldos</h2>
   <button id="lc-criar">Criar a página de uma pessoa</button>
   <div id="lc-lista"></div>
+  <button class="voltar">Voltar</button>
+</section>
+<section class="tela" id="tela-loja-cliente-novo" hidden>
+  <h2 tabindex="-1">Criar a página de uma pessoa</h2>
+  <p class="ajuda">Você cria a conta e manda o link. A pessoa lê e aceita o uso dos dados antes de usar, e pode completar ou corrigir o cadastro na página dela.</p>
+  <label for="ln-nome">Nome completo</label>
+  <input type="text" id="ln-nome" maxlength="100" autocomplete="off">
+  <label for="ln-data">Data de nascimento, se souber, com dia, mês e ano</label>
+  <input type="text" id="ln-data" inputmode="numeric" maxlength="10" autocomplete="off">
+  <label for="ln-hora">Hora de nascimento, se souber, por exemplo 14:30</label>
+  <input type="text" id="ln-hora" maxlength="10" autocomplete="off">
+  <label for="ln-lugar">Cidade e estado onde nasceu, se souber</label>
+  <input type="text" id="ln-lugar" maxlength="120" autocomplete="off">
+  <label for="ln-contato">WhatsApp ou e-mail, se quiser</label>
+  <input type="text" id="ln-contato" maxlength="120" autocomplete="off">
+  <p class="ajuda">Nascimento e contato saem fechados deste aparelho: o servidor da loja só vê o nome. Eles preenchem a ficha e os cálculos dos pedidos.</p>
+  <button id="ln-criar" class="principal">Criar a página e o link</button>
   <button class="voltar">Voltar</button>
 </section>
 <section class="tela" id="tela-loja-cliente" hidden>
@@ -495,7 +537,7 @@
   <p class="ajuda" id="fc-retrato-d">Para o Claude ver o que já existe e pedir mudanças. Vai cifrado, com as suas tiragens, os combos e as cobranças. Não vão fotos, chave Pix, código de pagamento, senhas, nem quem está em Nunca mandar esta ficha.</p>
   <h3>O que foi feito no Claude</h3>
   <p class="ajuda">As consultas entram na ficha da pessoa, com as tiragens na mesa e as fotos no PDF. As mudanças pedidas na conversa também só valem depois de buscar. Antes de apagar, juntar ou mexer em cobrança, eu pergunto. Buscar de novo não repete.</p>
-  <button id="fc-buscar" hidden>Buscar consultas do Claude</button>
+  <button id="fc-buscar" hidden>Buscar do Claude</button>
   <h3>Apagar</h3>
   <p class="ajuda">Zerar apaga tudo o que está no servidor do conector. Neste aparelho nada é apagado. Fichas e consultas também somem do servidor depois de 30 dias sem uso.</p>
   <button id="fc-zerar" class="perigo">Zerar tudo no conector</button>
@@ -625,7 +667,7 @@
   <h2 tabindex="-1">Consulentes</h2>
   <p class="ajuda">Cada consulente tem as suas consultas. Delas sai o arquivo da pessoa, para mandar.</p>
   <button class="principal" id="cs-novo" data-icone="perfil">Novo consulente</button>
-  <button id="cs-claude-buscar" hidden>Buscar consultas do Claude</button>
+  <button id="cs-claude-buscar" hidden>Buscar do Claude</button>
   <p id="cs-vazio" class="ajuda">Nenhum consulente ainda. Toque em Novo consulente, ou em Consultar na tela inicial.</p>
   <button id="cs-eu" data-icone="livro">Para mim</button>
   <button id="cs-agenda" data-icone="livro">Agenda e datas</button>
@@ -741,7 +783,7 @@
   <h3>Ações</h3>
   <button class="principal" id="cc-mandar-arquivo">Mandar o arquivo</button>
   <button id="cc-claude">Revisar com o Claude</button>
-  <button id="cc-claude-buscar" hidden>Buscar a revisão do Claude</button>
+  <button id="cc-claude-buscar" hidden>Buscar do Claude</button>
   <button id="cc-claude-tirar" hidden>Apagar do servidor do Claude</button>
   <button id="cc-encerrar" class="principal">Encerrar a consulta</button>
   <details id="cc-mais-det"><summary>Mais ações</summary>
@@ -1606,7 +1648,6 @@
     <li><button data-ir="aj-pagamentos">Pagamentos</button></li>
     <li><button data-ir="aj-copia">Cópia de segurança</button></li>
     <li><button data-ir="aj-diario">Diário: bloqueio e cópia</button></li>
-    <li><button data-ir="aj-conector">Conector do Claude: ligar e desligar funções</button></li>
     <li><button data-ir="aj-sistema">Bateria e atualização</button></li>
     <li><button data-ir="aj-lab">Experimentos</button></li>
   </ul>
@@ -1919,7 +1960,7 @@
 </section>
 
 <section class="tela" id="tela-aj-conector" hidden>
-  <h2 tabindex="-1" id="aj-conector-titulo">Conector do Claude: funções</h2>
+  <h2 tabindex="-1" id="aj-conector-titulo">O que o Claude pode fazer</h2>
   <p class="ajuda">O que o Claude pode fazer com o Ânima. O que você desligar, o conector recusa e diz como ligar. Na conversa, dá para perguntar o que está liberado; mudar por lá, só com a senha.</p>
   <p id="fn-estado"></p>
   <div id="fn-lista"></div>
@@ -2097,26 +2138,30 @@
   <p>Com o TalkBack ligado, todas as explicações ficam na tela. Sem ele, para quem enxerga, as explicações ficam guardadas no botão Ajuda desta tela, ao lado do título, e a tela fica mais limpa. Em Aparência e artes, Textos de explicação na tela, dá para escolher sempre mostrar ou sempre guardar. O tema Noite profunda tem fundo preto, que gasta menos bateria.</p>
   <h3>Gerir o Ânima pelo Claude</h3>
   <p>Com o conector do Claude ligado e as fichas destravadas, dá para pedir na conversa: corrija a data de nascimento, junte as duas fichas dessa pessoa, apague aquela consulta, crie uma tiragem de quatro cartas, mude o tema, crie um material com esta leitura. O Claude mostra o que vai mudar e espera o seu sim.</p>
-  <p>Nada muda aqui sozinho. Em Consulentes, toque em Buscar consultas do Claude: as mudanças entram nessa hora. Se você escreveu outra coisa no aparelho, eu pergunto qual fica. Para apagar, juntar ou mexer em cobrança, eu pergunto sempre.</p>
-  <p>Para o Claude ver ajustes, baralhos, materiais e tiragens guardadas, marque o envio em Perfil e ajustes, Fichas e consultas no Claude. Cada função se desliga em Ajustes, Conector do Claude.</p>
+  <p>Nada muda aqui sozinho. Toque em Buscar do Claude, que está na tela Claude, em Consulentes, na Loja e em cada pedido: as mudanças entram nessa hora. Se você escreveu outra coisa no aparelho, eu pergunto qual fica. Para apagar, juntar ou mexer em cobrança, eu pergunto sempre.</p>
+  <p>Para o Claude ver ajustes, baralhos, materiais e tiragens guardadas, marque o envio em Claude, Fichas e consultas. Cada função se desliga em Claude, O que o Claude pode fazer.</p>
   <h3>Embelezar a loja</h3>
   <p>Em Loja, Aparência da loja, você escolhe as cores, a foto ou logotipo, a imagem de capa e a mensagem de boas-vindas. O app confere o contraste e só aceita imagem com texto alternativo. Ver a prévia mostra como fica antes de guardar. O ícone de cada serviço muda em Pacotes, preços e cupons.</p>
   <p>As explicações da loja ficam em Perguntas frequentes da página: crie, mude, desligue ou troque a ordem. Em Pacotes, preços e cupons, Quantidade à escolha deixa a pessoa comprar quantos créditos quiser, com mínimo, máximo, preço e bônus que você define.</p>
   <h3>Editar a loja pelo Claude</h3>
-  <p>Nasce desligado. Para ligar: Ajustes, Conector do Claude, Editar a loja. Antes, ligue a loja e crie a senha em Fichas e consultas no Claude. Na conversa, peça por exemplo: muda o preço das runas para 15 créditos, cria um pacote de 200, põe a loja em pausa até dia 20.</p>
-  <p>O Claude mostra como está e como vai ficar, e espera o seu sim. A mudança entra na loja quando você toca em Buscar mudanças do Claude, em Loja. O app confere tudo com as mesmas regras das telas, e pergunta se algo for apagado ou se a loja tiver mudado nesse meio-tempo.</p>
+  <p>Nasce desligado. Para ligar: Claude, O que o Claude pode fazer, Editar a loja. Antes, ligue a loja e crie a senha em Claude, Fichas e consultas. Na conversa, peça por exemplo: muda o preço das runas para 15 créditos, cria um pacote de 200, põe a loja em pausa até dia 20.</p>
+  <p>O Claude mostra como está e como vai ficar, e espera o seu sim. A mudança entra na loja quando você toca em Buscar do Claude. O app confere tudo com as mesmas regras das telas, e pergunta se algo for apagado ou se a loja tiver mudado nesse meio-tempo.</p>
   <p>Dá para mudar serviços, preços, ícones, pacotes, quantidade à escolha, cupons, perguntas frequentes, textos, prazos, cores e pausa. Imagens só aqui no app. Aprovar pagamento, saldo, devolução, chave Pix e token do bot não passam pelo Claude, nem nada dos seus clientes.</p>
+  <h3>Responder um pedido da loja</h3>
+  <p>Abra a Loja, na tela inicial, e toque no pedido. Tudo se faz ali, sem abrir ficha nem consulta: elas se preenchem por trás. Em pedido de cartas, Jogar o padrão tira as cartas do seu padrão de jogo. Em mapa, sinastria e numerologia, o cálculo já vem feito com os dados que a pessoa mandou, com a imagem da roda e a explicação.</p>
+  <p>Escreva a resposta, ou toque em Pedir o texto ao Claude: o Ânima manda o que ele precisa, destrava o conector e deixa uma frase copiada. Converse, aprove, volte ao pedido e toque em Buscar do Claude: o texto cai no campo de resposta.</p>
+  <p>Conferir e publicar diz o que vai para a pessoa e avisa se faltar alguma imagem, como a roda do mapa. Só publica com o seu sim. Aceitar, recusar, abrir a consulta, pôr no rascunho e mandar um arquivo ficam em Mais opções deste pedido.</p>
   <h3>Pedidos da loja no Claude</h3>
-  <p>Nasce desligado. Para ligar: Ajustes, Conector do Claude, Pedidos da loja. Antes, ligue a loja e crie a senha em Fichas e consultas no Claude. Ligado, a pergunta do cliente passa a ficar no conector, cifrada com a sua senha, e o Claude a lê quando estiver destravado. Vão só os pedidos sem resposta, com o nome, o serviço, as datas e o prazo. Pergunta em áudio só vai se você anotar em uma linha. Não vão o áudio, o contexto, o nascimento, o contato nem nada de pagamento.</p>
+  <p>Nasce desligado. Para ligar: Claude, O que o Claude pode fazer, Pedidos da loja. Antes, ligue a loja e crie a senha em Claude, Fichas e consultas. Ligado, a pergunta do cliente passa a ficar no conector, cifrada com a sua senha, e o Claude a lê quando estiver destravado. Vão só os pedidos sem resposta, com o nome, o serviço, as datas e o prazo. Pergunta em áudio só vai se você anotar em uma linha. Quando você toca em Pedir o texto ao Claude, vão também as cartas que saíram e o cálculo, só com signos, casas e aspectos, ou os números da numerologia. Não vão o áudio, o contexto, a data, a hora e a cidade de nascimento, o contato nem nada de pagamento.</p>
   <p>Só vai pedido de quem aceitou, na página da loja, o texto que fala do Claude. Quem está em Nunca mandar esta ficha fica de fora. Abra o pedido para saber por que ele não foi. Pedido respondido, recusado ou cancelado sai do conector quando o Ânima atualizar a loja: se você respondeu pelo bot, abra o Ânima.</p>
-  <p>O Claude pode escrever um rascunho de resposta. No pedido, toque em Buscar rascunho do Claude, depois em Revisar o rascunho do Claude: o texto vai para o campo de resposta, você muda o que quiser e publica. Por esse caminho, nada chega ao cliente sozinho.</p>
+  <p>O Claude pode escrever um rascunho de resposta. No pedido, toque em Buscar do Claude: o texto e as cartas entram na resposta, você muda o que quiser e toca em Conferir e publicar. Se você já tinha escrito outra coisa, o seu texto fica, e Revisar o rascunho do Claude faz a troca. Por esse caminho, nada chega ao cliente sozinho.</p>
   <h3>Deixar o Claude publicar respostas da loja</h3>
-  <p>Nasce desligado. Para ligar: Ajustes, Conector do Claude, Deixar o Claude publicar respostas. Precisa de Pedidos da loja ligado. O rascunho continua funcionando igual, para quando você preferir publicar pelo app.</p>
+  <p>Nasce desligado. Para ligar: Claude, O que o Claude pode fazer, Deixar o Claude publicar respostas. Precisa de Pedidos da loja ligado. O rascunho continua funcionando igual, para quando você preferir publicar pelo app.</p>
   <p>Ligado, o Ânima cria na loja uma permissão só para isso e a entrega ao conector, cifrada com a sua senha. Com ela, o Claude só consegue publicar uma resposta em pedido que ainda não tem resposta. Ele não aprova pagamento, não mexe em saldo, não devolve dinheiro, não muda a loja e não vê os seus clientes.</p>
   <p>O risco: quem estiver na sua conversa com o Claude, com as fichas destravadas, consegue publicar em seu nome. O que foi publicado aparece na hora para a pessoa, e os créditos são gastos. O Claude mostra o texto inteiro, o pedido e o que será gasto, e só publica com o seu sim. O bot avisa você de cada publicação. Desligar a caixa revoga a permissão na hora.</p>
   <h3>Fotos das cartas na resposta da loja</h3>
   <p>Quando o pedido tem uma consulta do Ânima, ou o rascunho do Claude traz as cartas, as tiragens vão junto com a resposta. A pessoa vê a foto de cada tiragem com o nome escrito em cada carta, a lista das cartas em texto e a leitura. O texto do final vem depois, juntando tudo. O Livro de leituras em PDF leva as mesmas fotos.</p>
-  <p>Vai só a foto, os nomes das cartas e o recado de cada tiragem. Anotações, o nome que está na sua ficha e o resto da consulta não vão. No pedido, em Tiragens que vão junto, você muda a leitura de cada uma, tira uma tiragem ou desmarca Levar as fotos das cartas. Tiragem que já foi não vai de novo. A foto não vence: fica na página como o texto. Para tirar, use Tirar item, no pedido.</p>
+  <p>Vai só a foto, os nomes das cartas e o recado de cada tiragem. Anotações, o nome que está na sua ficha e o resto da consulta não vão. No pedido, em Tiragens que vão junto, você muda a leitura de cada uma, tira uma tiragem ou desmarca Levar as imagens. Tiragem que já foi não vai de novo. A foto não vence: fica na página como o texto. Para tirar, use Tirar item, no pedido.</p>
   <h3>Runas e I Ching</h3>
   <p>Runas: dois baralhos que vêm no app, Elder Futhark (24 runas) e Futhark Mais Novo (16). Na tela Nova tiragem, escolha o baralho de runas e o texto de cada runa: curto, poético ou só o nome. Nove runas do Elder não invertem, porque o desenho é igual de cabeça para baixo; elas saem sempre em pé, mesmo com invertidas ligado. Para ler runas use Uma carta, Três cartas ou Três Nornes (passado, presente e futuro).</p>
   <p>Mais oráculos: na tela inicial, um botão só reúne os oráculos rápidos (carta do dia, sim ou não, pêndulo e Ogham) e mais nove: chakras, animais de poder, cartas de afirmação, litomancia (pedras), livro das respostas, oráculo por palavra, astragalomancia (ossos), varetas chinesas e omikuji. Em cada um dá para ouvir, mandar o texto ou a imagem, guardar a consulta na sua lista e gerar um PDF para o consulente. O Caderno do consulente junta várias consultas guardadas num PDF só. Cada oráculo também tem um livreto em PDF com todos os textos. São jogos de reflexão, não previsões, e todos os textos são próprios do Ânima.</p>
@@ -2497,6 +2542,7 @@
 <script src="pix.js"></script>
 <script src="pagamento.js"></script>
 <script src="loja.js"></script>
+<script src="loja-pedido.js"></script>
 <script src="loja-claude.js"></script>
 <script src="pdfbaralho.js"></script>
 <script src="remoto.js"></script>

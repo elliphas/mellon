@@ -28,7 +28,7 @@ export function lotes(l) {
 /** Nome de gente: sem endereço, sem número, sem símbolo. Ele aparece no Telegram de quem atende. */
 export function nomePessoa(v) {
   const n = texto(v, 200).replace(/\s+/g, ' ');
-  if (n.length < 2 || n.length > 60 || !/^[\p{L}\p{M} .'’-]+$/u.test(n) || /\.\S/.test(n) || !/\p{L}{2}/u.test(n)) throw new Problema('Escreva o nome só com letras, de 2 a 60.');
+  if (n.length < 2 || n.length > 100 || !/^[\p{L}\p{M} .'’-]+$/u.test(n) || /\.\S/.test(n) || !/\p{L}{2}/u.test(n)) throw new Problema('Escreva o nome só com letras, de 2 a 100.');
   return n;
 }
 export const semAcento = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();

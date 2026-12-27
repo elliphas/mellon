@@ -36,7 +36,7 @@ function cnCartas(x) {
 function cnPacote(q) {
   return {
     consulente: csNomeDe(q), data: csData(q.data), pergunta: q.pergunta || '', recado: q.recado || '', nota: q.nota || '', proxima: q.proxima || '', mensagem: q.mensagem || '',
-    itens: csItensDe(q).map((x) => Object.assign({ id: x.id, k: x.k, oraculo: csNomeOraculo(x.tipo), titulo: x.titulo, pergunta: x.pergunta || '', texto: x.texto, recado: x.recado || '', nota: x.nota || '' }, cnCartas(x)))
+    itens: csItensDe(q).map((x) => Object.assign({ id: x.id, k: x.k, oraculo: csNomeOraculo(x.tipo), titulo: x.titulo, pergunta: x.pergunta || '', texto: lpSemNascimento(q, x.texto), recado: x.recado || '', nota: x.nota || '' }, cnCartas(x)))
   };
 }
 /** Os campos que a revisão pode mudar, como estão agora: 'recado' (da consulta) e 'idDoResultado|recado'. */
@@ -107,7 +107,6 @@ async function cnMandar() {
   const q = consultas.find((x) => x.id === csVendoQ);
   if (!q || cnOcupado) return;
   csGravarCamposConsulta();
-  if (!csItensDe(q).length) { falar('Essa consulta ainda não tem resultados.', true); return; }
   await cnBuscar(true); // uma revisão pronta e não aplicada não se perde
   cnOcupado = true;
   try {
@@ -115,7 +114,7 @@ async function cnMandar() {
     await cnChamar('PUT', q.id, await fcSelar(cnPacote(q)));
     cnGuardarEnvio(q.id, { campos: cnCampos(q), vista: 0 });
     cnMostrar(q);
-    falar('Consulta enviada. Peça ao Claude: abra a consulta de ' + (csNomeDe(q) || 'hoje') + '.' + (fcCofre() ? ' Antes, destrave em Fichas e consultas no Claude, ou diga a senha.' : ''), true);
+    falar((csItensDe(q).length ? 'Consulta enviada.' : 'Consulta enviada, só com a pergunta e as anotações: ainda não há resultados.') + ' Peça ao Claude: abra a consulta de ' + (csNomeDe(q) || 'hoje') + '.' + (fcCofre() ? ' Antes, destrave em Claude, Fichas e consultas, ou diga a senha.' : ''), true);
   } catch (e) {
     falar('Não consegui enviar: ' + (e.message || 'sem internet') + '.', true);
   } finally { cnOcupado = false; }
@@ -139,7 +138,8 @@ PREPARAR.consulta = () => {
 document.addEventListener('visibilitychange', () => { if (!document.hidden && telaAtual === 'consulta') cnBuscar(true); });
 
 $('cc-claude').onclick = cnMandar;
-$('cc-claude-buscar').onclick = () => cnBuscar(false);
+// o mesmo botão das outras telas: a revisão desta consulta e tudo o mais que espera
+$('cc-claude-buscar').onclick = async () => { if (!fcCofre()) { await cnBuscar(false); return; } const n = await cnBuscar(true); await fcBuscar(n ? 'A revisão do Claude entrou: ' + csPlural(n, 'campo mudado', 'campos mudados') + '. Confira e toque em Mandar o arquivo' : ''); };
 $('cc-claude-tirar').onclick = async () => {
   const q = consultas.find((x) => x.id === csVendoQ);
   if (!q || !(await perguntar('Apagar esta consulta do servidor? Aqui no aparelho ela continua.', { sim: 'Apagar do servidor' }))) return;

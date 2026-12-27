@@ -36,8 +36,15 @@
 <section aria-labelledby="t-criar" id="criar"><h2 id="t-criar" tabindex="-1">Criar a minha página</h2>
 <p>É rapidinho, e você entra na hora.</p>
 <form id="cadastro" class="cartao" novalidate>
-<label for="c-nome">Seu nome</label>
-<input type="text" id="c-nome" autocomplete="name" maxlength="60" required aria-describedby="erro">
+<label for="c-nome">Seu nome completo</label>
+<input type="text" id="c-nome" autocomplete="name" maxlength="100" required aria-describedby="erro">
+<label for="c-data">Data de nascimento, com dia, mês e ano</label>
+<input type="text" id="c-data" inputmode="numeric" maxlength="10" placeholder="25/03/1990" autocomplete="bday" required aria-describedby="erro">
+<label for="c-hora">Hora de nascimento, se souber</label>
+<input type="text" id="c-hora" maxlength="10" placeholder="14:30" autocomplete="off" aria-describedby="erro">
+<label for="c-lugar">Cidade e estado onde nasceu</label>
+<input type="text" id="c-lugar" maxlength="120" placeholder="Campinas, SP" autocomplete="off" required aria-describedby="erro">
+<p class="suave">O mapa, a sinastria e a numerologia são feitos com estes dados. Eles saem fechados do seu aparelho, e só quem atende abre.</p>
 <label for="c-contato">WhatsApp ou e-mail, se quiser</label>
 <input type="text" id="c-contato" maxlength="120" autocomplete="off" aria-describedby="contato-exp">
 <p class="suave" id="contato-exp">Para achar você se o link se perder. Só quem atende lê.</p>

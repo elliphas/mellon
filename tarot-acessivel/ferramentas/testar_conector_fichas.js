@@ -91,7 +91,7 @@ class Guarda {
 
     // ---- senha e envio
     ok(/Ainda não há senha/.test((await mcp('destrancar', { senha: 'qualquer coisa' })).erro), 'sem senha criada, o Claude é avisado');
-    await tela('config'); await p.click('#b-claude-fichas'); await p.waitForTimeout(300);
+    await tela('claude'); await p.click('#b-claude-fichas'); await p.waitForTimeout(300);
     ok(await p.evaluate(() => !$('fc-mandar').checked && $('fc-partes').hidden && $('fc-destravar').hidden && $('fc-buscar').hidden), 'de fábrica, desligado');
     await fala(/Crie a senha primeiro/, () => p.click('#fc-mandar'));
     ok(await p.evaluate(() => !$('fc-mandar').checked), 'sem senha não liga o envio');
@@ -234,7 +234,7 @@ class Guarda {
 
     // ---- padrão de jogo
     ok((await mcp('ler_padrao')).definido === false, 'sem padrão, o Claude sabe que não há');
-    await tela('config'); await p.click('#b-padrao-jogo'); await p.waitForTimeout(400);
+    await tela('claude'); await p.click('#b-padrao-jogo'); await p.waitForTimeout(400);
     await p.selectOption('#pj-baralho', 'lenormand'); await p.selectOption('#pj-tiragem', ''); await p.fill('#pj-qtd', '40');
     await fala(/vai de 1 a 36/, () => p.click('#pj-salvar'));
     await p.fill('#pj-qtd', '10'); await p.click('#pj-apoio');

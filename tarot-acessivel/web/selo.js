@@ -44,9 +44,10 @@ async function seloLink(segredo) {
 }
 const seloSegredoServe = (s) => /^[a-f0-9]{48}$/.test(s || '');
 /** Um cliente novo: { segredo, corpo }. O corpo vai para o servidor; o segredo fica só no link. */
-async function seloCliente(nome, contato, pubDono) {
+/** nascimento: {nome, data, hora, lugar}, se houver. Vai fechado, como o contato: o servidor não lê. */
+async function seloCliente(nome, contato, pubDono, nascimento) {
   const segredo = seloSorte(24), par = await seloPar(), l = await seloLink(segredo);
-  return { segredo, corpo: { nome, auth: l.auth, pub: par.pub, priv: await cofreCifrar(l.k, par.priv), dono: pubDono, paraDono: await seloFechar(pubDono, { priv: par.priv, contato }), meu: await seloFechar(par.pub, { contato }) } };
+  return { segredo, corpo: { nome, auth: l.auth, pub: par.pub, priv: await cofreCifrar(l.k, par.priv), dono: pubDono, paraDono: await seloFechar(pubDono, { priv: par.priv, contato, nascimento }), meu: await seloFechar(par.pub, { contato, nascimento }) } };
 }
 /** Troca o segredo do link: o antigo para de abrir. */
 async function seloTrocar(priv) {

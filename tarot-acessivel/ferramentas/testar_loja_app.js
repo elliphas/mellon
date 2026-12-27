@@ -29,7 +29,7 @@ const DONO = 501;
     const corpo = () => p.innerText('section.tela:not([hidden])'), dados = () => JSON.stringify([...guarda.m]);
 
     // ---- desligada
-    ok(await p.isHidden('#b-inicio-loja'), 'desligada de fábrica'); await tela('config'); await p.click('#b-loja'); await p.waitForTimeout(200);
+    ok(await p.isVisible('#b-inicio-loja'), 'a Loja está sempre na tela inicial'); await p.click('#b-inicio-loja'); await p.waitForTimeout(200);
     ok(/chave Pix.*saem deste aparelho/.test(await corpo()) && !idas.length, 'diz que a chave Pix sai do aparelho, e nada saiu ainda'); await a11y('loja desligada'); await foto('app-desligada');
     await p.fill('#lj-token', 'outro-token-errado'); await fala(/não é o token/, async () => { await p.click('#lj-ligar'); await sim(); });
     ok(!dados().includes('teste@exemplo.com') && await p.isVisible('#lj-ligar-caixa'), 'token errado: não liga, e a chave Pix não vai');
@@ -52,13 +52,13 @@ const DONO = 501;
 
     // ---- criar página a partir da ficha
     await p.evaluate(() => { pilha.length = 0; pilha.push('inicio'); csAbrirConsulente('c1'); }); await p.waitForTimeout(200); await p.evaluate(() => { $('cn-mais-det').open = true; detalhesAbrir('cn-mais-det', true); });
-    await fala(/Link de Íris Inventada pronto/, async () => { await p.click('#cn-loja'); await sim(); }); await a11y('cliente'); await b('Copiar o link').click();
+    await p.click('#cn-loja'); await p.waitForTimeout(300); ok(await p.inputValue('#ln-nome') === 'Íris Inventada', 'da ficha, o cadastro já vem preenchido'); await a11y('criar conta de cliente'); await fala(/Link de Íris Inventada pronto/, () => p.click('#ln-criar')); await p.waitForTimeout(300); await a11y('cliente'); await b('Copiar o link').click();
     const link = await p.evaluate(() => navigator.clipboard.readText()), seg = link.split('#')[1], l = await selo.seloLink(seg); ok(link.startsWith(t.base + '/c#') && !dados().includes(seg), 'o link sai pronto, e o servidor não conhece o segredo');
     const eu = () => chamar('GET', '/api/eu', null, l.auth); ok((await eu()).nome === 'Íris Inventada' && !dados().includes('segredo da ficha'), 'a página abre, e a ficha não vai');
     await p.evaluate(() => { window.__falas = []; }); await b('Dar ou tirar créditos').click(); await sim('300'); await p.waitForTimeout(150); await fala(/Dei 300/, () => sim('presente')); ok((await eu()).saldo.disponivel === 300, 'dar créditos');
     await b('Ver o extrato').click(); await p.waitForSelector('#lk-extrato li'); ok(/mais 300/.test(await corpo()), 'extrato'); await foto('app-cliente');
     // ---- compra
-    await chamar('POST', '/api/aceite', { versao: 2 }, l.auth); const cid = selo.seloSorte(6); await chamar('PUT', '/api/compra/' + cid, { pacote: 'p20', valor: 2000, creditos: 20 }, l.auth); await chamar('POST', '/api/compra/' + cid + '/paguei', {}, l.auth);
+    await chamar('POST', '/api/aceite', { versao: 3 }, l.auth); const cid = selo.seloSorte(6); await chamar('PUT', '/api/compra/' + cid, { pacote: 'p20', valor: 2000, creditos: 20 }, l.auth); await chamar('POST', '/api/compra/' + cid + '/paguei', {}, l.auth);
     const e1 = await eu(), dados1 = { nome: 'Íris Inventada', data: '1990-03-25', hora: '14:30', lugar: 'Olinda' }, envia = async (o, mais) => { const id = selo.seloSorte(6), r = await chamar('PUT', '/api/pedido/' + id, Object.assign({ dono: e1.loja.dono, cif: await selo.seloFechar(e1.loja.dono, o), copia: await selo.seloFechar(e1.pub, o) }, mais), l.auth); assert(r.status === 200, JSON.stringify(r)); return id; };
     const pid = await envia({ pergunta: '<img src=x onerror=alert(1)> Mudo de casa?', nascimento: dados1 }, { servico: 'mapa', preco: 80 });
     await tela('inicio'); await p.evaluate(() => { lj.quando = 0; ir('config', true); ir('inicio', true); }); await p.waitForFunction(() => /2 coisas esperam/.test($('b-inicio-loja').textContent)); ok(true, 'a tela inicial diz quantas coisas esperam');
@@ -66,7 +66,7 @@ const DONO = 501;
     await fala(/Aprovado/, () => b(/^Recebi/).click()); ok((await eu()).saldo.disponivel === 250, 'aprovar compra pelo app', (await eu()).saldo);
     // ---- pedido, ficha, consulta, PDF
     await b(/^Íris Inventada: Mapa/).click(); await p.waitForTimeout(400); ok(/Mudo de casa/.test(await corpo()) && /25\/03\/1990/.test(await corpo()) && !(await p.locator('#lq-corpo img').count()), 'a pergunta abre só no app, como texto'); await a11y('pedido'); await foto('app-pedido');
-    await b('Abrir a consulta no Ânima').click(); await p.waitForSelector('#tela-consulta:not([hidden])'); await p.waitForTimeout(300);
+    await p.evaluate(() => detalhesAbrir('lq-mais-det', true)); await b('Abrir a consulta no Ânima').click(); await p.waitForSelector('#tela-consulta:not([hidden])'); await p.waitForTimeout(300);
     ok(await p.evaluate(() => { const f = csConsulente('c1'); return consulentes.length === 1 && f.nasc === '1990-03-25' && f.hora === '14:30' && consultas[0].consulenteId === 'c1' && consultas[0].oraculos[0] === 'mapa'; }) && /Mudo de casa/.test(await p.innerText('#cc-loja')), 'usa a ficha ligada, completa o que faltava e abre a consulta com a pergunta'); await a11y('consulta com pedido');
     ok((await eu()).pedidos[0].estado === 'aceito', 'abrir a consulta aceita o pedido');
     await p.evaluate(() => { const q = consultas[0]; q.itens.push({ id: 'i1', tipo: 'mapa', titulo: 'Mapa de teste', pergunta: '', texto: 'Sol em Áries', data: Date.now(), nota: 'nota secreta', recado: '' }); csSalvarQ(); PREPARAR.consulta(); });
@@ -79,7 +79,7 @@ const DONO = 501;
     const p2 = await envia({ pergunta: 'Outra?' }, { servico: 'pergunta', preco: 20 }); await tela('loja'); await b(/^Íris Inventada: Uma pergunta/).click(); await p.waitForTimeout(400);
     await p.setInputFiles('#lq-arquivo', { name: 'resposta.ogg', mimeType: 'audio/ogg', buffer: crypto.randomBytes(5000) }); await p.waitForFunction(() => /resposta\.ogg/.test($('lq-corpo').textContent)); await p.fill('#lq-texto', 'Sim, e com calma.'); await fala(/Publicado.*20 créditos gastos/, async () => { await p.click('#lq-publicar'); await sim(); });
     ok((await eu()).pedidos.find((x) => x.id === p2).itens.length === 2 && /Sim, e com calma/.test(await corpo()), 'texto e áudio publicados direto do pedido'); await b('Tirar item 1').click(); await fala(/Tirei da página/, () => sim()); ok((await eu()).pedidos.find((x) => x.id === p2).itens.length === 1, 'tirar da página');
-    const p3 = await envia({ pergunta: 'Não dá?' }, { servico: 'pergunta', preco: 20 }); await tela('loja'); await b(/^Íris Inventada: Uma pergunta/).click(); await p.waitForTimeout(400); await b('Recusar o pedido').click(); await fala(/recusado/, () => sim('Motivo inventado')); ok((await eu()).pedidos.find((x) => x.id === p3).estado === 'recusado' && (await eu()).saldo.disponivel === 230, 'recusar com motivo');
+    const p3 = await envia({ pergunta: 'Não dá?' }, { servico: 'pergunta', preco: 20 }); await tela('loja'); await b(/^Íris Inventada: Uma pergunta/).click(); await p.waitForTimeout(400); await p.evaluate(() => detalhesAbrir('lq-mais-det', true)); await b('Recusar o pedido').click(); await fala(/recusado/, () => sim('Motivo inventado')); ok((await eu()).pedidos.find((x) => x.id === p3).estado === 'recusado' && (await eu()).saldo.disponivel === 230, 'recusar com motivo');
     // ---- voz
     const som = crypto.randomBytes(4000); tg.arquivos.v1 = som; await t.escrever(888, '/start ' + (await chamar('POST', '/api/telegram', {}, l.auth)).link.split('start=')[1]);
     let av = await t.escrever(888, undefined, { voice: { file_id: 'v1', duration: 65, file_size: 4000, mime_type: 'audio/ogg' } }); await t.tocar(888, t.botoes(av).find((x) => x.text === 'Enviar').callback_data);
@@ -94,7 +94,7 @@ const DONO = 501;
     const outro = { chave: selo.seloSorte(32), par: await selo.seloPar() }; await chamar('POST', '/api/dono/ativar', { prova: t.sha('anima-loja:' + t.TOKEN), pub: outro.par.pub }, outro.chave); await tela('loja'); await fala(/não é o da loja/, () => p.click('#lj-atualizar'));
     await tela('loja-ajustes'); await fala(/Tirei deste aparelho/, async () => { await p.click('#la-esquecer'); await sim(); }); await p.fill('#lj-token', t.TOKEN); await fala(/Loja ligada/, async () => { await p.click('#lj-ligar'); await sim(); });
     await p.click('#lj-ir-ajustes'); await p.waitForTimeout(300); await fala(/Não encerrei/, async () => { await p.click('#la-encerrar'); await sim('sim'); }); await fala(/Loja encerrada/, async () => { await p.click('#la-encerrar'); await sim('Encerrar'); });
-    ok(guarda.m.size <= 1 && await p.isVisible('#lj-ligar-caixa') && await p.isHidden('#b-inicio-loja'), 'encerrar apaga tudo do servidor', [...guarda.m.keys()]);
+    ok(guarda.m.size <= 1 && await p.isVisible('#lj-ligar-caixa') && /^Loja$/.test(await p.evaluate(() => $('b-inicio-loja').textContent)), 'encerrar apaga tudo do servidor', [...guarda.m.keys()]);
     ok(!erros.length && !t.falhas.length, 'nenhum erro', [erros, t.falhas]);
     console.log('\n' + feitos + ' conferências, todas certas.');
   } finally { await nav.close(); srv.close(); srv.closeAllConnections(); t.fechar(); }

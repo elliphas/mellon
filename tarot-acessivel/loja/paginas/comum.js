@@ -74,7 +74,18 @@ function mostrarFaq(l) {
   $('s-faq').hidden = !(l.faq && l.faq.length); if ($('s-faq').hidden) return;
   $('faq').replaceChildren(...l.faq.map((f) => { const id = 'fq-' + f.id, c = el('div', { id, hidden: true }, el('p', { classe: 'solto' }, ljPreencher(f.r, l))), b = el('button', { type: 'button', classe: 'dobra', 'aria-expanded': 'false', 'aria-controls': id }, f.p); dobrar(b, c); return el('div', { classe: 'pergunta' }, el('h3', {}, b), c); }));
 }
-const PRIV_CURTA = 'Só quem atende lê as suas perguntas, e pode usar o Claude, uma inteligência artificial, para ler e rascunhar a resposta. Nada é vendido. Você apaga tudo quando quiser.';
+/** Data escrita com dia, mês e ano -> AAAA-MM-DD, ou vazio se não existe. */
+function dataCerta(t) { const m = t.match(/^(\d{1,2})[/. -]?(\d{1,2})[/. -]?(\d{4})$/), d = m && new Date(Date.UTC(+m[3], +m[2] - 1, +m[1])); return d && d.getUTCDate() === +m[1] && d.getUTCMonth() === +m[2] - 1 && d <= new Date() && +m[3] > 1850 ? m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0') : ''; }
+const horaCerta = (t) => { const m = t.trim().toLowerCase().match(/^(\d{1,2})\s*[:h.]\s*(\d{1,2})?$/) || t.trim().match(/^(\d{1,2})(\d{2})?$/); return m && +m[1] < 24 && +(m[2] || 0) < 60 ? m[1].padStart(2, '0') + ':' + (m[2] || '0').padStart(2, '0') : ''; };
+/** Nascimento, dos campos com este começo de id: {nome, data, hora, lugar}, ou {erro, campo}. */
+function lerNascimento(pre, nome) {
+  const v = (x) => $(pre + x).value.trim(), data = dataCerta(v('data')), hora = v('hora') && horaCerta(v('hora'));
+  if (!data) return { campo: pre + 'data', erro: 'Escreva a data de nascimento com dia, mês e ano, por exemplo 25/03/1990.' };
+  if (v('hora') && !hora) return { campo: pre + 'hora', erro: 'Não entendi a hora. Escreva assim: 14:30. Se não souber, deixe vazio.' };
+  if (v('lugar').length < 2) return { campo: pre + 'lugar', erro: 'Escreva a cidade e o estado onde você nasceu.' };
+  return { nome, data, hora, lugar: v('lugar') };
+}
+const PRIV_CURTA = 'Pedimos nome completo, data, hora se souber, e cidade de nascimento, para os mapas e os cálculos. Só quem atende lê esses dados e as suas perguntas, e pode usar o Claude, uma inteligência artificial, para ler e rascunhar a resposta. Nada é vendido. Você apaga tudo quando quiser.';
 function mostrarRegras(l) {
   $('regras').textContent = l.regras || ''; $('reembolso').textContent = l.reembolso ? 'Devolução: ' + l.reembolso : '';
   $('prazos').replaceChildren(el('li', {}, 'Resposta em até ' + horas(l.prazo) + '. Se o pedido for recusado, os créditos voltam na hora.'), el('li', {}, 'Os créditos ' + ljValidade(l.validade) + '.'), el('li', {}, 'PDF e áudio ficam na sua página por ' + l.guardar + ' dias. Baixe para guardar.'));
@@ -82,15 +93,15 @@ function mostrarRegras(l) {
 function mostrarPrivacidade(caixa, l) {
   $('priv-curta').textContent = PRIV_CURTA;
   caixa.replaceChildren(el('ul', { classe: 'lista' }, [
-    'Guardamos o seu nome, o contato que você deixar, os seus pedidos, as respostas, as compras e o extrato.',
+    'Guardamos o seu nome completo, a data, a hora, se você souber, e a cidade de nascimento, o contato que você deixar, os seus pedidos, as respostas, as compras e o extrato. O nascimento serve para o mapa astral, a sinastria, a numerologia e a sua ficha de atendimento.',
     'Perguntas, contato e dados de nascimento são fechados no seu aparelho antes de sair, e só quem atende abre, com a exceção do próximo item. As respostas só abrem com o seu link ou por quem atende.',
-    'Quem atende pode usar o Claude, uma inteligência artificial da empresa Anthropic, para ler o pedido e escrever um rascunho da resposta. Nesse caso, o seu nome, o serviço, as datas e o texto da sua pergunta ficam também no servidor que liga o aplicativo Ânima ao Claude, cifrados com a senha de quem atende, até o pedido ser respondido. O Claude lê esse texto, e ele pode continuar no histórico da conversa de quem atende. O áudio, o contato e os dados de nascimento não vão por esse caminho. Nenhuma resposta sai sem quem atende revisar e aprovar.',
+    'Quem atende pode usar o Claude, uma inteligência artificial da empresa Anthropic, para ler o pedido e escrever um rascunho da resposta. Nesse caso, o seu nome, o serviço, as datas e o texto da sua pergunta ficam também no servidor que liga o aplicativo Ânima ao Claude, cifrados com a senha de quem atende, até o pedido ser respondido. O Claude lê esse texto, e ele pode continuar no histórico da conversa de quem atende. Em mapa, sinastria e numerologia, pode ir também o resultado do cálculo: signos, casas, aspectos e números. A data, a hora e a cidade de nascimento, o contato e o áudio não vão por esse caminho. Nenhuma resposta sai sem quem atende revisar e aprovar.',
     'No Telegram de quem atende aparecem só o seu nome, o valor e o tipo do pedido. Se a resposta for mandada por lá, ela passa pelo Telegram antes de chegar aqui.',
     'Você não precisa de Telegram. Se escolher mandar a pergunta em áudio pelo bot, o áudio passa pelo Telegram, e quem atende ouve por lá ou no Ânima.',
     'Depoimento é opcional e só vai para a página da loja se você autorizar. Diferente das perguntas, ele fica guardado sem cifra.',
     'O Livro de leituras é montado no seu aparelho, só com as suas perguntas e o que foi publicado como resposta para você. Ele nunca leva anotações de quem atende.',
     'O servidor fica na Cloudflare. Nada é vendido nem usado para propaganda.',
-    'Quem atende pode copiar o seu pedido para uma ficha de atendimento, no aplicativo Ânima.',
-    'Você pode baixar ou apagar os seus dados quando quiser, na sua página. Fica só o registro da venda, com data e valor, sem o seu nome.'
+    'Quem atende pode copiar o seu cadastro e o seu pedido para uma ficha de atendimento, no aplicativo Ânima.',
+    'Você pode corrigir, baixar ou apagar os seus dados quando quiser, na sua página, em Minha conta. Fica só o registro da venda, com data e valor, sem o seu nome.'
   ].map((t) => el('li', {}, t))));
 }
