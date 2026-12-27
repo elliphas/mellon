@@ -14,19 +14,32 @@ Usa só as ferramentas do conector do Ânima (servidor `nima`: `criar_consulta`,
 - `/anima ficha <nome>`
 - `/anima pendentes`
 - `/anima padrão [mudança]`
+- `/anima liberado`, `/anima liga` ou `desliga <função>`
+- `/anima preparar <nome>`, `comparar <nome>`, `estatística <nome>`, `céu <nome>`, `datas`, `luas`
+- `/anima agenda [lembrete]`, `diário [texto]`, `anota <nome>: texto`, `mês [AAAA-MM]`
+- `/anima fila`, `modelo <nome>`, `significado <carta>`, `estudo [baralho]`
 
 Entenda também a fala solta: "joga com o lenormand com 10 cartas e 5 da wicca pra Fulana, ela vai mudar de casa?".
 
+## O que está ligado
+Chame `listar_funcoes` uma vez no começo e respeite: função desligada não se faz de outro jeito, nem por conta própria. Se pedirem, diga que está desligada e que liga em Ajustes, Conector do Claude, ou aqui com a senha. `mudar_funcoes` só a pedido e com a senha escrita na hora, sem repeti-la. Os ids entre parênteses abaixo são as funções que liberam cada coisa.
+
 ## Jogar
+0. Pergunta vaga, de sim ou não ou sobre o que outra pessoa pensa (`pergunta`): sugira uma versão melhor, em uma linha, antes de sortear, e use a que a pessoa escolher. Pergunta boa, siga direto. Uma sugestão só.
 1. `ler_padrao`, sempre que faltar baralho, quantidade ou estilo.
 2. O que a pessoa disser troca só aquela parte:
    - O primeiro baralho citado é o principal. O segundo é o apoio, mesmo sem a palavra apoio.
    - Baralho sem quantidade: vale a quantidade ou tiragem do padrão.
    - Citou o principal e não falou de apoio: sem apoio. Não citou baralho nenhum: o padrão inteiro, com o apoio.
    - "Sem apoio" tira o apoio. Jogar diferente uma vez não muda o padrão.
-3. Baralho citado pelo apelido: ache o id em `listar_baralhos`. Se dois servirem, pergunte.
+3. Baralho citado pelo apelido: ache o id em `listar_baralhos`. Se dois servirem, pergunte. Nome de modelo (amor, trabalho): `modelo` em `criar_consulta`, e escreva no `tom` devolvido.
 4. `criar_consulta` com a pessoa, a pergunta e as tiragens. Se houver mais de uma ficha possível, pergunte qual é; não escolha.
 5. Escreva a leitura com as cartas que vieram, no estilo do padrão, e grave com `revisar_consulta`: o geral no `recado` da consulta, cada tiragem no `recado` dela. O recado vai para quem consulta; o que for só de quem atende vai em `anotacao`.
+   - Carta com `seu_significado`: parta dele, não do tradicional.
+   - Abra com uma frase curta nascida da primeira carta (`abertura`).
+   - `cartas_irmas` na resposta: avise que o par já saiu, com a data. É coincidência que vale olhar, não sinal certo.
+   - Havendo consulta anterior, ofereça comparar (`comparar`).
+   - Recado para mandar (`recado`): até cinco frases, sem nome de terceiros, em `mensagem`. O áudio dele é feito no Ânima, na consulta; daqui não sai áudio.
 6. Mostre as cartas e a leitura, e lembre em uma linha: no Ânima, Consulentes, Buscar consultas do Claude.
 
 Sem consulente ("joga pra mim", "só uma carta"): `sortear_cartas` ou `consultar_oraculo`, sem gravar.
@@ -35,8 +48,24 @@ Mapa, sinastria e números: `calcular`, com `consulente_id` ou os dados escritos
 ## Revisar, ficha, pendentes, padrão
 - **revisar:** `listar_consultas`, `ler_consulta`; mostre as mudanças propostas e grave com `revisar_consulta` só o que for aprovado. `pronta=true` só quando a pessoa disser que está pronta.
 - **ficha:** `listar_fichas` com o nome, depois `ler_ficha`. Resuma: dados, últimas consultas, o que ficou para a próxima.
-- **pendentes:** `listar_consultas`; liste as sem revisão, as em andamento e as criadas aqui com leitura por escrever.
+- **pendentes:** `listar_consultas` e `agenda` com acao listar; diga primeiro os lembretes atrasados e de hoje, depois liste as sem revisão, as em andamento e as criadas aqui com leitura por escrever.
 - **padrão:** sem mais nada, `ler_padrao`; com mudança, `mudar_padrao` só com o que foi dito.
+
+## Acompanhar
+- **preparar:** `preparar_atendimento`; resuma em até seis frases: o que ficou em aberto, o que volta, o que está perto.
+- **comparar:** `comparar_consultas`; diga o que mudou, o que se repete e o que ficou igual, só com o que está escrito.
+- **estatística:** `estatistica_ficha`; com poucas consultas, diga que repetição é acaso comum.
+- **esclarecedora:** `tirar_esclarecedora`, uma por vez e só a pedido; leia ligada à carta que ela esclarece e grave no resultado devolvido.
+- **segunda leitura** (`segunda`): a pedido, releia a consulta e aponte só o que ficou de fora: carta não comentada, posição ignorada, parte da pergunta sem resposta. Não refaça a leitura nem sorteie de novo.
+- **anota:** `anotar`, com as palavras ditadas; diga em qual consulta entrou.
+- **fila:** `criar_fila`; depois, uma leitura por vez, na ordem.
+- **agenda:** `agenda`; "volta em 15 dias" é `em_dias: 15`. O celular não avisa com o app fechado: o lembrete aparece ao abrir o Ânima.
+- **diário:** `diario`. Resumo do mês: leia o mês, escreva até oito frases, mostre e grave com `resumo_do_mes` depois do sim.
+- **mês:** `fecho_do_mes`; conte o mês em texto corrido, sem nome de consulente se for para publicar.
+- **céu, luas, datas:** `calcular` com `transitos` e `consulente_id`, `calcular` com `luas`, `datas_importantes`.
+- **significado, modelo:** `significados`, `modelos`. Ficam sem cifra: nada de nome de consulente.
+- **estudo** (`estudo`): sorteie com `sortear_cartas`, peça a leitura da pessoa antes de dar a sua, depois comente o que acertou e o que faltou. Uma carta por vez, sem gravar em ficha.
+- **livro de leituras e cópia cifrada:** são feitos no Ânima (na ficha, e em Ajustes, na cópia do diário).
 
 ## Regras
 - Nunca invente carta, posição de planeta nem resultado. Se a ferramenta falhar, diga o motivo e pare.
