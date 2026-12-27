@@ -86,7 +86,7 @@ async function cnBuscar(calado) {
     }
     if (telaAtual !== 'consulta' || csVendoQ !== q.id) return 0;
     csGravarCamposConsulta();
-    const n = await cnAplicar(q, r.revisao);
+    const n = await cnAplicar(q, await fcAbrirSelo(r.revisao));
     PREPARAR.consulta();
     falar(n ? 'A revisão do Claude entrou: ' + csPlural(n, 'campo mudado', 'campos mudados') + '. Confira e toque em Mandar o arquivo.' : 'A revisão chegou e não mudou nada aqui.', true);
     return n;
@@ -104,10 +104,11 @@ async function cnMandar() {
   await cnBuscar(true); // uma revisão pronta e não aplicada não se perde
   cnOcupado = true;
   try {
-    await cnChamar('PUT', q.id, cnPacote(q));
+    if (fcCofre()) await fcGarantir(); // com senha criada, a consulta também vai cifrada
+    await cnChamar('PUT', q.id, await fcSelar(cnPacote(q)));
     cnGuardarEnvio(q.id, { campos: cnCampos(q), vista: 0 });
     cnMostrar(q);
-    falar('Consulta enviada. Peça ao Claude: abra a consulta de ' + (csNomeDe(q) || 'hoje') + '.', true);
+    falar('Consulta enviada. Peça ao Claude: abra a consulta de ' + (csNomeDe(q) || 'hoje') + '.' + (fcCofre() ? ' Antes, destrave em Fichas e consultas no Claude, ou diga a senha.' : ''), true);
   } catch (e) {
     falar('Não consegui enviar: ' + (e.message || 'sem internet') + '.', true);
   } finally { cnOcupado = false; }
@@ -143,13 +144,16 @@ $('cf-claude-copiar').onclick = () => {
   falar(A.copiarTexto(SERVIDOR_CONECTOR + '/mcp/' + cnChave()) ? 'Endereço do conector copiado. É secreto: cole só nos conectores do claude.ai.' : 'Não consegui copiar.', true);
 };
 $('cf-claude-trocar').onclick = async () => {
-  if (!(await perguntar('Trocar o endereço? O antigo para de receber consultas deste aparelho, os baralhos que você mandou saem do Claude e você terá de colar o novo no claude.ai.', { sim: 'Trocar' }))) return;
+  if (!(await perguntar('Trocar o endereço? O antigo para de receber consultas deste aparelho, as fichas, as consultas feitas no Claude e os baralhos que você mandou saem de lá, e você terá de colar o novo no claude.ai.', { sim: 'Trocar' }))) return;
   // os baralhos não vencem sozinhos: sem apagar com a chave antiga, ficariam lá para sempre
-  try { for (const id of Object.keys(cnBaralhos())) await cnTirarBaralho(id); }
-  catch (e) { falar('Não troquei: não consegui tirar os baralhos do endereço antigo, ' + (e.message || 'sem internet') + '. Tente de novo.', true); return; }
+  try {
+    for (const id of Object.keys(cnBaralhos())) await cnTirarBaralho(id);
+    if (fcCofre()) await cnPedir('DELETE', '/api/cofre');
+  } catch (e) { falar('Não troquei: não consegui apagar tudo do endereço antigo, ' + (e.message || 'sem internet') + '. Tente de novo.', true); return; }
   localStorage.removeItem(CN_CHAVE);
-  guardar(CN_ENVIADAS, {});
-  falar('Endereço trocado. Copie o novo e cole no claude.ai.', true);
+  const tinhaSenha = !!fcCofre();
+  fcEsquecer(); localStorage.removeItem(FC_ZERADO);
+  falar('Endereço trocado. Copie o novo e cole no claude.ai.' + (tinhaSenha ? ' Para as fichas, crie a senha de novo.' : ''), true);
 };
 
 // ---------------------------------------------------------------- baralhos próprios no Claude

@@ -15,7 +15,7 @@ function ajustesParaCopia() {
   const o = {};
   for (let i = 0; i < localStorage.length; i++) {
     const k = localStorage.key(i);
-    if (k === 'anima.conector') continue; // o endereço secreto do conector não sai do aparelho
+    if (k.startsWith('anima.conector')) continue; // o endereço, a chave do cofre e o que foi mandado não saem do aparelho
     let v = localStorage.getItem(k);
     if (/^tarot\.cfg(@|$)/.test(k)) {
       try { const c = JSON.parse(v); if (c && typeof c === 'object') { delete c.chave; delete c.mpToken; v = JSON.stringify(c); } } catch (e) { /* fica como está */ }
@@ -65,11 +65,11 @@ window.copiaRestaurada = (ok, erro) => {
   // a chave do Gemini deste celular continua (ela não vai nas cópias)
   const mpToken = CFG.mpToken || '';
   const chave = CFG.chave || '', ultima = localStorage.getItem('anima.ultimaCopia');
-  const conector = localStorage.getItem('anima.conector');
+  const conector = Object.entries(localStorage).filter(([k]) => k.startsWith('anima.conector'));
   localStorage.clear();
-  if (conector) localStorage.setItem('anima.conector', conector);
   if (ultima) localStorage.setItem('anima.ultimaCopia', ultima);
   Object.entries(dados).forEach(([k, v]) => { if (typeof v === 'string') localStorage.setItem(k, v); });
+  conector.forEach(([k, v]) => localStorage.setItem(k, v)); // por cima: cópia antiga pode trazer algum
   if (chave || mpToken) {
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);

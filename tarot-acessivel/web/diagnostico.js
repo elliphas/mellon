@@ -5,6 +5,17 @@
 // ou, se não houver, a mais nova que existir.
 // Cada item: [texto, aviso]. O aviso diz o que já foi conferido e onde.
 const DIAG_LISTAS = {
+  '1.62': [
+    ['Fichas e consultas no Claude (novo)', [
+      ['Em Perfil e ajustes, Fichas e consultas no Claude: criar a senha, ligar o envio das fichas e mandar agora.', 'testado no navegador; TalkBack e servidor real não testados'],
+      ['No Claude, com a senha, pedir um jogo para uma ficha inventada. No app, Consulentes, Buscar consultas do Claude: a consulta aparece na ficha, com cartas e fotos, sem repetir se buscar de novo.', 'testado no navegador'],
+      ['Mandar o arquivo dessa consulta: o PDF sai com as cartas e a leitura.', 'não testado'],
+      ['Destravar por 30 minutos, trancar e zerar. Três senhas erradas no chat bloqueiam até liberar no app.', 'testado no navegador']
+    ]],
+    ['Padrão de jogo no Claude (novo)', [
+      ['Escolher baralho, quantidade, apoio e estilo. No Claude, /anima só com o nome e a pergunta usa esse padrão.', 'não testado no claude.ai']
+    ]]
+  ],
   '1.59': [
     ['Baralhos na tela inicial (novo)', [
       ['A tela inicial tem o botão Baralhos. Nele, os seus vêm primeiro e os que vêm com o app ficam no fim, cada grupo com o seu título.', 'testado no navegador']

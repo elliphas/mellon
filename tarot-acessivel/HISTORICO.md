@@ -413,3 +413,11 @@ Fases 1 (runas) e 6 (I Ching) de `PLANO.md` feitas no código (13/12/2026). Falt
 ## Arquivado do CONTEXTO.md em 2026-12-26
 
 **Vidavox em Cálculos (23/12/2026), 1.55:** modo "Dados da sua vida (Vidavox)" em `web/calculos.js` (`clVida`), textos dos signos em `calculos-dados.js`. Também "Assim falou o Profeta" (`clProfecias`, textos sem gênero). Créditos dos dois só em "Como usar e créditos", não no resultado. Corrigido do original: 22 e 23/11 ficavam sem signo, aceitava data impossível ou futura, dia da semana errado antes de 1900, "hortência". Acessibilidade sem falha. Não testado: TalkBack no aparelho.
+
+## Arquivado do CONTEXTO.md em 2026-12-27
+
+**1.55 lançada (23/12/2026), não testada no aparelho:** Vidavox, Profeta, I Ching em partes e textos do I Ching-VOX no aparelho (parágrafos abaixo, escritos antes de compilar); linhas dos hexagramas 40 a 64 reescritas com palavras próprias. Testar no celular: botão que abre o zip.
+
+## Arquivado do CONTEXTO.md em 2026-12-27
+
+**Mapa na consulta com significados (24/12/2026), sem compilar:** `CS_COLETA.mapa` (`web/consulta-mesa.js`) agora guarda sempre a leitura, como o combo. Conferido no navegador e em `testar_consulta_texto.js`; não testado no celular.

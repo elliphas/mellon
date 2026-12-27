@@ -231,8 +231,71 @@
   <button id="cf-claude-copiar">Copiar o endereço do conector</button>
   <button id="cf-claude-trocar">Trocar o endereço</button>
   </details>
+  <button id="b-claude-fichas" data-icone="perfil">Fichas e consultas no Claude</button>
+  <button id="b-padrao-jogo" data-icone="cartas">Padrão de jogo no Claude</button>
   <button id="b-diagnostico" data-icone="livro">Diagnóstico: lista para testar esta versão</button>
   <button id="b-como" data-icone="ajuda">Como usar e créditos</button>
+  <button class="voltar">Voltar</button>
+</section>
+
+<!-- ===================== Fichas e consultas no Claude ===================== -->
+<section class="tela" id="tela-claude-fichas" hidden>
+  <h2 tabindex="-1">Fichas e consultas no Claude</h2>
+  <p class="ajuda">Com o conector do Claude, você pede na conversa para ler a ficha de um consulente ou criar uma consulta, e ela entra aqui no Ânima. Nada vai sem você ligar.</p>
+  <p class="ajuda">Fichas são dados de outras pessoas. Elas vão cifradas e ficam trancadas com a sua senha. O que o Claude ler fica escrito no histórico da conversa, mesmo depois de trancar ou zerar.</p>
+  <h3>Senha</h3>
+  <p id="fc-estado"></p>
+  <button id="fc-destravar" class="principal" hidden>Destravar por 30 minutos</button>
+  <button id="fc-trancar" hidden>Trancar agora</button>
+  <button id="fc-senha">Criar a senha</button>
+  <p class="ajuda">Destravar aqui evita escrever a senha na conversa. Depois de 30 minutos tranca sozinho. Três senhas erradas bloqueiam, e só esta tela libera.</p>
+  <h3>O que vai para o Claude</h3>
+  <label class="marca"><input type="checkbox" id="fc-mandar"> Mandar as fichas dos consulentes deste perfil</label>
+  <p class="ajuda">Ligado, manda agora e depois só o que mudar, quando a tela inicial abrir. Desligar tira as fichas do servidor. Para deixar uma pessoa de fora, abra a ficha dela.</p>
+  <div id="fc-partes" hidden>
+    <label class="marca"><input type="checkbox" id="fc-nasc"> Com data, hora e lugar de nascimento</label>
+    <label class="marca"><input type="checkbox" id="fc-notas"> Com as minhas anotações</label>
+    <label class="marca"><input type="checkbox" id="fc-historico"> Com o histórico: perguntas, resultados e recados</label>
+    <button id="fc-agora">Mandar agora</button>
+  </div>
+  <p id="fc-foram" class="ajuda"></p>
+  <h3>Consultas feitas no Claude</h3>
+  <p class="ajuda">Entram na ficha da pessoa, com as tiragens na mesa e as fotos no PDF. Buscar de novo não repete.</p>
+  <button id="fc-buscar" hidden>Buscar consultas do Claude</button>
+  <h3>Apagar</h3>
+  <p class="ajuda">Zerar apaga tudo o que está no servidor do conector. Neste aparelho nada é apagado. Fichas e consultas também somem do servidor depois de 30 dias sem uso.</p>
+  <button id="fc-zerar" class="perigo">Zerar tudo no conector</button>
+  <button class="voltar">Voltar</button>
+</section>
+
+<!-- ===================== Padrão de jogo no Claude ===================== -->
+<section class="tela" id="tela-padrao-jogo" hidden>
+  <h2 tabindex="-1">Padrão de jogo no Claude</h2>
+  <p class="ajuda">O jogo que vale quando você só faz a pergunta na conversa. O que você disser lá troca só aquela vez. Também dá para mudar o padrão pela conversa, e ele aparece aqui.</p>
+  <p id="pj-estado"></p>
+  <h3>Tiragem principal</h3>
+  <label for="pj-baralho">Baralho da principal</label>
+  <select id="pj-baralho"></select>
+  <label for="pj-tiragem">Tiragem da principal</label>
+  <select id="pj-tiragem"></select>
+  <div id="pj-qtd-caixa"><label for="pj-qtd">Quantas cartas da principal</label>
+  <input type="number" id="pj-qtd" inputmode="numeric" min="1" max="78"></div>
+  <label class="marca"><input type="checkbox" id="pj-invertidas"> Cartas invertidas da principal</label>
+  <h3>Apoio</h3>
+  <label class="marca"><input type="checkbox" id="pj-apoio"> Tirar também cartas de apoio</label>
+  <div id="pj-apoio-caixa" hidden>
+  <label for="pja-baralho">Baralho do apoio</label>
+  <select id="pja-baralho"></select>
+  <label for="pja-tiragem">Tiragem do apoio</label>
+  <select id="pja-tiragem"></select>
+  <div id="pja-qtd-caixa"><label for="pja-qtd">Quantas cartas do apoio</label>
+  <input type="number" id="pja-qtd" inputmode="numeric" min="1" max="78"></div>
+  <label class="marca"><input type="checkbox" id="pja-invertidas"> Cartas invertidas do apoio</label>
+  </div>
+  <h3>Leitura</h3>
+  <label for="pj-estilo">Estilo da leitura (opcional, por exemplo: direta, sem rodeios, carta por carta e um resumo no fim)</label>
+  <textarea id="pj-estilo" rows="3" maxlength="2000"></textarea>
+  <button class="principal" id="pj-salvar">Salvar o padrão</button>
   <button class="voltar">Voltar</button>
 </section>
 
@@ -241,6 +304,7 @@
   <h2 tabindex="-1">Consulentes</h2>
   <p class="ajuda">Cada consulente tem as suas consultas. Delas sai o arquivo da pessoa, para mandar.</p>
   <button class="principal" id="cs-novo" data-icone="perfil">Novo consulente</button>
+  <button id="cs-claude-buscar" hidden>Buscar consultas do Claude</button>
   <p id="cs-vazio" class="ajuda">Nenhum consulente ainda. Toque em Novo consulente, ou em Consultar na tela inicial.</p>
   <button id="cs-eu" data-icone="livro">Para mim</button>
   <ul class="lista" id="cs-lista"></ul>
@@ -275,6 +339,7 @@
   <button class="principal" id="cn-mandar-arquivo">Mandar o arquivo</button>
   <details id="cn-mais-det"><summary>Mais opções</summary>
   <button id="cn-arquivo">Outras opções do arquivo</button>
+  <label class="marca" id="cn-sem-claude-caixa" hidden><input type="checkbox" id="cn-sem-claude"> Nunca mandar esta ficha para o Claude</label>
   <button id="cn-apagar" class="perigo">Apagar este consulente e as consultas dele</button>
   </details>
   <button class="voltar">Voltar</button>
@@ -2035,6 +2100,8 @@
 <script src="consulta-mesa.js"></script>
 <script src="arquivo.js"></script>
 <script src="conector.js"></script>
+<script src="cofre-cripto.js"></script>
+<script src="conector-fichas.js"></script>
 <script src="acoes-padrao.js"></script>
 <script src="sons-oraculos.js"></script>
 <script src="pagamento.js"></script>
