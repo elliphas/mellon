@@ -80,20 +80,25 @@ function lpImagens(x) {
   if (!x.imagens) x.imagens = x.desenhar().then(async (l) => { for (const i of l) { i.f = await ljEspremer(i.cv); i.url = i.cv.toDataURL('image/jpeg', 0.88); i.cv = null; } return l; }).catch((e) => { x.imagens = null; throw e; });
   return x.imagens;
 }
-const lpIds = (p) => Promise.all(['mapa', 'capa', 'calculo'].map((i) => ljIdFoto(p.id, i)));
-/** Se o cálculo já está na resposta, publicado ou no rascunho. */
-async function lpFoi(p) { const ids = await lpIds(p); return p.itens.some((i) => ids.includes(i.id)); }
+const lpPartes = (x) => x.texto.match(/[\s\S]{1,40000}/gu);
+const lpIdTexto = async (base, k) => (k ? seloHex(await seloResumo(base + k)).slice(0, 12) : base);
+/** Se o cálculo já está inteiro na resposta. Vale o texto, que vai depois das imagens: envio pela metade tenta de novo. */
+async function lpFoi(p, x) {
+  const base = await ljIdFoto(p.id, 'calculo');
+  for (let k = 0; k < lpPartes(x).length; k++) { const id = await lpIdTexto(base, k); if (!p.itens.some((i) => i.id === id)) return false; }
+  return true;
+}
 /** Põe o cálculo no rascunho da loja: as imagens com a descrição, e o texto preso à última. Repetir não manda duas vezes. */
 async function lpGuardarCalculo(p, x) {
-  const pub = ljClienteDe(p.cid).pub, partes = x.texto.match(/[\s\S]{1,40000}/gu), imagens = CFG.lojaSemFotos ? [] : await lpImagens(x).catch(() => []); // sem a imagem, o texto vai assim mesmo: Conferir já avisou
+  const pub = ljClienteDe(p.cid).pub, partes = lpPartes(x), imagens = CFG.lojaSemFotos ? [] : await lpImagens(x).catch(() => []); // sem a imagem, o texto vai assim mesmo: Conferir já avisou
   let de; for (const i of imagens) { de = await ljIdFoto(p.id, i.id); await ljMandarFoto(p, de, { nome: i.nome, mime: 'image/jpeg', w: i.f.w, h: i.f.h, cartas: [], alt: i.alt }, i.f.bytes); }
   const base = await ljIdFoto(p.id, 'calculo');
-  for (let k = 0; k < partes.length; k++) await ljAgir({ acao: 'responder', id: p.id, de, item: k ? seloHex(await seloResumo(base + k)).slice(0, 12) : base, selo: await seloFechar(pub, { texto: (de || k ? '' : x.titulo + '\n') + partes[k] }) });
+  for (let k = 0; k < partes.length; k++) await ljAgir({ acao: 'responder', id: p.id, de, item: await lpIdTexto(base, k), selo: await seloFechar(pub, { texto: (de || k ? '' : x.titulo + '\n') + partes[k] }) });
 }
 /** Guarda o cálculo na consulta do pedido, com as imagens, uma vez só. */
 async function lpNaConsulta(c, p, x) {
   if (!x || x.erro) return;
-  let it = c.itens.find((i) => i.daLoja === p.id && i.tipo === x.qual); if (it && it.texto === x.texto) return;
+  let it = c.itens.find((i) => i.daLoja === p.id && i.tipo === x.qual); if (it && it.texto === x.texto && (!x.desenhar || (await csImgGet(it.id)).length)) return; // imagem que falhou antes é refeita
   if (!it) { it = { id: csId('i'), tipo: x.qual, titulo: x.titulo, pergunta: '', texto: x.texto, data: Date.now(), nota: '', recado: '', daLoja: p.id }; c.itens.push(it); } else Object.assign(it, { titulo: x.titulo, texto: x.texto });
   csSalvarQ(); const l = await lpImagens(x).catch(() => []); if (l.length) await csImgPut(it.id, l.map((i) => i.url));
 }
@@ -175,11 +180,11 @@ function lpLimpar() {
 // ---------------------------------------------------------------- a tela
 const lpVaiCalculo = (p) => (p.id in lj.semCalc ? !lj.semCalc[p.id] : p.estado !== 'publicado');
 /** O cálculo que vai com a resposta, ou nulo. */
-async function lpQueVai(p, q) { const x = lpCalcular(p, q); return x && !x.erro && lpVaiCalculo(p) && !(await lpFoi(p)) ? x : null; }
+async function lpQueVai(p, q) { const x = lpCalcular(p, q); return x && !x.erro && lpVaiCalculo(p) && !(await lpFoi(p, x)) ? x : null; }
 const lpPedidoAberto = async (p) => ljAbrirSelo('p' + p.id + p.cif.slice(-12), p.cif);
 /** As partes de cartas e mapa, do Claude e de mais opções. */
 async function lpTela(p, q, nota) {
-  const nome = ljNome(p.cid), aberto = lcAberto(p), pode = lpPode(p) && !!ljClienteDe(p.cid), x = pode ? lpCalcular(p, q) : null, foi = x && await lpFoi(p), con = ljConsultaDe(p);
+  const nome = ljNome(p.cid), aberto = lcAberto(p), pode = lpPode(p) && !!ljClienteDe(p.cid), x = pode ? lpCalcular(p, q) : null, foi = x && !x.erro && await lpFoi(p, x), con = ljConsultaDe(p);
   const tem = lj.tir.length || p.itens.some((i) => i.foto) || (con && csItensDe(con).some((y) => y.k === 'leitura')), o = p.servico.oraculo, outro = o && !['cartas', 'mapa', 'sinastria', 'calculos'].includes(o);
   if (telaAtual !== 'loja-pedido' || lj.pedido !== p.id) return;
   const consulta = (classe) => ljBotao('Abrir a consulta no Ânima', () => ljConsulta(p, q, nota), classe);
@@ -246,7 +251,7 @@ async function lpMandar(o) {
 }
 /** O que vai e o que falta, em frases. */
 async function lpConferir(o) {
-  const { p, q, t, tir, calc } = o, vai = [], falta = [], semFoto = CFG.lojaSemFotos, todos = p.itens, rasc = todos.filter((i) => !i.pub && !todos.some((x) => x.id === i.de)), x = lpCalcular(p, q), foi = await lpFoi(p);
+  const { p, q, t, tir, calc } = o, vai = [], falta = [], semFoto = CFG.lojaSemFotos, todos = p.itens, rasc = todos.filter((i) => !i.pub && !todos.some((x) => x.id === i.de)), x = lpCalcular(p, q), foi = x && !x.erro && await lpFoi(p, x);
   let roda = true; if (calc && calc.desenhar && !semFoto) { falar('Conferindo.'); try { await lpImagens(calc); } catch (e) { roda = false; falta.push('A roda do mapa não ficou pronta: ' + e.message + '. Vai só o texto.'); } }
   if (calc) vai.push(calc.desenhar && (semFoto || !roda) ? calc.semImagem : calc.dito);
   if (tir.length) vai.push(csPlural(tir.length, 'tiragem', 'tiragens') + (semFoto ? ', sem foto' : ', com a foto das cartas') + ': ' + tir.map((y) => y.nome).join(' e '));

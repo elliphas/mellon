@@ -247,7 +247,8 @@ const ljTiragensDaConsulta = (p, q) => ljFaltam(p, q, csItensDe(q).filter((x) =>
 async function ljFaltam(p, q, l) {
   const vao = [], irmaos = [p].concat(((q && q.lojaPedidos) || []).filter((id) => id !== p.id).map(ljPedidoDe).filter(Boolean));
   for (const x of l) {
-    let foi = false; for (const y of irmaos) { const f = await ljIdFoto(y.id, x.id); if (y.itens.some((i) => i.id === f)) foi = true; }
+    // foto ainda no rascunho sem a leitura dela é envio pela metade, e vai de novo
+    let foi = false; for (const y of irmaos) { const f = await ljIdFoto(y.id, x.id), foto = y.itens.find((i) => i.id === f); if (foto && (foto.pub || !x.leitura || y.itens.some((i) => i.de === f))) foi = true; }
     if (!foi && x.h.cartas.some(Boolean)) vao.push(x);
   }
   return vao;
@@ -304,6 +305,7 @@ ljTravar('ln-criar', async () => {
   const v = (x) => $('ln-' + x).value.trim(), erro = (x, msg) => { $('ln-' + x).focus(); throw new Error(msg); }, nome = v('nome');
   if (nome.length < 2) erro('nome', 'Escreva o nome completo.');
   const d = clData(v('data')); if (d === undefined) erro('data', 'Não entendi a data. Escreva dia, mês e ano, por exemplo 25/03/1990.');
+  if (d && Date.UTC(d.y, d.m - 1, d.d) > Date.now()) erro('data', 'Essa data de nascimento ainda não chegou. Confira o ano.');
   if (mptHora(v('hora')) === undefined) erro('hora', 'Não entendi a hora. Escreva assim: 14:30.');
   const n = { nome, data: d ? ljDataIso(d.d + '/' + d.m + '/' + d.y) : '', hora: v('hora'), lugar: v('lugar') }, contato = v('contato');
   if (!lj.dados) lj.dados = await ljPedir('GET', '');
