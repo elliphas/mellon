@@ -1,9 +1,9 @@
 // Ânima: as funções do conector do Claude que se ligam e desligam em Ajustes. Só dados, sem tela.
 // O app e o servidor leem esta mesma lista (conector/preparar.js junta este arquivo ao do conector).
-// Tudo nasce ligado. Função nova: uma linha aqui, e o id no porteiro do conector (FUNCAO_DA) ou na skill anima.
+// Tudo nasce ligado, menos o que tem true no fim da linha: isso manda dado de cliente, e só se liga no aparelho. Função nova: uma linha aqui, e o id no porteiro do conector (FUNCAO_DA) ou na skill anima.
 'use strict';
 
-// [grupo, [[id, nome, o que faz]]]
+// [grupo, [[id, nome, o que faz, nasce desligada]]]
 const CF_GRUPOS = [
   ['Jogar', [
     ['sorteio', 'Sortear cartas', 'Tira cartas de um baralho na conversa, sem gravar.'],
@@ -65,14 +65,17 @@ const CF_GRUPOS = [
     ['ajustes', 'Ajustes', 'Lê e muda aparência, sons, gestos e outros ajustes. Senhas e chaves ficam de fora.'],
     ['ajuda_app', 'Dúvidas do aplicativo', 'Responde como se usa o Ânima com o texto de Como usar.']
   ]],
+  ['Loja', [
+    ['loja', 'Pedidos da loja', 'Nasce desligada. Ligada, a pergunta do cliente passa a ficar no conector, cifrada com a sua senha, e é lida pelo Claude, com o nome, o serviço e o prazo. Só os pedidos sem resposta. Não vão áudio, nascimento, contato nem pagamento. O rascunho que o Claude escrever só chega ao cliente se você publicar aqui.', true]
+  ]],
   ['Administrar pela conversa', [
     ['destrancar', 'Destrancar com a senha escrita', 'Desligado, só o botão Destravar daqui abre as fichas.'],
     ['zerar', 'Zerar o conector', 'Apaga tudo do servidor, depois de você confirmar na conversa.']
   ]]
 ];
-const CF_FUNCOES = CF_GRUPOS.flatMap(([grupo, l]) => l.map(([id, nome, ajuda]) => ({ id, nome, ajuda, grupo })));
+const CF_FUNCOES = CF_GRUPOS.flatMap(([grupo, l]) => l.map(([id, nome, ajuda, off]) => ({ id, nome, ajuda, grupo, soAqui: !!off })));
 const cfFuncao = (id) => CF_FUNCOES.find((f) => f.id === id);
-/** ligadas: {id: false} para as desligadas; o que não está escrito está ligado. */
-const cfLigada = (ligadas, id) => !(ligadas && ligadas[id] === false);
+/** ligadas: {id: true ou false}; o que não está escrito está como nasceu. soAqui: nasce desligada, e só se liga no aparelho. */
+const cfLigada = (ligadas, id) => { const v = ligadas && ligadas[id]; return typeof v === 'boolean' ? v : !(cfFuncao(id) || {}).soAqui; };
 /** Só os ids que existem, em verdadeiro ou falso. */
 function cfLimpar(ligadas) { const o = {}; CF_FUNCOES.forEach((f) => { if (ligadas && typeof ligadas[f.id] === 'boolean') o[f.id] = ligadas[f.id]; }); return o; }

@@ -39,4 +39,5 @@ const LJ_PADRAO = {
   servicos: LJ_SERVICOS
 };
 const LJ_MAX = { nome: 60, texto: 4000, pergunta: 3000, creditos: 100000, valor: 10000000, pacotes: 20, servicos: 60, arquivo: 20 * 1048576 };
-const LJ_PRIVACIDADE = 1; // sobe quando o texto de privacidade da página mudar: a página pede o aceite de novo
+const LJ_PRIVACIDADE = 2; // sobe quando o texto de privacidade da página mudar: a página pede o aceite de novo
+const LJ_PRIVACIDADE_CLAUDE = 2; // o primeiro texto que fala do Claude: pedido de quem aceitou um mais antigo não vai para o conector

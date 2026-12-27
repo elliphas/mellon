@@ -3,7 +3,7 @@
 // Carregado depois de conector-fichas.js (usa cnPedir, fcCofre, fcGarantir, pjMostrar) e de funcoes-dados.js.
 //
 // Regras:
-//   Tudo nasce ligado. Desligar aqui vale na hora no app e, com internet, no conector.
+//   Tudo nasce ligado, menos os pedidos da loja. Desligar aqui vale na hora no app e, com internet, no conector.
 //   Agenda, diário, significados e modelos moram no aparelho. Só vão para o conector se a pessoa marcar isso em
 //   Fichas e consultas no Claude; o que o Claude criou vem sempre, e a mudança feita aqui volta para lá.
 //   Vale o que mudou por último. Agenda e diário vão cifrados. Quem está em "Nunca mandar esta ficha" fica de fora.
@@ -17,7 +17,7 @@ const isoFala = (iso) => { const [y, m, d] = iso.split('-').map(Number); return 
 const FN_CHAVE = 'tarot.funcoesConector'; // {ligadas: {id: false}, quando (versão do servidor), sujo}; vai na cópia
 const fnLer = () => guardado(FN_CHAVE, null) || { ligadas: {}, quando: 0 };
 const fnLigada = (id) => cfLigada(fnLer().ligadas, id);
-const fnAlguma = (l) => CF_FUNCOES.some((f) => !cfLigada(l, f.id));
+const fnAlguma = (l) => CF_FUNCOES.some((f) => cfLigada(l, f.id) !== cfLigada({}, f.id)); // algo mudou do que veio de fábrica
 let fnFila = Promise.resolve();
 /** Um pedido por vez, na ordem dos toques. Devolve 'veio' se mudou na conversa. */
 function fnSincronizar() { const r = fnFila.then(fnTrocar); fnFila = r.catch(() => {}); return r; }
@@ -37,6 +37,8 @@ async function fnTrocar() {
 }
 /** Endereço novo do conector: o que está desligado tem de chegar lá. */
 function fnReenviar() { const p = fnLer(); if (!fnAlguma(p.ligadas)) return; guardar(FN_CHAVE, { ligadas: p.ligadas, quando: 0, sujo: true }); fnSincronizar().catch(() => {}); }
+/** Os pedidos da loja param de ir, calado: a loja saiu daqui ou o conector foi zerado. */
+function fnLojaDesligar() { const p = fnLer(); if (cfLigada(p.ligadas, 'loja')) guardar(FN_CHAVE, { ligadas: Object.assign({}, p.ligadas, { loja: false }), quando: p.quando, sujo: true }); }
 
 function fnEstado() {
   const p = fnLer(), n = CF_FUNCOES.filter((f) => !cfLigada(p.ligadas, f.id)).length;
@@ -51,7 +53,12 @@ function fnDesenhar() {
       const r = criarEl('label', '', 'marca'), c = document.createElement('input'), p = criarEl('p', ajuda, 'ajuda');
       c.type = 'checkbox'; c.id = 'fn-' + id; c.checked = cfLigada(l, id); p.id = 'fn-' + id + '-d';
       c.setAttribute('aria-describedby', p.id);
-      c.onchange = () => fnMudar({ [id]: c.checked }, nome + (c.checked ? ', ligada.' : ', desligada.'));
+      c.onchange = async () => {
+        const sim = c.checked;
+        if (id === 'loja' && sim && !(await lcPermitir())) { c.checked = false; c.focus(); return; }
+        await fnMudar({ [id]: sim }, nome + (sim ? ', ligada.' : ', desligada.'));
+        if (id === 'loja') await lcMudou(sim);
+      };
       r.append(c, ' ' + nome); caixa.append(r, p);
     });
   });
@@ -67,7 +74,13 @@ PREPARAR['aj-conector'] = async () => {
   fnDesenhar();
   try { if (await fnSincronizar() === 'veio' && telaAtual === 'aj-conector') { fnDesenhar(); falar('As funções mudaram na conversa com o Claude. A lista já está certa.'); } else fnEstado(); } catch (e) { /* sem internet: fica o daqui */ }
 };
-const fnTodas = (sim) => { const o = {}; CF_FUNCOES.forEach((f) => { o[f.id] = sim; }); fnMudar(o, sim ? 'Liguei todas.' : 'Desliguei todas.'); fnDesenhar(); };
+/** Ligar todas não liga o que manda dado de cliente: isso tem pergunta própria. */
+const fnTodas = async (sim) => {
+  const o = {}, loja = fnLigada('loja'); CF_FUNCOES.forEach((f) => { if (!sim || !f.soAqui) o[f.id] = sim; });
+  const vai = fnMudar(o, !sim ? 'Desliguei todas.' : loja ? 'Liguei todas.' : 'Liguei todas, menos Pedidos da loja, que você liga na caixa dela.');
+  fnDesenhar(); await vai;
+  if (!sim && loja) lcQuieto();
+};
 $('fn-ligar').onclick = () => fnTodas(true);
 $('fn-desligar').onclick = () => fnTodas(false);
 

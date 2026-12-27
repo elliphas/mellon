@@ -58,7 +58,7 @@ const DONO = 501;
     await p.evaluate(() => { window.__falas = []; }); await b('Dar ou tirar créditos').click(); await sim('300'); await p.waitForTimeout(150); await fala(/Dei 300/, () => sim('presente')); ok((await eu()).saldo.disponivel === 300, 'dar créditos');
     await b('Ver o extrato').click(); await p.waitForSelector('#lk-extrato li'); ok(/mais 300/.test(await corpo()), 'extrato'); await foto('app-cliente');
     // ---- compra
-    await chamar('POST', '/api/aceite', { versao: 1 }, l.auth); const cid = selo.seloSorte(6); await chamar('PUT', '/api/compra/' + cid, { pacote: 'p20', valor: 2000, creditos: 20 }, l.auth); await chamar('POST', '/api/compra/' + cid + '/paguei', {}, l.auth);
+    await chamar('POST', '/api/aceite', { versao: 2 }, l.auth); const cid = selo.seloSorte(6); await chamar('PUT', '/api/compra/' + cid, { pacote: 'p20', valor: 2000, creditos: 20 }, l.auth); await chamar('POST', '/api/compra/' + cid + '/paguei', {}, l.auth);
     const e1 = await eu(), dados1 = { nome: 'Íris Inventada', data: '1990-03-25', hora: '14:30', lugar: 'Olinda' }, envia = async (o, mais) => { const id = selo.seloSorte(6), r = await chamar('PUT', '/api/pedido/' + id, Object.assign({ dono: e1.loja.dono, cif: await selo.seloFechar(e1.loja.dono, o), copia: await selo.seloFechar(e1.pub, o) }, mais), l.auth); assert(r.status === 200, JSON.stringify(r)); return id; };
     const pid = await envia({ pergunta: '<img src=x onerror=alert(1)> Mudo de casa?', nascimento: dados1 }, { servico: 'mapa', preco: 80 });
     await tela('inicio'); await p.evaluate(() => { lj.quando = 0; ir('config', true); ir('inicio', true); }); await p.waitForFunction(() => /2 coisas esperam/.test($('b-inicio-loja').textContent)); ok(true, 'a tela inicial diz quantas coisas esperam');

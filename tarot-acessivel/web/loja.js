@@ -9,7 +9,7 @@
 
 const SERVIDOR_LOJA = window.__servidorLoja || 'https://anima-loja.valfenda-sam.workers.dev';
 const LJ_CHAVE = 'anima.loja', LJ_FICHAS = 'anima.lojaFichas'; // {chave, pub, priv} e {cliente: {ficha, perfil}}
-const lj = { dados: null, quando: 0, pedido: '', cliente: '', item: null, abertos: new Map(), refs: {}, indo: false };
+const lj = { dados: null, quando: 0, pedido: '', cliente: '', item: null, abertos: new Map(), refs: {}, textos: {}, indo: false };
 const ljEu = () => { const c = guardado(LJ_CHAVE, null); return c && c.ligada ? c : null; };
 const ljReais = (c) => 'R$ ' + (c / 100).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+,)/g, '.');
 const ljCred = (n) => csPlural(n, 'crédito', 'créditos');
@@ -64,7 +64,7 @@ const ljLista = (l) => ljEl('ul', { classe: 'lista' }, l.map((x) => ljEl('li', {
 /** Traz tudo do servidor e redesenha a tela aberta. */
 async function ljAtualizar() {
   const d = await ljPedir('GET', '');
-  lj.dados = d; lj.quando = Date.now(); ljBotaoInicio();
+  lj.dados = d; lj.quando = Date.now(); ljBotaoInicio(); lcQuieto();
   if (LJ_TELAS[telaAtual]) await LJ_TELAS[telaAtual]();
 }
 async function ljFazer(o, antes) { const r = await ljAgir(o); if (antes) antes(); await ljAtualizar(); falar(r.texto); return r; }
@@ -103,7 +103,7 @@ LJ_TELAS.loja = () => {
   const f = d.resumo; $('lj-resumo').textContent = 'Neste mês entraram ' + ljReais(f.valorMes) + ', em ' + csPlural(f.vendasMes, 'venda', 'vendas') + '. ' + csPlural(f.entregues, 'pedido respondido', 'pedidos respondidos') + '. Ainda por entregar: ' + ljCred(f.livres + f.reservados) + '.';
   $('lj-pausar').textContent = c.pausada ? 'Abrir a loja de novo' : 'Pausar a loja';
 };
-const ljBotaoPedido = (p) => { const b = ljBotao(ljNome(p.cid) + ': ' + p.servico.nome + ', ' + LJ_ESTADO[p.estado] + (['novo', 'aceito'].includes(p.estado) ? ', prazo ' + ljQuando(p.prazo) : ', ' + csData(p.publicado || p.criado)), () => ljAbrirPedido(p.id)); return b; };
+const ljBotaoPedido = (p) => { const b = ljBotao(ljNome(p.cid) + ': ' + p.servico.nome + ', ' + LJ_ESTADO[p.estado] + (['novo', 'aceito'].includes(p.estado) ? ', prazo ' + ljQuando(p.prazo) + (lcRascunho(p) ? ', com rascunho do Claude' : '') : ', ' + csData(p.publicado || p.criado)), () => ljAbrirPedido(p.id)); return b; };
 function ljDepoimento(x) {
   const nome = ljNome(x.cid);
   return ljEl('div', { classe: 'barra-consulta' }, ljEl('h4', {}, 'De ' + nome + ', ' + csData(x.quando)), ljP(x.texto, 'texto-loja'), ljP(!x.autoriza ? 'Só para você: a pessoa não autorizou publicar.' : (x.estado === 'publicado' ? 'Está na página da loja' : 'Pode publicar') + (x.assina ? ', com o primeiro nome.' : ', sem o nome.')),
@@ -158,6 +158,7 @@ const ljSegredoDe = (c) => (c && c.minha ? ljAbrirSelo('c' + c.id + c.paraDono.s
 const ljNasc = (n) => [n.nome, n.data && ljDia(n.data), n.hora, n.lugar].filter(Boolean).join(', ') + '.';
 LJ_TELAS['loja-pedido'] = async () => {
   const p = ljPedidoDe(lj.pedido); if (!p) { $('lq-titulo').textContent = 'Pedido'; ljPor('lq-corpo', [ljP('Este pedido não está mais na loja.')]); $('lq-responder').hidden = true; return; }
+  if (lj.textoDe !== p.id) { if (lj.textoDe) lj.textos[lj.textoDe] = $('lq-texto').value; $('lq-texto').value = lj.textos[p.id] || ''; lj.textoDe = p.id; } // o que se escreveu para uma pessoa não aparece no pedido de outra
   const nome = ljNome(p.cid), c = ljClienteDe(p.cid), q = await ljAbrirSelo('p' + p.id + p.cif.slice(-12), p.cif), nota = p.nota && await ljAbrirSelo('n' + p.nota.slice(-20), p.nota), aberto = ['novo', 'aceito'].includes(p.estado);
   const sg = p.itens.length ? await ljSegredoDe(c) : null, itens = p.itens.length ? (await ljPedir('GET', '/pedido/' + p.id).catch(() => p)).itens : [];
   const ditos = []; for (const i of itens) { const o = sg && i.selo ? await ljAbrirSelo('i' + i.id, i.selo, sg.priv) : null; ditos.push(i.tipo === 'texto' ? 'Texto' + (o ? ': ' + o.texto : '') : 'Arquivo' + (o ? ': ' + o.nome : '') + ', ' + (i.tam / 1048576).toFixed(1).replace('.', ',') + ' megabytes'); }
@@ -182,7 +183,8 @@ LJ_TELAS['loja-pedido'] = async () => {
     aberto && ljBotao('Recusar o pedido', async () => { const t = await perguntar('Recusar? ' + (p.servico.preco ? 'Os créditos voltam para ' + nome + '.' : ''), { campo: true, rotulo: 'Motivo, que a pessoa vai ler, se quiser', sim: 'Recusar' }); if (t !== null) await ljFazer({ acao: 'recusar', id: p.id, motivo: t }); }, 'perigo'),
     pubs.length && ljEl('h3', {}, 'Já publicado'), pubs.map((i) => linha(i, itens.indexOf(i))),
     rasc.length && ljEl('h3', {}, 'Rascunho, que só você vê'), rasc.map((i) => linha(i, itens.indexOf(i))),
-    rasc.length && ljBotao('Publicar o rascunho para ' + nome, () => ljPublicar(p), 'principal')
+    rasc.length && ljBotao('Publicar o rascunho para ' + nome, () => ljPublicar(p), 'principal'),
+    lcNoPedido(p)
   ]);
   $('lq-responder').hidden = !['novo', 'aceito', 'publicado'].includes(p.estado) || !c;
 };
@@ -213,11 +215,11 @@ async function ljGuardarArquivo(p, nome, mime, bytes) {
 const ljTravar = (id, f) => { const b = $(id); b.onclick = async () => { if (lj.indo) return; lj.indo = true; try { await f(); } catch (e) { falar(e.message, true); } finally { lj.indo = false; } }; };
 ljTravar('lq-guardar', async () => {
   const p = ljPedidoDe(lj.pedido), t = $('lq-texto').value.trim(); if (!t) { falar('Escreva a resposta.', true); $('lq-texto').focus(); return; }
-  await ljGuardarTexto(p, t); $('lq-texto').value = ''; await ljAtualizar(); falar('Texto no rascunho.');
+  await ljGuardarTexto(p, t); $('lq-texto').value = ''; lcUsado(p.id); await ljAtualizar(); falar('Texto no rascunho.');
 });
 ljTravar('lq-publicar', async () => {
   const p = ljPedidoDe(lj.pedido), t = $('lq-texto').value.trim(); if (!t) { falar('Escreva a resposta.', true); $('lq-texto').focus(); return; }
-  await ljGuardarTexto(p, t); $('lq-texto').value = ''; await ljAtualizar(); await ljPublicar(p);
+  await ljGuardarTexto(p, t); $('lq-texto').value = ''; lcUsado(p.id); await ljAtualizar(); await ljPublicar(p);
 });
 $('lq-arquivo').onchange = async () => {
   const f = $('lq-arquivo').files[0], p = ljPedidoDe(lj.pedido); if (!f || lj.indo) return;
@@ -420,7 +422,7 @@ ljTravar('la-tg-ligar', async () => { const r = await ljPedir('POST', '/codigo')
 $('la-tg-copiar').onclick = async () => { try { await navigator.clipboard.writeText($('la-tg-comando').value); falar('Copiado. Cole na conversa com o bot.'); } catch (e) { A.mandarTexto($('la-tg-comando').value); } };
 ljTravar('la-tg-desligar', async () => { if (!(await perguntar('Desligar o seu Telegram? O bot para de avisar e de obedecer.', { sim: 'Desligar' }))) return; await ljPedir('DELETE', '/telegram'); $('la-tg-caixa').hidden = true; await ljAtualizar(); falar('Telegram desligado.'); });
 ljTravar('la-bot', async () => { const r = await ljPedir('POST', '/bot'); await ljAtualizar(); falar(r.aviso || 'Bot ligado: ' + r.bot + '.'); });
-const ljEsquecer = () => { [LJ_CHAVE, LJ_FICHAS].forEach((k) => localStorage.removeItem(k)); Object.assign(lj, { dados: null, abertos: new Map(), refs: {}, item: null, link: null, mes: '' }); ljAjustesDe = ''; ljBotaoInicio(); pilha.length = 0; pilha.push('inicio'); ir('loja', true); };
+const ljEsquecer = () => { [LJ_CHAVE, LJ_FICHAS, LC_RASC].forEach((k) => localStorage.removeItem(k)); fnLojaDesligar(); lcQuieto(); $('lq-texto').value = ''; Object.assign(lj, { dados: null, abertos: new Map(), refs: {}, textos: {}, textoDe: '', doClaude: '', item: null, link: null, mes: '' }); ljAjustesDe = ''; ljBotaoInicio(); pilha.length = 0; pilha.push('inicio'); ir('loja', true); };
 ljTravar('la-encerrar', async () => {
   const t = await perguntar('Encerrar a loja e apagar tudo do servidor: clientes, saldos, pedidos, respostas e vendas. Os links dos clientes param de abrir. Não dá para desfazer. Se só quer descansar, use Pausar.', { campo: true, rotulo: 'Para confirmar, escreva encerrar', sim: 'Encerrar' });
   if (t === null) return; if (semAcento(t) !== 'encerrar') throw new Error('Não encerrei. Escreva encerrar para confirmar.');
@@ -432,8 +434,8 @@ Object.keys(LJ_TELAS).forEach((t) => { PREPARAR[t] = () => ljAbrir(t); });
 $('b-loja').onclick = () => ir('loja'); $('b-inicio-loja').onclick = () => ir('loja');
 const prepararInicioAntesLoja = PREPARAR.inicio;
 PREPARAR.inicio = () => {
-  prepararInicioAntesLoja(); ljBotaoInicio();
+  prepararInicioAntesLoja(); ljBotaoInicio(); if (!lcVai()) lcQuieto(); // ainda por tirar do conector
   // na tela inicial confere sozinha, calada, no máximo a cada 5 minutos
-  if (ljEu() && Date.now() - lj.quando > 300000 && !window.__lojaParada) { lj.quando = Date.now(); ljPedir('GET', '').then((d) => { lj.dados = d; ljBotaoInicio(); }).catch(() => {}); }
+  if (ljEu() && Date.now() - lj.quando > 300000 && !window.__lojaParada) { lj.quando = Date.now(); ljPedir('GET', '').then((d) => { lj.dados = d; ljBotaoInicio(); lcQuieto(); }).catch(() => {}); }
 };
 ljBotaoInicio();

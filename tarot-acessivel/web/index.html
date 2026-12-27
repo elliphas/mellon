@@ -251,7 +251,7 @@
   <p id="lj-estado"></p>
   <div id="lj-ligar-caixa">
     <p class="ajuda">Uma página para divulgar, onde a pessoa compra créditos por Pix, faz pedidos e recebe as respostas. Você cuida por aqui ou por um bot no Telegram. Quem compra não precisa de Telegram.</p>
-    <p class="ajuda">Desligada, nada sai deste aparelho. Ligada, ficam no servidor da loja: nomes, saldos, vendas e pedidos. As perguntas e os dados de nascimento vão fechados, e só este aparelho abre.</p>
+    <p class="ajuda">Desligada, nada sai deste aparelho. Ligada, ficam no servidor da loja: nomes, saldos, vendas e pedidos. As perguntas e os dados de nascimento vão fechados, e só este aparelho abre. Para o Claude ler as perguntas, há uma opção à parte, em Ajustes, Conector do Claude, que nasce desligada.</p>
     <p id="lj-pix-vai"></p>
     <label for="lj-token">Token do bot, que o BotFather deu</label>
     <input type="password" id="lj-token" autocomplete="off" aria-describedby="lj-token-d">
@@ -2037,6 +2037,10 @@
   <p>Com o conector do Claude ligado e as fichas destravadas, dá para pedir na conversa: corrija a data de nascimento, junte as duas fichas dessa pessoa, apague aquela consulta, crie uma tiragem de quatro cartas, mude o tema, crie um material com esta leitura. O Claude mostra o que vai mudar e espera o seu sim.</p>
   <p>Nada muda aqui sozinho. Em Consulentes, toque em Buscar consultas do Claude: as mudanças entram nessa hora. Se você escreveu outra coisa no aparelho, eu pergunto qual fica. Para apagar, juntar ou mexer em cobrança, eu pergunto sempre.</p>
   <p>Para o Claude ver ajustes, baralhos, materiais e tiragens guardadas, marque o envio em Perfil e ajustes, Fichas e consultas no Claude. Cada função se desliga em Ajustes, Conector do Claude.</p>
+  <h3>Pedidos da loja no Claude</h3>
+  <p>Nasce desligado. Para ligar: Ajustes, Conector do Claude, Pedidos da loja. Antes, ligue a loja e crie a senha em Fichas e consultas no Claude. Ligado, a pergunta do cliente passa a ficar no conector, cifrada com a sua senha, e o Claude a lê quando estiver destravado. Vão só os pedidos sem resposta, com o nome, o serviço, as datas e o prazo. Pergunta em áudio só vai se você anotar em uma linha. Não vão o áudio, o contexto, o nascimento, o contato nem nada de pagamento.</p>
+  <p>Só vai pedido de quem aceitou, na página da loja, o texto que fala do Claude. Quem está em Nunca mandar esta ficha fica de fora. Abra o pedido para saber por que ele não foi. Pedido respondido, recusado ou cancelado sai do conector quando o Ânima atualizar a loja: se você respondeu pelo bot, abra o Ânima.</p>
+  <p>O Claude pode escrever um rascunho de resposta. No pedido, toque em Buscar rascunho do Claude, depois em Revisar o rascunho do Claude: o texto vai para o campo de resposta, você muda o que quiser e publica. Nada chega ao cliente sozinho.</p>
   <h3>Runas e I Ching</h3>
   <p>Runas: dois baralhos que vêm no app, Elder Futhark (24 runas) e Futhark Mais Novo (16). Na tela Nova tiragem, escolha o baralho de runas e o texto de cada runa: curto, poético ou só o nome. Nove runas do Elder não invertem, porque o desenho é igual de cabeça para baixo; elas saem sempre em pé, mesmo com invertidas ligado. Para ler runas use Uma carta, Três cartas ou Três Nornes (passado, presente e futuro).</p>
   <p>Mais oráculos: na tela inicial, um botão só reúne os oráculos rápidos (carta do dia, sim ou não, pêndulo e Ogham) e mais nove: chakras, animais de poder, cartas de afirmação, litomancia (pedras), livro das respostas, oráculo por palavra, astragalomancia (ossos), varetas chinesas e omikuji. Em cada um dá para ouvir, mandar o texto ou a imagem, guardar a consulta na sua lista e gerar um PDF para o consulente. O Caderno do consulente junta várias consultas guardadas num PDF só. Cada oráculo também tem um livreto em PDF com todos os textos. São jogos de reflexão, não previsões, e todos os textos são próprios do Ânima.</p>
@@ -2416,6 +2420,7 @@
 <script src="pix.js"></script>
 <script src="pagamento.js"></script>
 <script src="loja.js"></script>
+<script src="loja-claude.js"></script>
 <script src="pdfbaralho.js"></script>
 <script src="remoto.js"></script>
 <script src="mesa-ajustes.js"></script>

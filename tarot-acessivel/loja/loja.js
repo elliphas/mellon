@@ -222,7 +222,7 @@ export class Loja {
         await this.avisar('dono', nome + ' apagou os próprios dados da loja. Se houver ficha dessa pessoa no Ânima, ela continua lá até você apagar.');
         return json({ ok: true });
       }
-      if (rota === 'POST aceite') { if (corpo.versao !== LJ_PRIVACIDADE) throw new Problema('Recarregue a página.'); c.aceite = { versao: LJ_PRIVACIDADE, quando: this.agora() }; await this.por(Object.assign({ ['c:' + c.id]: c }, await boasVindas(this, c, await this.cfg()))); return json({ ok: true }); }
+      if (rota === 'POST aceite') { if (corpo.versao !== LJ_PRIVACIDADE) throw new Problema('Recarregue a página.'); const novo = !c.aceite; c.aceite = { versao: LJ_PRIVACIDADE, quando: this.agora() }; await this.por(Object.assign({ ['c:' + c.id]: c }, novo ? await boasVindas(this, c, await this.cfg()) : {})); return json({ ok: true }); }
       if (rota === 'POST selo') return json(await this.resselar(c, corpo));
       if (rota === 'POST link') { await this.trocarLink(c, corpo); return json({ ok: true }); }
       if (rota === 'POST telegram') return json(await this.codigoCliente(c));
@@ -452,7 +452,7 @@ export class Loja {
     const aberto = (tipo, l) => { const o = l.sort((a, b) => b.criado - a.criado), ab = o.filter((x) => this.aberta(x, tipo)); return ab.concat(o.filter((x) => !this.aberta(x, tipo)).slice(0, 100)); };
     return {
       config: await this.cfg(), telegram: !!d.tg, bot: d.bot || '', pub: d.pub, cota: (await this.st.get('cota')) || 0,
-      clientes: (await this.lista('c:')).map((c) => ({ id: c.id, nome: c.nome, criado: c.criado, pub: c.pub, paraDono: c.paraDono, minha: c.dono === d.pub, aceite: !!c.aceite, bloqueado: !!c.bloqueado, telegram: !!c.tg, link: !!c.a, saldo: saldo(livros.get(c.id) || []) })),
+      clientes: (await this.lista('c:')).map((c) => ({ id: c.id, nome: c.nome, criado: c.criado, pub: c.pub, paraDono: c.paraDono, minha: c.dono === d.pub, aceite: !!c.aceite, privacidade: c.aceite ? c.aceite.versao : 0, bloqueado: !!c.bloqueado, telegram: !!c.tg, link: !!c.a, saldo: saldo(livros.get(c.id) || []) })),
       depoimentos: (await this.lista('d:')).sort((a, b) => b.quando - a.quando).slice(0, 100), usos: Object.fromEntries(await Promise.all((await this.cfg()).cupons.map(async (k) => [k.id, (await this.st.list({ prefix: 'u:' + k.id + ':' })).size]))),
       compras: aberto('o', await this.lista('o:')).map((o) => ({ id: o.id, cid: o.cid, nome: o.pacote.nome, creditos: o.pacote.creditos, valor: o.pacote.valor, estado: o.estado, criado: o.criado, avisou: o.avisou })),
       pedidos: aberto('p', await this.lista('p:')).map((p) => this.pedidoDono(p)), resumo: await fecho(this)

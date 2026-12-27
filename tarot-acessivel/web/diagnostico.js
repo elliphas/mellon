@@ -5,6 +5,27 @@
 // ou, se não houver, a mais nova que existir.
 // Cada item: [texto, aviso]. O aviso diz o que já foi conferido e onde.
 const DIAG_LISTAS = {
+  '1.67': [
+    ['Pedidos da loja no Claude (novo)', [
+      ['Ajustes, Conector do Claude, Pedidos da loja: vem desligada. Ao ligar, o app avisa que a pergunta do cliente passa a ficar no conector e é lida pelo Claude.', 'testado no navegador com servidores locais; aparelho não testado'],
+      ['Ligar todas não liga Pedidos da loja. Pedir ao Claude para ligar também não liga.', 'testado com servidor local; claude.ai não testado'],
+      ['Abrir um pedido de quem ainda não aceitou o texto novo da loja: o app diz por que ele não vai. Depois que a pessoa abre a página e aceita, tocar em Atualizar na Loja, e ele vai.', 'testado com servidores locais'],
+      ['Destravar e pedir ao Claude: veja os pedidos da loja. Ele diz nome, serviço, prazo e a pergunta.', 'testado com servidor local; claude.ai não testado'],
+      ['Pedir um rascunho de resposta e dizer sim. No pedido, Buscar rascunho do Claude, Revisar o rascunho do Claude: o texto vai para o campo, e o foco vai junto.', 'testado no navegador; TalkBack não testado'],
+      ['Antes de publicar, a página do cliente não mostra nada. Depois de publicar, o pedido some do conector.', 'testado com servidores locais'],
+      ['Desligar Pedidos da loja: ouvir que os pedidos saíram do conector.', 'testado com servidor local']
+    ]],
+    ['Página do cliente (novo)', [
+      ['Comprar créditos, logo abaixo do saldo, leva aos pacotes.', 'testado no navegador; TalkBack e NVDA não testados'],
+      ['Abrir a página com resposta nova: Pedidos e respostas vem antes de Fazer um pedido. Abrir de novo: volta à ordem de sempre.', 'testado no navegador'],
+      ['Esclarecimento e PDF completo não estão em O que você quer. Ficam em botões dentro da resposta e abrem o pedido já escolhido.', 'testado no navegador; TalkBack não testado'],
+      ['Minha conta vem recolhida. Aberta, o leitor não lê o link: só depois de Mostrar o meu link. Copiar funciona sem mostrar.', 'testado no navegador; TalkBack e NVDA não testados']
+    ]],
+    ['Loja, para conferir de novo', [
+      ['Página do cliente: quem já tinha página lê e aceita o texto novo uma vez, e o saldo não muda.', 'testado com servidor local; NVDA e TalkBack não testados'],
+      ['Escrever uma resposta num pedido, sair sem publicar e abrir outro: o campo vem vazio. Voltar ao primeiro: o texto está lá.', 'testado no navegador']
+    ]]
+  ],
   '1.66': [
     ['Ligar a Loja (novo)', [
       ['Perfil e ajustes, Loja: a tela diz que está desligada e que a chave Pix sai do aparelho ao ligar.', 'testado no navegador com servidor local; aparelho não testado'],
