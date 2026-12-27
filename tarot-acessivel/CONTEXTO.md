@@ -8,7 +8,9 @@
 - **Planos e testes:** `PLANO.md` (fases dos oráculos); testes do motor do mapa: `node tarot-acessivel/ferramentas/testar_mapa.js` e `testar_sinastria.js`.
 
 ## Estado Atual
-**Página da loja acolhedora (27/12/2026), 1.67 por compilar:**
+Depois da 1.67: editar a loja pelo conector (serviços, preços, pacotes, cupons, perguntas, regras, visual, pausa; dinheiro fica no Telegram), na 1.68, já ordenada.
+
+**Página da loja acolhedora (27/12/2026), 1.67 mandada compilar:**
 - Boas-vindas (`saudacao`), textos curtos, explicações em Perguntas frequentes (`faq`, `LJ_FAQ`; `{prazo}`, `{validade}` e `{guardar}` saem dos ajustes). Aviso de gasto e de privacidade continua curto junto do botão; o texto inteiro da privacidade abre ali e em Regras.
 - App: telas `loja-aparencia` (tema, cores, foto, capa, boas-vindas, prévia), `loja-faq` e `loja-avulso`; ícone por serviço em `loja-item`. Cores em `ljPaleta` (`web/loja-dados.js`): ajusta o destaque até 4,5 para 1.
 - Imagens: o app reduz para WebP de até 300 KB, o servidor confere pelo conteúdo (sem SVG), guarda em `img:`/`imq:` e apaga a que ninguém usa. Prévia: `/previa` e `/previa-loja`, com código de 1 hora; nada é mandado.
@@ -16,14 +18,14 @@
 - Loja já configurada recebe tudo pelos padrões, sem perder textos nem preços.
 - Teste: `node tarot-acessivel/ferramentas/testar_loja_aparencia.js [pasta]`. Não testado: Cloudflare, Telegram real, Pix no banco, aparelho, TalkBack e NVDA.
 
-**Livro de leituras na loja (27/12/2026), 1.67 por compilar:**
+**Livro de leituras na loja (27/12/2026), 1.67 mandada compilar:**
 - Serviço `livro` (tipo `direto`), no lugar do PDF completo: 50 créditos, uma vez, com 10 de volta (`volta`, editável). Entregue na hora: `venderLivro` em `loja/loja.js`; `desfazerLivro` (app, na compra) devolve o preço e tira o crédito de volta.
 - O PDF é montado no aparelho do cliente (`loja/paginas/livro.js`, com `web/pdf-base.js`), porque o servidor não lê as respostas. Texto de verdade, marcado (idioma, títulos, marcadores). Leva a pergunta e o que foi publicado, também antes da compra. Nunca contexto, nascimento, rascunho nem ficha.
 - Arquivo entra só pelo nome. O PDF da consulta publicado pelo app vai com a versão escrita (item de texto com `de`): lê-se na página, entra no livro e fica depois que o PDF vence. PDF publicado antes da 1.67 não tem essa versão: publicar de novo resolve.
 - Loja já configurada: `catalogoEmDia` (`contas.mjs`) troca o PDF pelo livro ao ler os ajustes; os outros preços não mudam, e o preço do PDF só fica se não era o de fábrica (30).
 - Teste: `node tarot-acessivel/ferramentas/testar_loja_livro.js`. Não testado: Cloudflare, aparelho, TalkBack e NVDA no PDF.
 
-**Loja ligada ao conector e página do cliente (27/12/2026), conector 1.5.0, 1.67 por compilar:**
+**Loja ligada ao conector e página do cliente (27/12/2026), conector 1.5.0, 1.67 mandada compilar:**
 - `web/loja-claude.js`: com a função `loja` ligada (Ajustes, Conector do Claude; nasce desligada, só se liga no app, exige senha do cofre), o app manda os pedidos sem resposta a `PUT /api/loja`, numa lista só (`j:loja`), cifrada pela senha. Vão: id curto, nome, serviço, pergunta ou anotação, datas e prazo. Não vão: contexto, nascimento, contato, pagamento, áudio. Respondido, recusado ou cancelado sai quando o app atualiza a loja; lista parada 30 dias some.
 - Ferramentas `pedidos_loja` e `rascunho_loja` (`conector/gerir.mjs`). O rascunho fica só no aparelho (`anima.lojaClaudeRascunhos`), fora do rascunho da loja, porque publicar lá publica tudo. Quem atende revisa e publica.
 - Privacidade da loja na versão 2 (`LJ_PRIVACIDADE`), que fala do Claude: todo cliente aceita de novo ao abrir a página, e o pedido de quem ainda não aceitou não vai para o conector. Quem está em Nunca mandar esta ficha também não.
