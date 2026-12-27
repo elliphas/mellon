@@ -537,7 +537,7 @@ function Menu-Programas {
     )
 }
 # ---------- Claude: o mesmo conector do Poco de Bolso. Nada sai sem prévia e nada roda sem confirmação ----------
-$HostClaude = 'poco-de-bolso-conector.vozinteira-5b829372.workers.dev'
+$HostClaude = 'poco-de-bolso-conector.valfenda-sam.workers.dev'
 $ArqClaude = "$Pasta\claude-endereco.txt"; $ArqPalavras = "$Pasta\claude-palavras.txt"
 
 # Separa servidor e chave de https://servidor/mcp/<64 letras e números>; qualquer outra coisa não devolve nada.

@@ -9,6 +9,8 @@
 - **Testes:** `PWSH=<caminho> bash andrew/testes/testar.sh` (lógica e conversa com o conector, sem janelas).
 
 ## Estado Atual
+**Servidor novo (27/12/2026):** conectores na conta Cloudflare própria, `valfenda-sam.workers.dev`. Não testado no aparelho.
+
 Seção Claude feita em 27/12/2026: configurar, sugestões, responder, mandar relatório. Lógica testada no Linux; janelas, NVDA, DPAPI e PowerShell 5.1 não testados. Consertadas as perguntas de apagar favorito, mover e desinstalar, que saíam sem o nome.
 
 Primeira versão (25/12/2026). No Windows: instalou, abriu e "Espaço nos discos" trouxe os discos e as pastas do usuário; as partes de C:\ e D:\ também apareceram (26/12/2026). O resto não foi testado. "PC pesado" e "Programas, ver instalados" funcionaram; acentos quebrados e tabela do winget corrigidos (sem teste).
