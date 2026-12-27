@@ -1,8 +1,8 @@
 {
- "versionCode": 1,
- "versionName": "1.60.1",
+ "versionCode": 2,
+ "versionName": "1.61.2",
  "url": "https://github.com/elliphas/mellon/releases/download/anima-pc-tauri/Anima-Tauri-instalar.exe",
- "sha256": "24cefb61b432fb7c7c7cbdb546a031439e2fd36c3323396c460330f567e497c5",
- "tamanho": 23206101,
+ "sha256": "bdc1800d2a5a7d03e0765212a81c623526b7c0743e410f03662637d120717f09",
+ "tamanho": 23205881,
  "novidades": "Ânima 1.29: os Ajustes viraram uma lista de categorias (Perfil e assinatura, Aparência e abertura, Imagem da tiragem, Mesa, Sons e vibração, Gestos, IA, Pagamentos, Cópia de segurança, Bateria e atualização), cada uma na sua tela. Praticar ganhou botão no início. Os materiais em PDF abrem pelo começo de Tiragens guardadas. Sincronizar os perfis fica na tela Perfis; sincronizar os baralhos, só em Baralhos. A chave da IA fica só em Ajustes, IA. Nova tiragem pede só o nome de quem recebe e a pergunta (o resto fica na mesa, em Dados da consulta).\nÂnima para Windows, versão Tauri (em teste): o mesmo Ânima, agora numa janela do WebView2 que já vem no Windows, com o instalador bem menor. Usa os mesmos baralhos e perfis da versão de sempre e as duas podem ficar instaladas juntas. Os ajustes não passam sozinhos: para levar, faça uma cópia de segurança numa e restaure na outra."
 }
