@@ -1,3 +1,4 @@
+Consertos: envio de resposta que ficou pela metade agora tenta de novo o que faltou; a criação de conta recusa data de nascimento no futuro; e a página da pessoa cliente diz o que falta no cadastro.
 Novo: responder um pedido da loja numa tela só. As cartas ou o mapa saem ali mesmo, o texto vem do Claude com um botão, e Conferir e publicar diz o que vai. Loja e Claude na tela inicial, e cadastro de clientes com os dados de nascimento.
 Novo: a resposta da loja leva as fotos das cartas, na página e no livro. E, se você ligar em Ajustes, o Claude publica respostas depois do seu sim.
 Novo: editar a loja pela conversa com o Claude (preços, serviços, cupons, textos, cores, pausa). Vem desligado, em Ajustes, Conector; você confirma e busca na Loja. Dinheiro continua só com você.
