@@ -1,0 +1,32 @@
+// Confere o cofre e a sinastria num servidor de verdade: node conferir.mjs https://endereco-do-conector
+// Usa uma chave sorteada na hora e dados inventados, e zera tudo no fim. Rode preparar.js antes.
+import { cofreDerivar, cofreCifrar, cofreDecifrar } from './dados-gerados.mjs';
+const url = process.argv[2].replace(/\/$/, '');
+const hex = (n) => Array.from(crypto.getRandomValues(new Uint8Array(n)), (x) => x.toString(16).padStart(2, '0')).join('');
+const chave = hex(32), senha = 'conferir ' + hex(8);
+const api = async (metodo, caminho, corpo) => {
+  const r = await fetch(url + '/api' + caminho, { method: metodo, headers: { Authorization: 'Bearer ' + chave, 'Content-Type': 'application/json' }, body: corpo ? JSON.stringify(corpo) : undefined });
+  if (!r.ok) throw new Error(metodo + ' ' + caminho + ' respondeu ' + r.status + ': ' + (await r.text()).slice(0, 200));
+  return r.json();
+};
+const mcp = async (name, args) => {
+  const r = await (await fetch(url + '/mcp/' + chave, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name, arguments: args } }) })).json();
+  if (!r.result || r.result.isError) throw new Error(name + ': ' + (r.result ? r.result.content[0].text : JSON.stringify(r.error)));
+  return r.result.content[0].text;
+};
+let falha = null;
+try {
+  const sal = btoa(String.fromCharCode(...crypto.getRandomValues(new Uint8Array(16)))), k = await cofreDerivar(senha, sal);
+  await api('PUT', '/cofre', { sal, prova: await cofreCifrar(k, 'anima'), k });
+  await mcp('destrancar', { senha });
+  const c = JSON.parse(await mcp('criar_consulta', { consulente: 'Pessoa Inventada', pergunta: 'teste', tiragens: [{ quantidade: 3 }, { baralho: 'lenormand', tiragem: 'celta', apoio: true }] }));
+  const s = await mcp('calcular', { calculo: 'sinastria', pessoa: { nome: 'Um', nascimento: '1990-03-25', hora: '14:30', lugar: 'Porto Alegre RS' }, pessoa2: { nome: 'Dois', nascimento: '1992-11-03', lugar: 'Campinas SP' } });
+  if (!/Resumo da relação/.test(s)) throw new Error('a sinastria não saiu');
+  const { novas } = await api('GET', '/novas');
+  const n = await cofreDecifrar(k, novas[0].cif);
+  if (novas[0].id !== c.consulta_id || n.itens.length !== 2 || n.itens[1].cartas.length !== 10) throw new Error('a consulta não voltou como foi criada');
+  await mcp('trancar', {});
+} catch (e) { falha = e; }
+try { await api('DELETE', '/cofre'); } catch (e) { falha = falha || e; }
+if (falha) { console.error('O cofre falhou: ' + falha.message); process.exit(1); }
+console.log('Cofre conferido: senha, consulta criada, sinastria, busca, trancar e zerar.');
