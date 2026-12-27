@@ -10,7 +10,7 @@
 ## Estado Atual
 **Pedido anotado (27/12/2026), para a 1.70, nada feito:** reorganizar o app (Loja sempre na tela inicial; tudo do Claude num lugar só; Perfil só dados da pessoa, Ajustes sem repetir a Loja); quem atende criar conta de cliente; cadastro com nome completo, nascimento, hora (opcional) e cidade, indo para a ficha e servindo a mapa e cálculos.
 
-**Fotos das cartas na resposta da loja e publicar pelo Claude (27/12/2026), 1.69 não compilada, conector 1.7.0:**
+**Fotos das cartas na resposta da loja e publicar pelo Claude (27/12/2026), 1.69 mandada compilar, conector 1.7.0:**
 - Item `arquivo` com `foto: true` (`PUT /api/dono/arquivo/…?foto=1`, até 300 KB): não vence, entra na página e no livro. O selo leva título e nomes das cartas. A leitura é um texto com `de` = id da foto; o id sai do pedido e da tiragem (`ljIdFoto`), e a mesma não vai duas vezes. A foto vem de `desenharTiragem(h, true)`, sem o nome da ficha. Anotação nunca vai.
 - App: Tiragens que vão junto, em `#lq-responder` (`web/loja.js`); fonte: o rascunho do Claude ou a consulta ligada ao pedido. `CFG.lojaSemFotos` desliga.
 - Conector: `rascunho_loja` recebe `consulta_id` ou `tiragens`. `publicar_resposta_loja` (função `loja_publicar`, desligada de fábrica, só se liga no app e exige `loja`) publica em duas etapas, com o cofre aberto.
