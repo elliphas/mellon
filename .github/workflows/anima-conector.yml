@@ -8,6 +8,7 @@ on:
   push:
     paths:
       - 'tarot-acessivel/conector/**'
+      - 'tarot-acessivel/web/index.html'
       - 'tarot-acessivel/web/dados.js'
       - 'tarot-acessivel/web/*dados.js'
       - 'tarot-acessivel/web/iching*.js'
