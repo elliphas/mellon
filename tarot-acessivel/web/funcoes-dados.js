@@ -10,6 +10,7 @@ const CF_GRUPOS = [
     ['oraculos', 'Outros oráculos', 'I Ching, Ogham, pêndulo, chakras e os outros que não são baralho.'],
     ['calculos', 'Mapa, sinastria e números', 'Mapa astral, sinastria, numerologia e os outros cálculos do app.'],
     ['mesa', 'Link da mesa', 'Cria o link para a pessoa ver as cartas no navegador.'],
+    ['fotos', 'Fotos das cartas', 'Mostra na conversa as fotos das cartas, sempre com o nome escrito.'],
     ['padrao', 'Padrão de jogo', 'Lê e muda o jogo que vale quando você só faz a pergunta.'],
     ['modelos', 'Modelos de leitura', 'Jogos com nome, como amor ou trabalho, cada um com baralho, tiragem e tom.'],
     ['esclarecedora', 'Carta esclarecedora', 'Tira mais uma carta ligada a uma que já saiu, na mesma consulta.'],
@@ -22,7 +23,13 @@ const CF_GRUPOS = [
     ['fila', 'Fila de atendimentos', 'Cria as consultas de várias pessoas de uma vez.'],
     ['revisar', 'Revisar consultas', 'Lê a consulta que você mandou e grava o que você aprovar.'],
     ['ditado', 'Ditar anotação', 'Guarda a anotação que você ditar na consulta certa.'],
-    ['preparar', 'Preparar o atendimento', 'Resume a pessoa antes de atender: últimas consultas, lembretes e datas.']
+    ['preparar', 'Preparar o atendimento', 'Resume a pessoa antes de atender: últimas consultas, lembretes e datas.'],
+    ['acrescentar', 'Acrescentar resultado', 'Põe mais uma tiragem, cálculo ou oráculo numa consulta que já existe, ou em Para mim.'],
+    ['editar_ficha', 'Criar e corrigir fichas', 'Pede uma ficha nova ou a correção de uma. Só entra quando você buscar.'],
+    ['juntar', 'Juntar fichas repetidas', 'Passa tudo de uma ficha para outra. O app pergunta antes.'],
+    ['apagar_ficha', 'Apagar ficha', 'Pede para apagar uma pessoa e as consultas dela. O app pergunta antes.'],
+    ['editar_consulta', 'Corrigir consultas', 'Muda pergunta, data, recado e anotação de uma consulta, ou passa para outra pessoa.'],
+    ['apagar_consulta', 'Apagar consulta', 'Pede para apagar uma consulta ou um resultado. O app pergunta antes.']
   ]],
   ['Leitura', [
     ['abertura', 'Frase de abertura', 'Começa a leitura com uma frase tirada da primeira carta.'],
@@ -47,6 +54,16 @@ const CF_GRUPOS = [
     ['livro', 'Livro de leituras', 'Na ficha, um PDF único com tudo da pessoa, em ordem de data.'],
     ['audio', 'Recado em áudio', 'Na consulta, uma voz do Kendra lê o recado pronto. Precisa do Kendra instalado.'],
     ['copia', 'Cópia cifrada', 'No Diário, bloqueio e cópia: guarda as fichas num arquivo que só abre com senha.']
+  ]],
+  ['Gerir o aplicativo pela conversa', [
+    ['guardadas', 'Tiragens guardadas', 'Lê, corrige e apaga tiragens guardadas.'],
+    ['gerir_baralhos', 'Baralhos', 'Cria baralho sem fotos, muda nomes e descrições das cartas, apaga carta ou baralho.'],
+    ['gerir_tiragens', 'Minhas tiragens', 'Cria, muda e apaga as suas tiragens, com o papel de cada posição, e joga com elas.'],
+    ['combos', 'Combos', 'Cria, muda e apaga combos, e joga um deles na conversa.'],
+    ['materiais', 'Material em PDF', 'Cria e corrige as páginas do material. O PDF é feito aqui no aparelho.'],
+    ['cobrancas', 'Cobranças', 'Vê, cria, cancela e marca como recebida. A chave Pix e o token ficam aqui no aparelho.'],
+    ['ajustes', 'Ajustes', 'Lê e muda aparência, sons, gestos e outros ajustes. Senhas e chaves ficam de fora.'],
+    ['ajuda_app', 'Dúvidas do aplicativo', 'Responde como se usa o Ânima com o texto de Como usar.']
   ]],
   ['Administrar pela conversa', [
     ['destrancar', 'Destrancar com a senha escrita', 'Desligado, só o botão Destravar daqui abre as fichas.'],

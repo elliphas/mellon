@@ -35,8 +35,17 @@ try {
   const { itens } = await api('GET', '/memoria');
   if (itens.length !== 1 || !itens[0].cif || itens[0].v) throw new Error('a agenda não está cifrada');
   await mcp('tirar_esclarecedora', { consulta_id: c.consulta_id, resultado_id: c.resultados[0].id, posicao: 1 });
+  // pedidos: a primeira chamada só mostra, a segunda guarda cifrado para o app
+  const novo = { novo: true, nome: 'Outra Pessoa Inventada' }, previa = JSON.parse(await mcp('editar_ficha', novo));
+  if (!previa.nada_mudou_ainda || (await api('GET', '/novas')).pedidos.length) throw new Error('mudou sem confirmar');
+  await mcp('editar_ficha', Object.assign({ confirmar: previa.codigo }, novo));
+  const { pedidos } = await api('GET', '/novas');
+  if (pedidos.length !== 1 || (await cofreDecifrar(k, pedidos[0].cif)).valores.nome !== novo.nome) throw new Error('o pedido não voltou');
+  // a foto vem do servidor da mesa
+  const v = await (await fetch(url + '/mcp/' + chave, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'ver_cartas', arguments: { cartas: ['m00'] } } }) })).json();
+  if (!v.result || !v.result.content.some((x) => x.type === 'image')) throw new Error('a foto da carta não veio');
   await mcp('trancar', {});
 } catch (e) { falha = e; }
 try { await api('DELETE', '/cofre'); } catch (e) { falha = falha || e; }
 if (falha) { console.error('O cofre falhou: ' + falha.message); process.exit(1); }
-console.log('Cofre conferido: senha, consulta criada, sinastria, busca, funções, agenda, esclarecedora, trancar e zerar.');
+console.log('Cofre conferido: senha, consulta criada, sinastria, busca, funções, agenda, esclarecedora, pedidos, foto, trancar e zerar.');

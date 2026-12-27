@@ -25,6 +25,7 @@ class Guarda {
   execFileSync('node', [path.join(CON, 'preparar.js')]);
   fs.copyFileSync(gerado, path.join(tmp, 'dados-gerados.mjs'));
   if (!jaHavia) fs.unlinkSync(gerado);
+  fs.copyFileSync(path.join(CON, 'gerir.mjs'), path.join(tmp, 'gerir.mjs'));
   fs.copyFileSync(path.join(CON, 'conector.js'), path.join(tmp, 'conector.mjs'));
   fs.copyFileSync(path.join(CON, 'conferir.mjs'), path.join(tmp, 'conferir.mjs'));
   const { default: worker, Caixa } = await import(path.join(tmp, 'conector.mjs'));
@@ -32,6 +33,7 @@ class Guarda {
   const env = { MESA_SVC: { fetch: async (r) => {
     const p = new URL(r.url).pathname;
     if (r.method === 'DELETE') mesasApagadas.push(p);
+    if (p.startsWith('/carta/')) return new Response(fs.readFileSync(path.join(WEB, p.slice(7))), { headers: { 'Content-Type': 'image/jpeg' } });
     return p === '/api/mesa' ? Response.json({ id: 'mesa1', segredo: 's', expira: Date.now() + 864e5 }) : Response.json({ ok: true });
   } } };
   const caixas = {};
@@ -163,7 +165,7 @@ class Guarda {
     ok(r.c === 'c1' && r.d === 'Sun Dec 20 2026 21:15' && r.n === 3 && r.recado === 'Leitura geral.' && r.nota === 'só minha', 'entra na ficha certa, com data, hora, leitura e três tiragens');
     ok(r.papel === 'Fogo' && r.rec === 'Leitura das sete.' && r.nome === 'Cruz Celta, apoio' && r.bar === 'bmeu' && r.inv && r.perg === 'Vai em paz?', 'posições, baralho próprio, invertida e pergunta conferem');
     ok(r.nova === '1989-06-21', 'a ficha nova nasce com o nascimento');
-    await fala(/Nenhuma consulta nova/, () => p.click('#cs-claude-buscar'));
+    await fala(/Nada novo/, () => p.click('#cs-claude-buscar'));
     ok(await p.evaluate(() => consultas.length === 3 && historico.length === 4), 'buscar de novo não duplica');
 
     await p.evaluate((id) => csAbrirConsulta(id), c.consulta_id); await p.waitForTimeout(700);
@@ -183,7 +185,7 @@ class Guarda {
     await fala(/o que você escreveu aqui ficou/, () => p.click('#cs-claude-buscar'));
     ok(await p.evaluate(([id, t]) => consultas.find((x) => x.id === id).recado === 'Escrevi aqui.' && historico.find((x) => x.id === t).recado === 'Leitura do apoio.' && consultas.length === 3, [c.consulta_id, c.resultados[1].id]), 'completar depois entra, sem passar por cima do que foi escrito no app');
     await p.evaluate((id) => { consultas = consultas.filter((x) => x.id !== id); csSalvarQ(); }, nova.consulta_id);
-    await fala(/Nenhuma consulta nova/, () => p.click('#cs-claude-buscar'));
+    await fala(/Nada novo/, () => p.click('#cs-claude-buscar'));
     ok(await p.evaluate(() => consultas.length === 2), 'consulta apagada no app não volta');
 
     // ---- revisão de consulta com senha, troca de senha

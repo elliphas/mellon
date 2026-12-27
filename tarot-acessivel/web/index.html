@@ -242,6 +242,20 @@
   <button class="voltar">Voltar</button>
 </section>
 
+<!-- ===================== Juntar fichas repetidas ===================== -->
+<section class="tela" id="tela-juntar" hidden>
+  <h2 tabindex="-1">Juntar fichas</h2>
+  <p id="jn-fica"></p>
+  <div id="jn-caixa">
+    <label for="jn-outra">Ficha repetida, que vai sumir</label>
+    <select id="jn-outra" aria-describedby="jn-ajuda"></select>
+    <p class="ajuda" id="jn-ajuda">Consultas, tiragens, lembretes e anotações passam para a ficha que fica. O dado que só a repetida tem completa a outra; o que for diferente vai para as anotações.</p>
+    <button id="jn-juntar" class="principal">Juntar</button>
+  </div>
+  <p id="jn-vazio" hidden>Não há outra ficha neste perfil.</p>
+  <button class="voltar">Voltar</button>
+</section>
+
 <!-- ===================== Fichas e consultas no Claude ===================== -->
 <section class="tela" id="tela-claude-fichas" hidden>
   <h2 tabindex="-1">Fichas e consultas no Claude</h2>
@@ -265,8 +279,10 @@
   <p id="fc-foram" class="ajuda"></p>
   <label class="marca"><input type="checkbox" id="fc-memoria" aria-describedby="fc-memoria-d"> Mandar também a agenda, o diário pessoal, os significados e os modelos</label>
   <p class="ajuda" id="fc-memoria-d">A agenda e o diário vão cifrados. Os significados e os modelos vão sem cifra: não escreva nome de ninguém neles. O que o Claude criar vem para cá mesmo com isto desligado.</p>
-  <h3>Consultas feitas no Claude</h3>
-  <p class="ajuda">Entram na ficha da pessoa, com as tiragens na mesa e as fotos no PDF. Buscar de novo não repete.</p>
+  <label class="marca"><input type="checkbox" id="fc-retrato" aria-describedby="fc-retrato-d"> Mandar também os ajustes, os baralhos, os materiais e as tiragens guardadas</label>
+  <p class="ajuda" id="fc-retrato-d">Para o Claude ver o que já existe e pedir mudanças. Vai cifrado, com as suas tiragens, os combos e as cobranças. Não vão fotos, chave Pix, código de pagamento, senhas, nem quem está em Nunca mandar esta ficha.</p>
+  <h3>O que foi feito no Claude</h3>
+  <p class="ajuda">As consultas entram na ficha da pessoa, com as tiragens na mesa e as fotos no PDF. As mudanças pedidas na conversa também só valem depois de buscar. Antes de apagar, juntar ou mexer em cobrança, eu pergunto. Buscar de novo não repete.</p>
   <button id="fc-buscar" hidden>Buscar consultas do Claude</button>
   <h3>Apagar</h3>
   <p class="ajuda">Zerar apaga tudo o que está no servidor do conector. Neste aparelho nada é apagado. Fichas e consultas também somem do servidor depois de 30 dias sem uso.</p>
@@ -437,6 +453,7 @@
   <details id="cn-mais-det"><summary>Mais opções</summary>
   <button id="cn-arquivo">Outras opções do arquivo</button>
   <label class="marca" id="cn-sem-claude-caixa" hidden><input type="checkbox" id="cn-sem-claude"> Nunca mandar esta ficha para o Claude</label>
+  <button id="cn-juntar">Juntar com outra ficha da mesma pessoa</button>
   <button id="cn-apagar" class="perigo">Apagar este consulente e as consultas dele</button>
   </details>
   <button class="voltar">Voltar</button>
@@ -1858,6 +1875,10 @@
   <h3>Bateria e tela limpa</h3>
   <p>Em Ajustes, Bateria e atualização, Economizar bateria vem ligado: a tela fica a 60 quadros por segundo, as estrelas e o brilho dos botões param de se mexer, e o vídeo da chamada fica mais leve. O som do app desliga sozinho 20 segundos depois do último som e volta na hora no próximo. Na mesa, o sensor dos gestos desliga quando a tiragem está completa. Durante a chamada com o consulente, aparece um aviso fixo do Android, para o sistema não fechar o app com a tela apagada.</p>
   <p>Com o TalkBack ligado, todas as explicações ficam na tela. Sem ele, para quem enxerga, as explicações ficam guardadas no botão Ajuda desta tela, ao lado do título, e a tela fica mais limpa. Em Aparência e artes, Textos de explicação na tela, dá para escolher sempre mostrar ou sempre guardar. O tema Noite profunda tem fundo preto, que gasta menos bateria.</p>
+  <h3>Gerir o Ânima pelo Claude</h3>
+  <p>Com o conector do Claude ligado e as fichas destravadas, dá para pedir na conversa: corrija a data de nascimento, junte as duas fichas dessa pessoa, apague aquela consulta, crie uma tiragem de quatro cartas, mude o tema, crie um material com esta leitura. O Claude mostra o que vai mudar e espera o seu sim.</p>
+  <p>Nada muda aqui sozinho. Em Consulentes, toque em Buscar consultas do Claude: as mudanças entram nessa hora. Se você escreveu outra coisa no aparelho, eu pergunto qual fica. Para apagar, juntar ou mexer em cobrança, eu pergunto sempre.</p>
+  <p>Para o Claude ver ajustes, baralhos, materiais e tiragens guardadas, marque o envio em Perfil e ajustes, Fichas e consultas no Claude. Cada função se desliga em Ajustes, Conector do Claude.</p>
   <h3>Runas e I Ching</h3>
   <p>Runas: dois baralhos que vêm no app, Elder Futhark (24 runas) e Futhark Mais Novo (16). Na tela Nova tiragem, escolha o baralho de runas e o texto de cada runa: curto, poético ou só o nome. Nove runas do Elder não invertem, porque o desenho é igual de cabeça para baixo; elas saem sempre em pé, mesmo com invertidas ligado. Para ler runas use Uma carta, Três cartas ou Três Nornes (passado, presente e futuro).</p>
   <p>Mais oráculos: na tela inicial, um botão só reúne os oráculos rápidos (carta do dia, sim ou não, pêndulo e Ogham) e mais nove: chakras, animais de poder, cartas de afirmação, litomancia (pedras), livro das respostas, oráculo por palavra, astragalomancia (ossos), varetas chinesas e omikuji. Em cada um dá para ouvir, mandar o texto ou a imagem, guardar a consulta na sua lista e gerar um PDF para o consulente. O Caderno do consulente junta várias consultas guardadas num PDF só. Cada oráculo também tem um livreto em PDF com todos os textos. São jogos de reflexão, não previsões, e todos os textos são próprios do Ânima.</p>
@@ -2224,10 +2245,12 @@
 <script src="consulta-mesa.js"></script>
 <script src="arquivo.js"></script>
 <script src="funcoes-dados.js"></script>
+<script src="ajustes-dados.js"></script>
 <script src="conector.js"></script>
 <script src="cofre-cripto.js"></script>
 <script src="conector-fichas.js"></script>
 <script src="conector-mais.js"></script>
+<script src="conector-gerir.js"></script>
 <script src="acoes-padrao.js"></script>
 <script src="sons-oraculos.js"></script>
 <script src="pagamento.js"></script>
