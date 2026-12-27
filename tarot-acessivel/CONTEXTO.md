@@ -8,6 +8,14 @@
 - **Planos e testes:** `PLANO.md` (fases dos oráculos); testes do motor do mapa: `node tarot-acessivel/ferramentas/testar_mapa.js` e `testar_sinastria.js`.
 
 ## Estado Atual
+**Fotos das cartas na resposta da loja e publicar pelo Claude (27/12/2026), 1.69 não compilada, conector 1.7.0:**
+- Item `arquivo` com `foto: true` (`PUT /api/dono/arquivo/…?foto=1`, até 300 KB): não vence, entra na página e no livro. O selo leva título e nomes das cartas. A leitura é um texto com `de` = id da foto; o id sai do pedido e da tiragem (`ljIdFoto`), e a mesma não vai duas vezes. A foto vem de `desenharTiragem(h, true)`, sem o nome da ficha. Anotação nunca vai.
+- App: Tiragens que vão junto, em `#lq-responder` (`web/loja.js`); fonte: o rascunho do Claude ou a consulta ligada ao pedido. `CFG.lojaSemFotos` desliga.
+- Conector: `rascunho_loja` recebe `consulta_id` ou `tiragens`. `publicar_resposta_loja` (função `loja_publicar`, desligada de fábrica, só se liga no app e exige `loja`) publica em duas etapas, com o cofre aberto.
+- Credencial: nasce no app (`anima.lojaClaudeCredencial`), a loja guarda só o resumo (`dono.credencial`) e o conector a guarda cifrada (`j:loja_publicar`). Só serve em `/api/claude/pedido/<6 letras>`: ver o necessário e publicar uma vez em pedido sem resposta (`doClaude`). Desligar, zerar, tirar a loja ou ativar noutro aparelho revoga. O conector chama a loja por `LOJA_SVC` (`conector/wrangler.toml`).
+- Pelo conector vão as cartas soltas numa foto só, e a página as junta (`juntarCartas` em `cliente.js`).
+- Publicar a loja antes do conector. Teste: `node tarot-acessivel/ferramentas/testar_loja_fotos.js [pasta]` (uns 3 min). Não testado: Cloudflare, claude.ai, Telegram, aparelho, TalkBack e NVDA.
+
 **Editar a loja pelo Claude (27/12/2026), 1.68 mandada compilar, conector 1.6.0:**
 - Função `loja_ajustes` (nasce desligada, só se liga no app). O app manda os ajustes a `PUT /api/loja/ajustes` cifrados, só as chaves de `LJ_REGRAS.paraClaude`: sem Pix, imagens, indicação, boas-vindas em créditos nem cliente.
 - Ferramenta `editar_loja` (`conector/gerir.mjs`), ler e mudar, em duas etapas. O pedido vai por caminhos (`servicos/<id>/preco`); `GA_OPS['loja.mudar']` (`web/loja-claude.js`) lê a loja na hora, compara, confere e publica por `PUT /config`. Botão Buscar mudanças do Claude, em Loja.

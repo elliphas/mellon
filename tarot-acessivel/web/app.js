@@ -1503,8 +1503,8 @@ function caixaArredondada(ctx, x, y, w, h, r) {
   ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath();
 }
 
-/** Desenha a tiragem inteira, com as cartas retas na posição da tiragem e o nome embaixo. Devolve o canvas. */
-async function desenharTiragem(l) {
+/** Desenha a tiragem inteira, com as cartas retas na posição da tiragem e o nome embaixo. Devolve o canvas. comNomes: escreve os nomes mesmo que o ajuste esteja desligado. */
+async function desenharTiragem(l, comNomes) {
   const b = acharBaralho(l.baralhoId);
   const prop = b ? b.proporcao : 350 / 600;
   const [corFundo, corTexto, corDestaque] = FUNDOS[CFG.fundo] || FUNDOS.escuro;
@@ -1524,13 +1524,13 @@ async function desenharTiragem(l) {
   ctx.font = '600 ' + fonte + 'px sans-serif';
 
   // textos embaixo de cada carta (a carta deitada escreve embaixo da que ela cruza)
-  const temRotulo = CFG.nomes || CFG.numeros;
+  const nomes = CFG.nomes || !!comNomes, temRotulo = nomes || CFG.numeros;
   const rotulos = pos.map(() => []);
   if (temRotulo) {
     pos.forEach((p, i) => {
       const c = l.cartas[i];
-      let t = CFG.numeros ? String(numeroNaMesa(l, i)) + (CFG.nomes ? '. ' : '') : '';
-      if (CFG.nomes) t += c ? c.nome + (c.inv ? ' (invertida)' : '') : '';
+      let t = CFG.numeros ? String(numeroNaMesa(l, i)) + (nomes ? '. ' : '') : '';
+      if (nomes) t += c ? c.nome + (c.inv ? ' (invertida)' : '') : '';
       const alvo = p.sobre != null ? p.sobre : i;
       // posição com nome (Templo de Afrodite): o nome curto vem antes; na clarificação, o nome do baralho (o espaço tem título)
       const curto = p.segundo ? baralhoDaPosClar(l, i) : p.curto;

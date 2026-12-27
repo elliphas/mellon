@@ -50,6 +50,11 @@ try {
   const rasc = { id: 'abc123', texto: 'rascunho inventado' }, prova = JSON.parse(await mcp('rascunho_loja', rasc));
   await mcp('rascunho_loja', Object.assign({ confirmar: prova.codigo }, rasc));
   if ((await api('GET', '/novas')).pedidos.length !== 2) throw new Error('o rascunho da loja não voltou');
+  // publicar na loja: desligado, o conector não recebe a permissão nem publica
+  sem = false; try { await api('PUT', '/loja/publicar', { cif: await cofreCifrar(k, { chave: 'x' }) }); } catch (e) { sem = /desligado/.test(e.message); }
+  if (!sem) throw new Error('aceitou a permissão de publicar com a função desligada');
+  let nao = false; try { nao = !/publicado"/.test(await mcp('publicar_resposta_loja', rasc)); } catch (e) { nao = /desligada/.test(e.message); }
+  if (!nao) throw new Error('publicou com a função desligada');
   // os ajustes da loja: a primeira chamada só mostra, e a mudança volta conferida
   await api('PUT', '/funcoes', { ligadas: { loja: true, loja_ajustes: true } });
   await api('PUT', '/loja/ajustes', { cif: await cofreCifrar(k, LJ_REGRAS.paraClaude(LJ_PADRAO)) });

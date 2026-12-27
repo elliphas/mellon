@@ -20,6 +20,7 @@ on:
       - 'tarot-acessivel/web/sinastria*.js'
       - 'tarot-acessivel/web/runas.js'
       - 'tarot-acessivel/web/cofre-cripto.js'
+      - 'tarot-acessivel/web/selo.js'
       - '.github/workflows/anima-conector.yml'
 
 concurrency: anima-conector

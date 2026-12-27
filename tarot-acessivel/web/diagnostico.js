@@ -5,6 +5,21 @@
 // ou, se não houver, a mais nova que existir.
 // Cada item: [texto, aviso]. O aviso diz o que já foi conferido e onde.
 const DIAG_LISTAS = {
+  '1.69': [
+    ['Fotos das cartas na resposta da loja (novo)', [
+      ['Num pedido com consulta do Ânima, ouvir Tiragens que vão junto: diz quantas são, e cada uma tem a leitura para mudar.', 'testado no navegador; TalkBack não testado'],
+      ['Publicar as tiragens e o texto. Na página da pessoa, cada tiragem tem a foto com os nomes, a lista das cartas e a leitura. O texto do final vem em Juntando tudo.', 'testado com servidor local; Cloudflare, aparelho, TalkBack e NVDA não testados'],
+      ['Baixar o Livro de leituras: as fotos estão lá, com texto alternativo.', 'testado lendo o PDF; NVDA não testado'],
+      ['Desmarcar Levar as fotos das cartas e publicar outra resposta: vai só o texto.', 'testado no navegador'],
+      ['Pedir ao Claude um rascunho com as cartas, buscar no pedido e tocar em Revisar: os campos já vêm cheios.', 'testado com servidor local; claude.ai não testado']
+    ]],
+    ['Deixar o Claude publicar respostas (novo)', [
+      ['Ajustes, Conector do Claude, Deixar o Claude publicar respostas: nasce desligada. Ao ligar, o app explica o risco e pergunta.', 'testado no navegador; TalkBack não testado'],
+      ['No Claude, pedir para publicar a resposta de um pedido de teste: ele mostra o pedido, os créditos e o texto inteiro, e espera o sim.', 'testado com servidor local; claude.ai não testado'],
+      ['Depois do sim, a resposta aparece na página da pessoa, com as fotos, e o bot avisa você.', 'testado com servidor local; Cloudflare e Telegram não testados'],
+      ['Desligar a caixa: o app diz que a permissão foi revogada, e o Claude não publica mais.', 'testado com servidor local; Cloudflare não testada']
+    ]]
+  ],
   '1.68': [
     ['Editar a loja pelo Claude (novo)', [
       ['Ajustes, Conector do Claude, Editar a loja: ligar. O app diz o que vai e o que não vai, e avisa que os ajustes já estão no conector.', 'testado no navegador; TalkBack não testado'],

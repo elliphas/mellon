@@ -243,7 +243,7 @@ function cartaoPedido(p) {
     a.append(el('p', {}, 'Quem atende entendeu duas perguntas no seu áudio. Responder às duas ' + (p.precoDuas ? 'custa mais ' + creditos(p.precoDuas) + '.' : 'não custa nada a mais.')), botao('d2s-' + p.id, 'Autorizar as duas perguntas', decidir(true), 'principal'), botao('d2n-' + p.id, 'Quero só uma', decidir(false)));
   }
   if (p.itens.length) a.append(el('h4', {}, 'Resposta'));
-  p.itens.filter((i) => !escritoDe(p, i)).forEach((i) => a.append(...[item(p, i), lerArquivo(p, i)].filter(Boolean)));
+  daResposta(p).forEach(([i, fecho]) => a.append(...(i.foto ? tiragem(p, i) : [fecho && el('h5', {}, FECHO), item(p, i), lerArquivo(p, i)]).filter(Boolean)));
   const nota = p.nota && abertas.get('n' + p.nota), det = [p.voz && el('p', {}, 'Pergunta em áudio, ' + Math.floor(p.voz.dur / 60) + ' min ' + (p.voz.dur % 60) + ' s.'), nota && el('p', { classe: 'solto' }, 'Anotada por quem atende: ' + nota.texto), q.nascimento && pessoa('Nascimento', q.nascimento), q.outra && pessoa('Outra pessoa', q.outra), q.pergunta && el('p', { classe: 'solto' }, q.pergunta), q.detalhes && el('p', { classe: 'solto' }, q.detalhes)].filter(Boolean);
   if (det.length) {
     const id = 'mandou-' + p.id, aberto = desdobrados.has(id), caixa = el('div', { id, hidden: !aberto }, det), b = el('button', { type: 'button', classe: 'dobra', 'data-chave': id, 'aria-expanded': String(aberto), 'aria-controls': id }, 'O que você mandou');
@@ -257,6 +257,11 @@ function cartaoPedido(p) {
 }
 const MIMES = /^(application\/pdf|text\/plain|audio\/[\w.+-]+|video\/(mp4|webm)|image\/(jpeg|png|webp|gif))$/;
 const TIPO_FALADO = (m) => (m === 'application/pdf' ? 'PDF' : m.startsWith('audio/') ? 'áudio' : m.startsWith('image/') ? 'imagem' : m.startsWith('video/') ? 'vídeo' : 'arquivo');
+async function baixarItem(p, i) {
+  const r = await fetch('/api/arquivo/' + p.id + '/' + i.id, { headers: { Authorization: 'Bearer ' + auth }, cache: 'no-store' });
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).erro || 'Não consegui baixar.');
+  return seloAbrirBytes(priv, new Uint8Array(await r.arrayBuffer()));
+}
 function item(p, i) {
   const o = abertas.get(i.id);
   if (!o) return el('p', { classe: 'erro' }, 'Uma parte da resposta não abriu. Fale com quem atende.');
@@ -265,9 +270,7 @@ function item(p, i) {
   if (i.foi) return el('p', {}, 'O ' + tipo + ' ' + o.nome + ' saiu da página, porque o prazo passou.');
   const caixa = el('div', {}), b = botao('ar-' + i.id, 'Abrir ' + tipo + ': ' + o.nome, async () => {
     falar('Baixando ' + o.nome + '.');
-    const r = await fetch('/api/arquivo/' + p.id + '/' + i.id, { headers: { Authorization: 'Bearer ' + auth }, cache: 'no-store' });
-    if (!r.ok) throw new Error((await r.json().catch(() => ({}))).erro || 'Não consegui baixar.');
-    const mime = MIMES.test(o.mime || '') ? o.mime : 'application/octet-stream', url = URL.createObjectURL(new Blob([await seloAbrirBytes(priv, new Uint8Array(await r.arrayBuffer()))], { type: mime }));
+    const mime = MIMES.test(o.mime || '') ? o.mime : 'application/octet-stream', url = URL.createObjectURL(new Blob([await baixarItem(p, i)], { type: mime }));
     const partes = [];
     if (mime.startsWith('audio/')) partes.push(el('audio', { controls: true, src: url, 'aria-label': o.nome }));
     if (mime.startsWith('video/')) partes.push(el('video', { controls: true, src: url, 'aria-label': o.nome, classe: 'imagem' }));
@@ -289,6 +292,45 @@ function lerArquivo(p, i) {
   dobrar(b, caixa, (sim) => { if (sim) desdobrados.add(id); else desdobrados.delete(id); });
   return el('div', {}, b, caixa);
 }
+// ---------------------------------------------------------------- as tiragens, com a foto das cartas
+const FECHO = 'Juntando tudo';
+/** As partes da resposta, sem as que andam com outra: [item, se é o texto que fecha as tiragens]. */
+const daResposta = (p) => { const l = p.itens.filter((i) => !escritoDe(p, i)), f = l.findIndex((i, k) => i.tipo === 'texto' && k && l[k - 1].foto); return l.map((i, k) => [i, k === f]); };
+/** O app manda a tiragem pronta, numa imagem só. O conector do Claude manda as cartas soltas (partes: [[tamanho, invertida, nome]]): aqui elas se juntam do mesmo jeito, com o nome embaixo. */
+async function juntarCartas(o, bytes) {
+  const n = o.partes.length, col = Math.min(n, o.colunas || (n <= 5 ? n : n > 27 ? 9 : Math.ceil(n / Math.ceil(n / 5)))), ims = []; let onde = 0;
+  for (const [tam] of o.partes) { ims.push(tam ? await createImageBitmap(new Blob([bytes.slice(onde, onde + tam)], { type: 'image/jpeg' })).catch(() => null) : null); onde += tam; }
+  const CW = Math.min(300, Math.floor(1500 / (col * 1.16))), CH = Math.round(CW * Math.max(1, ...ims.filter(Boolean).map((b) => b.height / b.width), ims.some(Boolean) ? 1 : 1.7)), px = Math.max(14, Math.round(CW * 0.1)), passo = Math.round(px * 1.25), vao = Math.round(CW * 0.16);
+  const cv = document.createElement('canvas'), x = cv.getContext('2d'), letra = '600 ' + px + 'px sans-serif'; x.font = letra;
+  const dobra = (t) => { const l = []; let a = ''; for (const w of t.split(' ')) { const j = a ? a + ' ' + w : w; if (a && x.measureText(j).width > CW * 1.1) { l.push(a); a = w; } else a = j; } return l.concat(a); };
+  const nomes = o.partes.map(([, inv, nome], k) => dobra((k + 1) + '. ' + nome + (inv ? ' (invertida)' : ''))), alt = CH + Math.max(...nomes.map((l) => l.length)) * passo + px;
+  cv.width = col * (CW + vao) + vao; cv.height = Math.ceil(n / col) * (alt + vao) + vao;
+  x.fillStyle = '#1b1230'; x.fillRect(0, 0, cv.width, cv.height); x.textAlign = 'center'; x.textBaseline = 'top'; x.font = letra;
+  ims.forEach((b, k) => {
+    const cx = vao + (k % col) * (CW + vao) + CW / 2, cy = vao + Math.floor(k / col) * (alt + vao);
+    x.save(); x.translate(cx, cy + CH / 2); if (o.partes[k][1]) x.rotate(Math.PI);
+    if (b) { const s = Math.min(CW / b.width, CH / b.height); x.drawImage(b, -b.width * s / 2, -b.height * s / 2, b.width * s, b.height * s); b.close(); } else { x.strokeStyle = '#dcb84a'; x.lineWidth = 2; x.strokeRect(-CW / 2, -CH / 2, CW, CH); }
+    x.restore(); x.fillStyle = '#f6eedc'; nomes[k].forEach((t, j) => x.fillText(t, cx, cy + CH + px * 0.5 + j * passo));
+  });
+  const f = await new Promise((ok) => cv.toBlob(ok, 'image/jpeg', 0.85)); if (!f) throw new Error('A foto não abriu.');
+  return new Uint8Array(await f.arrayBuffer());
+}
+const urls = new Map(), fotoBytes = new Map(); // a foto já aberta não é baixada de novo quando a lista muda
+function fotoDe(p, i) { if (!fotoBytes.has(i.id)) fotoBytes.set(i.id, baixarItem(p, i).then((b) => { const o = abertas.get(i.id); return o.partes ? juntarCartas(o, b) : b; }).catch((e) => { fotoBytes.delete(i.id); throw e; })); return fotoBytes.get(i.id); }
+async function porFoto(p, i, im) { if (!urls.has(i.id)) urls.set(i.id, URL.createObjectURL(new Blob([await fotoDe(p, i)], { type: 'image/jpeg' }))); im.src = urls.get(i.id); }
+const vigia = new IntersectionObserver((l) => l.forEach((x) => { if (x.isIntersecting) { vigia.unobserve(x.target); x.target.pedirFoto(); } }), { rootMargin: '600px' });
+function tiragem(p, i) {
+  const o = abertas.get(i.id), leitura = textoDe(p, i);
+  if (!o) return [el('p', { classe: 'erro' }, 'A foto de uma tiragem não abriu. Fale com quem atende.'), leitura && el('p', { classe: 'solto' }, leitura)];
+  const c = o.cartas || [], id = 'cartas-' + i.id, aberto = desdobrados.has(id), quantas = c.length + (c.length === 1 ? ' carta' : ' cartas');
+  const im = el('img', { classe: 'imagem', width: Number(o.w) || 800, height: Number(o.h) || 600, alt: 'Foto das cartas. ' + (c.length > 13 ? quantas + '. Os nomes estão em Cartas desta tiragem.' : c.join('. ') + '.') }), aviso = el('div', { hidden: true });
+  im.onload = () => { im.width = im.naturalWidth; im.height = im.naturalHeight; };
+  const tenta = async () => { try { await porFoto(p, i, im); im.hidden = false; if (aviso.contains(document.activeElement)) { b.focus(); falar('A foto de ' + o.nome + ' chegou.'); } aviso.hidden = true; } catch (e) { im.hidden = true; aviso.replaceChildren(el('p', {}, 'A foto desta tiragem não veio.'), botao('ft-' + i.id, 'Tentar de novo a foto de ' + o.nome, tenta)); aviso.hidden = false; } };
+  im.pedirFoto = tenta; if (urls.has(i.id)) im.src = urls.get(i.id); else vigia.observe(im);
+  const caixa = el('ul', { id, classe: 'lista', hidden: !aberto }, c.map((x) => el('li', {}, x))), b = el('button', { type: 'button', classe: 'dobra', 'data-chave': id, 'aria-expanded': String(aberto), 'aria-controls': id }, 'Cartas desta tiragem: ' + o.nome + ', ' + quantas);
+  dobrar(b, caixa, (sim) => { if (sim) desdobrados.add(id); else desdobrados.delete(id); });
+  return [el('h5', {}, o.nome), im, aviso, c.length && b, c.length && caixa, leitura && el('p', { classe: 'solto' }, leitura)];
+}
 const noLivro = () => eu.pedidos.filter((p) => p.estado === 'publicado' && p.itens.length).sort((a, b) => a.publicado - b.publicado);
 const quantas = (n) => (n === 1 ? '1 resposta' : n + ' respostas');
 let livroId = ''; // o mesmo código até dar certo: tocar de novo não compra duas vezes
@@ -297,7 +339,7 @@ function desenharLivro() {
   $('s-livro').hidden = !s && !tem; if ($('s-livro').hidden) return;
   $('t-livro').textContent = (tem ? tem.servico : s).nome;
   $('lv-desc').textContent = tem ? 'O livro é seu desde ' + dia(tem.publicado) + '. Ele cresce a cada resposta, sem pagar de novo.' : descDe(s);
-  $('lv-tem').textContent = (tem ? 'Hoje ele tem ' : 'Hoje ele teria ') + (n ? quantas(n) : 'só a capa, porque ainda não há resposta publicada') + '.' + (tem ? '' : ' Áudio, imagem e arquivo entram só pelo nome.');
+  $('lv-tem').textContent = (tem ? 'Hoje ele tem ' : 'Hoje ele teria ') + (n ? quantas(n) : 'só a capa, porque ainda não há resposta publicada') + '.' + (tem ? '' : ' As fotos das cartas entram também. Áudio e outros arquivos entram só pelo nome.');
   $('lv-comprar').hidden = !!tem || !$('lv-caixa').hidden; $('lv-baixar').hidden = !tem; if (tem) $('lv-caixa').hidden = true;
   if (!tem) { $('lv-comprar').textContent = 'Comprar o livro, ' + custo(s.preco); $('lv-custo').textContent = 'Custa ' + custo(s.preco) + '. Você tem ' + eu.saldo.disponivel + '.' + (s.volta ? ' Na mesma hora voltam ' + creditos(s.volta) + '.' : ''); }
 }
@@ -313,13 +355,22 @@ $('lv-sim').onclick = () => trabalhar($('lv-sim'), async () => {
   try { await pedir('PUT', '/api/pedido/' + livroId, { servico: s.id, preco: s.preco, dono: eu.loja.dono, cif: await seloFechar(eu.loja.dono, { servico: s.nome }), copia: await seloFechar(eu.pub, { servico: s.nome }) }); } catch (e) { if (e.status) livroId = ''; throw e; }
   livroId = ''; await atualizar(); $('lv-baixar').focus(); falar('O livro é seu.' + (s.volta ? ' Voltaram ' + creditos(s.volta) + ' para o seu saldo.' : '') + ' Já dá para baixar.');
 });
-/** Uma parte do livro: a pergunta da pessoa e o que foi publicado para ela. Nada além disso entra. */
-function parteDoLivro(p) {
+/** Uma parte do livro: a pergunta da pessoa e o que foi publicado para ela. Nada além disso entra. fotos: as que vieram. */
+function parteDoLivro(p, fotos) {
   const q = abertas.get('q' + p.id) || {}, nota = p.nota && abertas.get('n' + p.nota), perg = q.pergunta || (nota && nota.texto), de = p.sobre && eu.pedidos.find((x) => x.id === p.sobre), b = [];
   if (de) b.push(['P', 'Sobre a resposta de ' + de.servico.nome + ', de ' + dia(de.publicado) + '.']);
   if (perg || p.voz) b.push(['H3', 'Pergunta'], ['P', perg || 'Feita em áudio.']);
   b.push(['H3', 'Resposta']);
-  p.itens.filter((i) => !escritoDe(p, i)).forEach((i) => {
+  daResposta(p).forEach(([i, fecho]) => {
+    if (fecho) b.push(['H4', FECHO]);
+    if (i.foto && abertas.get(i.id)) {
+      const o = abertas.get(i.id), f = fotos.get(i.id), leitura = textoDe(p, i);
+      b.push(['H4', o.nome]);
+      if (f) b.push(['IMG', { bytes: f, alt: 'Foto das cartas de ' + o.nome + '. Os nomes estão a seguir.' }]);
+      if ((o.cartas || []).length) b.push(['P', 'Cartas: ' + o.cartas.join('; ') + '.']);
+      if (leitura) b.push(['P', leitura]);
+      return;
+    }
     const o = abertas.get(i.id), t = i.tipo === 'texto' ? o && o.texto : textoDe(p, i);
     if (!o) b.push(['P', 'Uma parte da resposta não abriu.']);
     else if (t) b.push(['P', t]);
@@ -329,11 +380,13 @@ function parteDoLivro(p) {
 }
 $('lv-baixar').onclick = () => trabalhar($('lv-baixar'), async () => {
   await atualizar(); if (!eu.livro) throw new Error('A compra do livro foi desfeita.');
-  const l = noLivro(), titulo = 'Livro de leituras de ' + eu.nome;
-  const pdf = livroPdf({ titulo, rodape: eu.loja.nome, secoes: l.map(parteDoLivro), abertura: [eu.loja.nome, l.length ? quantas(l.length) + ', ' + 'de ' + [...new Set([dia(l[0].publicado), dia(l[l.length - 1].publicado)])].join(' a ') + (l.length > 1 ? ', da mais antiga para a mais nova' : '') + '.' : 'Ainda não há resposta publicada.', 'Versão de ' + dia(Date.now()) + '. O livro cresce a cada resposta nova: baixe de novo na sua página.'] });
+  const l = noLivro(), titulo = 'Livro de leituras de ' + eu.nome, fotos = new Map(); let faltou = 0;
+  if (l.some((p) => p.itens.some((i) => i.foto))) falar('Juntando as fotos.');
+  for (const p of l) for (const i of p.itens) if (i.foto && abertas.get(i.id)) try { fotos.set(i.id, await fotoDe(p, i)); } catch (e) { faltou++; }
+  const pdf = livroPdf({ titulo, rodape: eu.loja.nome, secoes: l.map((p) => parteDoLivro(p, fotos)), abertura: [eu.loja.nome, l.length ? quantas(l.length) + ', ' + 'de ' + [...new Set([dia(l[0].publicado), dia(l[l.length - 1].publicado)])].join(' a ') + (l.length > 1 ? ', da mais antiga para a mais nova' : '') + '.' : 'Ainda não há resposta publicada.', 'Versão de ' + dia(Date.now()) + '. O livro cresce a cada resposta nova: baixe de novo na sua página.'] });
   const url = URL.createObjectURL(new Blob([pdf], { type: 'application/pdf' })), a = el('a', { href: url, download: titulo.replace(/[\\/:*?"<>|]+/g, '') + '.pdf', hidden: true });
   document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
-  falar('Livro pronto, com ' + quantas(l.length) + '. O PDF foi para os seus downloads.');
+  falar('Livro pronto, com ' + quantas(l.length) + '. O PDF foi para os seus downloads.' + (faltou ? ' ' + (faltou === 1 ? 'Uma foto não veio' : faltou + ' fotos não vieram') + ': baixe de novo mais tarde.' : ''));
 });
 
 // ---------------------------------------------------------------- minha conta

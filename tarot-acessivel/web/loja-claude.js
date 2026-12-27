@@ -1,6 +1,7 @@
 // Ânima: os pedidos da loja no conector do Claude. Carregado depois de loja.js (usa lj, ljAbrirSelo) e das partes do conector (cnPedir, fcCofre, fnLigada).
 //
 // Regras:
+//   Publicar pela conversa: função 'loja_publicar', à parte. O app cria na loja uma credencial que só publica resposta em pedido sem resposta, e a revoga ao desligar. A chave do app nunca sai daqui.
 //   Desligado de fábrica (função 'loja', em Ajustes, Conector do Claude) e só se liga aqui, com pergunta. Sem senha do cofre, nada vai.
 //   Vão só os pedidos sem resposta: código curto, nome, serviço, texto da pergunta (ou a anotação, se veio por áudio), datas e prazo.
 //   Não vão: áudio, contexto, dados de nascimento, contato, créditos, pagamento, chaves nem links.
@@ -16,8 +17,18 @@ const LC_FOI = 'anima.lojaClaudeFoi', LC_RASC = 'anima.lojaClaudeRascunhos'; // 
 const LC_MAX = 100, LC_DIA = 86400000;
 const lcCurto = (id) => String(id).slice(0, 6); // o mesmo código que o bot mostra
 const lcAberto = (p) => ['novo', 'aceito'].includes(p.estado);
-const lcVai = (id) => !!(fcCofre() && ljEu() && fnLigada(id || 'loja'));
-const LC_ENVIOS = [{ id: 'loja', rota: '/api/loja', foi: LC_FOI, montar: () => lcMontar() }, { id: 'loja_ajustes', rota: '/api/loja/ajustes', foi: 'anima.lojaClaudeAjustesFoi', montar: () => LJ_REGRAS.paraClaude(lj.dados.config) }];
+const LC_CRED = 'anima.lojaClaudeCredencial'; // a permissão que só publica resposta. Nunca é a chave do app
+const lcVai = (id) => !!(fcCofre() && ljEu() && fnLigada(id || 'loja') && (id !== 'loja_publicar' || fnLigada('loja')));
+const LC_ENVIOS = [{ id: 'loja', rota: '/api/loja', foi: LC_FOI, montar: () => lcMontar() }, { id: 'loja_ajustes', rota: '/api/loja/ajustes', foi: 'anima.lojaClaudeAjustesFoi', montar: () => LJ_REGRAS.paraClaude(lj.dados.config) },
+  { id: 'loja_publicar', rota: '/api/loja/publicar', foi: 'anima.lojaClaudePublicarFoi', montar: () => lcCredencial(), ha: () => !!(guardado(LC_CRED, null) || (lj.dados && lj.dados.claude)), tirar: () => lcRevogar() }];
+/** Cria na loja a permissão de publicar, na primeira vez. */
+async function lcCredencial() {
+  let c = guardado(LC_CRED, null);
+  if (!c || !c.posta || !lj.dados.claude) { c = c || { chave: seloSorte(32) }; guardar(LC_CRED, c); await ljAgir({ acao: 'credencial', resumo: seloHex(await seloResumo('loja-claude:' + c.chave)) }); c.posta = true; guardar(LC_CRED, c); lj.dados.claude = true; }
+  return { chave: c.chave };
+}
+/** Revoga na loja: a permissão para de valer na hora, mesmo que alguém a tenha guardado. */
+async function lcRevogar() { if (ljEu()) await ljAgir({ acao: 'credencial' }); localStorage.removeItem(LC_CRED); if (lj.dados) lj.dados.claude = false; }
 
 /** Se a pessoa está em "Nunca mandar esta ficha": pela ficha ligada, de qualquer perfil, ou pelo mesmo nome neste. */
 function lcNunca(cid) {
@@ -49,10 +60,16 @@ let lcFila = Promise.resolve();
 /** Manda o que mudou; com o envio desligado, tira o que estiver lá. soTirar: não busca a loja só para mandar. */
 function lcSincronizar(soTirar) { const r = lcFila.then(() => lcTrocar(soTirar)); lcFila = r.catch(() => {}); return r; }
 async function lcTrocar(soTirar) {
-  const ha = LC_ENVIOS.filter((e) => guardado(e.foi, null) || (lcVai(e.id) && !soTirar));
+  const ha = LC_ENVIOS.filter((e) => guardado(e.foi, null) || (e.ha && !lcVai(e.id) && e.ha()) || (lcVai(e.id) && !soTirar));
   if (!ha.length) return;
   if (ha.some((e) => lcVai(e.id))) await fnSincronizar(); // pode ter sido desligada na conversa
-  for (const e of ha) if (!lcVai(e.id)) { await cnPedir('DELETE', e.rota); localStorage.removeItem(e.foi); }
+  if (fnLigada('loja_publicar') && !fnLigada('loja')) fnLojaDesligar(['loja_ajustes']); // desligada pela conversa: não volta sozinha com os pedidos
+  let falhou = null;
+  for (const e of ha) if (!lcVai(e.id)) {
+    if (e.tirar) await e.tirar().catch((x) => { falhou = x; }); // a loja fora do ar não impede de tirar do conector, nem o contrário
+    try { await cnPedir('DELETE', e.rota); localStorage.removeItem(e.foi); } catch (x) { falhou = x; }
+  }
+  if (falhou) throw falhou;
   const vao = ha.filter((e) => lcVai(e.id));
   if (soTirar || !vao.length || !(await fcGarantir())) return; // sem senha, ou o conector foi zerado
   if (!lj.dados) lj.dados = await ljPedir('GET', '');
@@ -79,18 +96,21 @@ function lcQuieto() {
 async function lcPermitir(id) {
   if (!fcCofre()) { falar('Crie a senha primeiro, em Perfil e ajustes, Fichas e consultas no Claude.', true); return false; }
   if (!ljEu()) { falar('Ligue a loja primeiro, em Perfil e ajustes, Loja.', true); return false; }
+  if (id === 'loja_publicar' && !fnLigada('loja')) { falar('Ligue antes Pedidos da loja, na caixa dela.', true); return false; }
+  if (id === 'loja_publicar') return !!(await perguntar('Deixar o Claude publicar respostas na loja? Com isto, a resposta que você aprovar na conversa vai direto para a página da pessoa, e os créditos do pedido são gastos. Não dá para desfazer o que a pessoa já leu. O risco: quem estiver na sua conversa com o Claude, com as fichas destravadas, consegue publicar em seu nome. A permissão fica no conector, cifrada com a sua senha, e só publica em pedido sem resposta: não aprova pagamento, não mexe em saldo, devolução nem na loja. Desligar aqui revoga na hora.', { sim: 'Deixar publicar' }));
   if (id === 'loja_ajustes') return !!(await perguntar('Deixar o Claude editar a loja? Vão ao conector, cifrados com a sua senha, os serviços, os preços, os pacotes, os cupons, as perguntas frequentes, os textos, os prazos e as cores. O Claude propõe a mudança, e ela só entra na loja quando você buscar aqui. Não vão clientes, pedidos, saldos, chave Pix nem o token do bot.', { sim: 'Ligar' }));
   return !!(await perguntar('Mandar ao conector os pedidos da loja sem resposta? A pergunta do cliente passa a ficar no conector, cifrada com a sua senha, e o Claude a lê quando estiver destravado. Vão também o nome, o serviço e o prazo. São dados de outras pessoas, e o que o Claude ler fica no histórico da conversa.', { sim: 'Ligar' }));
 }
 /** Depois de mudar a função: manda ou tira na hora, e diz se não deu. */
+const LC_FALA = { loja: ['Os pedidos sem resposta já estão no conector.', 'Os pedidos saíram do conector.'], loja_ajustes: ['Os ajustes da loja já estão no conector.', 'Os ajustes saíram do conector.'], loja_publicar: ['O Claude já pode publicar, com o seu sim na conversa.', 'A permissão foi revogada.'] };
 async function lcMudou(id, sim) {
   const nome = cfFuncao(id).nome, pedidos = id === 'loja';
   if (sim) guardar(LC_ENVIOS.find((e) => e.id === id).foi, { h: '', quando: 0 }); // desligada pela conversa, já saiu de lá: manda de novo mesmo sem mudança
   try {
     await lcSincronizar();
     const fora = pedidos && sim && lj.dados ? lj.dados.pedidos.filter((p) => lcAberto(p) && lcMotivo(p)).length : 0;
-    falar(nome + (sim ? ', ligada. ' + (pedidos ? 'Os pedidos sem resposta já estão no conector.' : 'Os ajustes da loja já estão no conector.') + (fora ? ' ' + csPlural(fora, 'ficou', 'ficaram') + ' de fora: abra o pedido para saber por quê.' : '') : ', desligada. ' + (pedidos ? 'Os pedidos saíram do conector.' : 'Os ajustes saíram do conector.')), true);
-  } catch (e) { falar((sim ? 'Ligada, mas não consegui mandar agora: ' : 'Desligada, mas não consegui tirar do conector agora: ') + fcErro(e) + '. Vou tentar de novo quando a tela inicial abrir.', true); }
+    falar(nome + (sim ? ', ligada. ' + LC_FALA[id][0] + (fora ? ' ' + csPlural(fora, 'ficou', 'ficaram') + ' de fora: abra o pedido para saber por quê.' : '') : ', desligada. ' + LC_FALA[id][1]), true);
+  } catch (e) { falar((sim ? 'Ligada, mas não consegui mandar agora: ' : id === 'loja_publicar' ? 'Desligada, mas não consegui terminar de revogar a permissão agora: ' : 'Desligada, mas não consegui tirar do conector agora: ') + fcErro(e) + '. Vou tentar de novo quando a tela inicial abrir.', true); }
 }
 
 // ---------------------------------------------------------------- o rascunho que veio da conversa
@@ -100,9 +120,13 @@ function lcTirarRascunho(id) { const t = guardado(LC_RASC, {}); if (!(lcCurto(id
 GA_OPS['loja.rascunho'] = async (p) => {
   const x = lj.dados && lj.dados.pedidos.find((y) => lcCurto(y.id) === p.alvo);
   if (x && !lcAberto(x)) gaFalta('esse pedido já está ' + LJ_ESTADO[x.estado]);
-  guardar(LC_RASC, Object.assign(guardado(LC_RASC, {}), { [p.alvo]: { texto: String(p.valores.texto || ''), quando: Date.now() } }));
+  const tiragens = (Array.isArray(p.valores.tiragens) ? p.valores.tiragens : []).filter((t) => t && t.id && Array.isArray(t.cartas) && t.cartas.length), q = p.valores.consulta_id && consultas.find((y) => y.id === p.valores.consulta_id);
+  guardar(LC_RASC, Object.assign(guardado(LC_RASC, {}), { [p.alvo]: { texto: String(p.valores.texto || ''), tiragens, quando: Date.now() } }));
+  if (x && q && !q.loja && !ljConsultaDe(x)) { q.loja = x.id; q.lojaPedidos = [x.id]; csSalvarQ(); } // Abrir a consulta, no pedido, leva à que o Claude criou
   return 'feito';
 };
+/** Uma tiragem do rascunho. Se ela está guardada aqui, vale a daqui. */
+const lcTiragem = (t) => ljDaTiragem(historico.find((h) => h.id === t.id) || fcTiragem(Object.assign({ titulo: '', pergunta: '', recado: '', nota: '' }, t), { id: '', data: Date.now() }, { id: '', nome: '' }), t.leitura);
 /** Sem resposta da loja, a mudança espera; recusa da loja é definitiva. */
 async function lcNaLoja(f) { try { return await f(); } catch (e) { if (!e.status || e.status >= 500 || e.status === 429) throw new GaDepois(e.message); return gaFalta(e.message.replace(/\.$/, '')); } }
 /** Mudança nos ajustes da loja: confere com as regras das telas sobre o que está na loja agora, e publica. */
@@ -129,11 +153,11 @@ function lcNoPedido(p) {
   const r = lcRascunho(p), motivo = fnLigada('loja') ? lcMotivo(p) : '';
   if (!r && !fnLigada('loja')) return [];
   return [ljEl('h3', {}, 'Claude'), motivo && ljP('Este pedido não vai para o Claude: ' + motivo + '.'),
-    r && ljP('Rascunho feito no Claude. Só você vê. Nada vai para ' + ljNome(p.cid) + ' antes de você publicar.'), r && ljP(r.texto, 'texto-loja'),
+    r && ljP('Rascunho feito no Claude. Só você vê. Nada vai para ' + ljNome(p.cid) + ' antes de você publicar.'), ...((r && r.tiragens) || []).map(lcTiragem).map((x) => ljP(x.nome + ', com foto das cartas' + (x.leitura ? '\n' + x.leitura : ''), 'texto-loja')), r && ljP(r.texto, 'texto-loja'),
     r && ljBotao('Revisar o rascunho do Claude', async () => {
       const c = $('lq-texto');
       if (c.value.trim() && c.value !== r.texto && !(await perguntar('O campo de resposta já tem um texto. Trocar pelo rascunho do Claude?', { sim: 'Trocar' }))) return;
-      c.value = r.texto; lj.doClaude = p.id; c.focus(); falar('O rascunho está no campo de resposta. Leia, mude o que quiser e publique.');
+      c.value = r.texto; lj.doClaude = p.id; await ljMostrarTiragens(p); const n = lj.tir.length; (n ? $('lq-tiragens-d') : c).focus(); falar(n ? 'O rascunho está no campo de resposta, com ' + csPlural(n, 'tiragem', 'tiragens') + '. Leia, mude o que quiser e publique.' : 'O rascunho está no campo de resposta. Leia, mude o que quiser e publique.');
     }, 'principal'),
     r && ljBotao('Apagar o rascunho do Claude', async () => { if (!(await perguntar('Apagar o rascunho do Claude?', { sim: 'Apagar' }))) return; lcTirarRascunho(p.id); await LJ_TELAS['loja-pedido'](); falar('Apagado.'); }),
     !motivo && fcCofre() && fnLigada('loja') && ljBotao('Buscar rascunho do Claude', async () => { await fcBuscar(); await LJ_TELAS['loja-pedido'](); })];

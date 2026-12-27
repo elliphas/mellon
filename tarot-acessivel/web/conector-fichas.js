@@ -30,7 +30,7 @@ function fcEsquecer() {
   const t = guardado(FC_OPC, {});
   Object.keys(t).forEach((p) => { t[p].mandar = false; });
   guardar(FC_OPC, t);
-  fnLojaDesligar(); // mandar de novo o que é da loja, só ligando de novo
+  fnLojaDesligar(); lcQuieto(); // mandar de novo o que é da loja, só ligando de novo; a permissão de publicar é revogada
 }
 /** O estado do servidor. Se foi zerado (por aqui ou na conversa), o app para de mandar. */
 /** Quanto tempo o cofre fica destravado, em minutos. */

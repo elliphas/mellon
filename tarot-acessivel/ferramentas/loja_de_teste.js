@@ -80,16 +80,18 @@ async function montar() {
   const escrever = async (id, t, mais) => novas(() => mandar({ message: Object.assign({ message_id: 1, text: t }, pessoa(id), mais) }));
   const tocar = async (id, data, texto, upd) => novas(() => mandar({ callback_query: { id: 'cb' + (++nUpd), from: { id }, data, message: Object.assign({ message_id: 7, text: texto || 'aviso' }, pessoa(id), { from: { id: 1, is_bot: true } }) } }, null, upd));
   const botoes = (l) => l.filter((c) => c.reply_markup).flatMap((c) => c.reply_markup.inline_keyboard.flat());
-  return { base, loja, guarda, tg, env, selo, sha, chamar, mandar, escrever, tocar, novas, falas, botoes, quieto, falhas, TOKEN, passar: (ms) => { passou += ms; }, alarme: async () => { guarda.alarme = null; await loja.alarm(); await quieto(); }, fechar: () => { srv.close(); srvT.close(); srv.closeAllConnections(); srvT.closeAllConnections(); fs.rmSync(tmp, { recursive: true, force: true }); } };
+  return { base, atender: (r) => worker.fetch(r, env), loja, guarda, tg, env, selo, sha, chamar, mandar, escrever, tocar, novas, falas, botoes, quieto, falhas, TOKEN, passar: (ms) => { passou += ms; }, alarme: async () => { guarda.alarme = null; await loja.alarm(); await quieto(); }, fechar: () => { srv.close(); srvT.close(); srv.closeAllConnections(); srvT.closeAllConnections(); fs.rmSync(tmp, { recursive: true, force: true }); } };
 }
 /** O conector no Node. Guarda: a classe do armazenamento de mentira (guarda.constructor, de montar). */
-async function montarConector(Guarda) {
+async function montarConector(Guarda, atenderLoja) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'conector-')), gerado = path.join(CON, 'dados-gerados.mjs'), havia = fs.existsSync(gerado);
   execFileSync('node', [path.join(CON, 'preparar.js')]);
   ['dados-gerados.mjs', 'gerir.mjs'].forEach((f) => fs.copyFileSync(path.join(CON, f), path.join(tmp, f)));
   if (!havia) fs.unlinkSync(gerado);
   fs.copyFileSync(path.join(CON, 'conector.js'), path.join(tmp, 'conector.mjs'));
   const { default: worker, Caixa } = await import(path.join(tmp, 'conector.mjs')), caixas = {}, env = {}, estado = { fora: false };
+  if (atenderLoja) env.LOJA_SVC = { fetch: atenderLoja };
+  env.MESA_SVC = { fetch: async (r) => { const m = new URL(r.url).pathname.match(/^\/carta\/([\w-]+)\/([\w-]+\.jpg)$/), f = m && path.join(WEB, m[1], m[2]); return f && fs.existsSync(f) ? new Response(fs.readFileSync(f)) : new Response('', { status: 404 }); } };
   env.CAIXA = { idFromName: (n) => n, get: (n) => (caixas[n] = caixas[n] || new Caixa({ storage: new Guarda() }, env)) };
   const srv = http.createServer(async (q, r) => {
     const partes = []; for await (const x of q) partes.push(x);

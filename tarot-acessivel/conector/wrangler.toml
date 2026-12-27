@@ -16,3 +16,8 @@ new_sqlite_classes = ["Caixa"]
 [[services]]
 binding = "MESA_SVC"
 service = "anima-mesa"
+
+# para publicar uma resposta na loja, com a permissão que o app cria (função Deixar o Claude publicar respostas)
+[[services]]
+binding = "LOJA_SVC"
+service = "anima-loja"
