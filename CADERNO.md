@@ -104,7 +104,7 @@ Pendências da análise do TalkBack, da versão 2.4 (anotadas em 10/12/2026):
 - **Ponte Muse–Ânima** (anotada em 27/12/2026)
   - Ponte separada do conector do Claude, com chave própria e revogável e permissões por área, para a Muse cuidar de apresentação, gestão e pedidos da loja; sem cofre, fichas, nascimento, contato ou dinheiro. Não implementar sem ordem.
   - A Muse informou (27/12/2026, não testado) que aceita API HTTPS com chave própria ou OAuth 2.0, ou MCP com OAuth; a chave só na tela segura dela. Preferir API com chave revogável.
-  - Lista de serviços autônomos: configurável depois, no Ânima; por padrão tudo desligado.
+  - Muse como atendente de plantão da loja: atende sozinha só os serviços que forem escolhidos no Ânima (tudo desligado por padrão); o resto fica em rascunho até o toque no app. Antes de ligar, a loja precisa dizer à pessoa cliente que esses serviços são respondidos por assistente, porque hoje o texto promete revisão de uma pessoa. Cartas só do sorteio do Ânima.
   - O filtro fica no app (a loja é cifrada de ponta a ponta, o servidor não lê os pedidos).
   - Aprovar e publicar só com toque no app; a ponte faz rascunho.
   - À Muse vai só o necessário: id curto e pergunta, sem nome; novo aceite de privacidade antes de pedidos.
