@@ -43,11 +43,13 @@ const LEMBRADO = 'loja.pagina';
 const lembrada = () => { try { const s = localStorage.getItem(LEMBRADO); return seloSegredoServe(s) ? s : ''; } catch (e) { return ''; } };
 function lembrar(s) { try { if (s) localStorage.setItem(LEMBRADO, s); else localStorage.removeItem(LEMBRADO); } catch (e) { /* navegador sem memória */ } }
 const linkDe = (s) => location.origin + '/c#' + s;
+const descDe = (s) => s.desc + (s.volta ? ' Você recebe ' + creditos(s.volta) + ' de volta na compra.' : '');
 const falarBrinde = (b) => (!b ? '' : b.tipo === 'credito' ? 'Boas-vindas: quem cria a primeira página ganha ' + creditos(b.valor) + '.' : b.valor === 100 ? 'Boas-vindas: a primeira pergunta é grátis.' : 'Boas-vindas: a primeira pergunta tem ' + b.valor + ' por cento de desconto.');
 function vestir(l) { document.documentElement.dataset.tema = l.tema; }
 function mostrarRegras(l) {
   $('regras').textContent = l.regras || ''; $('reembolso').textContent = l.reembolso ? 'Devolução: ' + l.reembolso : '';
   $('prazos').replaceChildren(el('li', {}, 'Resposta em até ' + horas(l.prazo) + '. Se o pedido for recusado, os créditos voltam na hora.'), el('li', {}, l.validade ? 'Os créditos valem por ' + l.validade + ' dias, contados da compra.' : 'Os créditos não vencem.'), el('li', {}, 'PDF e áudio ficam na sua página por ' + l.guardar + ' dias. Baixe para guardar.'));
+  if (l.servicos.some((s) => s.tipo === 'livro')) $('prazos').append(el('li', {}, 'O Livro de leituras é uma compra só, por pessoa. Leva a sua pergunta e as respostas publicadas em texto, também as de antes da compra, e não tem prazo. Áudio, imagem e arquivo entram só pelo nome.'));
 }
 function mostrarPrivacidade(caixa, l) {
   caixa.replaceChildren(el('ul', { classe: 'lista' }, [
@@ -57,6 +59,7 @@ function mostrarPrivacidade(caixa, l) {
     'No Telegram de quem atende aparecem só o seu nome, o valor e o tipo do pedido. Se a resposta for mandada por lá, ela passa pelo Telegram antes de chegar aqui.',
     'Você não precisa de Telegram. Se escolher mandar a pergunta em áudio pelo bot, o áudio passa pelo Telegram, e quem atende ouve por lá ou no Ânima.',
     'Depoimento é opcional e só vai para a página da loja se você autorizar. Diferente das perguntas, ele fica guardado sem cifra.',
+    'O Livro de leituras é montado no seu aparelho, só com as suas perguntas e o que foi publicado como resposta para você. Ele nunca leva anotações de quem atende.',
     'O servidor fica na Cloudflare. Nada é vendido nem usado para propaganda.',
     'Quem atende pode copiar o seu pedido para uma ficha de atendimento, no aplicativo Ânima.',
     'Você pode baixar ou apagar os seus dados quando quiser, na sua página. Fica só o registro da venda, com data e valor, sem o seu nome.'

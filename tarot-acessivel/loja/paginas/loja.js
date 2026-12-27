@@ -16,7 +16,7 @@ async function abrir() {
   $('depoimentos').replaceChildren(...loja.depoimentos.map((d) => el('li', { classe: 'cartao' }, el('p', { classe: 'solto' }, d.texto), el('p', { classe: 'suave' }, (d.nome || 'Sem nome, a pedido') + ', ' + dia(d.quando)))));
   $('pacotes').replaceChildren(...loja.pacotes.map((p) => el('li', { classe: 'cartao' }, el('h3', {}, p.nome), el('p', { classe: 'preco' }, reais(p.valor)), el('p', {}, creditos(p.creditos)))));
   $('sem-pacotes').hidden = loja.pacotes.length > 0;
-  $('servicos').replaceChildren(...loja.servicos.map((s) => el('li', {}, el('strong', {}, s.nome + ': ' + custo(s.preco)), s.desc)));
+  $('servicos').replaceChildren(...loja.servicos.map((s) => el('li', {}, el('strong', {}, s.nome + ': ' + custo(s.preco)), descDe(s))));
   mostrarRegras(loja); mostrarPrivacidade($('privacidade'), loja);
   $('corpo').hidden = false;
 }

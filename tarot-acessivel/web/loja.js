@@ -19,7 +19,8 @@ const ljQuando = (t) => csData(t) + ' às ' + new Date(t).toLocaleTimeString('pt
 const ljClienteDe = (id) => (lj.dados ? lj.dados.clientes.find((c) => c.id === id) : null) || null;
 const ljNome = (id) => { const c = ljClienteDe(id); return c ? c.nome : 'cliente que saiu'; };
 const ljPedidoDe = (id) => (lj.dados ? lj.dados.pedidos.find((p) => p.id === id) : null) || null;
-const LJ_ESTADO = { novo: 'novo', aceito: 'aceito', publicado: 'respondido', recusado: 'recusado', cancelado: 'a pessoa desistiu', aguardando: 'esperando o pagamento', avisou: 'diz que pagou', pago: 'paga', negado: 'não encontrada', devolvido: 'devolvida' };
+const LJ_ESTADO = { novo: 'novo', aceito: 'aceito', publicado: 'respondido', recusado: 'recusado', cancelado: 'a pessoa desistiu', aguardando: 'esperando o pagamento', avisou: 'diz que pagou', pago: 'paga', negado: 'não encontrada', devolvido: 'devolvida', desfeito: 'compra desfeita' };
+const ljLivro = (p) => p.servico.tipo === 'livro', ljSituacao = (p) => (ljLivro(p) && p.estado === 'publicado' ? 'comprado' : LJ_ESTADO[p.estado]);
 
 async function ljPedir(metodo, caminho, corpo) {
   const bin = corpo instanceof Uint8Array, eu = guardado(LJ_CHAVE, null);
@@ -103,7 +104,7 @@ LJ_TELAS.loja = () => {
   const f = d.resumo; $('lj-resumo').textContent = 'Neste mês entraram ' + ljReais(f.valorMes) + ', em ' + csPlural(f.vendasMes, 'venda', 'vendas') + '. ' + csPlural(f.entregues, 'pedido respondido', 'pedidos respondidos') + '. Ainda por entregar: ' + ljCred(f.livres + f.reservados) + '.';
   $('lj-pausar').textContent = c.pausada ? 'Abrir a loja de novo' : 'Pausar a loja';
 };
-const ljBotaoPedido = (p) => { const b = ljBotao(ljNome(p.cid) + ': ' + p.servico.nome + ', ' + LJ_ESTADO[p.estado] + (['novo', 'aceito'].includes(p.estado) ? ', prazo ' + ljQuando(p.prazo) + (lcRascunho(p) ? ', com rascunho do Claude' : '') : ', ' + csData(p.publicado || p.criado)), () => ljAbrirPedido(p.id)); return b; };
+const ljBotaoPedido = (p) => { const b = ljBotao(ljNome(p.cid) + ': ' + p.servico.nome + ', ' + ljSituacao(p) + (['novo', 'aceito'].includes(p.estado) ? ', prazo ' + ljQuando(p.prazo) + (lcRascunho(p) ? ', com rascunho do Claude' : '') : ', ' + csData(p.publicado || p.criado)), () => ljAbrirPedido(p.id)); return b; };
 function ljDepoimento(x) {
   const nome = ljNome(x.cid);
   return ljEl('div', { classe: 'barra-consulta' }, ljEl('h4', {}, 'De ' + nome + ', ' + csData(x.quando)), ljP(x.texto, 'texto-loja'), ljP(!x.autoriza ? 'Só para você: a pessoa não autorizou publicar.' : (x.estado === 'publicado' ? 'Está na página da loja' : 'Pode publicar') + (x.assina ? ', com o primeiro nome.' : ', sem o nome.')),
@@ -160,11 +161,18 @@ LJ_TELAS['loja-pedido'] = async () => {
   const p = ljPedidoDe(lj.pedido); if (!p) { $('lq-titulo').textContent = 'Pedido'; ljPor('lq-corpo', [ljP('Este pedido não está mais na loja.')]); $('lq-responder').hidden = true; return; }
   if (lj.textoDe !== p.id) { if (lj.textoDe) lj.textos[lj.textoDe] = $('lq-texto').value; $('lq-texto').value = lj.textos[p.id] || ''; lj.textoDe = p.id; } // o que se escreveu para uma pessoa não aparece no pedido de outra
   const nome = ljNome(p.cid), c = ljClienteDe(p.cid), q = await ljAbrirSelo('p' + p.id + p.cif.slice(-12), p.cif), nota = p.nota && await ljAbrirSelo('n' + p.nota.slice(-20), p.nota), aberto = ['novo', 'aceito'].includes(p.estado);
-  const sg = p.itens.length ? await ljSegredoDe(c) : null, itens = p.itens.length ? (await ljPedir('GET', '/pedido/' + p.id).catch(() => p)).itens : [];
-  const ditos = []; for (const i of itens) { const o = sg && i.selo ? await ljAbrirSelo('i' + i.id, i.selo, sg.priv) : null; ditos.push(i.tipo === 'texto' ? 'Texto' + (o ? ': ' + o.texto : '') : 'Arquivo' + (o ? ': ' + o.nome : '') + ', ' + (i.tam / 1048576).toFixed(1).replace('.', ',') + ' megabytes'); }
+  const sg = p.itens.length ? await ljSegredoDe(c) : null, todos = p.itens.length ? (await ljPedir('GET', '/pedido/' + p.id).catch(() => p)).itens : [], itens = todos.filter((i) => !todos.some((x) => x.id === i.de)); // a versão escrita de um PDF anda com ele
+  const ditos = []; for (const i of itens) { const o = sg && i.selo ? await ljAbrirSelo('i' + i.id, i.selo, sg.priv) : null; ditos.push(i.tipo === 'texto' ? 'Texto' + (o ? ': ' + o.texto : '') : 'Arquivo' + (o ? ': ' + o.nome : '') + ', ' + (i.tam / 1048576).toFixed(1).replace('.', ',') + ' megabytes' + (todos.some((x) => x.de === i.id) ? ', com o texto para ler na página e no livro' : '')); }
   if (telaAtual !== 'loja-pedido' || lj.pedido !== p.id) return;
   $('lq-titulo').textContent = p.servico.nome + ', de ' + nome;
   const mexe = (rot, o, classe) => ljBotao(rot, () => ljFazer(Object.assign({ id: p.id }, o)), classe), linha = (i, k) => ljEl('div', {}, ljP(ditos[k], 'texto-loja'), ljBotao('Tirar item ' + (k + 1), async () => { if (!i.pub || await perguntar('Tirar da página de ' + nome + '?', { sim: 'Tirar' })) await ljFazer({ acao: 'tirarItem', id: p.id, item: i.id }); }));
+  if (ljLivro(p)) {
+    const v = p.servico.volta || 0;
+    ljPor('lq-corpo', [ljP('Situação: ' + ljSituacao(p) + ', em ' + ljQuando(p.criado) + '. ' + (p.servico.preco ? ljCred(p.servico.preco) : 'Sem custo') + (v ? ', com ' + ljCred(v) + ' de volta' : '') + '.'),
+      p.estado === 'publicado' && ljP('O livro se monta sozinho, na página de ' + nome + ', com as perguntas e o que você publicou como resposta. Sua ficha, anotações e rascunhos nunca entram. Você não precisa fazer nada.'),
+      p.estado === 'publicado' && ljBotao('Desfazer a compra do livro', async () => { if (await perguntar('Desfazer? ' + nome + ' recebe ' + ljCred(p.servico.preco) + ' de volta' + (v ? ', menos ' + ljCred(v) + ' que a compra deu' : '') + ', e o livro sai da página. As respostas continuam lá.', { sim: 'Desfazer' })) await ljFazer({ acao: 'desfazerLivro', id: p.id }); }, 'perigo')]);
+    $('lq-responder').hidden = true; return;
+  }
   const rasc = itens.filter((i) => !i.pub), pubs = itens.filter((i) => i.pub);
   ljPor('lq-corpo', [
     ljP('Situação: ' + LJ_ESTADO[p.estado] + '. ' + (p.servico.preco ? ljCred(p.servico.preco) : 'Sem custo') + '. ' + (aberto ? 'Prazo: ' + ljQuando(p.prazo) + '.' : 'Pedido em ' + ljQuando(p.criado) + '.')),
@@ -207,9 +215,11 @@ async function ljGuardarTexto(p, t) {
   const k = p.id + '\n' + t, item = lj.refs[k] = lj.refs[k] || seloSorte(6);
   await ljAgir({ acao: 'responder', id: p.id, item, selo: await seloFechar(ljClienteDe(p.cid).pub, { texto: t }) }); delete lj.refs[k];
 }
-async function ljGuardarArquivo(p, nome, mime, bytes) {
+/** escrito: o mesmo conteúdo em texto. Vai antes, preso ao arquivo: a pessoa lê na página, e entra no Livro de leituras mesmo depois que o arquivo sair. */
+async function ljGuardarArquivo(p, nome, mime, bytes, escrito) {
   if (bytes.length > LJ_MAX.arquivo) throw new Error('O arquivo tem ' + Math.round(bytes.length / 1048576) + ' megabytes. O limite é 20.');
-  const pub = ljClienteDe(p.cid).pub, k = p.id + '\n' + nome + bytes.length, item = lj.refs[k] = lj.refs[k] || seloSorte(6);
+  const pub = ljClienteDe(p.cid).pub, k = p.id + '\n' + nome + bytes.length, item = lj.refs[k] = lj.refs[k] || seloSorte(6), ts = (escrito || '').match(/[\s\S]{1,40000}/gu) || [];
+  for (let i = 0; i < ts.length; i++) await ljAgir({ acao: 'responder', id: p.id, de: item, item: seloHex(await seloResumo(item + i)).slice(0, 12), selo: await seloFechar(pub, { texto: ts[i] }) });
   await ljPedir('PUT', '/arquivo/' + p.id + '/' + item + '?selo=' + encodeURIComponent(await seloFechar(pub, { nome, mime })), await seloFecharBytes(pub, bytes)); delete lj.refs[k];
 }
 const ljTravar = (id, f) => { const b = $(id); b.onclick = async () => { if (lj.indo) return; lj.indo = true; try { await f(); } catch (e) { falar(e.message, true); } finally { lj.indo = false; } }; };
@@ -266,7 +276,7 @@ ljTravar('cc-loja-pdf', async () => {
   if (!m.sec.length && !m.unicos.length) { falar('Ainda não há nada para colocar no arquivo.', true); return; }
   falar('Montando o PDF. Pode levar alguns segundos.', true);
   const nome = arqNomeSeguro('Consulta de ' + c.nome + ', ' + isoDoDia(q.data)) + '.pdf', { pdf } = await maisBytesPdf(nome, await csBlocosArquivo(c, m), arqOpcoesPdf());
-  await ljGuardarArquivo(p, nome, 'application/pdf', pdf); await ljPublicar(p);
+  await ljGuardarArquivo(p, nome, 'application/pdf', pdf, csTextoArquivo(c, m)); await ljPublicar(p);
 });
 ljTravar('cc-loja-texto', async () => {
   csGravarCamposConsulta();
@@ -312,7 +322,7 @@ LJ_TELAS['loja-cliente'] = async () => {
       await ljFazer({ acao: 'ajuste', cliente: c.id, creditos: v, motivo: m, ref }, () => { delete lj.refs[k]; });
     }),
     ljBotao('Ver o extrato', async () => {
-      const e = await ljPedir('GET', '/cliente/' + c.id), N = { compra: 'Compra', reserva: 'Reserva', devolucao: 'Devolução', gasto: 'Entregue', cortesia: 'Cortesia', ajuste: 'Ajuste', estorno: 'Compra devolvida', venceu: 'Venceu' };
+      const e = await ljPedir('GET', '/cliente/' + c.id), N = { compra: 'Compra', reserva: 'Reserva', devolucao: 'Devolução', gasto: 'Entregue', cortesia: 'Cortesia', ajuste: 'Ajuste', estorno: 'Compra devolvida', venceu: 'Venceu', volta: 'Crédito de volta', semvolta: 'Crédito de volta desfeito' };
       extrato.replaceChildren(ljEl('h4', { tabIndex: -1 }, 'Extrato'), ljEl('ul', { classe: 'lista' }, e.extrato.map((x) => ljEl('li', {}, csData(x.quando) + ', ' + (N[x.tipo] || x.tipo) + (x.texto ? ', ' + x.texto : '') + ': ' + (x.d > 0 ? 'mais ' + x.d : x.d < 0 ? 'menos ' + -x.d : x.r < 0 ? -x.r + ' gastos' : 'zero'))))); extrato.firstChild.focus();
     }), extrato,
     peds.length && ljEl('h3', {}, 'Pedidos'), peds.length && ljLista(peds.map(ljBotaoPedido)),
@@ -337,15 +347,17 @@ PREPARAR.consulente = () => { ljConsulentePreparar(); $('cn-loja').hidden = !ljE
 $('cn-loja').onclick = () => { const id = ljClienteDaFicha(), c = csConsulente(csVendoC); if (id) ljAbrirCliente(id); else ljCriarCliente(c.nome, c.id).catch((e) => falar(e.message, true)); };
 
 // ---------------------------------------------------------------- pacotes, serviços e cupons
-/** [chave, rótulo, tipo, opções]. valor: reais na tela, centavos no servidor. */
+/** O livro é um só e não vira outra coisa. */
+const ljTiposPara = (x) => Object.entries(LJ_TIPOS).filter(([k, v]) => !v.velho && (x && x.tipo === 'livro' ? k === 'livro' : k !== 'livro' || !lj.dados.config.servicos.some((s) => s.tipo === 'livro'))).map(([k, v]) => [k, v.nome]);
+/** [chave, rótulo, tipo, opções]. valor: reais na tela, centavos no servidor. Número com função só aparece quando ela aceita o tipo do serviço. */
 const LJ_CAMPOS = {
   pacotes: ['pacote', 'Pacote', [['nome', 'Nome', 'texto'], ['creditos', 'Créditos', 'numero'], ['valor', 'Valor em reais, por exemplo 90,00', 'reais'], ['ativo', 'À venda', 'marca']]],
-  servicos: ['servico', 'Serviço', [['nome', 'Nome', 'texto'], ['desc', 'Descrição', 'texto'], ['preco', 'Preço em créditos. Zero é brinde', 'numero'], ['tipo', 'O que a página pede', 'escolha', () => Object.entries(LJ_TIPOS).map(([k, v]) => [k, v.nome])], ['oraculo', 'Oráculo que abre no Ânima', 'escolha', () => [['', 'Nenhum']].concat(CS_ORACULOS.map((o) => [o.id, csNomeOraculo(o.id)]))], ['ativo', 'Aparece na loja', 'marca']]],
+  servicos: ['servico', 'Serviço', [['nome', 'Nome', 'texto'], ['desc', 'Descrição', 'texto'], ['preco', 'Preço em créditos. Zero é brinde', 'numero'], ['volta', 'Créditos que voltam para a pessoa na compra. Zero não devolve', 'numero', (t) => t === 'livro'], ['tipo', 'O que a página pede', 'escolha', ljTiposPara], ['oraculo', 'Oráculo que abre no Ânima', 'escolha', () => [['', 'Nenhum']].concat(CS_ORACULOS.map((o) => [o.id, csNomeOraculo(o.id)]))], ['ativo', 'Aparece na loja', 'marca']]],
   cupons: ['cupom', 'Cupom', [['id', 'Código, só letras e números', 'codigo'], ['tipo', 'O que ele dá', 'escolha', () => [['desconto', 'Desconto por cento'], ['bonus', 'Créditos a mais']]], ['valor', 'Quanto: por cento ou créditos', 'numero'], ['limite', 'Quantos usos ao todo, um por pessoa', 'numero'], ['ate', 'Vale até, por exemplo 31/12/2027. Vazio não vence', 'data'], ['ativo', 'Valendo', 'marca']]]
 };
 LJ_TELAS['loja-precos'] = () => {
   const c = lj.dados.config, sec = (lista, titulo, novo, dito) => [ljEl('h3', {}, titulo), c[lista].length ? ljLista(c[lista].map((x) => ljBotao(dito(x) + (x.ativo ? '' : ', desligado'), () => ljAbrirItem(lista, x)))) : ljP('Nenhum.'), ljBotao(novo, () => ljAbrirItem(lista, null))];
-  ljPor('lv-corpo', [sec('pacotes', 'Pacotes de créditos', 'Novo pacote', (x) => x.nome + ': ' + ljCred(x.creditos) + ' por ' + ljReais(x.valor)), sec('servicos', 'Serviços', 'Novo serviço', (x) => x.nome + ': ' + ljCusto(x.preco)),
+  ljPor('lv-corpo', [sec('pacotes', 'Pacotes de créditos', 'Novo pacote', (x) => x.nome + ': ' + ljCred(x.creditos) + ' por ' + ljReais(x.valor)), sec('servicos', 'Serviços', 'Novo serviço', (x) => x.nome + ': ' + ljCusto(x.preco) + (x.volta ? ', devolve ' + x.volta : '')),
     sec('cupons', 'Cupons', 'Novo cupom', (x) => x.id + ': ' + (x.tipo === 'desconto' ? x.valor + ' por cento de desconto' : 'mais ' + ljCred(x.valor)) + ', ' + ((lj.dados.usos || {})[x.id] || 0) + ' de ' + x.limite + ' usos')].flat());
 };
 function ljAbrirItem(lista, x) { lj.item = { lista, x }; ir('loja-item'); }
@@ -358,15 +370,18 @@ LJ_TELAS['loja-item'] = () => {
   ljPor('li-corpo', campos.map(([k, rot, tipo, ops]) => {
     const id = 'li-' + k, v = de[k];
     if (tipo === 'marca') return ljEl('label', { classe: 'marca' }, ljEl('input', { type: 'checkbox', id, checked: v !== false }), ' ' + rot);
-    if (tipo === 'escolha') return ljEl('div', {}, ljEl('label', { htmlFor: id }, rot), ljEl('select', { id }, ops().map(([a, b]) => ljEl('option', { value: a, selected: a === v }, b))));
+    if (tipo === 'escolha') return ljEl('div', {}, ljEl('label', { htmlFor: id }, rot), ljEl('select', { id }, ops(x).map(([a, b]) => ljEl('option', { value: a, selected: a === v }, b))));
     const val = v === undefined ? '' : tipo === 'reais' ? (v / 100).toFixed(2).replace('.', ',') : tipo === 'data' ? (v ? ljDia(v) : '') : String(v);
-    return ljEl('div', {}, ljEl('label', { htmlFor: id }, rot), ljEl('input', { type: 'text', id, value: val, autocomplete: 'off', inputMode: tipo === 'numero' ? 'numeric' : tipo === 'reais' ? 'decimal' : 'text', readOnly: k === 'id' && !!x }));
+    return ljEl('div', { id: id + '-cx' }, ljEl('label', { htmlFor: id }, rot), ljEl('input', { type: 'text', id, value: val, autocomplete: 'off', inputMode: tipo === 'numero' ? 'numeric' : tipo === 'reais' ? 'decimal' : 'text', readOnly: k === 'id' && !!x }));
   }));
+  const ajeitar = () => campos.forEach(([k, , tipo, f]) => { if (tipo === 'numero' && f) $('li-' + k + '-cx').hidden = !f($('li-tipo').value); });
+  if ($('li-tipo')) { $('li-tipo').onchange = ajeitar; ajeitar(); }
   $('li-apagar').hidden = !x;
 };
 ljTravar('li-guardar', async () => {
   const { lista, x } = lj.item, [acao, , campos] = LJ_CAMPOS[lista], o = x ? { id: x.id } : { id: { pacotes: 'p', servicos: 's' }[lista] + seloSorte(4) };
-  for (const [k, rot, tipo] of campos) {
+  for (const [k, rot, tipo, f] of campos) {
+    if (tipo === 'numero' && f && !f($('li-tipo').value)) continue;
     const e = $('li-' + k), t = tipo === 'marca' ? '' : e.value.trim();
     if (tipo === 'marca') o[k] = e.checked;
     else if (tipo === 'numero') { if (!/^\d+$/.test(t)) { e.focus(); throw new Error(rot + ': escreva só o número.'); } o[k] = Number(t); } else if (tipo === 'reais') { if (!lerValor(t)) { e.focus(); throw new Error('Escreva o valor em reais.'); } o[k] = Math.round(lerValor(t) * 100); } else if (tipo === 'data') o[k] = ljDataIso(t);

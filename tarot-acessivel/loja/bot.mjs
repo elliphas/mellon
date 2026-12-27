@@ -167,7 +167,7 @@ async function mensagem(loja, chat, m, t) {
   return null;
 }
 async function dizerRascunho(loja, chat, id, antes, voz) {
-  const p = await loja.achar('p', id), n = p.itens.filter((i) => !i.pub).length;
+  const p = await loja.achar('p', id), n = p.itens.filter((i) => !i.pub && !i.de).length;
   if (voz) { await dizer(loja, chat, antes + ' Publicar para ' + (await loja.nomeDe(p.cid)) + ', no pedido ' + curto(id) + '? Rascunho com ' + plural(n, 'item', 'itens') + '. Se quiser, escreva antes um resumo.', [[['Publicar agora', 'publicar:' + id]], [['Escrever um resumo', 'resumo:' + id], ['Apagar o rascunho', 'descartar:' + id]], [['Continuar depois', 'parar:' + id]]]); return; }
   await dizer(loja, chat, antes + ' Rascunho do pedido ' + curto(id) + ' com ' + plural(n, 'item', 'itens') + '. Mande mais ou publique.', botoesRascunho(id));
 }

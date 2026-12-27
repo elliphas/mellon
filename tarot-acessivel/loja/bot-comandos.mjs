@@ -59,7 +59,7 @@ function dataDe(t, agora) {
   return m[3] ? monta(m[3]) : monta(h.slice(0, 4)) > h ? monta(h.slice(0, 4)) : monta(Number(h.slice(0, 4)) + 1);
 }
 const linhaPacote = (p) => p.nome + ': ' + creditos(p.creditos) + ' por ' + reais(p.valor) + (p.ativo ? '' : ', desligado');
-const linhaServico = (s) => s.nome + ': ' + (s.preco ? creditos(s.preco) : 'sem custo') + (s.ativo ? '' : ', desligado');
+const linhaServico = (s) => s.nome + ': ' + (s.preco ? creditos(s.preco) : 'sem custo') + (s.volta ? ', devolve ' + s.volta : '') + (s.ativo ? '' : ', desligado');
 
 export function ligarComandos(loja) {
   const confirmar = async (chat, pergunta, a) => {
@@ -124,7 +124,7 @@ export function ligarComandos(loja) {
       const c = await loja.ajustar({ pausada: true, volta, avisoPausa: texto(m[2], 500) });
       await dizer(loja, chat, 'Férias. Ninguém compra nem pede até lá, e as páginas dos clientes abrem.\nAparece na loja: ' + avisoDaPausa(c) + '\nNesse dia ela abre sozinha. Para voltar antes, escreva abrir.', [[['Abrir a loja', 'cmd:abrir']]]);
     },
-    async limite(chat, t) { const c = await loja.ajustar({ limiteDia: inteiro(t, 0, 1000, 'Limite de pedidos por dia') }); await dizer(loja, chat, c.limiteDia ? 'Limite: ' + plural(c.limiteDia, 'pedido', 'pedidos') + ' por dia. Esclarecimento e PDF não contam.' : 'Sem limite de pedidos por dia.'); },
+    async limite(chat, t) { const c = await loja.ajustar({ limiteDia: inteiro(t, 0, 1000, 'Limite de pedidos por dia') }); await dizer(loja, chat, c.limiteDia ? 'Limite: ' + plural(c.limiteDia, 'pedido', 'pedidos') + ' por dia. Esclarecimento e livro não contam.' : 'Sem limite de pedidos por dia.'); },
     async boasvindas(chat, t) {
       const n = Number((t.match(/\d+/) || [])[0]), b = !n ? { tipo: 'nada' } : /%|por\s*cento|desconto/i.test(t) ? { tipo: 'desconto', valor: n } : { tipo: 'credito', valor: n };
       if (!n && !/^(n[aã]o|nada|desligar)$/i.test(t)) throw new Problema('Escreva boas-vindas 10 créditos, boas-vindas 50% ou boas-vindas não.');

@@ -18,8 +18,17 @@ const DIAG_LISTAS = {
     ['Página do cliente (novo)', [
       ['Comprar créditos, logo abaixo do saldo, leva aos pacotes.', 'testado no navegador; TalkBack e NVDA não testados'],
       ['Abrir a página com resposta nova: Pedidos e respostas vem antes de Fazer um pedido. Abrir de novo: volta à ordem de sempre.', 'testado no navegador'],
-      ['Esclarecimento e PDF completo não estão em O que você quer. Ficam em botões dentro da resposta e abrem o pedido já escolhido.', 'testado no navegador; TalkBack não testado'],
+      ['Pergunta de esclarecimento não está em O que você quer. Fica num botão dentro da resposta e abre o pedido já escolhido.', 'testado no navegador; TalkBack não testado'],
       ['Minha conta vem recolhida. Aberta, o leitor não lê o link: só depois de Mostrar o meu link. Copiar funciona sem mostrar.', 'testado no navegador; TalkBack e NVDA não testados']
+    ]],
+    ['Livro de leituras na loja (novo)', [
+      ['Loja, Pacotes, serviços e cupons: Livro de leituras aparece no lugar de PDF completo, com 50 créditos e devolve 10. Os outros preços continuam os seus.', 'testado com servidor local'],
+      ['Abrir o serviço: dá para mudar o preço e quantos créditos voltam.', 'testado no navegador; TalkBack não testado'],
+      ['Na página do cliente, em Livro de leituras: comprar pede confirmação, e o saldo cai 50 e sobe 10.', 'testado no navegador; TalkBack e NVDA não testados'],
+      ['Baixar o meu livro em PDF: abrir e ouvir. Traz as perguntas e respostas já publicadas, com títulos para pular de uma a outra.', 'estrutura do PDF conferida; leitura por TalkBack e NVDA não testada'],
+      ['Publicar outra resposta e baixar de novo: ela está no livro, sem nova cobrança.', 'testado no navegador'],
+      ['Publicar o PDF desta consulta na loja: na página há Ler o texto de, com o nome do PDF, e esse texto entra no livro.', 'testado no navegador'],
+      ['Abrir a compra do livro em Todos os pedidos, Desfazer a compra do livro: voltam 50, saem 10, e o livro some da página.', 'testado no navegador; TalkBack não testado']
     ]],
     ['Loja, para conferir de novo', [
       ['Página do cliente: quem já tinha página lê e aceita o texto novo uma vez, e o saldo não muda.', 'testado com servidor local; NVDA e TalkBack não testados'],

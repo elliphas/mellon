@@ -9,9 +9,10 @@ const LJ_TIPOS = {
   mapa: { nome: 'Com dados de nascimento', campos: ['nascimento', 'pergunta'] },
   sinastria: { nome: 'Com duas pessoas', campos: ['nascimento', 'outra', 'pergunta'] },
   esclarecimento: { nome: 'Sobre uma resposta já entregue', campos: ['pergunta'], sobre: true },
-  pdf: { nome: 'PDF de uma resposta já entregue', campos: [], sobre: true }
+  livro: { nome: 'Livro de leituras: compra única, entregue na hora', campos: [], direto: true },
+  pdf: { nome: 'PDF de uma resposta já entregue', campos: [], sobre: true, velho: true } // virou o livro; fica só para os pedidos antigos
 };
-// [id, nome, descrição, tipo, preço, ligado de fábrica, oráculo do app]
+// [id, nome, descrição, tipo, preço, ligado de fábrica, oráculo do app, créditos que voltam na compra (só o livro)]
 const LJ_SERVICOS = [
   ['pergunta', 'Uma pergunta', 'Uma pergunta, uma resposta.', 'pergunta', 20, true, 'cartas'],
   ['jogo', 'Jogo de cartas completo', 'Uma tiragem maior, sobre o tema que você escolher.', 'jogo', 50, true, 'cartas'],
@@ -25,8 +26,9 @@ const LJ_SERVICOS = [
   ['rapidos', 'Oráculos rápidos', 'Carta do dia, sim ou não, pêndulo e Ogham.', 'jogo', 10, false, 'oraculos'],
   ['outros', 'Outros oráculos', 'Chakras, animais de poder, afirmações, pedras, varetas e outros.', 'jogo', 30, false, 'mais'],
   ['esclarecimento', 'Pergunta de esclarecimento', 'Uma dúvida sobre uma resposta que você já recebeu.', 'esclarecimento', 0, true, ''],
-  ['pdf', 'PDF completo', 'O jogo inteiro em PDF, para guardar.', 'pdf', 30, true, '']
-].map(([id, nome, desc, tipo, preco, ativo, oraculo]) => ({ id, nome, desc, tipo, preco, ativo, oraculo }));
+  ['livro', 'Livro de leituras', 'As suas perguntas e respostas num PDF que cresce a cada resposta nova. Você paga uma vez só.', 'livro', 50, true, '', 10]
+].map(([id, nome, desc, tipo, preco, ativo, oraculo, volta]) => Object.assign({ id, nome, desc, tipo, preco, ativo, oraculo }, volta === undefined ? {} : { volta }));
+const LJ_CATALOGO = 2; // sobe quando a lista de fábrica ganha algo que a loja já configurada também precisa ver (contas.mjs, catalogoEmDia)
 const LJ_TEMAS = { noite: 'Noite (roxo e dourado)', vinho: 'Vinho', mata: 'Mata (verde)', claro: 'Claro' };
 const LJ_PADRAO = {
   nome: 'Leituras e oráculos', tema: 'noite', pausada: false, avisoPausa: '',
@@ -36,7 +38,7 @@ const LJ_PADRAO = {
   prazo: 72, lembrete: 12, validade: 180, guardar: 180,
   volta: '', limiteDia: 0, fechoAviso: true, depoimentos: true, boasVindas: { tipo: 'nada', valor: 0 }, cupons: [], indicacao: { ativa: false, quemIndica: 10, indicado: 5, limite: 10 },
   pacotes: [{ id: 'p20', nome: 'Pacote de 20', creditos: 20, valor: 2000, ativo: true }, { id: 'p100', nome: 'Pacote de 100', creditos: 100, valor: 10000, ativo: true }],
-  servicos: LJ_SERVICOS
+  servicos: LJ_SERVICOS, catalogo: LJ_CATALOGO
 };
 const LJ_MAX = { nome: 60, texto: 4000, pergunta: 3000, creditos: 100000, valor: 10000000, pacotes: 20, servicos: 60, arquivo: 20 * 1048576 };
 const LJ_PRIVACIDADE = 2; // sobe quando o texto de privacidade da página mudar: a página pede o aceite de novo

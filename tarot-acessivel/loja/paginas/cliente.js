@@ -6,14 +6,14 @@ const visto = {}; // o que cada parte da tela mostrava
 const desdobrados = new Set(); // o que a pessoa deixou aberto
 const abertas = new Map(); // respostas já abertas neste aparelho
 const pedir = (metodo, caminho, corpo) => chamar(metodo, caminho, corpo, auth);
-const TIPO_LIVRO = { compra: 'Compra', reserva: 'Reservado para o pedido', devolucao: 'Devolvido', gasto: 'Pedido entregue', cortesia: 'Cortesia', ajuste: 'Ajuste', estorno: 'Compra devolvida', venceu: 'Vencidos' };
+const TIPO_LIVRO = { compra: 'Compra', reserva: 'Reservado para o pedido', devolucao: 'Devolvido', gasto: 'Pedido entregue', cortesia: 'Cortesia', ajuste: 'Ajuste', estorno: 'Compra devolvida', volta: 'Crédito de volta', semvolta: 'Crédito de volta desfeito', venceu: 'Vencidos' };
 
 function fechar(msg) { $('nome').textContent = 'Não abriu'; $('corpo').hidden = true; $('aceite').hidden = true; $('fechada-texto').textContent = msg; $('fechada').hidden = false; $('nome').focus(); }
 async function entrar() {
   $('fechada').hidden = true;
   if (!seloSegredoServe(segredo)) return fechar('Este link está incompleto. Copie o link inteiro, com tudo o que vem depois do sinal de cerquilha.');
   ({ auth, k } = await seloLink(segredo));
-  try { eu = await pedir('GET', '/api/eu'); } catch (e) { if (e.status === 401 && lembrada() === segredo) lembrar(''); return fechar(e.message); }
+  try { eu = await buscarEu(); } catch (e) { if (e.status === 401 && lembrada() === segredo) lembrar(''); return fechar(e.message); }
   try { priv = await cofreDecifrar(k, eu.priv); } catch (e) { return fechar('Não consegui abrir as suas chaves. Peça um link novo a quem atende.'); }
   vestir(eu.loja); document.title = 'Minha página, ' + eu.loja.nome; $('nome').textContent = 'Olá, ' + eu.nome;
   if (eu.aceite !== LJ_PRIVACIDADE) { mostrarPrivacidade($('privacidade'), eu.loja); $('aceite').hidden = false; $('t-aceite').focus(); return; }
@@ -45,9 +45,11 @@ function parte(nome, dados, caixa, filhos) {
 }
 const botao = (chave, texto, ao, classe) => { const b = el('button', { type: 'button', 'data-chave': chave, classe }, texto); b.onclick = () => trabalhar(b, ao); return b; };
 
+/** A compra do livro tem lugar próprio na página: sai da lista de pedidos. */
+async function buscarEu() { const e = await pedir('GET', '/api/eu'), meu = (p) => p.servico.tipo === 'livro'; e.livro = e.pedidos.find((p) => meu(p) && p.estado === 'publicado') || null; e.pedidos = e.pedidos.filter((p) => !meu(p)); return e; }
 async function atualizar(calado) {
   const antes = eu;
-  eu = await pedir('GET', '/api/eu');
+  eu = await buscarEu();
   await desenhar();
   if (calado) avisarMudanca(antes, eu);
 }
@@ -66,6 +68,7 @@ function avisarMudanca(a, b) {
   const est = (l) => Object.fromEntries(l.map((x) => [x.id, x.estado + (x.itens ? x.itens.length : '')])), ca = est(a.compras), pa = est(a.pedidos), f = [];
   b.compras.forEach((c) => { if (ca[c.id] !== c.estado && c.estado === 'pago') f.push('Pagamento confirmado. Você tem ' + creditos(b.saldo.disponivel) + '.'); if (ca[c.id] !== c.estado && c.estado === 'negado') f.push('Um pagamento não foi encontrado. Veja em Compras em andamento.'); });
   b.pedidos.forEach((p) => { if (pa[p.id] === p.estado + p.itens.length) return; if (p.estado === 'publicado') f.push('Chegou resposta: ' + p.servico.nome + '.'); if (p.estado === 'recusado') f.push('Um pedido não pôde ser atendido. Os créditos voltaram.'); if (p.estado === 'aceito') f.push('Seu pedido foi aceito.'); });
+  if (a.livro && !b.livro) f.push('A compra do livro foi desfeita. Veja o saldo.');
   if (f.length) falar(f.join(' '));
 }
 async function desenhar() {
@@ -84,6 +87,7 @@ async function desenhar() {
   $('sem-pedidos').hidden = eu.pedidos.length > 0;
   for (const p of eu.pedidos) await abrirPedido(p);
   parte('pedidos', [eu.pedidos, l.servicos, eu.falas, l.depoe], $('pedidos'), () => eu.pedidos.map(cartaoPedido));
+  desenharLivro();
   $('tg-caixa').hidden = !l.bot; $('tg-texto').textContent = eu.telegram ? 'Ligados. O bot avisa quando algo muda aqui, sem mostrar a resposta. Para perguntar em áudio, mande ao bot uma mensagem de voz com até 2 minutos.' : 'Se você usa o Telegram, o bot avisa quando o pagamento for confirmado e quando a resposta chegar, sem mostrar a resposta. Por lá você também pode mandar a pergunta em áudio, com até 2 minutos. É opcional: tudo funciona por esta página.';
   $('tg-ligar').hidden = eu.telegram || !$('tg-link').hidden; $('tg-parar').hidden = !eu.telegram; if (eu.telegram) $('tg-link').hidden = true;
 }
@@ -128,7 +132,7 @@ const servico = () => eu.loja.servicos.find((s) => s.id === (sobre ? sobre.servi
 const extrasDe = (p) => (p.estado !== 'publicado' || LJ_TIPOS[p.servico.tipo].sobre ? [] : eu.loja.servicos.filter((s) => LJ_TIPOS[s.tipo].sobre && !eu.pedidos.some((x) => x.sobre === p.id && x.servico.tipo === s.tipo && ['novo', 'aceito', 'publicado'].includes(x.estado))));
 function opcoes(sel, lista) { const v = sel.value; sel.replaceChildren(...lista.map(([a, b]) => el('option', { value: a }, b))); if (lista.some(([a]) => a === v)) sel.value = v; }
 function desenharServicos() {
-  opcoes($('f-servico'), eu.loja.servicos.filter((s) => !LJ_TIPOS[s.tipo].sobre).map((s) => [s.id, s.nome + ', ' + custo(precoDe(s))]));
+  opcoes($('f-servico'), eu.loja.servicos.filter((s) => !LJ_TIPOS[s.tipo].sobre && !LJ_TIPOS[s.tipo].direto).map((s) => [s.id, s.nome + ', ' + custo(precoDe(s))]));
   if (sobre) { const p = eu.pedidos.find((x) => x.id === sobre.pedido); if (!p || !extrasDe(p).some((s) => s.id === sobre.servico)) sobre = null; }
   desenharForm();
 }
@@ -145,7 +149,7 @@ function desenharForm() {
 }
 $('f-servico').onchange = desenharForm;
 $('f-outro').onclick = () => { sobre = null; desenharForm(); $($('pedir').hidden ? 't-pedir' : 'f-servico').focus(); };
-function pedirSobre(s, p) { sobre = { servico: s.id, pedido: p.id }; $('f-erro').textContent = ''; desenharForm(); $(s.tipo === 'pdf' ? 'f-mandar' : 'f-pergunta').focus(); falar($('f-para').textContent + ' ' + $('f-custo').textContent); }
+function pedirSobre(s, p) { sobre = { servico: s.id, pedido: p.id }; $('f-erro').textContent = ''; desenharForm(); $('f-pergunta').focus(); falar($('f-para').textContent + ' ' + $('f-custo').textContent); }
 function errar(campo, msg) { $('f-erro').textContent = msg; if (campo) { $(campo).setAttribute('aria-invalid', 'true'); $(campo).focus(); } falar(msg, true); }
 function dataCerta(t) { const m = t.match(/^(\d{1,2})[/. -]?(\d{1,2})[/. -]?(\d{4})$/), d = m && new Date(Date.UTC(+m[3], +m[2] - 1, +m[1])); return d && d.getUTCDate() === +m[1] && d.getUTCMonth() === +m[2] - 1 && d <= new Date() && +m[3] > 1850 ? m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0') : ''; }
 let pedidoId = '';
@@ -204,7 +208,7 @@ function cartaoPedido(p) {
     a.append(el('p', {}, 'Quem atende entendeu duas perguntas no seu áudio. Responder às duas ' + (p.precoDuas ? 'custa mais ' + creditos(p.precoDuas) + '.' : 'não custa nada a mais.')), botao('d2s-' + p.id, 'Autorizar as duas perguntas', decidir(true), 'principal'), botao('d2n-' + p.id, 'Quero só uma', decidir(false)));
   }
   if (p.itens.length) a.append(el('h4', {}, 'Resposta'));
-  p.itens.forEach((i) => a.append(item(p, i)));
+  p.itens.filter((i) => !escritoDe(p, i)).forEach((i) => a.append(...[item(p, i), lerArquivo(p, i)].filter(Boolean)));
   const nota = p.nota && abertas.get('n' + p.nota), det = [p.voz && el('p', {}, 'Pergunta em áudio, ' + Math.floor(p.voz.dur / 60) + ' min ' + (p.voz.dur % 60) + ' s.'), nota && el('p', { classe: 'solto' }, 'Anotada por quem atende: ' + nota.texto), q.nascimento && pessoa('Nascimento', q.nascimento), q.outra && pessoa('Outra pessoa', q.outra), q.pergunta && el('p', { classe: 'solto' }, q.pergunta), q.detalhes && el('p', { classe: 'solto' }, q.detalhes)].filter(Boolean);
   if (det.length) {
     const id = 'mandou-' + p.id, aberto = desdobrados.has(id), caixa = el('div', { id, hidden: !aberto }, det), b = el('button', { type: 'button', classe: 'dobra', 'data-chave': id, 'aria-expanded': String(aberto), 'aria-controls': id }, 'O que você mandou');
@@ -239,6 +243,63 @@ function item(p, i) {
   caixa.append(b, el('span', { classe: 'suave' }, 'Fica aqui até ' + dia(i.vence) + '.'));
   return caixa;
 }
+
+// ---------------------------------------------------------------- a versão escrita de um PDF, e o livro
+/** O arquivo de que este texto é a versão escrita, se ainda estiver aqui. */
+const escritoDe = (p, i) => (i.de ? p.itens.find((x) => x.id === i.de) : null);
+const textoDe = (p, i) => p.itens.filter((x) => x.de === i.id).map((x) => (abertas.get(x.id) || {}).texto).filter(Boolean).join('');
+function lerArquivo(p, i) {
+  const t = textoDe(p, i); if (!t) return null;
+  const id = 'ler-' + i.id, aberto = desdobrados.has(id), caixa = el('div', { id, hidden: !aberto }, el('p', { classe: 'solto' }, t)), b = el('button', { type: 'button', classe: 'dobra', 'data-chave': id, 'aria-expanded': String(aberto), 'aria-controls': id }, 'Ler o texto de ' + ((abertas.get(i.id) || {}).nome || 'arquivo'));
+  dobrar(b, caixa, (sim) => { if (sim) desdobrados.add(id); else desdobrados.delete(id); });
+  return el('div', {}, b, caixa);
+}
+const noLivro = () => eu.pedidos.filter((p) => p.estado === 'publicado' && p.itens.length).sort((a, b) => a.publicado - b.publicado);
+const quantas = (n) => (n === 1 ? '1 resposta' : n + ' respostas');
+let livroId = ''; // o mesmo código até dar certo: tocar de novo não compra duas vezes
+function desenharLivro() {
+  const s = eu.loja.servicos.find((x) => x.tipo === 'livro'), n = noLivro().length, tem = eu.livro;
+  $('s-livro').hidden = !s && !tem; if ($('s-livro').hidden) return;
+  $('t-livro').textContent = (tem ? tem.servico : s).nome;
+  $('lv-desc').textContent = tem ? 'O livro é seu desde ' + dia(tem.publicado) + '. Ele cresce sozinho a cada resposta publicada, sem pagar de novo. Baixe quando quiser: sai sempre a versão de agora.' : descDe(s);
+  $('lv-tem').textContent = (tem ? 'Hoje ele tem ' : 'Hoje ele teria ') + (n ? quantas(n) : 'só a capa, porque ainda não há resposta publicada') + '. Áudio, imagem e arquivo entram só pelo nome.';
+  $('lv-comprar').hidden = !!tem || !$('lv-caixa').hidden; $('lv-baixar').hidden = !tem; if (tem) $('lv-caixa').hidden = true;
+  if (!tem) { $('lv-comprar').textContent = 'Comprar o livro, ' + custo(s.preco); $('lv-custo').textContent = 'Custa ' + custo(s.preco) + '. Você tem ' + eu.saldo.disponivel + '.' + (s.volta ? ' Na mesma hora voltam ' + creditos(s.volta) + '.' : ''); }
+}
+$('lv-comprar').onclick = () => {
+  const s = eu.loja.servicos.find((x) => x.tipo === 'livro'), falta = s.preco - eu.saldo.disponivel;
+  if (falta > 0) return falar('Faltam ' + creditos(falta) + '. Compre créditos primeiro.', true);
+  $('lv-caixa').hidden = false; $('lv-comprar').hidden = true; $('lv-sim').focus(); falar($('lv-custo').textContent);
+};
+$('lv-nao').onclick = () => { $('lv-caixa').hidden = true; $('lv-comprar').hidden = false; $('lv-comprar').focus(); };
+$('lv-sim').onclick = () => trabalhar($('lv-sim'), async () => {
+  const s = eu.loja.servicos.find((x) => x.tipo === 'livro'); if (!s) throw new Error('O livro saiu da loja agora há pouco.');
+  livroId = livroId || seloSorte(6);
+  try { await pedir('PUT', '/api/pedido/' + livroId, { servico: s.id, preco: s.preco, dono: eu.loja.dono, cif: await seloFechar(eu.loja.dono, { servico: s.nome }), copia: await seloFechar(eu.pub, { servico: s.nome }) }); } catch (e) { if (e.status) livroId = ''; throw e; }
+  livroId = ''; await atualizar(); $('lv-baixar').focus(); falar('O livro é seu.' + (s.volta ? ' Voltaram ' + creditos(s.volta) + ' para o seu saldo.' : '') + ' Já dá para baixar.');
+});
+/** Uma parte do livro: a pergunta da pessoa e o que foi publicado para ela. Nada além disso entra. */
+function parteDoLivro(p) {
+  const q = abertas.get('q' + p.id) || {}, nota = p.nota && abertas.get('n' + p.nota), perg = q.pergunta || (nota && nota.texto), de = p.sobre && eu.pedidos.find((x) => x.id === p.sobre), b = [];
+  if (de) b.push(['P', 'Sobre a resposta de ' + de.servico.nome + ', de ' + dia(de.publicado) + '.']);
+  if (perg || p.voz) b.push(['H3', 'Pergunta'], ['P', perg || 'Feita em áudio.']);
+  b.push(['H3', 'Resposta']);
+  p.itens.filter((i) => !escritoDe(p, i)).forEach((i) => {
+    const o = abertas.get(i.id), t = i.tipo === 'texto' ? o && o.texto : textoDe(p, i);
+    if (!o) b.push(['P', 'Uma parte da resposta não abriu.']);
+    else if (t) b.push(['P', t]);
+    else { const tipo = TIPO_FALADO(o.mime || ''); b.push(['P', tipo[0].toUpperCase() + tipo.slice(1) + ' entregue na página: ' + o.nome + '.']); }
+  });
+  return { titulo: p.servico.nome + ', ' + dia(p.publicado), blocos: b };
+}
+$('lv-baixar').onclick = () => trabalhar($('lv-baixar'), async () => {
+  await atualizar(); if (!eu.livro) throw new Error('A compra do livro foi desfeita.');
+  const l = noLivro(), titulo = 'Livro de leituras de ' + eu.nome;
+  const pdf = livroPdf({ titulo, rodape: eu.loja.nome, secoes: l.map(parteDoLivro), abertura: [eu.loja.nome, l.length ? quantas(l.length) + ', ' + 'de ' + [...new Set([dia(l[0].publicado), dia(l[l.length - 1].publicado)])].join(' a ') + (l.length > 1 ? ', da mais antiga para a mais nova' : '') + '.' : 'Ainda não há resposta publicada.', 'Versão de ' + dia(Date.now()) + '. O livro cresce a cada resposta nova: baixe de novo na sua página.'] });
+  const url = URL.createObjectURL(new Blob([pdf], { type: 'application/pdf' })), a = el('a', { href: url, download: titulo.replace(/[\\/:*?"<>|]+/g, '') + '.pdf', hidden: true });
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 60000);
+  falar('Livro pronto, com ' + quantas(l.length) + '. O PDF foi para os seus downloads.');
+});
 
 // ---------------------------------------------------------------- minha conta
 $('fechada-de-novo').onclick = () => { segredo = location.hash.slice(1) || segredo; entrar(); };

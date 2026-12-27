@@ -3,7 +3,7 @@
 // O saldo nunca é um número solto: é a soma dos lançamentos do cliente. Cada lançamento tem
 //   n (ordem), quando, tipo, d (muda o disponível), r (muda o reservado), texto e, nos que entram, vence (0 = não vence).
 // O nome do lançamento sai do que o causou (compra:<id>, reserva:<id>...). Por isso repetir não credita nem cobra duas vezes.
-import { LJ_TIPOS, LJ_PADRAO, LJ_MAX, LJ_TEMAS, pixChaveNormal } from './dados-gerados.mjs';
+import { LJ_TIPOS, LJ_PADRAO, LJ_MAX, LJ_TEMAS, LJ_SERVICOS, LJ_CATALOGO, pixChaveNormal } from './dados-gerados.mjs';
 
 export const DIA = 86400000, HORA = 3600000;
 export class Problema extends Error { constructor(msg, status) { super(msg); this.status = status || 400; } }
@@ -50,15 +50,26 @@ export function pacoteCerto(p) {
 export function servicoCerto(s) {
   if (!s || !idServe(s.id)) throw new Problema('Serviço sem código.');
   if (!Object.prototype.hasOwnProperty.call(LJ_TIPOS, s.tipo)) throw new Problema('Tipo de serviço desconhecido.');
+  if (LJ_TIPOS[s.tipo].velho) throw new Problema('O PDF de uma resposta virou o Livro de leituras. Escolha outro tipo.');
   const nome = texto(s.nome, LJ_MAX.nome);
   if (!nome) throw new Problema('O serviço precisa de um nome.');
-  return { id: s.id, nome, desc: texto(s.desc, 300), tipo: s.tipo, preco: inteiro(s.preco, 0, LJ_MAX.creditos, 'Preço em créditos'), ativo: s.ativo !== false, oraculo: /^[a-z]{0,20}$/.test(s.oraculo || '') ? s.oraculo || '' : '' };
+  const c = { id: s.id, nome, desc: texto(s.desc, 300), tipo: s.tipo, preco: inteiro(s.preco, 0, LJ_MAX.creditos, 'Preço em créditos'), ativo: s.ativo !== false, oraculo: /^[a-z]{0,20}$/.test(s.oraculo || '') ? s.oraculo || '' : '' };
+  if (s.tipo === 'livro') { c.volta = inteiro(s.volta || 0, 0, LJ_MAX.creditos, 'Créditos que voltam'); if (c.volta > c.preco) throw new Problema('O livro devolve ' + c.volta + ' créditos, mais do que o preço. Mude primeiro quanto volta.'); }
+  return c;
 }
 export function cupomCerto(k) {
   if (!k || !/^[A-Z0-9]{3,20}$/.test(k.id || '')) throw new Problema('O cupom precisa de um código de 3 a 20 letras e números.');
   const tipo = k.tipo === 'desconto' ? 'desconto' : 'bonus';
   if (k.ate && !/^\d{4}-\d{2}-\d{2}$/.test(k.ate)) throw new Problema('A data do cupom está errada.');
   return { id: k.id, tipo, valor: inteiro(k.valor, 1, tipo === 'desconto' ? 90 : 10000, tipo === 'desconto' ? 'Desconto por cento' : 'Créditos do cupom'), limite: inteiro(k.limite, 1, 10000, 'Limite de usos'), ate: k.ate || '', ativo: k.ativo !== false };
+}
+/** A loja configurada antes do livro: ele entra no lugar do PDF completo. Nenhum outro serviço muda, e o preço do PDF só fica se a pessoa tinha trocado o de fábrica. */
+export function catalogoEmDia(c) {
+  if (!c || !c.servicos || c.catalogo >= LJ_CATALOGO) return c;
+  const l = c.servicos.slice(), i = l.findIndex((s) => s.tipo === 'pdf'), livro = Object.assign({}, LJ_SERVICOS.find((s) => s.tipo === 'livro'));
+  if (i >= 0 && l[i].preco !== 30) { livro.preco = l[i].preco; livro.volta = Math.min(livro.volta, livro.preco); }
+  if (!l.some((s) => s.tipo === 'livro')) l.splice(i < 0 ? l.length : i, i < 0 ? 0 : 1, livro);
+  return Object.assign({}, c, { servicos: l.filter((s) => s.tipo !== 'pdf'), catalogo: LJ_CATALOGO });
 }
 const semRepetir = (l, oque) => { if (new Set(l.map((x) => x.id)).size !== l.length) throw new Problema('Há ' + oque + ' com o mesmo código.'); return l; };
 /** Junta as mudanças aos ajustes. Só passa o que se conhece; o que vier errado derruba tudo, com o motivo. */
@@ -75,7 +86,7 @@ export function ajustesCertos(antes, m) {
   poe('validade', (v) => inteiro(v, 0, 3650, 'Validade em dias'));
   poe('guardar', (v) => inteiro(v, 7, 3650, 'Dias que o arquivo fica na página'));
   poe('pacotes', (v) => { if (!Array.isArray(v) || v.length > LJ_MAX.pacotes) throw new Problema('Até ' + LJ_MAX.pacotes + ' pacotes.'); return semRepetir(v.map(pacoteCerto), 'pacotes'); });
-  poe('servicos', (v) => { if (!Array.isArray(v) || v.length > LJ_MAX.servicos) throw new Problema('Até ' + LJ_MAX.servicos + ' serviços.'); return semRepetir(v.map(servicoCerto), 'serviços'); });
+  poe('servicos', (v) => { if (!Array.isArray(v) || v.length > LJ_MAX.servicos) throw new Problema('Até ' + LJ_MAX.servicos + ' serviços.'); const l = semRepetir(v.map(servicoCerto), 'serviços'); if (l.filter((s) => s.tipo === 'livro').length > 1) throw new Problema('A loja só tem um Livro de leituras. Mude o que já existe.'); return l; });
   poe('volta', (v) => { if (!v) return ''; if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || isNaN(Date.parse(v + 'T12:00:00Z')) || new Date(v + 'T12:00:00Z').toISOString().slice(0, 10) !== v) throw new Problema('A data de volta não existe.'); return v; });
   poe('limiteDia', (v) => inteiro(v, 0, 1000, 'Limite de pedidos por dia'));
   poe('fechoAviso', (v) => !!v);

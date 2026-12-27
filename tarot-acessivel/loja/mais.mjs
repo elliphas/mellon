@@ -13,7 +13,7 @@ export const emPausa = (c, t) => !!c.pausada && !(c.volta && hoje(t) >= c.volta)
 export const avisoDaPausa = (c) => [c.avisoPausa, c.volta ? 'Volta em ' + c.volta.split('-').reverse().join('/') + '.' : ''].filter(Boolean).join(' ');
 const contaHoje = async (loja) => { const h = await loja.st.get('hoje'), d = hoje(loja.agora()); return h && h.dia === d ? h : { dia: d, n: 0 }; };
 export const cheia = async (loja, c) => !!c.limiteDia && (await contaHoje(loja)).n >= c.limiteDia;
-/** O que gravar junto do pedido novo. Esclarecimento e PDF não contam. */
+/** O que gravar junto do pedido novo. Esclarecimento e livro não contam. */
 export async function contarPedido(loja, cfg, p) {
   if (LJ_TIPOS[p.servico.tipo].sobre) return {};
   if (await cheia(loja, cfg)) throw new Problema('Os pedidos de hoje já se esgotaram. Amanhã abre de novo. Nada foi gasto.', 409);

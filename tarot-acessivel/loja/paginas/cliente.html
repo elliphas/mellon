@@ -44,6 +44,10 @@
 <button class="principal" id="f-mandar">Mandar o pedido</button>
 </form></section>
 <section id="s-pedidos" aria-labelledby="t-pedidos"><h2 id="t-pedidos" tabindex="-1">Pedidos e respostas</h2><p id="sem-pedidos">Nenhum pedido ainda.</p><div class="pilha" id="pedidos"></div></section>
+<section id="s-livro" aria-labelledby="t-livro" hidden><h2 id="t-livro" tabindex="-1">Livro de leituras</h2><div class="cartao"><p id="lv-desc"></p><p id="lv-tem"></p>
+<button type="button" class="principal" id="lv-comprar">Comprar o livro</button>
+<div id="lv-caixa" hidden><p id="lv-custo"></p><button type="button" class="principal" id="lv-sim">Confirmar a compra</button><button type="button" id="lv-nao">Não comprar</button></div>
+<button type="button" class="principal" id="lv-baixar" hidden>Baixar o meu livro em PDF</button></div></section>
 <section aria-labelledby="t-comprar"><h2 id="t-comprar" tabindex="-1">Comprar créditos</h2><form id="cupom" hidden novalidate><label for="cp-campo">Cupom, se tiver</label><input type="text" id="cp-campo" maxlength="30" autocomplete="off" autocapitalize="characters" aria-describedby="cp-texto"><button id="cp-usar">Usar o cupom</button><p id="cp-texto" class="suave"></p></form><ul class="grade" id="pacotes"></ul><p id="sem-pacotes" hidden>Nenhum pacote à venda agora.</p></section>
 <section aria-labelledby="t-extrato"><h2 id="t-extrato">Extrato</h2><button class="dobra" aria-expanded="false" aria-controls="extrato">Ver todos os lançamentos</button><ul class="servicos" id="extrato" hidden></ul></section>
 <section aria-labelledby="t-conta"><h2 id="t-conta">Minha conta</h2><button class="dobra" aria-expanded="false" aria-controls="conta-caixa">Ver avisos, link e meus dados</button><div class="cartao" id="conta-caixa" hidden>

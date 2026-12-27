@@ -30,7 +30,7 @@ const DONO = 501, DIA = 864e5;
     const falou = (re) => p.waitForFunction((s) => new RegExp(s).test(document.getElementById('fala').textContent + document.getElementById('alerta').textContent), re.source, { timeout: 8000 });
     const a11y = async (n) => { const x = await p.evaluate('(() => { document.querySelector("main").id = "principal";' + auditar.toString() + ';return auditar("principal"); })()'); ok(!x.falhas.length, 'acessibilidade: ' + n, x.falhas); };
     await p.goto(t.base + '/c#' + a.segredo); await p.waitForSelector('#aceite:not([hidden])'); await a11y('aceite'); await p.click('#aceitar'); await p.waitForSelector('#corpo:not([hidden])');
-    ok(await p.evaluate(() => ![...document.querySelectorAll('#f-servico option')].some((o) => ['pdf', 'esclarecimento'].includes(o.value))), 'PDF e esclarecimento não estão na lista');
+    ok(await p.evaluate(() => ![...document.querySelectorAll('#f-servico option')].some((o) => ['livro', 'esclarecimento'].includes(o.value))), 'livro e esclarecimento não estão na lista');
     const ordem = () => p.evaluate(() => [...document.querySelectorAll('#corpo > section')].filter((s) => /^s-pe/.test(s.id)).map((s) => s.id).join()); ok(await ordem() === 's-pedir,s-pedidos', 'sem resposta nova, Fazer um pedido vem antes');
     await p.click('#ir-comprar'); ok(await p.evaluate(() => document.activeElement.id === 't-comprar' && document.querySelector('.saldo').contains(document.getElementById('ir-comprar'))), 'Comprar créditos, junto do saldo, leva o foco aos pacotes');
     await p.selectOption('#f-servico', 'sinastria'); await a11y('formulário de sinastria');
@@ -58,17 +58,16 @@ const DONO = 501, DIA = 864e5;
     ok(fs.readFileSync(await baixado.path()).equals(pdf), 'o cliente baixa o mesmo PDF, inteiro');
     await p.click('text=Abrir áudio: Áudio'); await p.waitForSelector('audio[aria-label]'); await a11y('respostas com arquivo');
     ok(/legenda minha/.test(await p.innerText('#pedidos')), 'a legenda aparece');
-    // resposta nova vem antes; PDF e esclarecimento, só pelos botões dentro dela
+    // resposta nova vem antes; esclarecimento, só pelo botão dentro dela
     const abrir = async () => { await p.goto('about:blank'); await p.goto(t.base + '/c#' + a.segredo); await p.waitForSelector('#corpo:not([hidden])'); await p.waitForTimeout(300); };
     await p.evaluate(() => localStorage.removeItem('loja.lidas')); await abrir(); ok(await ordem() === 's-pedidos,s-pedir', 'com resposta nova, Pedidos e respostas vem antes'); await a11y('resposta nova em cima');
     await p.waitForTimeout(700); ok(await ordem() === 's-pedidos,s-pedir', 'e não muda de lugar com a página aberta');
     await abrir(); ok(await ordem() === 's-pedir,s-pedidos', 'depois de vista, volta ao lugar');
     await p.evaluate(() => localStorage.removeItem('loja.lidas')); await p.focus('#f-servico'); await p.evaluate(() => document.dispatchEvent(new Event('visibilitychange'))); await p.waitForTimeout(500); ok(await ordem() === 's-pedir,s-pedidos' && await p.evaluate(() => document.activeElement.id === 'f-servico'), 'resposta que chega com a página aberta não tira ninguém do lugar'); await abrir();
-    ok(await p.evaluate(() => ![...document.querySelectorAll('#f-servico option')].some((o) => ['pdf', 'esclarecimento'].includes(o.value))), 'com resposta entregue, os dois continuam fora da lista');
+    ok(await p.evaluate(() => ![...document.querySelectorAll('#f-servico option')].some((o) => ['livro', 'esclarecimento'].includes(o.value))), 'com resposta entregue, os dois continuam fora da lista');
     const bot = (re) => p.locator('#pedidos').getByRole('button', { name: re }).first(); await bot(/^Pedir .*esclarecimento/i).click();
     ok(await p.evaluate(() => document.activeElement.id === 'f-pergunta') && !(await p.isVisible('#f-servico')) && /sobre a resposta de/.test(await p.innerText('#f-para')), 'o botão da resposta abre o pedido certo, com o foco na dúvida'); await a11y('pedido de esclarecimento');
     await p.click('#f-outro'); ok(await p.isVisible('#f-servico') && await p.evaluate(() => document.activeElement.id === 'f-servico'), 'Fazer outro pedido volta para a lista');
-    await bot(/^Pedir .*PDF/i).click(); ok(await p.evaluate(() => document.activeElement.id === 'f-mandar'), 'PDF completo só pede para mandar'); await p.click('#f-outro');
     const itens = (await a.eu()).pedidos[0].itens, fechado = guarda.m.get([...guarda.m.keys()].find((k) => k.startsWith('f:')));
     ok(!Buffer.from(fechado).includes('%PDF'), 'o arquivo fica fechado no servidor');
     const url = '/api/arquivo/' + ps.id + '/' + itens.find((i) => i.tipo === 'arquivo').id;
@@ -84,14 +83,13 @@ const DONO = 501, DIA = 864e5;
     const rr = await fetch(t.base + '/api/arquivo/' + pid1 + '/' + iid, { headers: { Authorization: 'Bearer ' + a.auth } }), privA = await selo.cofreDecifrar((await selo.seloLink(a.segredo)).k, (await a.eu()).priv);
     ok(Buffer.from(await selo.seloAbrirBytes(privA, new Uint8Array(await rr.arrayBuffer()))).equals(Buffer.from(meu)), 'arquivo do app abre igual');
 
-    // ---- esclarecimento e PDF completo
+    // ---- esclarecimento
     ok((await pedir(a, 'esclarecimento')).status === 400 && (await pedir(b, 'esclarecimento', { sobre: pid1 })).status === 400, 'esclarecimento só sobre resposta entregue, e sua');
     const antes = (await a.eu()).saldo.disponivel, es = await pedir(a, 'esclarecimento', { sobre: pid1 });
     ok(es.status === 200 && (await a.eu()).saldo.disponivel === antes && (await pedir(a, 'esclarecimento', { sobre: pid1 })).status === 409, 'esclarecimento é brinde, um por resposta');
     await t.tocar(DONO, 'resp:' + es.pid); await t.escrever(DONO, 'explico'); await t.tocar(DONO, 'publicar:' + es.pid);
     ok((await a.eu()).saldo.disponivel === antes, 'brinde publicado não cobra');
-    const pd = await pedir(a, 'pdf', { sobre: pid1 }); ok(pd.status === 200 && (await a.eu()).saldo.disponivel === antes - 30, 'PDF completo tem preço próprio');
-    await agir({ acao: 'recusar', id: pd.pid }); ok((await a.eu()).saldo.disponivel === antes, 'PDF recusado devolve');
+    ok((await pedir(a, 'pergunta', { servico: 'pdf', preco: 30, sobre: pid1 })).status === 409, 'o PDF de uma resposta não se vende mais');
     // responder citando o aviso
     const pc = (await pedir(a, 'iching')).pid; av = await t.escrever(DONO, 'resposta citada', { reply_to_message: { text: 'Pedido ' + pc.slice(0, 6) + ' de Noa', from: { id: 1, is_bot: true } } });
     ok(new RegExp('pedido ' + pc.slice(0, 6)).test(t.falas(av)), 'responder ao aviso do pedido também vale'); await t.tocar(DONO, 'descartar:' + pc);
