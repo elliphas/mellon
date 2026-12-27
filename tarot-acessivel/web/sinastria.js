@@ -24,7 +24,7 @@ function sntSignificado(a, nA, nB, rA, rB) {
 }
 
 function sntLinhaAspecto(a, nA, nB, rA, rB) {
-  const dg = Math.floor(a.desvio), mn = Math.round((a.desvio - dg) * 60);
+  const tm = Math.round(a.desvio * 60), dg = Math.floor(tm / 60), mn = tm % 60;
   return sntNomePonto(rA, a.a) + ' de ' + nA + ' em ' + a.nome + ' com ' + sntNomePonto(rB, a.b) + ' de ' + nB + ', a ' + dg + (dg === 1 ? ' grau' : ' graus') + ' e ' + mn + (mn === 1 ? ' minuto' : ' minutos') + ' do exato.';
 }
 
