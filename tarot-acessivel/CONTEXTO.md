@@ -8,7 +8,7 @@
 - **Planos e testes:** `PLANO.md` (fases dos oráculos); testes do motor do mapa: `node tarot-acessivel/ferramentas/testar_mapa.js` e `testar_sinastria.js`.
 
 ## Estado Atual
-**Fichas, consultas, mapa e padrão de jogo pelo Claude (27/12/2026), conector 1.2.0, sem compilar nem publicar:**
+**Fichas, consultas, mapa e padrão de jogo pelo Claude (27/12/2026), conector 1.2.0, 1.62:**
 - Cofre: senha criada no app, fichas e consultas cifradas (`web/cofre-cripto.js`, o mesmo código no servidor). Destravar por 30 minutos no app ou `destrancar` no chat; 3 erros bloqueiam; some com 30 dias sem uso; zerar pelo app ou `zerar_tudo`. Envio das fichas desligado de fábrica, por perfil. Com senha, a consulta mandada para revisar também vai cifrada.
 - `criar_consulta` (sorteia ou aceita cartas já tiradas, apoio, cálculos) e `calcular` (mapa, sinastria, numerologia; `conector/calculos.js`, com as contas do app). O app busca em Consulentes ou na tela Fichas e consultas no Claude (`web/conector-fichas.js`), sem repetir e sem passar por cima do que foi escrito aqui; a roda do mapa é redesenhada no aparelho.
 - Padrão de jogo no Claude: um só, em Perfil e ajustes; muda aqui ou por `mudar_padrao`. Skill `/anima` em `.claude/skills/anima`.
@@ -26,18 +26,4 @@
 
 **1.57 (26/12/2026), Conector do Claude, não testada no aparelho:** `conector/` (Worker `anima-conector`, MCP em `/mcp/<chave>`; fluxo `anima-conector.yml`) sorteia cartas, cria e apaga o link da mesa e lê e revisa consultas; `web/conector.js` tem o botão Revisar com o Claude na consulta e o ajuste Conector do Claude em Perfil e ajustes. A chave nasce no aparelho (fora da cópia); o conector é sem login, o endereço é o segredo. Testado aqui com `wrangler dev` (os dois servidores) e o app no navegador; não testado na Cloudflare, no celular nem no claude.ai.
 
-**Próximo passo:** compilar app e conector juntos; no Poco, criar a senha, mandar uma ficha inventada, jogar com `/anima` e buscar a consulta. Antes: instalar a 1.60, mandar um baralho próprio (Baralhos, na tela inicial) e pedir uma tiragem com ele no Claude; depois testar a revisão com uma consulta inventada.
-
-**1.56 lançada (24/12/2026), não testada no aparelho:** os três itens abaixo (marcados "sem compilar", escritos antes). Testar no celular: sinastria guardada na consulta, e o áudio com o Kendra (gerar, ouvir, mandar com o PDF no WhatsApp, tempo).
-
-**Experimento áudio da leitura com voz do Kendra (24/12/2026), sem compilar:** chave `vozKendra` em Experimentos; `web/audio-kendra.js` + `Voz.java` (pede `synthesizeToFile` ao motor `app.kendra.voz`, junta em .m4a, manda junto com o PDF). Telas: sinastria (sem a lista de contatos no áudio) e arquivo da consulta. Testado no navegador com motor falso; o Java só passou na conferência de tipos. Nunca rodou no celular: tempo de geração e envio de PDF+áudio no WhatsApp por medir.
-
-**Sinastria completa na consulta (24/12/2026), sem compilar:** `sntTextoCompleto` (`web/sinastria.js`) manda para a consulta o mesmo texto do PDF (resumo, temas, o que ajuda, contatos). Era esse o PDF que a pessoa comparou. Conferido no navegador; não testado no celular.
-
-## Próximo Passo
-00. Testar a 1.54 (build do APK terminou bem em 22/12/2026) no Poco com TalkBack: combos (modelos, jogar eu mesmo com a barra do combo, minitelas `comboMini`, lote), nome e preço em Divulgar o combo, Roda de ações (botão nativo, menu de ações, volume na barra; se o menu falhar, ver `RodaAcoes.java`) e as 10 chaves antigas de Experimentos. Bug: `bug tarot-acessivel texto`. `testar-app.sh` já roda acessibilidade, Roda e combo (`TEMPO=1` no teste do combo mostra o tempo por caso). Otimização adiada: o temporizador do `combo.js` pode sair; o do `roda.js` não (atualiza o menu do botão nativo e o volume).
-0. Diagnóstico único da 1.37 à 1.49 já está montado (página `diag`); depois dele, o da 1.50 (bloqueio e cópia do diário) e o da 1.51 (descrição da carta).
-1. Tudo até a 1.52 foi testado no Poco com TalkBack (palavra do dono, 21/12/2026). Não precisa mais de diagnóstico de teste; bug novo ele relata e vai para o `BUGS.md`.
-2. Teste de temperamentos (Fase 10 do `PLANO.md`): esperar o arquivo de perguntas da pessoa.
-3. Falta: 9b (busca e padrões no diário), mapa de Davison, GPS no mapa, lembrete diário da carta do dia, imagens do Ogham.
-4. Ao compilar: subir versão, acrescentar a lista em `DIAG_LISTAS`, atualizar este arquivo (curto) e mandar o detalhe para `HISTORICO.md`.
+**Próximo passo:** no Poco, instalar a 1.62, criar a senha, mandar uma ficha inventada, jogar com `/anima` e buscar a consulta. Depois: seção em Ajustes para ligar e desligar cada função do conector (regra: toda ideia aprovada ganha um liga e desliga ali; o chat pergunta o que está liberado; mudar pelo chat só com a senha).

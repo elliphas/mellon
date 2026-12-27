@@ -1,1 +1,1 @@
-Os servidores do link da mesa e do conector do Claude mudaram. Conecte o Claude de novo, pelo botão do conector. Links de mesa antigos ficam no servidor antigo.
+Novo: fichas e consultas no Claude, com senha. O que você pedir no Claude volta para a ficha, em Consulentes, Buscar consultas do Claude. Padrão de jogo, mapa, sinastria e números pelo Claude. Atualize também o conector do Ânima no Claude.
