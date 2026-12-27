@@ -66,12 +66,12 @@ window.copiaRestaurada = (ok, erro) => {
   const mpToken = CFG.mpToken || '';
   const chave = CFG.chave || '', ultima = localStorage.getItem('anima.ultimaCopia');
   const conector = Object.entries(localStorage).filter(([k]) => /^anima\.(conector|loja)/.test(k));
-  const lojaIa = fnLigada('loja'); // cópia antiga não religa o envio dos pedidos da loja
+  const daLoja = CF_FUNCOES.filter((f) => f.soAqui && fnLigada(f.id)).map((f) => f.id); // cópia antiga não religa o que é da loja
   localStorage.clear();
   if (ultima) localStorage.setItem('anima.ultimaCopia', ultima);
   Object.entries(dados).forEach(([k, v]) => { if (typeof v === 'string') localStorage.setItem(k, v); });
   conector.forEach(([k, v]) => localStorage.setItem(k, v)); // por cima: cópia antiga pode trazer algum
-  if (!lojaIa) fnLojaDesligar();
+  fnLojaDesligar(daLoja);
   if (chave || mpToken) {
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);

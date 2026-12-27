@@ -1,32 +1,12 @@
 // Teste dos pedidos da loja no conector do Claude: node tarot-acessivel/ferramentas/testar_loja_claude.js [pasta para as fotos]
 // O app no Chromium, com a loja e o conector rodando no Node, armazenamento de mentira. Só dados inventados.
 // Não substitui o teste na Cloudflare, no claude.ai nem no aparelho.
-const fs = require('fs'), os = require('os'), path = require('path'), http = require('http'), assert = require('assert');
-const { execFileSync } = require('child_process');
+const path = require('path'), assert = require('assert');
 const { chromium } = require('playwright');
-const { montar, WEB } = require('./loja_de_teste.js');
+const { montar, montarConector, WEB } = require('./loja_de_teste.js');
 const { servir, auditar } = require('../../_padroes/a11y/auditar.js');
-const CON = path.join(__dirname, '..', 'conector');
 let feitos = 0;
 const ok = (c, nome, extra) => { assert(c, nome + (extra === undefined ? '' : ': ' + JSON.stringify(extra))); feitos++; console.log('ok: ' + nome); };
-
-async function montarConector(Guarda) {
-  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'conector-')), gerado = path.join(CON, 'dados-gerados.mjs'), havia = fs.existsSync(gerado);
-  execFileSync('node', [path.join(CON, 'preparar.js')]);
-  ['dados-gerados.mjs', 'gerir.mjs'].forEach((f) => fs.copyFileSync(path.join(CON, f), path.join(tmp, f)));
-  if (!havia) fs.unlinkSync(gerado);
-  fs.copyFileSync(path.join(CON, 'conector.js'), path.join(tmp, 'conector.mjs'));
-  const { default: worker, Caixa } = await import(path.join(tmp, 'conector.mjs')), caixas = {}, env = {}, estado = { fora: false };
-  env.CAIXA = { idFromName: (n) => n, get: (n) => (caixas[n] = caixas[n] || new Caixa({ storage: new Guarda() }, env)) };
-  const srv = http.createServer(async (q, r) => {
-    const partes = []; for await (const x of q) partes.push(x);
-    if (estado.fora) { r.writeHead(503, { 'Access-Control-Allow-Origin': '*' }); return r.end(); }
-    const res = await worker.fetch(new Request('http://x' + q.url, { method: q.method, headers: q.headers, body: ['GET', 'HEAD', 'OPTIONS'].includes(q.method) ? undefined : Buffer.concat(partes) }), env);
-    r.writeHead(res.status, Object.fromEntries(res.headers)); r.end(Buffer.from(await res.arrayBuffer()));
-  });
-  await new Promise((f) => srv.listen(0, '127.0.0.1', f));
-  return { base: 'http://127.0.0.1:' + srv.address().port, caixas, estado, fechar: () => { srv.close(); srv.closeAllConnections(); fs.rmSync(tmp, { recursive: true, force: true }); } };
-}
 
 (async () => {
   const t = await montar(), { selo, chamar } = t, con = await montarConector(t.guarda.constructor), srv = await servir(WEB), nav = await chromium.launch();

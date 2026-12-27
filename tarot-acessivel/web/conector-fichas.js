@@ -26,11 +26,11 @@ const fcAbrirSelo = async (o) => (o && o.cif ? Object.assign(await cofreDecifrar
 
 /** Esquece o que este aparelho sabia do servidor. Fichas, consultas e baralhos daqui não mudam. */
 function fcEsquecer() {
-  [FC_COFRE, FC_FORAM, FC_QUANDO, CN_ENVIADAS, CN_BARALHOS, MM_MANDAR, GA_MANDAR, GA_FORAM, LC_FOI].forEach((k) => localStorage.removeItem(k));
+  [FC_COFRE, FC_FORAM, FC_QUANDO, CN_ENVIADAS, CN_BARALHOS, MM_MANDAR, GA_MANDAR, GA_FORAM].concat(LC_ENVIOS.map((e) => e.foi)).forEach((k) => localStorage.removeItem(k));
   const t = guardado(FC_OPC, {});
   Object.keys(t).forEach((p) => { t[p].mandar = false; });
   guardar(FC_OPC, t);
-  fnLojaDesligar(); // mandar de novo os pedidos da loja, só ligando de novo
+  fnLojaDesligar(); // mandar de novo o que é da loja, só ligando de novo
 }
 /** O estado do servidor. Se foi zerado (por aqui ou na conversa), o app para de mandar. */
 /** Quanto tempo o cofre fica destravado, em minutos. */

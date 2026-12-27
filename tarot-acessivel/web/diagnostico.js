@@ -5,6 +5,17 @@
 // ou, se não houver, a mais nova que existir.
 // Cada item: [texto, aviso]. O aviso diz o que já foi conferido e onde.
 const DIAG_LISTAS = {
+  '1.68': [
+    ['Editar a loja pelo Claude (novo)', [
+      ['Ajustes, Conector do Claude, Editar a loja: ligar. O app diz o que vai e o que não vai, e avisa que os ajustes já estão no conector.', 'testado no navegador; TalkBack não testado'],
+      ['No Claude, com as fichas destravadas, pedir para mudar o preço de um serviço. Ele mostra como está e como vai ficar, e espera o sim.', 'testado com servidor local; claude.ai não testado'],
+      ['Loja, Buscar mudanças do Claude: o app diz o que entrou. Abrir a página da loja e conferir o preço.', 'testado com servidor local; Cloudflare e aparelho não testados'],
+      ['Pedir ao Claude um serviço novo e depois apagar esse serviço. Ao buscar, o app pergunta antes de apagar.', 'testado no navegador; TalkBack não testado'],
+      ['Pedir para pausar a loja com um recado, buscar, e depois pedir para abrir de novo.', 'testado com servidor local'],
+      ['Mudar as horas para responder no app depois do sim no Claude, e então buscar: o app mostra os dois valores e pergunta.', 'testado no navegador; TalkBack não testado'],
+      ['Desligar Editar a loja: os ajustes saem do conector e o botão some da Loja.', 'testado com servidor local']
+    ]]
+  ],
   '1.67': [
     ['Aparência da loja (novo)', [
       ['Loja, Aparência da loja: trocar as cores. O app fala o contraste. Em As minhas cores, escolher Creme e Dourado: ele diz que escureceu a cor.', 'testado no navegador; TalkBack não testado'],

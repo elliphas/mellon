@@ -102,6 +102,7 @@ LJ_TELAS.loja = () => {
     !compras.length && !ped.length && !dep.length && ljP('Nada esperando você.')
   ]);
   const f = d.resumo; $('lj-resumo').textContent = 'Neste mês entraram ' + ljReais(f.valorMes) + ', em ' + csPlural(f.vendasMes, 'venda', 'vendas') + '. ' + csPlural(f.entregues, 'pedido respondido', 'pedidos respondidos') + '. Ainda por entregar: ' + ljCred(f.livres + f.reservados) + '.';
+  $('lj-claude').hidden = !lcVai('loja_ajustes');
   $('lj-pausar').textContent = c.pausada ? 'Abrir a loja de novo' : 'Pausar a loja';
 };
 const ljBotaoPedido = (p) => { const b = ljBotao(ljNome(p.cid) + ': ' + p.servico.nome + ', ' + ljSituacao(p) + (['novo', 'aceito'].includes(p.estado) ? ', prazo ' + ljQuando(p.prazo) + (lcRascunho(p) ? ', com rascunho do Claude' : '') : ', ' + csData(p.publicado || p.criado)), () => ljAbrirPedido(p.id)); return b; };
@@ -524,7 +525,7 @@ Object.keys(LJ_TELAS).forEach((t) => { PREPARAR[t] = () => ljAbrir(t); });
 $('b-loja').onclick = () => ir('loja'); $('b-inicio-loja').onclick = () => ir('loja');
 const prepararInicioAntesLoja = PREPARAR.inicio;
 PREPARAR.inicio = () => {
-  prepararInicioAntesLoja(); ljBotaoInicio(); if (!lcVai()) lcQuieto(); // ainda por tirar do conector
+  prepararInicioAntesLoja(); ljBotaoInicio(); if (LC_ENVIOS.some((e) => !lcVai(e.id))) lcQuieto(); // ainda por tirar do conector
   // na tela inicial confere sozinha, calada, no máximo a cada 5 minutos
   if (ljEu() && Date.now() - lj.quando > 300000 && !window.__lojaParada) { lj.quando = Date.now(); ljPedir('GET', '').then((d) => { lj.dados = d; ljBotaoInicio(); lcQuieto(); }).catch(() => {}); }
 };

@@ -1,6 +1,6 @@
 // Ânima: as funções do conector do Claude que se ligam e desligam em Ajustes. Só dados, sem tela.
 // O app e o servidor leem esta mesma lista (conector/preparar.js junta este arquivo ao do conector).
-// Tudo nasce ligado, menos o que tem true no fim da linha: isso manda dado de cliente, e só se liga no aparelho. Função nova: uma linha aqui, e o id no porteiro do conector (FUNCAO_DA) ou na skill anima.
+// Tudo nasce ligado, menos o que tem true no fim da linha: isso é da loja, e só se liga no aparelho. Função nova: uma linha aqui, e o id no porteiro do conector (FUNCAO_DA) ou na skill anima.
 'use strict';
 
 // [grupo, [[id, nome, o que faz, nasce desligada]]]
@@ -66,7 +66,8 @@ const CF_GRUPOS = [
     ['ajuda_app', 'Dúvidas do aplicativo', 'Responde como se usa o Ânima com o texto de Como usar.']
   ]],
   ['Loja', [
-    ['loja', 'Pedidos da loja', 'Nasce desligada. Ligada, a pergunta do cliente passa a ficar no conector, cifrada com a sua senha, e é lida pelo Claude, com o nome, o serviço e o prazo. Só os pedidos sem resposta. Não vão áudio, nascimento, contato nem pagamento. O rascunho que o Claude escrever só chega ao cliente se você publicar aqui.', true]
+    ['loja', 'Pedidos da loja', 'Nasce desligada. Ligada, a pergunta do cliente passa a ficar no conector, cifrada com a sua senha, e é lida pelo Claude, com o nome, o serviço e o prazo. Só os pedidos sem resposta. Não vão áudio, nascimento, contato nem pagamento. O rascunho que o Claude escrever só chega ao cliente se você publicar aqui.', true],
+    ['loja_ajustes', 'Editar a loja', 'Nasce desligada. Ligada, o Claude lê os ajustes da loja e propõe mudanças em serviços, preços, pacotes, cupons, perguntas frequentes, regras, prazos, textos, cores e pausa. Nada muda antes de você buscar aqui. Não vão clientes, pedidos, saldos, imagens, chave Pix nem o token do bot.', true]
   ]],
   ['Administrar pela conversa', [
     ['destrancar', 'Destrancar com a senha escrita', 'Desligado, só o botão Destravar daqui abre as fichas.'],
