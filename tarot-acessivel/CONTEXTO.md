@@ -8,7 +8,7 @@
 - **Planos e testes:** `PLANO.md` (fases dos oráculos); testes do motor do mapa: `node tarot-acessivel/ferramentas/testar_mapa.js` e `testar_sinastria.js`.
 
 ## Estado Atual
-**As 23 ideias do conector (27/12/2026), conector 1.3.0, para a 1.63, não compilada:**
+**As 23 ideias do conector (27/12/2026), conector 1.3.0, 1.63:**
 - Liga e desliga: Ajustes, Conector do Claude (`web/funcoes-dados.js`, uma lista para app e servidor). Desligada, o conector recusa (`FUNCAO_DA`); no chat, `listar_funcoes` e `mudar_funcoes`, este só com a senha.
 - No servidor (`conector/conector.js`, `estatistica.js`, `calculos.js` com `web/mapa-ceu.js`): agenda, diário, significados, modelos, anotar, criar_fila, tirar_esclarecedora, comparar, estatística, preparar, datas, fecho do mês, céu do dia, luas, cartas irmãs.
 - No app (`web/conector-mais.js`): agenda e datas, diário pessoal, meus significados, modelos, recado pronto (texto e áudio), livro em PDF, cópia cifrada. Agenda e diário vão cifrados e só com o envio marcado em Fichas e consultas no Claude; significados e modelos vão sem cifra.
@@ -34,4 +34,4 @@
 
 **1.57 (26/12/2026), Conector do Claude, não testada no aparelho:** `conector/` (Worker `anima-conector`, MCP em `/mcp/<chave>`; fluxo `anima-conector.yml`) sorteia cartas, cria e apaga o link da mesa e lê e revisa consultas; `web/conector.js` tem o botão Revisar com o Claude na consulta e o ajuste Conector do Claude em Perfil e ajustes. A chave nasce no aparelho (fora da cópia); o conector é sem login, o endereço é o segredo. Testado aqui com `wrangler dev` (os dois servidores) e o app no navegador; não testado na Cloudflare, no celular nem no claude.ai.
 
-**Próximo passo:** compilar a 1.63 quando mandarem (o build.gradle segue em 1.62) e, com o conector 1.3.0 publicado, passar a lista da 1.63 no diagnóstico, no Poco e no claude.ai. Regra: toda ideia nova do conector entra em `web/funcoes-dados.js`, com liga e desliga.
+**Próximo passo:** com a 1.63 e o conector 1.3.0 publicados, passar a lista da 1.63 no diagnóstico, no Poco e no claude.ai. Regra: toda ideia nova do conector entra em `web/funcoes-dados.js`, com liga e desliga.
