@@ -1,1 +1,1 @@
-O app agora se chama Sam.
+O servidor do conector do Claude mudou. Copie o endereço de novo em Claude e conecte outra vez no claude.ai.

@@ -13,6 +13,8 @@
 - As versões são lidas pelo commit da main, nunca pelo endereço `main`, que o GitHub guarda por uns minutos.
 
 ## Estado Atual
+**Servidor novo (27/12/2026):** conectores na conta Cloudflare própria, `valfenda-sam.workers.dev`. Não testado no aparelho.
+
 **Autoteste da 1.0 no Poco (26/12/2026, Android 17):** 27 funcionam; o único "problema" era o próprio Autoteste lendo "No operations." no segundo plano. Consertado na 1.0.1, a primeira compilada no mellon. Não testado no aparelho: instalar, desinstalar, desligar app, limpar cache, modo banco, emprestar, guarda do TalkBack, perfis, blocos.
 
 **1.0.2 (27/12/2026):** o app se chama Sam (pasta, pacote e endereços continuam poco-de-bolso). Não testado no aparelho.

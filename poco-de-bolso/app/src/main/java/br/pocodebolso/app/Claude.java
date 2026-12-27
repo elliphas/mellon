@@ -15,7 +15,7 @@ import java.security.SecureRandom;
  * O Claude pode deixar comandos sugeridos: eles aparecem aqui e só rodam com o toque em Executar.
  */
 final class Claude {
-    static final String SERVIDOR = "https://poco-de-bolso-conector.vozinteira-5b829372.workers.dev";
+    static final String SERVIDOR = "https://poco-de-bolso-conector.valfenda-sam.workers.dev";
     static final int MAXIMO = 700_000;
     final MainActivity t;
     Claude(MainActivity t) { this.t = t; }
