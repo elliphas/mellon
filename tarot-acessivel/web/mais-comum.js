@@ -133,15 +133,19 @@ async function maisPaginar(blocos, opc) {
 }
 
 let maisOcupado = false;
+/** Os bytes do PDF, com fecho e rodapé, sem gravar no aparelho. */
+async function maisBytesPdf(nome, blocos, opc) {
+  const fecho = opc.fecho && opc.fecho.length ? [{ t: 'sep' }].concat(opc.fecho) : [];
+  const folhas = await maisPaginar(blocos.concat(fecho), opc);
+  return { folhas, pdf: montarPdf(folhas, { nome, autor: opc.autor, estilo: { pagina: 'a4' } }) };
+}
 async function maisFazerPdf(nome, blocos, acao, opc) {
   opc = Object.assign(typeof arqOpcoesPdf === 'function' ? arqOpcoesPdf() : {}, opc || {});
   if (maisOcupado) { falar('Ainda montando o PDF anterior.'); return; }
   maisOcupado = true;
   try {
     falar('Montando o PDF. Pode levar alguns segundos.', true);
-    const fecho = opc.fecho && opc.fecho.length ? [{ t: 'sep' }].concat(opc.fecho) : [];
-    const folhas = await maisPaginar(blocos.concat(fecho), opc);
-    const pdf = montarPdf(folhas, { nome, autor: opc.autor, estilo: { pagina: 'a4' } });
+    const { folhas, pdf } = await maisBytesPdf(nome, blocos, opc);
     if (!A.pdfComecar(nome)) throw new Error('o celular não abriu o arquivo');
     const PEDACO = 3 * 262144;
     for (let i = 0; i < pdf.length; i += PEDACO) {

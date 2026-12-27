@@ -8,6 +8,13 @@
 - **Planos e testes:** `PLANO.md` (fases dos oráculos); testes do motor do mapa: `node tarot-acessivel/ferramentas/testar_mapa.js` e `testar_sinastria.js`.
 
 ## Estado Atual
+**Loja (27/12/2026), para a 1.66, código na `claude/valfenda`, nada compilado nem publicado:**
+- `loja/`: Worker `anima-loja` separado do conector (uma loja só). `loja.js` (contas, pedidos, API do dono), `contas.mjs` (livro de lançamentos), `bot.mjs`, `bot-comandos.mjs`, `voz.mjs` (pergunta em áudio até 2 min), `mais.mjs` (férias, limite, fecho, boas-vindas, cupom, indicação, depoimento), `paginas/`. Fluxo `anima-loja.yml`, só pela main ou à mão.
+- App: `web/loja.js` (telas `loja-*`), `web/loja-dados.js` (dados de fábrica, lidos também pelo servidor), `web/selo.js` (cifra), `web/pix.js`. Desligada de fábrica; `anima.loja*` fica fora da cópia.
+- Perguntas pela página e nascimento só abrem no app. Voz e resposta pelo bot passam pelo Telegram. Depoimento fica sem cifra. Telegram é opcional para o cliente. Saldo mora no servidor.
+- Quem tem o token do bot manda na loja: ativar de novo troca o aparelho. Pedido aberto feito para o aparelho antigo só abre no novo depois que a pessoa entrar na página.
+- Testes: `testar_loja.js`, `testar_loja_pedidos.js`, `testar_loja_bot.js`, `testar_loja_app.js` (em `ferramentas/`). Não testado: Cloudflare, Telegram, banco, aparelho, TalkBack e NVDA.
+
 **Tempo destravado (27/12/2026), conector 1.4.1, 1.65 (mandada compilar em 27/12/2026):** em Fichas e consultas no Claude, escolher 30 min, 2 h, 8 h ou 24 h. Só o app muda (`POST /api/cofre/tempo`); vale também para a senha escrita no chat. Testado no navegador com servidor local; Cloudflare e aparelho não.
 
 **Gerir o Ânima pelo Claude (27/12/2026), conector 1.4.0, 1.64 (mandada compilar em 27/12/2026):**
@@ -45,4 +52,4 @@
 
 **1.57 (26/12/2026), Conector do Claude, não testada no aparelho:** `conector/` (Worker `anima-conector`, MCP em `/mcp/<chave>`; fluxo `anima-conector.yml`) sorteia cartas, cria e apaga o link da mesa e lê e revisa consultas; `web/conector.js` tem o botão Revisar com o Claude na consulta e o ajuste Conector do Claude em Perfil e ajustes. A chave nasce no aparelho (fora da cópia); o conector é sem login, o endereço é o segredo. Testado aqui com `wrangler dev` (os dois servidores) e o app no navegador; não testado na Cloudflare, no celular nem no claude.ai.
 
-**Próximo passo:** conferir os fluxos da 1.64 e do conector 1.4.0; passar a lista da 1.64 no diagnóstico, no Poco e no claude.ai. Regra: toda ideia nova do conector entra em `web/funcoes-dados.js`, com liga e desliga.
+**Próximo passo:** loja: criar o bot no BotFather, pôr o segredo `TELEGRAM_BOT_TOKEN` no GitHub, mandar compilar a 1.66 (publica também a loja), ligar em Perfil e ajustes, Loja, e passar a lista da 1.66. Ainda por conferir: lista da 1.64 no Poco e no claude.ai. Regra: toda ideia nova do conector entra em `web/funcoes-dados.js`, com liga e desliga.

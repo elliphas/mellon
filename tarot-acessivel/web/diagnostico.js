@@ -5,6 +5,28 @@
 // ou, se não houver, a mais nova que existir.
 // Cada item: [texto, aviso]. O aviso diz o que já foi conferido e onde.
 const DIAG_LISTAS = {
+  '1.66': [
+    ['Ligar a Loja (novo)', [
+      ['Perfil e ajustes, Loja: a tela diz que está desligada e que a chave Pix sai do aparelho ao ligar.', 'testado no navegador com servidor local; aparelho não testado'],
+      ['Colar o token do bot e tocar em Ligar a loja. Ouvir Loja ligada.', 'testado com servidor e Telegram de mentira; Cloudflare não testada'],
+      ['Ajustes da loja, Ligar o meu Telegram: abrir o Telegram, tocar em Iniciar, e escrever ajuda para o bot.', 'testado com Telegram de mentira'],
+      ['Copiar o link da loja e abrir no navegador. Passar o TalkBack ou o NVDA pela página toda.', 'testado no navegador; leitor de tela não testado']
+    ]],
+    ['Vender e responder (novo)', [
+      ['Criar uma página para você, comprar com um Pix de valor pequeno e tocar em Já paguei. O aviso chega no bot e em Loja.', 'testado sem banco; Pix da loja no banco não testado'],
+      ['Tocar em Recebi: os créditos aparecem na página. Tocar de novo não dá em dobro.', 'testado com servidor local'],
+      ['Mandar uma pergunta pela página. No app, abrir o pedido, Abrir a consulta no Ânima, jogar e Publicar o PDF desta consulta na loja.', 'testado no navegador; aparelho não testado'],
+      ['Com outra conta de Telegram, ligar os avisos na página e mandar uma mensagem de voz. O bot diz a duração e o saldo antes de gastar.', 'testado com Telegram de mentira'],
+      ['Mandar a sua resposta por voz ao bot, escolher o pedido e publicar. O áudio abre na página da pessoa.', 'testado com Telegram de mentira; som não ouvido']
+    ]],
+    ['Extras da Loja (novo)', [
+      ['Ajustes da loja: pôr em pausa com data de volta. A página mostra a data.', 'testado com servidor local'],
+      ['Pôr limite de pedidos por dia, boas-vindas e indicação, e guardar.', 'testado com servidor local'],
+      ['Fecho do mês, Mês anterior.', 'testado com servidor local'],
+      ['Criar um cupom em Pacotes, preços e cupons, e usar na página.', 'testado com servidor local'],
+      ['Deixar um depoimento na página, aprovar em Loja e ver na página de entrada.', 'testado com servidor local']
+    ]]
+  ],
   '1.65': [
     ['Tempo destravado (novo)', [
       ['Perfil e ajustes, Fichas e consultas no Claude, Tempo destravado: escolher 2 horas e tocar em Destravar. A hora falada é daqui a 2 horas.', 'testado no navegador com servidor local; aparelho não testado'],

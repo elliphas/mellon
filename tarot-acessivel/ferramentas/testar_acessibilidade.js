@@ -46,6 +46,15 @@ function semear() {
   mmGravar('modelos', 'amor', { nome: 'Amor', principal: { baralho: 'rws', tiragem: 'tres', quantidade: 0 }, apoio: { baralho: 'lenormand', tiragem: '', quantidade: 2 }, estilo: 'com calma' });
 }
 
+/** Uma loja ligada de mentira, sem servidor. */
+function semearLoja() {
+  window.__lojaParada = true; guardar(LJ_CHAVE, { chave: 'x', pub: 'x', priv: 'x', ligada: true });
+  const s = LJ_PADRAO.servicos[0], agora = Date.now();
+  lj.dados = { config: LJ_PADRAO, telegram: false, bot: 'bot_teste', usos: {}, clientes: [{ id: 'k1', nome: 'Pessoa Teste', criado: agora, minha: false, aceite: true, link: true, saldo: { disponivel: 20, reservado: 20 } }],
+    compras: [{ id: 'o1', cid: 'k1', nome: 'Pacote de 20', creditos: 20, valor: 2000, estado: 'avisou', criado: agora }], pedidos: [{ id: 'p1', cid: 'k1', servico: s, estado: 'novo', criado: agora, prazo: agora, itens: [], cif: 'x' }],
+    depoimentos: [{ id: 'p0', cid: 'k1', texto: 'Texto', autoriza: true, assina: true, estado: 'novo', quando: agora }], resumo: { mes: '2027-01', valorMes: 0, vendasMes: 0, entregues: 0, livres: 20, reservados: 20 } };
+}
+
 // Cenários das telas que só abrem com estado: { rotulo, tela, preparo (roda na página), depois (opcional, roda depois de abrir) }.
 const CENARIOS = [
   { rotulo: 'consulente', tela: 'consulente', preparo: "csVendoC = 'c-teste';" },
@@ -69,7 +78,17 @@ const CENARIOS = [
   { rotulo: 'carta própria com foto', tela: 'carta', preparo: "baralhoAberto = 'meu-teste'; cartaAberta = 0; emSequencia = false;" },
   { rotulo: 'carta própria sem foto', tela: 'carta', preparo: "baralhoAberto = 'meu-teste'; cartaAberta = 1; emSequencia = false;" },
   { rotulo: 'montagem, tirar foto', tela: 'montagem', preparo: "baralhoAberto = 'meu-teste'; MONTAGEM.comecar(); telaAtual === 'montagem' || ir('montagem', true);" },
-  { rotulo: 'montagem, editor da foto', tela: 'montagem', preparo: "baralhoAberto = 'meu-teste'; MONTAGEM.editar('c1');" }
+  { rotulo: 'montagem, editor da foto', tela: 'montagem', preparo: "baralhoAberto = 'meu-teste'; MONTAGEM.editar('c1');" },
+  { rotulo: 'loja ligada', tela: 'loja', preparo: 'semearLoja();' },
+  { rotulo: 'loja, depoimentos', tela: 'loja-depoimentos', preparo: 'semearLoja();' },
+  { rotulo: 'loja, pedido', tela: 'loja-pedido', preparo: "semearLoja(); lj.pedido = 'p1';" },
+  { rotulo: 'loja, fecho', tela: 'loja-fecho', preparo: 'semearLoja();' },
+  { rotulo: 'loja, clientes', tela: 'loja-clientes', preparo: 'semearLoja();' },
+  { rotulo: 'loja, cliente', tela: 'loja-cliente', preparo: "semearLoja(); lj.cliente = 'k1';" },
+  { rotulo: 'loja, pedidos', tela: 'loja-pedidos', preparo: 'semearLoja();' },
+  { rotulo: 'loja, preços', tela: 'loja-precos', preparo: 'semearLoja();' },
+  { rotulo: 'loja, serviço', tela: 'loja-item', preparo: "semearLoja(); lj.item = { lista: 'servicos', x: LJ_PADRAO.servicos[0] };" },
+  { rotulo: 'loja, ajustes', tela: 'loja-ajustes', preparo: 'semearLoja();' }
 ];
 
 (async () => {
@@ -83,7 +102,7 @@ const CENARIOS = [
   p.on('pageerror', (e) => errosJs.push(String(e).split('\n')[0]));
   await p.goto(url);
   await p.waitForTimeout(1200);
-  await p.addScriptTag({ content: auditar.toString() + '\n' + auditarDocumento.toString() + '\n' + semear.toString() });
+  await p.addScriptTag({ content: auditar.toString() + '\n' + auditarDocumento.toString() + '\n' + semear.toString() + '\n' + semearLoja.toString() });
   await p.evaluate(() => semear());
 
   const out = [];

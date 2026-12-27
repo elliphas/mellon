@@ -1,1 +1,1 @@
-Novo: em Fichas e consultas no Claude, escolha quanto tempo o cofre fica destravado: 30 minutos, 2 horas, 8 horas ou 24 horas. Vale também quando a senha é escrita no Claude.
+Novo: Loja, em Perfil e ajustes. Uma página para divulgar, onde a pessoa compra créditos por Pix, faz pedidos e recebe texto, áudio e PDF. Você aprova pagamentos e responde pelo Ânima ou por um bot no Telegram. Vem desligada. Tem pergunta em áudio, férias, limite por dia, fecho do mês, boas-vindas, cupom, indicação e depoimentos.

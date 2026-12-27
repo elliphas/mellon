@@ -409,6 +409,7 @@ export class Loja {
       if (partes[0] === 'telegram' && m === 'DELETE') { delete d.tg; await this.st.put('dono', d); return json({ ok: true }); }
       if (partes[0] === 'bot' && m === 'POST') return json({ aviso: await this.ligarBot(d, u.origin), bot: d.bot || '' });
       if (partes[0] === 'cliente' && m === 'GET') { const c = await this.cliente(partes[1]), l = await this.emDia(c.id); return json({ id: c.id, nome: c.nome, saldo: saldoDe(l), extrato: l.slice().reverse().slice(0, 300).map(({ quando, tipo, d: x, r, texto: t, vence }) => ({ quando, tipo, d: x, r, texto: t, vence })) }); }
+      if (partes[0] === 'pedido' && m === 'GET') { const v = await this.achar('p', partes[1]), r = this.pedidoDono(v); r.itens.forEach((i, k) => { i.selo = v.itens[k].selo; }); return json(r); }
       if (partes[0] === 'fecho' && m === 'GET') { const f = await fecho(this, partes[1]); return json(Object.assign(f, { texto: falarFecho(f) })); }
       if (partes[0] === 'acao' && m === 'POST') return json(await this.agir(corpo));
       throw new Problema('Não há nada aqui.', 404);

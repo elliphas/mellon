@@ -290,7 +290,7 @@ function csAbrirOraculo(q, o) {
   csDefinirAtiva(q.id); guardar(CS_ULT, o.id); csRapida = false; csReiniciar(o.id);
   pilha.length = 0; pilha.push('inicio'); pilha.push(q.eu ? 'catalogo' : 'consulta');
   ir(o.tela, true);
-  if (o.id === 'cartas') $('e-pergunta').value = '';
+  if (o.id === 'cartas') $('e-pergunta').value = q.loja ? (q.pergunta || '') : ''; // pedido da loja já traz a pergunta
   falar((q.eu ? 'Para mim' : 'Consulta de ' + csNomeDe(q)) + '. O resultado fica guardado sozinho.');
 }
 function csDesenharItem(q, x) {
