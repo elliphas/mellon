@@ -8,6 +8,8 @@
 - **Planos e testes:** `PLANO.md` (fases dos oráculos); testes do motor do mapa: `node tarot-acessivel/ferramentas/testar_mapa.js` e `testar_sinastria.js`.
 
 ## Estado Atual
+**Todos os oráculos no conector (27/12/2026), conector 1.1.0:** ferramenta `consultar_oraculo` (`conector/oraculos.js`; `preparar.js` junta os dados e sorteios de `web/`, e falha se mudarem de nome). Ficaram fora os cálculos sem sorteio, mapa e sinastria. Testado em Node; não testado pelo claude.ai.
+
 **Servidor novo (27/12/2026):** conectores na conta Cloudflare própria, `valfenda-sam.workers.dev`. Não testado no aparelho.
 
 **Trazido do repo antigo para o mellon (26/12/2026):** código da 1.58 e 1.59. No mellon a 1.58 publicada é só a 1.57 recompilada (teste de build); compilada aqui como 1.60, para passar a 1.59 do repo antigo.
@@ -27,8 +29,6 @@
 **Sinastria completa na consulta (24/12/2026), sem compilar:** `sntTextoCompleto` (`web/sinastria.js`) manda para a consulta o mesmo texto do PDF (resumo, temas, o que ajuda, contatos). Era esse o PDF que a pessoa comparou. Conferido no navegador; não testado no celular.
 
 **Mapa na consulta com significados (24/12/2026), sem compilar:** `CS_COLETA.mapa` (`web/consulta-mesa.js`) agora guarda sempre a leitura, como o combo. Conferido no navegador e em `testar_consulta_texto.js`; não testado no celular.
-
-**1.55 lançada (23/12/2026), não testada no aparelho:** Vidavox, Profeta, I Ching em partes e textos do I Ching-VOX no aparelho (parágrafos abaixo, escritos antes de compilar); linhas dos hexagramas 40 a 64 reescritas com palavras próprias. Testar no celular: botão que abre o zip.
 
 ## Próximo Passo
 00. Testar a 1.54 (build do APK terminou bem em 22/12/2026) no Poco com TalkBack: combos (modelos, jogar eu mesmo com a barra do combo, minitelas `comboMini`, lote), nome e preço em Divulgar o combo, Roda de ações (botão nativo, menu de ações, volume na barra; se o menu falhar, ver `RodaAcoes.java`) e as 10 chaves antigas de Experimentos. Bug: `bug tarot-acessivel texto`. `testar-app.sh` já roda acessibilidade, Roda e combo (`TEMPO=1` no teste do combo mostra o tempo por caso). Otimização adiada: o temporizador do `combo.js` pode sair; o do `roda.js` não (atualiza o menu do botão nativo e o volume).

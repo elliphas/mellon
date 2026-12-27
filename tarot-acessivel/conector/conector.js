@@ -10,7 +10,7 @@
 // A chave é sorteada no próprio aparelho e é o único segredo: quem a tem lê as consultas enviadas com ela.
 // Cada chave tem a sua caixa (Durable Object). Consultas e mesas somem sozinhas 30 dias depois do último envio.
 // Baralhos próprios ficam até a pessoa tirar pelo app.
-import { EMBUTIDOS, TIRAGENS, RUNAS_ELDER, RUNAS_NOVO } from './dados-gerados.mjs';
+import { EMBUTIDOS, TIRAGENS, RUNAS_ELDER, RUNAS_NOVO, ORACULOS, consultarOraculo } from './dados-gerados.mjs';
 
 const MESA_PUBLICA = 'https://anima-mesa.valfenda-sam.workers.dev';
 const PRAZO = 30 * 86400000, MAX_CONSULTA = 400000, MAX_GUARDADAS = 60, MAX_CAMPO = 20000, MAX_MESAS = 60;
@@ -95,6 +95,8 @@ const FERRAMENTAS = [
   { name: 'listar_baralhos', title: 'Listar baralhos e tiragens', description: 'Lista os baralhos (os do app e os próprios que a pessoa mandou) e as tiragens do Ânima que dá para sortear por aqui.', inputSchema: obj({}), annotations: { readOnlyHint: true } },
   { name: 'sortear_cartas', title: 'Sortear cartas', description: 'Embaralha e sorteia cartas de verdade (sorteio do servidor, não invente cartas). Informe tiragem ou quantidade.', annotations: { readOnlyHint: true },
     inputSchema: obj({ baralho: txt('rws (tarot, padrão), lenormand, sibilla, runas, runas-novo ou o id de um baralho próprio de listar_baralhos'), tiragem: txt('id de uma tiragem de listar_baralhos'), quantidade: { type: 'integer', minimum: 1, maximum: 78 }, invertidas: { type: 'boolean', description: 'permitir cartas invertidas' } }) },
+  { name: 'consultar_oraculo', title: 'Consultar um oráculo', description: 'Sorteia de verdade (no servidor, não invente resultados) um oráculo do Ânima que não é baralho. Para tarot, baralho cigano, Sibilla, runas e baralhos próprios use sortear_cartas. Oráculos: ' + Object.entries(ORACULOS).map(([k, o]) => k + ' = ' + o[0] + (o[1] ? ' (' + o[1] + ')' : '')).join('; ') + '.', annotations: { readOnlyHint: true },
+    inputSchema: obj({ oraculo: { type: 'string', enum: Object.keys(ORACULOS) }, quantidade: { type: 'integer', enum: [1, 3] }, palavra: txt('palavra do oráculo por palavra ou símbolo do sonho'), talvez: { type: 'boolean', description: 'sim_nao pode responder talvez' }, origem: { type: 'string', enum: ['brasil', 'todos'], description: 'quais animais' }, tema: txt('tema da carta de afirmação') }, ['oraculo']) },
   { name: 'criar_mesa', title: 'Criar o link da mesa', description: 'Cria o link para o consulente ver no navegador as cartas já sorteadas. Devolve o link; não envia nada a ninguém.',
     inputSchema: obj({ baralho: txt('id do baralho'), tiragem: txt('id da tiragem, se houve'), cartas: { type: 'array', minItems: 1, maxItems: 78, items: obj({ id: txt('id da carta, como veio de sortear_cartas'), invertida: { type: 'boolean' } }, ['id']) }, cliente: txt('primeiro nome de quem consulta'), oraculista: txt('nome de quem atende'), titulo: txt('título da mesa'), dias: { type: 'integer', enum: [1, 7, 30] } }, ['baralho', 'cartas']) },
   { name: 'apagar_mesa', title: 'Apagar o link da mesa', description: 'Apaga o link de uma mesa criada por aqui.', inputSchema: obj({ mesa_id: txt('id devolvido por criar_mesa') }, ['mesa_id']), annotations: { destructiveHint: true } },
@@ -239,8 +241,8 @@ export class Caixa {
     const nao = (code, message) => ({ jsonrpc: '2.0', id, error: { code, message } });
     if (method === 'initialize') {
       const v = params && params.protocolVersion;
-      return ok({ protocolVersion: VERSOES.includes(v) ? v : VERSOES[0], capabilities: { tools: {} }, serverInfo: { name: 'anima', title: 'Ânima', version: '1.0.0' },
-        instructions: 'Ânima é um app de tarot e outros oráculos para quem atende consulentes. Nunca invente cartas: use sortear_cartas. Na revisão, só grave o que quem atende aprovou e só marque pronta=true quando pedirem.' });
+      return ok({ protocolVersion: VERSOES.includes(v) ? v : VERSOES[0], capabilities: { tools: {} }, serverInfo: { name: 'anima', title: 'Ânima', version: '1.1.0' },
+        instructions: 'Ânima é um app de tarot e outros oráculos para quem atende consulentes. Nunca invente cartas nem resultados: use sortear_cartas (baralhos e runas) e consultar_oraculo (os outros). Na revisão, só grave o que quem atende aprovou e só marque pronta=true quando pedirem.' });
     }
     if (method === 'ping') return ok({});
     if (method === 'tools/list') return ok({ tools: FERRAMENTAS });
@@ -266,6 +268,8 @@ export class Caixa {
   }
 
   async sortear_cartas(a) { return texto(sortear(await this.acharBaralho(a.baralho || 'rws'), a)); }
+
+  async consultar_oraculo(a) { return texto(consultarOraculo(a)); }
 
   async criar_mesa(a) {
     const b = await this.acharBaralho(a.baralho);
