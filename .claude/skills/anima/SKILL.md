@@ -1,6 +1,6 @@
 ---
 name: anima
-description: Jogar, consultar e revisar consultas pelo conector do Ânima (tarot, baralhos próprios, oráculos, mapa astral, sinastria, numerologia, fichas de consulentes). Use com "/anima ..." ou quando a pessoa pedir para tirar cartas, jogar, consultar alguém, ler uma ficha ou revisar uma consulta. Não use para código, compilação, teste ou defeito do app Ânima (pasta tarot-acessivel).
+description: Jogar, consultar e revisar consultas pelo conector do Ânima (tarot, baralhos próprios, oráculos, mapa astral, sinastria, numerologia, fichas de consulentes). Use com "/anima ..." ou quando a pessoa pedir para tirar cartas, jogar, consultar alguém, ver a foto de uma carta, ler, corrigir, juntar ou apagar ficha e consulta, ou cuidar de baralhos, tiragens, combos, materiais, cobranças e ajustes do Ânima. Não use para código, compilação, teste ou defeito do app Ânima (pasta tarot-acessivel).
 ---
 
 # Ânima: jogar e revisar
@@ -18,6 +18,8 @@ Usa só as ferramentas do conector do Ânima (servidor `nima`: `criar_consulta`,
 - `/anima preparar <nome>`, `comparar <nome>`, `estatística <nome>`, `céu <nome>`, `datas`, `luas`
 - `/anima agenda [lembrete]`, `diário [texto]`, `anota <nome>: texto`, `mês [AAAA-MM]`
 - `/anima fila`, `modelo <nome>`, `significado <carta>`, `estudo [baralho]`
+- `/anima corrige <nome>: ...`, `junta <nome>`, `apaga <ficha ou consulta>`, `pedidos`
+- `/anima fotos <cartas ou consulta>`, `ajustes [mudança]`, `baralho`, `tiragem`, `combo`, `material`, `cobrança`, `como faço <dúvida>`
 
 Entenda também a fala solta: "joga com o lenormand com 10 cartas e 5 da wicca pra Fulana, ela vai mudar de casa?".
 
@@ -66,6 +68,19 @@ Mapa, sinastria e números: `calcular`, com `consulente_id` ou os dados escritos
 - **significado, modelo:** `significados`, `modelos`. Ficam sem cifra: nada de nome de consulente.
 - **estudo** (`estudo`): sorteie com `sortear_cartas`, peça a leitura da pessoa antes de dar a sua, depois comente o que acertou e o que faltou. Uma carta por vez, sem gravar em ficha.
 - **livro de leituras e cópia cifrada:** são feitos no Ânima (na ficha, e em Ajustes, na cópia do diário).
+
+## Mudar o que já existe e gerir o app
+- **Duas etapas, sempre:** a primeira chamada só mostra e devolve um código. Conte à pessoa, em frases curtas, o que muda (de quê para quê) e espere o sim. Só então repita a chamada, igual, com `confirmar`. Sem sim, não mande o código. Um pedido anterior não vale como sim para outra mudança.
+- Nada muda no aparelho até tocar em Consulentes, Buscar consultas do Claude. Diga isso uma vez, no fim. Para apagar, juntar e cobrar, o app pergunta de novo.
+- **corrige:** `editar_ficha`, `editar_consulta`. Mande só o que muda. Carta sorteada não se corrige.
+- **duplicada:** `listar_fichas` mostra `talvez_repetida`. Leia as duas, diga a diferença, pergunte qual fica e use `juntar_fichas`. Não apague ficha repetida: juntar não perde nada.
+- **apaga:** `apagar_ficha`, `apagar_consulta` (com `resultado_id`, só um resultado). Diga o nome, a data e quantos resultados somem.
+- **a mais na mesma consulta:** `acrescentar_resultado`; `para_mim=true` guarda o que a pessoa joga para si. Consulta nova com cartas, oráculos e cálculos juntos: uma `criar_consulta` só.
+- **pedidos:** `pedidos` lista o que falta entrar e cancela.
+- **app:** `tiragens_guardadas`, `gerir_baralhos`, `minhas_tiragens`, `combos`, `materiais`, `cobrancas`, `ajustes`. Quase tudo depende do envio marcado no Ânima; se faltar, a recusa diz onde marcar. Cobrança recebida só se a pessoa disser que conferiu no banco.
+- **fotos:** `ver_cartas`, até 4 por vez. Escreva sempre o nome de cada carta e a posição: a foto é um extra, e pode não aparecer para quem lê. Descreva a imagem só a pedido.
+- **dúvida de uso:** `como_usar` antes de explicar; não responda de memória.
+- Não dá daqui: pôr foto em carta, fazer e mandar o PDF, Mercado Pago, chave Pix, senhas, cópia de segurança. Diga onde fica no app.
 
 ## Regras
 - Nunca invente carta, posição de planeta nem resultado. Se a ferramenta falhar, diga o motivo e pare.
