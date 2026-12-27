@@ -2,7 +2,7 @@
 //
 // Regras:
 //   Nada vai sem a pessoa ligar "Mandar as fichas" (por perfil de oraculista, desligado de fábrica).
-//   A ficha sai daqui já cifrada. O servidor só abre com a senha, ditada no chat, ou com o botão Destravar por 30 minutos.
+//   A ficha sai daqui já cifrada. O servidor só abre com a senha, ditada no chat, ou com o botão Destravar, pelo tempo escolhido aqui.
 //   A senha não fica guardada no aparelho, só a chave que sai dela, e nada disso entra na cópia de segurança.
 //   Consulta criada pelo Claude entra uma vez só (o id vem do servidor). Buscar de novo só completa o que mudou lá
 //   e não passa por cima do que a pessoa escreveu aqui. Consulta apagada aqui não volta.
@@ -32,6 +32,11 @@ function fcEsquecer() {
   guardar(FC_OPC, t);
 }
 /** O estado do servidor. Se foi zerado (por aqui ou na conversa), o app para de mandar. */
+/** Quanto tempo o cofre fica destravado, em minutos. */
+const FC_TEMPOS = { 30: '30 minutos', 120: '2 horas', 480: '8 horas', 1440: '24 horas' };
+const FC_TEMPO = 'anima.claude.tempo'; // um só para o aparelho: a senha e o cofre valem para todos os perfis
+const fcTempo = () => FC_TEMPOS[guardado(FC_TEMPO, 30)] ? Number(guardado(FC_TEMPO, 30)) : 30;
+const fcTempoFala = () => FC_TEMPOS[fcTempo()];
 async function fcEstado() {
   const e = await cnPedir('GET', '/api/cofre'), sabia = guardado(FC_ZERADO, 0);
   if (e.zerado !== sabia) { fcEsquecer(); guardar(FC_ZERADO, e.zerado); }
@@ -41,7 +46,7 @@ async function fcEstado() {
 async function fcGarantir() {
   const e = await fcEstado(), c = fcCofre();
   if (!c) return false;
-  if (!e.existe) { localStorage.removeItem(FC_FORAM); await cnPedir('PUT', '/api/cofre', c); }
+  if (!e.existe) { localStorage.removeItem(FC_FORAM); await cnPedir('PUT', '/api/cofre', Object.assign({ minutos: fcTempo() }, c)); }
   return true;
 }
 
@@ -273,7 +278,8 @@ function fcDesenhar(e) {
   $('fc-estado').textContent = !c ? 'Ainda não há senha. Sem ela, nenhuma ficha vai para o Claude.' : !s ? 'Senha criada. Não consegui falar com o servidor agora.'
     : s.bloqueado ? 'Bloqueado por 3 senhas erradas. Toque em Liberar e destravar.' : aberto ? 'Destravado até ' + fcHora(s.aberto_ate) + '.' : 'Trancado.';
   $('fc-senha').textContent = c ? 'Trocar a senha' : 'Criar a senha';
-  $('fc-destravar').textContent = s && s.bloqueado ? 'Liberar e destravar por 30 minutos' : 'Destravar por 30 minutos';
+  $('fc-tempo').value = String(fcTempo());
+  $('fc-destravar').textContent = (s && s.bloqueado ? 'Liberar e destravar por ' : 'Destravar por ') + fcTempoFala();
   $('fc-destravar').hidden = !c; $('fc-trancar').hidden = !aberto;
   $('fc-mandar').checked = o.mandar;
   $('fc-partes').hidden = !o.mandar;
@@ -308,15 +314,25 @@ fcBotao('fc-senha', async () => {
   await fcEstado();
   const sal = cofreSal(), k = await cofreDerivar(s, sal), velho = fcCofre(), novo = { sal, prova: await cofreProva(k), k };
   // com a chave antiga, o servidor passa o que já está lá para a senha nova
-  await cnPedir('PUT', '/api/cofre', Object.assign({}, novo, velho ? { antiga: velho.k } : {}));
+  await cnPedir('PUT', '/api/cofre', Object.assign({ minutos: fcTempo() }, novo, velho ? { antiga: velho.k } : {}));
   guardar(FC_COFRE, novo);
   return (velho ? 'Senha trocada.' : 'Senha criada.') + ' No Claude, escreva: destranque com a senha, e a senha. Anote: o app não mostra de novo.';
 });
 fcBotao('fc-destravar', async () => {
   if (!(await fcGarantir())) return 'O conector foi zerado. Crie a senha de novo.';
-  const r = await cnPedir('POST', '/api/cofre/destravar', { k: fcCofre().k });
+  const r = await cnPedir('POST', '/api/cofre/destravar', { k: fcCofre().k, minutos: fcTempo() });
   return 'Destravado até ' + fcHora(r.aberto_ate) + '. Depois tranca sozinho.';
 });
+$('fc-tempo').onchange = async () => {
+  const m = Number($('fc-tempo').value);
+  guardar(FC_TEMPO, m); fcDesenhar();
+  if (!fcCofre()) { falar('Vale quando você criar a senha.', true); return; }
+  try {
+    await cnPedir('POST', '/api/cofre/tempo', { k: fcCofre().k, minutos: m });
+    falar('Destravado passa a durar ' + fcTempoFala() + '.', true);
+  } catch (e) { falar('Guardei aqui, mas não consegui avisar o conector: ' + fcErro(e) + '. Toque em Destravar para mandar.', true); }
+  await fcMostrar();
+};
 fcBotao('fc-trancar', async () => { await cnPedir('POST', '/api/cofre/trancar'); return 'Trancado.'; });
 fcBotao('fc-zerar', async () => {
   if (!(await perguntar('Zerar tudo no conector? Saem do servidor a senha, as fichas, as consultas, os baralhos que você mandou e os links de mesa feitos no Claude. Consulta feita no Claude que você ainda não buscou se perde. Neste aparelho nada é apagado.', { sim: 'Zerar' }))) return '';
