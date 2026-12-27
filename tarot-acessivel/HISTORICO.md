@@ -429,3 +429,7 @@ Fases 1 (runas) e 6 (I Ching) de `PLANO.md` feitas no código (13/12/2026). Falt
 ## Arquivado do CONTEXTO.md em 2026-12-27
 
 **1.57 (26/12/2026), Conector do Claude, não testada no aparelho:** `conector/` (Worker `anima-conector`, MCP em `/mcp/<chave>`; fluxo `anima-conector.yml`) sorteia cartas, cria e apaga o link da mesa e lê e revisa consultas; `web/conector.js` tem o botão Revisar com o Claude na consulta e o ajuste Conector do Claude em Perfil e ajustes. A chave nasce no aparelho (fora da cópia); o conector é sem login, o endereço é o segredo. Testado aqui com `wrangler dev` (os dois servidores) e o app no navegador; não testado na Cloudflare, no celular nem no claude.ai.
+
+## Arquivado do CONTEXTO.md em 2026-12-27
+
+**1.58 (26/12/2026), baralho próprio no conector do Claude, não testada no aparelho:** em Ações do baralho, Deixar disponível no Claude manda nomes, descrições e fotos (700 px, só as novas ou mudadas) para o `anima-conector`; `listar_baralhos`, `sortear_cartas` e `criar_mesa` passam a aceitar o baralho. Fica no servidor até tirar pelo app, apagar o baralho ou trocar o endereço. Teste: `node tarot-acessivel/ferramentas/testar_conector_baralho.js`. Não testado na Cloudflare nem no celular.
