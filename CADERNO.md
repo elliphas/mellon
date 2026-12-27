@@ -114,6 +114,10 @@ Pendências da análise do TalkBack, da versão 2.4 (anotadas em 10/12/2026):
 - **Logo para os apps Orfeu, Atendente, Linear Video, Ânima e Lançador** (anotada em 10/12/2026)
   - Cada app ganha o seu logo: o ícone na tela do celular, a abertura do app e o programa de Windows, onde houver.
   - Hoje o visual é bem minimalista.
+- **Reconectar os conectores dos 3 apps** (anotada em 27/12/2026)
+  - Atualizar o conector com os links novos no Sam, no Andrew e no Ânima. Tem que ser feito no celular.
+- **Recado Falado com a voz Kendra** (anotada em 27/12/2026)
+  - Fica para depois: o Recado Falado falar com a Kendra.
 
 ### Ideias novas de 12/12/2026 (conversa sobre melhorar os apps)
 
