@@ -31,7 +31,7 @@ public class MainActivity extends Tela {
         Shizuku.addBinderReceivedListenerSticky(chegou); Shizuku.addBinderDeadListener(morreu); Shizuku.addRequestPermissionResultListener(permissao);
         estadoAntes = Shell.estado(this);
         if (Dados.prefs(this).getBoolean("guarda", false)) GuardaService.ligar(this, true);
-        abrir("Poco de Bolso", this::home);
+        abrir("Sam", this::home);
         recebido(getIntent());
     }
     @Override protected void onDestroy() {
@@ -57,7 +57,7 @@ public class MainActivity extends Tela {
         final android.content.Context c; final Thread.UncaughtExceptionHandler antes;
         Queda(android.content.Context c, Thread.UncaughtExceptionHandler a) { this.c = c; antes = a; }
         @Override public void uncaughtException(Thread t, Throwable e) {
-            try { java.io.StringWriter w = new java.io.StringWriter(); e.printStackTrace(new java.io.PrintWriter(w)); Dados.gravar(c, "O Poco de Bolso travou", Leitores.explicarErro(w.toString()) + "\n\n" + w); } catch (Throwable x) { /* nada mais a fazer */ }
+            try { java.io.StringWriter w = new java.io.StringWriter(); e.printStackTrace(new java.io.PrintWriter(w)); Dados.gravar(c, "O Sam travou", Leitores.explicarErro(w.toString()) + "\n\n" + w); } catch (Throwable x) { /* nada mais a fazer */ }
             if (antes != null) antes.uncaughtException(t, e);
         }
     }
@@ -86,7 +86,7 @@ public class MainActivity extends Tela {
             texto("Shizuku: " + e + ".");
             if (!Shell.instalado(this)) { texto("O Shizuku é um app gratuito que empresta aos outros o poder do adb, sem root e sem computador."); botao("Baixar o Shizuku", true, () -> Shell.abrir(this)); }
             else if (!Shell.rodando()) { texto("Abra o Shizuku e inicie pela depuração por Wi-Fi. É preciso repetir quando o celular reinicia."); botao("Abrir o Shizuku", true, () -> Shell.abrir(this)); }
-            else if (!Shell.pronto()) botao("Permitir o Poco de Bolso no Shizuku", true, Shell::pedir);
+            else if (!Shell.pronto()) botao("Permitir o Sam no Shizuku", true, Shell::pedir);
             else {
                 botao("Dar as permissões de uma vez", true, () -> fazer("Dando.", () -> Poder.preparar(this), r -> { redesenhar(); falar(r.isEmpty() ? "Todas dadas." : "Algumas não foram: " + r); }));
                 texto("Faça isso uma vez. Depois, brilho, tela, Não perturbe, TalkBack e modo banco funcionam mesmo com o Shizuku desligado.");
@@ -108,7 +108,7 @@ public class MainActivity extends Tela {
 
     private void banco() {
         abrir("Modo banco", () -> {
-            texto("Encerra o Shizuku e desliga a depuração e as opções do desenvolvedor, coisas que alguns bancos estranham. Reduz o risco, mas não garante que o banco aceite. O Poco de Bolso não tem serviço de acessibilidade.");
+            texto("Encerra o Shizuku e desliga a depuração e as opções do desenvolvedor, coisas que alguns bancos estranham. Reduz o risco, mas não garante que o banco aceite. O Sam não tem serviço de acessibilidade.");
             if (Dados.prefs(this).getBoolean("banco", false)) { botao("Sair do modo banco", true, this::sairDoBanco); return; }
             botao("Ligar o modo banco", true, () -> fazer("Desligando.", () -> Poder.banco(this), r -> {
                 redesenhar();
@@ -135,7 +135,7 @@ public class MainActivity extends Tela {
             opcoes(new String[]{"Seguir o celular", "Tema claro", "Tema escuro"}, Dados.prefs(this).getInt("tema", 0), k -> { Dados.prefs(this).edit().putInt("tema", k).apply(); moldura(); redesenhar(); falar("Mudado."); });
             secao("Ajuda");
             String[][] a = {
-                    {"Primeira vez", "Em Shizuku e permissões, inicie o Shizuku, permita o Poco de Bolso e toque em Dar as permissões de uma vez. Depois rode o Autoteste."},
+                    {"Primeira vez", "Em Shizuku e permissões, inicie o Shizuku, permita o Sam e toque em Dar as permissões de uma vez. Depois rode o Autoteste."},
                     {"O que funciona sem o Shizuku", "Atualizar e instalar apps, com confirmação do Android quando ele pede, arquivos, volumes, guardar APK, relatórios e o conector do Claude. Depois de dar as permissões uma vez, também brilho, tela, Não perturbe, TalkBack, perfis sem esconder apps e modo banco."},
                     {"Um app travou", "Abra Erros e relatórios, Um app travou agora. Se precisar de mais detalhe, grave o diário do app, repita o problema e volte."},
                     {"Mandar para o Claude", "Todo relatório tem Mandar pro Claude. Você vê o texto antes, já com dados pessoais escondidos, e ele some do servidor em 7 dias."},
@@ -145,7 +145,7 @@ public class MainActivity extends Tela {
             for (String[] x : a) botao(x[0], () -> abrir(x[0], () -> texto(x[1])));
             secao("Sobre");
             String v = ""; try { v = getPackageManager().getPackageInfo(getPackageName(), 0).versionName; } catch (Exception e) { /* sempre existe */ }
-            texto("Poco de Bolso " + v + ". Usa a biblioteca do Shizuku, de RikkaApps, licença Apache 2.0.");
+            texto("Sam " + v + ". Usa a biblioteca do Shizuku, de RikkaApps, licença Apache 2.0.");
         });
     }
 

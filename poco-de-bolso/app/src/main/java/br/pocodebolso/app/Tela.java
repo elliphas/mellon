@@ -266,7 +266,7 @@ abstract class Tela extends Activity {
 
     void copiar(String t) {
         ClipboardManager c = (ClipboardManager) getSystemService(CLIPBOARD_SERVICE);
-        try { c.setPrimaryClip(ClipData.newPlainText("Poco de Bolso", t.length() > 400_000 ? t.substring(0, 400_000) : t)); falar(t.length() > 400_000 ? "Copiei só o começo, o texto é grande demais. Mande como arquivo." : "Copiado."); }
+        try { c.setPrimaryClip(ClipData.newPlainText("Sam", t.length() > 400_000 ? t.substring(0, 400_000) : t)); falar(t.length() > 400_000 ? "Copiei só o começo, o texto é grande demais. Mande como arquivo." : "Copiado."); }
         catch (Exception e) { falar("Não consegui copiar: " + Dados.motivo(e)); }
     }
     void compartilhar(String t) {

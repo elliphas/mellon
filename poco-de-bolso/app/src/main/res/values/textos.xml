@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app">Poco de Bolso</string>
+    <string name="app">Sam</string>
     <string name="bloco_banco">Modo banco</string>
     <string name="bloco_talkback">Religar TalkBack</string>
     <string name="bloco_rotina">Rotina favorita</string>
