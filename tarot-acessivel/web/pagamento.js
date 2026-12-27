@@ -38,32 +38,9 @@ window.mpResposta = (pedido, status, texto) => {
 const erroMP = (r) => r.status === 401 || r.status === 403 ? 'o Mercado Pago não aceitou o token. Confira nos Ajustes.' : r.status ? 'o Mercado Pago respondeu ' + r.status + ((r.json && r.json.message) ? ': ' + r.json.message : '') : r.texto;
 
 // ---------------------------------------------------------------- Pix copia e cola (BR Code com valor)
-function pixCampo(id, v) { return id + String(v.length).padStart(2, '0') + v; }
-function pixCrc(s) {
-  let c = 0xFFFF;
-  for (let i = 0; i < s.length; i++) {
-    c ^= s.charCodeAt(i) << 8;
-    for (let k = 0; k < 8; k++) c = (c & 0x8000 ? (c << 1) ^ 0x1021 : c << 1) & 0xFFFF;
-  }
-  return c.toString(16).toUpperCase().padStart(4, '0');
-}
-const pixLimpo = (t, max) => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^A-Za-z0-9 .-]/g, '').trim().toUpperCase().slice(0, max);
-/** A chave como o Pix espera: telefone +55..., CPF/CNPJ só números, e-mail e aleatória em minúsculas. */
-function chavePixNormal() {
-  const c = String(CFG.pixChave || '').trim(), tipo = CFG.pixTipo || 'aleatoria';
-  if (!c) return '';
-  if (tipo === 'cpf') return c.replace(/\D/g, '');
-  if (tipo === 'telefone') { const d = c.replace(/\D/g, ''); return '+' + (d.startsWith('55') && d.length >= 12 ? d : '55' + d); }
-  return c.toLowerCase();
-}
-function pixCopiaECola(valor, ref) {
-  const chave = chavePixNormal();
-  const conta = pixCampo('00', 'br.gov.bcb.pix') + pixCampo('01', chave);
-  let p = pixCampo('00', '01') + pixCampo('26', conta) + pixCampo('52', '0000') + pixCampo('53', '986') +
-    pixCampo('54', valor.toFixed(2)) + pixCampo('58', 'BR') + pixCampo('59', pixLimpo(CFG.pixNome, 25) || 'RECEBEDOR') +
-    pixCampo('60', pixLimpo(CFG.pixCidade, 15) || 'BRASIL') + pixCampo('62', pixCampo('05', ref.replace(/[^A-Za-z0-9]/g, '').slice(0, 25) || '***')) + '6304';
-  return p + pixCrc(p);
-}
+// as contas ficam em pix.js, que o servidor da loja também usa
+const chavePixNormal = () => pixChaveNormal(CFG.pixChave, CFG.pixTipo || 'aleatoria');
+const pixCopiaECola = (valor, ref) => pixMontar({ chave: chavePixNormal(), nome: CFG.pixNome, cidade: CFG.pixCidade }, valor, ref);
 
 // ---------------------------------------------------------------- Cobranças da tiragem
 const reais = (v) => 'R$ ' + Number(v).toFixed(2).replace('.', ',');

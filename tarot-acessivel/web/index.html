@@ -90,6 +90,7 @@
   body.imagens-abertas .img-fechada { display: block !important; }
   .resultado-item { background: var(--cartao); border-radius: 0.6rem; padding: 0.4rem 0.9rem; margin: 0.6rem 0; }
   .resultado-item summary { min-height: 2.8rem; display: flex; align-items: center; cursor: pointer; font-weight: bold; }
+  .texto-loja { white-space: pre-wrap; overflow-wrap: anywhere; }
   .barra-consulta { background: var(--cartao); border-radius: 0.6rem; padding: 0.6rem 0.9rem; margin: 0.8rem 0; }
   .barra-som { margin: 0.5rem 0; }
   fieldset { border: 1px solid var(--borda); border-radius: 0.6rem; margin: 0.6rem 0; padding: 0.4rem 0.8rem; }
@@ -197,6 +198,7 @@
   <button id="b-consulta-aberta" data-icone="mesa" hidden>Voltar para a consulta em andamento</button>
   <button id="b-consulentes" data-icone="perfil">Consulentes</button>
   <button id="b-inicio-baralhos" data-icone="baralho">Baralhos</button>
+  <button id="b-inicio-loja" data-icone="link" hidden>Loja</button>
   <button id="b-config" data-icone="engrenagem">Perfil e ajustes</button>
   <button id="b-nova" hidden>Cartas</button>
 </section>
@@ -229,6 +231,7 @@
   <button id="b-perfil" data-icone="perfil">Perfil</button>
   <button id="b-ajustes" data-icone="engrenagem">Ajustes</button>
   <button id="b-remoto" data-icone="cartas">Usar o celular como baralho do computador</button>
+  <button id="b-loja" data-icone="link">Loja: página para clientes, créditos e bot</button>
   <details id="cf-claude-det"><summary>Conector do Claude</summary>
   <p class="ajuda">Para revisar consultas e sortear cartas numa conversa com o Claude. Copie o endereço e cole em claude.ai, nos conectores, como conector personalizado. O endereço é secreto: quem tiver lê as consultas e os baralhos que você mandar. A consulta vai com nomes, perguntas, recados e anotações, e fica no servidor por 30 dias. Para sortear de um baralho seu, abra Baralhos na tela inicial, escolha o seu e toque em Deixar disponível no Claude.</p>
   <button id="cf-claude-copiar">Copiar o endereço do conector</button>
@@ -239,6 +242,151 @@
   <button id="b-modelos" data-icone="cartas">Modelos de leitura no Claude</button>
   <button id="b-diagnostico" data-icone="livro">Diagnóstico: lista para testar esta versão</button>
   <button id="b-como" data-icone="ajuda">Como usar e créditos</button>
+  <button class="voltar">Voltar</button>
+</section>
+
+<!-- ===================== Loja ===================== -->
+<section class="tela" id="tela-loja" hidden>
+  <h2 tabindex="-1">Loja</h2>
+  <p id="lj-estado"></p>
+  <div id="lj-ligar-caixa">
+    <p class="ajuda">Uma página para divulgar, onde a pessoa compra créditos por Pix, faz pedidos e recebe as respostas. Você cuida por aqui ou por um bot no Telegram. Quem compra não precisa de Telegram.</p>
+    <p class="ajuda">Desligada, nada sai deste aparelho. Ligada, ficam no servidor da loja: nomes, saldos, vendas e pedidos. As perguntas e os dados de nascimento vão fechados, e só este aparelho abre.</p>
+    <p id="lj-pix-vai"></p>
+    <label for="lj-token">Token do bot, que o BotFather deu</label>
+    <input type="password" id="lj-token" autocomplete="off" aria-describedby="lj-token-d">
+    <p class="ajuda" id="lj-token-d">Usado uma vez, para provar que a loja é sua. Não fica guardado aqui.</p>
+    <button id="lj-ligar" class="principal">Ligar a loja</button>
+  </div>
+  <div id="lj-painel" hidden>
+    <button id="lj-atualizar">Atualizar</button>
+    <div id="lj-esperando"></div>
+    <h3>Este mês</h3>
+    <p id="lj-resumo"></p>
+    <button id="lj-ir-fecho">Fecho do mês</button>
+    <h3>Cuidar da loja</h3>
+    <button id="lj-ir-pedidos">Todos os pedidos e compras</button>
+    <button id="lj-ir-clientes" data-icone="perfil">Clientes e saldos</button>
+    <button id="lj-ir-precos">Pacotes, preços e cupons</button>
+    <button id="lj-ir-depoimentos">Depoimentos</button>
+    <button id="lj-ir-ajustes" data-icone="engrenagem">Ajustes da loja</button>
+    <button id="lj-copiar" data-icone="link">Copiar o link da loja</button>
+    <button id="lj-pausar">Pausar a loja</button>
+  </div>
+  <button class="voltar">Voltar</button>
+</section>
+<section class="tela" id="tela-loja-pedidos" hidden>
+  <h2 tabindex="-1">Pedidos e compras</h2>
+  <div id="lp-lista"></div>
+  <button class="voltar">Voltar</button>
+</section>
+<section class="tela" id="tela-loja-depoimentos" hidden>
+  <h2 tabindex="-1">Depoimentos</h2>
+  <p class="ajuda">Só vai para a loja o que a pessoa autorizou e você aprovou.</p>
+  <div id="ld-lista"></div>
+  <button class="voltar">Voltar</button>
+</section>
+<section class="tela" id="tela-loja-pedido" hidden>
+  <h2 tabindex="-1" id="lq-titulo">Pedido</h2>
+  <div id="lq-corpo"></div>
+  <div id="lq-responder" hidden>
+    <h3>Responder por aqui</h3>
+    <label for="lq-texto">Resposta em texto</label>
+    <textarea id="lq-texto" rows="5" maxlength="20000"></textarea>
+    <button id="lq-publicar" class="principal">Publicar este texto</button>
+    <button id="lq-guardar">Pôr no rascunho</button>
+    <label for="lq-arquivo">Áudio, PDF ou imagem, até 20 megabytes. Vai para o rascunho</label>
+    <input type="file" id="lq-arquivo">
+  </div>
+  <button class="voltar">Voltar</button>
+</section>
+<section class="tela" id="tela-loja-clientes" hidden>
+  <h2 tabindex="-1">Clientes e saldos</h2>
+  <button id="lc-criar">Criar a página de uma pessoa</button>
+  <div id="lc-lista"></div>
+  <button class="voltar">Voltar</button>
+</section>
+<section class="tela" id="tela-loja-cliente" hidden>
+  <h2 tabindex="-1" id="lk-titulo">Cliente</h2>
+  <div id="lk-corpo"></div>
+  <button class="voltar">Voltar</button>
+</section>
+<section class="tela" id="tela-loja-precos" hidden>
+  <h2 tabindex="-1">Pacotes, preços e cupons</h2>
+  <p class="ajuda">O que já foi comprado ou pedido guarda o preço que tinha.</p>
+  <div id="lv-corpo"></div>
+  <button class="voltar">Voltar</button>
+</section>
+<section class="tela" id="tela-loja-item" hidden>
+  <h2 tabindex="-1" id="li-titulo">Item</h2>
+  <div id="li-corpo"></div>
+  <button id="li-guardar" class="principal">Guardar</button>
+  <button id="li-apagar" class="perigo" hidden>Apagar</button>
+  <button class="voltar">Voltar</button>
+</section>
+<section class="tela" id="tela-loja-fecho" hidden>
+  <h2 tabindex="-1">Fecho do mês</h2>
+  <p id="lf-texto" class="texto-loja"></p>
+  <button id="lf-anterior">Mês anterior</button>
+  <button id="lf-seguinte" hidden>Mês seguinte</button>
+  <button id="lf-mandar">Mandar este texto</button>
+  <button class="voltar">Voltar</button>
+</section>
+<section class="tela" id="tela-loja-ajustes" hidden>
+  <h2 tabindex="-1">Ajustes da loja</h2>
+  <h3>Chave Pix</h3>
+  <p id="la-pix"></p>
+  <button id="la-pix-mandar">Mandar a chave que está em Pagamentos</button>
+  <h3>Bot do Telegram</h3>
+  <p id="la-tg"></p>
+  <button id="la-tg-ligar" class="principal" hidden>Ligar o meu Telegram</button>
+  <div id="la-tg-caixa" hidden>
+    <button id="la-tg-abrir" class="principal">Abrir o Telegram e tocar em Iniciar</button>
+    <label for="la-tg-comando">Ou mande isto ao bot, por exemplo no computador</label>
+    <input type="text" id="la-tg-comando" readonly>
+    <button id="la-tg-copiar">Copiar</button>
+  </div>
+  <button id="la-tg-desligar" hidden>Desligar o meu Telegram</button>
+  <button id="la-bot">Ligar o bot de novo</button>
+  <h3>Férias e limite</h3>
+  <label class="marca"><input type="checkbox" id="la-pausada"> Loja em pausa: ninguém compra nem pede</label>
+  <label for="la-volta">Volta sozinha em, por exemplo 20/01/2027. Vazio: só quando você abrir</label>
+  <input type="text" id="la-volta" autocomplete="off">
+  <label for="la-avisoPausa">Recado durante a pausa</label>
+  <input type="text" id="la-avisoPausa" maxlength="500">
+  <label for="la-limiteDia">Pedidos por dia. Zero é sem limite</label>
+  <input type="text" id="la-limiteDia" inputmode="numeric">
+  <h3>Boas-vindas</h3>
+  <label for="la-bv-tipo">Para quem chega</label>
+  <select id="la-bv-tipo"><option value="nada">Nada</option><option value="credito">Créditos de presente</option><option value="desconto">Desconto na primeira pergunta</option></select>
+  <div id="la-bv-caixa" hidden><label for="la-bv-valor" id="la-bv-rot">Quantos créditos</label><input type="text" id="la-bv-valor" inputmode="numeric"></div>
+  <p class="ajuda">Uma vez por cadastro, e uma por conexão de internet a cada 30 dias.</p>
+  <h3>Indicação</h3>
+  <label class="marca"><input type="checkbox" id="la-in-ativa"> Dar créditos por indicação</label>
+  <div id="la-in-caixa" hidden>
+    <label for="la-in-quemIndica">Créditos para quem indica</label><input type="text" id="la-in-quemIndica" inputmode="numeric">
+    <label for="la-in-indicado">Créditos para quem chega</label><input type="text" id="la-in-indicado" inputmode="numeric">
+    <label for="la-in-limite">Limite de indicações por pessoa</label><input type="text" id="la-in-limite" inputmode="numeric">
+    <p class="ajuda">Valem na primeira compra que você aprovar de quem chegou.</p>
+  </div>
+  <h3>Depoimentos e fecho</h3>
+  <label class="marca"><input type="checkbox" id="la-depoimentos"> Pedir e mostrar depoimentos</label>
+  <label class="marca"><input type="checkbox" id="la-fechoAviso"> O bot manda o fecho na virada do mês</label>
+  <h3>Página</h3>
+  <label for="la-nome">Nome da loja</label><input type="text" id="la-nome" maxlength="60">
+  <label for="la-tema">Cores da página</label><select id="la-tema"></select>
+  <label for="la-apresentacao">Apresentação</label><textarea id="la-apresentacao" rows="3" maxlength="4000"></textarea>
+  <label for="la-regras">Regras</label><textarea id="la-regras" rows="3" maxlength="4000"></textarea>
+  <label for="la-reembolso">Devolução do dinheiro</label><textarea id="la-reembolso" rows="3" maxlength="4000"></textarea>
+  <h3>Prazos</h3>
+  <label for="la-prazo">Horas para responder</label><input type="text" id="la-prazo" inputmode="numeric">
+  <label for="la-lembrete">Lembrar quantas horas antes. Zero não lembra</label><input type="text" id="la-lembrete" inputmode="numeric">
+  <label for="la-validade">Dias que o crédito vale. Zero não vence</label><input type="text" id="la-validade" inputmode="numeric">
+  <label for="la-guardar">Dias que PDF e áudio ficam na página do cliente</label><input type="text" id="la-guardar" inputmode="numeric">
+  <button id="la-salvar" class="principal">Guardar os ajustes</button>
+  <h3>Desligar</h3>
+  <button id="la-esquecer">Tirar a loja só deste aparelho</button>
+  <button id="la-encerrar" class="perigo">Encerrar a loja e apagar tudo do servidor</button>
   <button class="voltar">Voltar</button>
 </section>
 
@@ -455,6 +603,7 @@
   <details id="cn-mais-det"><summary>Mais opções</summary>
   <button id="cn-arquivo">Outras opções do arquivo</button>
   <label class="marca" id="cn-sem-claude-caixa" hidden><input type="checkbox" id="cn-sem-claude"> Nunca mandar esta ficha para o Claude</label>
+  <button id="cn-loja" hidden>Criar a página desta pessoa na loja</button>
   <button id="cn-juntar">Juntar com outra ficha da mesma pessoa</button>
   <button id="cn-apagar" class="perigo">Apagar este consulente e as consultas dele</button>
   </details>
@@ -497,6 +646,13 @@
     <h3>Lembrete da última vez</h3>
     <p id="cc-lembrete"></p>
     <button id="cc-lembrete-ok">Apagar o lembrete</button>
+  </div>
+  <div id="cc-loja" class="barra-consulta" hidden>
+    <h3>Pedido da loja</h3>
+    <p id="cc-loja-pergunta" class="texto-loja"></p>
+    <button id="cc-loja-texto">Publicar um texto na loja</button>
+    <button id="cc-loja-pdf">Publicar o PDF desta consulta na loja</button>
+    <button id="cc-loja-pedido">Ver o pedido</button>
   </div>
   <h3>Oráculos</h3>
   <ul class="lista" id="cc-roteiro"></ul>
@@ -2253,9 +2409,13 @@
 <script src="conector-fichas.js"></script>
 <script src="conector-mais.js"></script>
 <script src="conector-gerir.js"></script>
+<script src="selo.js"></script>
+<script src="loja-dados.js"></script>
 <script src="acoes-padrao.js"></script>
 <script src="sons-oraculos.js"></script>
+<script src="pix.js"></script>
 <script src="pagamento.js"></script>
+<script src="loja.js"></script>
 <script src="pdfbaralho.js"></script>
 <script src="remoto.js"></script>
 <script src="mesa-ajustes.js"></script>
