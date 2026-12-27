@@ -539,7 +539,7 @@ $('hist-materiais').onclick = () => { leituraParaPdf = null; ir('materiais'); };
 // ---------------------------------------------------------------- Escolher a tiragem
 function todasTiragens() {
   const fixas = TIRAGENS.filter((t) => !t.livre);
-  const minhas = minhasTiragens.map((t) => ({ id: t.id, nome: t.nome + ' (minha, ' + t.qtd + ' cartas)', titulo: t.nome, pos: emGrade(t.qtd, t.porLinha), minha: true }));
+  const minhas = minhasTiragens.map((t) => ({ id: t.id, nome: t.nome + ' (minha, ' + t.qtd + ' cartas)', titulo: t.nome, pos: emGrade(t.qtd, t.porLinha).map((p, i) => (t.papeis && t.papeis[i] ? Object.assign(p, { papel: t.papeis[i] }) : p)), minha: true }));
   return fixas.concat(minhas, TIRAGENS.filter((t) => t.livre));
 }
 PREPARAR.escolha = () => {
@@ -2203,14 +2203,17 @@ $('bd-adicionar').onclick = async () => {
 $('bd-mandar').onclick = () => { falar('Preparando o arquivo do baralho.'); A.exportarBaralho(baralhoAberto, 'mandar'); };
 $('bd-download').onclick = () => { falar('Preparando o arquivo do baralho.'); A.exportarBaralho(baralhoAberto, 'guardar'); };
 window.baralhoExportado = (ok, msg) => { if (!ok) falar('Não consegui: ' + msg, true); else if (msg) falar(msg, true); };
-$('bd-apagar').onclick = async () => {
-  const b = acharBaralho(baralhoAberto);
-  if (!(await perguntar('Apagar o baralho ' + b.nome + ' com todas as fotos? Não dá para desfazer.', { sim: 'Apagar' }))) return;
-  $('bd-acoes-dialogo').close(); dialogoAberto = null;
+function apagarBaralhoDaqui(b) {
   A.apagarBaralho(b.id);
   localStorage.removeItem('tarot.monte.' + b.id);
   if (CFG.baralho === b.id) { CFG.baralho = 'rws'; salvarCfg(); }
   carregarBaralhos();
+}
+$('bd-apagar').onclick = async () => {
+  const b = acharBaralho(baralhoAberto);
+  if (!(await perguntar('Apagar o baralho ' + b.nome + ' com todas as fotos? Não dá para desfazer.', { sim: 'Apagar' }))) return;
+  $('bd-acoes-dialogo').close(); dialogoAberto = null;
+  apagarBaralhoDaqui(b);
   falar('Baralho apagado.');
   voltar();
 };

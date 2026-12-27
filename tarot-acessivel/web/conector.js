@@ -156,6 +156,7 @@ $('cf-claude-trocar').onclick = async () => {
   try {
     for (const id of Object.keys(cnBaralhos())) await cnTirarBaralho(id);
     await cnPedir('DELETE', '/api/memoria');
+    await cnPedir('DELETE', '/api/retrato');
     if (fcCofre()) await cnPedir('DELETE', '/api/cofre');
   } catch (e) { falar('Não troquei: não consegui apagar tudo do endereço antigo, ' + (e.message || 'sem internet') + '. Tente de novo.', true); return; }
   localStorage.removeItem(CN_CHAVE);

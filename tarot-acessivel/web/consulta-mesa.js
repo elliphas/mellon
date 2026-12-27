@@ -421,17 +421,22 @@ $('cc-apagar').onclick = async () => {
   if (!q) return;
   const n = csItensDe(q).length;
   if (!(await perguntar((q.eu ? 'Apagar ' : 'Apagar esta consulta e ') + csPlural(n, 'resultado', 'resultados') + '? As tiragens de cartas continuam em Tiragens guardadas.', { sim: 'Apagar' }))) return;
-  csApagarImgsDe(q);
-  historico.forEach((h) => { if (h.consultaId === q.id) delete h.consultaId; });
-  guardar('tarot.historico', historico);
-  if (leitura && leitura.consultaId === q.id) { delete leitura.consultaId; guardar('tarot.leitura', leitura); }
-  if (q.eu) { q.itens = []; csSalvarQ(); PREPARAR.consulta(); falar('Apaguei.'); return; }
-  consultas = consultas.filter((x) => x.id !== q.id); csSalvarQ();
-  if (consultaAtivaId === q.id) csDefinirAtiva(null);
+  csApagarConsulta(q);
+  if (q.eu) { PREPARAR.consulta(); falar('Apaguei.'); return; }
   csVendoQ = null;
   falar('Apaguei a consulta.');
   voltar();
 };
+/** Tira a consulta e os resultados dela. As tiragens de cartas ficam, sem ligação. Para mim só esvazia. */
+function csApagarConsulta(q) {
+  csApagarImgsDe(q);
+  historico.forEach((h) => { if (h.consultaId === q.id) delete h.consultaId; });
+  guardar('tarot.historico', historico);
+  if (leitura && leitura.consultaId === q.id) { delete leitura.consultaId; guardar('tarot.leitura', leitura); }
+  if (q.eu) { q.itens = []; csSalvarQ(); return; }
+  consultas = consultas.filter((x) => x.id !== q.id); csSalvarQ();
+  if (consultaAtivaId === q.id) csDefinirAtiva(null);
+}
 
 // ---------------------------------------------------------------- Guardar o resultado de cada oráculo, sozinho
 /** O resultado que está na tela de cada oráculo (null se ainda não há). */

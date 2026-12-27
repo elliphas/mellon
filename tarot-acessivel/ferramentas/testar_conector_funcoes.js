@@ -25,12 +25,14 @@ class Guarda {
   execFileSync('node', [path.join(CON, 'preparar.js')]);
   fs.copyFileSync(gerado, path.join(tmp, 'dados-gerados.mjs'));
   if (!jaHavia) fs.unlinkSync(gerado);
+  fs.copyFileSync(path.join(CON, 'gerir.mjs'), path.join(tmp, 'gerir.mjs'));
   fs.copyFileSync(path.join(CON, 'conector.js'), path.join(tmp, 'conector.mjs'));
   fs.copyFileSync(path.join(CON, 'conferir.mjs'), path.join(tmp, 'conferir.mjs'));
   const { default: worker, Caixa } = await import(path.join(tmp, 'conector.mjs'));
   const mesasApagadas = [];
   const env = { MESA_SVC: { fetch: async (r) => {
     const p = new URL(r.url).pathname;
+    if (p.startsWith('/carta/')) return new Response(fs.readFileSync(path.join(WEB, p.slice(7))), { headers: { 'Content-Type': 'image/jpeg' } });
     if (r.method === 'DELETE') mesasApagadas.push(p);
     return p === '/api/mesa' ? Response.json({ id: 'mesa1', segredo: 's', expira: Date.now() + 864e5 }) : Response.json({ ok: true });
   } } };
@@ -88,7 +90,7 @@ class Guarda {
     const senha = 'lua pedra e rio';
     // ---- ligar e desligar
     let f = await mcp('listar_funcoes');
-    ok(f.desligadas.length === 0 && f.ligadas.length === 33 && f.ligadas.every((x) => x.nome && x.o_que_faz), 'de fábrica, tudo ligado');
+    ok(f.desligadas.length === 0 && f.ligadas.length === 48 && f.ligadas.every((x) => x.nome && x.o_que_faz), 'de fábrica, tudo ligado');
     const semSenha = await mcp('mudar_funcoes', { desligar: ['sorteio'], senha });
     ok(semSenha.erro && !(await mcp('listar_funcoes')).desligadas.length, 'sem senha criada, o chat não muda nada');
     await tela('aj-conector');
@@ -116,7 +118,7 @@ class Guarda {
     await p.click('#fn-desligar'); await p.waitForTimeout(400);
     const lista = (await (await fetch(base + '/mcp/' + chave, { method: 'POST', body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/list' }) })).json()).result.tools.map((t) => t.name);
     const abertas = [];
-    for (const n of lista) if (!['listar_funcoes', 'mudar_funcoes', 'listar_baralhos', 'trancar', 'apagar_mesa'].includes(n)) { const r = await mcp(n, args[n]); if (!r.erro || !/está desligada/.test(r.erro)) abertas.push(n); }
+    for (const n of lista) if (!['listar_funcoes', 'mudar_funcoes', 'listar_baralhos', 'trancar', 'apagar_mesa', 'pedidos'].includes(n)) { const r = await mcp(n, args[n]); if (!r.erro || !/está desligada/.test(r.erro)) abertas.push(n); }
     ok(!abertas.length, 'com tudo desligado, nenhuma ferramenta passa' + (abertas.length ? ': ' + abertas : ''));
     await p.click('#fn-ligar'); await p.waitForTimeout(400);
 

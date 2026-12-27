@@ -5,6 +5,28 @@
 // ou, se não houver, a mais nova que existir.
 // Cada item: [texto, aviso]. O aviso diz o que já foi conferido e onde.
 const DIAG_LISTAS = {
+  '1.64': [
+    ['Corrigir, juntar e apagar pelo Claude (novo)', [
+      ['No Claude: corrige a data de nascimento dessa pessoa. Ele mostra o que muda e espera o sim. No app, Consulentes, Buscar consultas do Claude: a ficha muda.', 'testado no navegador com servidor local; aparelho e claude.ai não testados'],
+      ['No Claude: junta as duas fichas dessa pessoa. O app pergunta antes, e tudo fica numa ficha só.', 'testado no navegador com servidor local; aparelho e claude.ai não testados'],
+      ['Na ficha, Mais opções, Juntar com outra ficha da mesma pessoa: escolher a repetida e juntar.', 'testado no navegador; TalkBack não testado'],
+      ['No Claude, pedir para apagar uma consulta de teste. No app, dizer Não fazer: ela fica. Pedir de novo e confirmar: ela some.', 'testado no navegador com servidor local; aparelho e claude.ai não testados'],
+      ['Pedir uma correção no Claude, escrever outra coisa no mesmo campo aqui, e buscar: o app pergunta qual fica.', 'testado no navegador com servidor local']
+    ]],
+    ['Gerir o app pelo Claude (novo)', [
+      ['Perfil e ajustes, Fichas e consultas no Claude: marcar Mandar também os ajustes, os baralhos, os materiais e as tiragens guardadas.', 'testado no navegador; TalkBack não testado'],
+      ['No Claude: cria uma tiragem de quatro cartas com o papel de cada uma, e joga com ela.', 'testado no navegador com servidor local; claude.ai não testado'],
+      ['No Claude: cria um material com esta leitura. No app, abrir em Material em PDF.', 'testado no navegador; o PDF feito a partir dele não testado'],
+      ['No Claude: muda o tema do aplicativo. Buscar e conferir.', 'testado no navegador com servidor local'],
+      ['No Claude: cria uma cobrança Pix nesta tiragem. O app pergunta antes de criar.', 'testado no navegador; pagamento de verdade não testado'],
+      ['Em Ajustes, Conector do Claude: desligar uma das funções novas. O Claude recusa.', 'testado no navegador com servidor local']
+    ]],
+    ['Fotos e oráculos no Claude (novo)', [
+      ['No Claude: mostra as fotos das cartas desta tiragem. Vem o nome de cada carta em texto, e a foto junto.', 'testado com servidor local; não se sabe se o claude.ai mostra a foto para quem usa'],
+      ['No Claude: abre uma consulta com I Ching, runas e três cartas. Tudo entra na mesma consulta.', 'testado no navegador com servidor local; claude.ai não testado'],
+      ['Tiragem de apoio: o título diz apoio uma vez só, também nas antigas.', 'testado no navegador']
+    ]]
+  ],
   '1.63': [
     ['Ligar e desligar o conector (novo)', [
       ['Em Ajustes, Conector do Claude: desligar uma função e pedir por ela no Claude. Ele recusa e diz como ligar.', 'testado no navegador com servidor local; aparelho e claude.ai não testados'],

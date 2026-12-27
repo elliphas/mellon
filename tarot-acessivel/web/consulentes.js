@@ -232,6 +232,12 @@ $('cn-apagar').onclick = async () => {
   if (!c) return;
   const nq = csConsultasDe(c.id).length;
   if (!(await perguntar('Apagar ' + c.nome + ' e ' + csPlural(nq, 'consulta', 'consultas') + '? As tiragens de cartas continuam em Tiragens guardadas, só sem ligação com a pessoa.', { sim: 'Apagar' }))) return;
+  csApagarConsulente(c);
+  falar('Apaguei ' + c.nome + '.');
+  voltar();
+};
+/** Tira a ficha e as consultas dela. As tiragens de cartas ficam, sem ligação. */
+function csApagarConsulente(c) {
   const ids = new Set(csConsultasDe(c.id).map((q) => q.id));
   csConsultasDe(c.id).forEach((q) => csApagarImgsDe(q));
   consultas = consultas.filter((q) => q.consulenteId !== c.id); csSalvarQ();
@@ -239,7 +245,5 @@ $('cn-apagar').onclick = async () => {
   historico.forEach((h) => { if (h.consulenteId === c.id) { delete h.consulenteId; h.semConsulente = true; } if (ids.has(h.consultaId)) delete h.consultaId; });
   guardar('tarot.historico', historico);
   if (ids.has(consultaAtivaId)) csDefinirAtiva(null);
-  falar('Apaguei ' + c.nome + '.');
-  voltar();
-};
+}
 

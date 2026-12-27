@@ -26,7 +26,7 @@ const fcAbrirSelo = async (o) => (o && o.cif ? Object.assign(await cofreDecifrar
 
 /** Esquece o que este aparelho sabia do servidor. Fichas, consultas e baralhos daqui não mudam. */
 function fcEsquecer() {
-  [FC_COFRE, FC_FORAM, FC_QUANDO, CN_ENVIADAS, CN_BARALHOS, MM_MANDAR].forEach((k) => localStorage.removeItem(k));
+  [FC_COFRE, FC_FORAM, FC_QUANDO, CN_ENVIADAS, CN_BARALHOS, MM_MANDAR, GA_MANDAR, GA_FORAM].forEach((k) => localStorage.removeItem(k));
   const t = guardado(FC_OPC, {});
   Object.keys(t).forEach((p) => { t[p].mandar = false; });
   guardar(FC_OPC, t);
@@ -101,13 +101,14 @@ async function fcMandar(calado) {
 }
 
 // ---------------------------------------------------------------- buscar as consultas criadas pelo Claude
+const fcSemRepetir = (t) => String(t || '').replace(/(, apoio){2,}$/i, ', apoio');
 function fcPosicoes(i) {
   const n = i.cartas.length, t = TIRAGENS.find((x) => x.id === i.tiragem);
   // sem tiragem do app: até 5 numa linha; acima disso, linhas de tamanho parecido
   const pos = t && t.pos && t.pos.length === n ? t.pos.map((p) => Object.assign({}, p))
-    : t && t.europeu ? gruposEuropeu(n - 1).map((grupo, x) => ({ x, y: 0, grupo })) : emGrade(n, n <= 5 ? n : n > 27 ? 9 : Math.ceil(n / Math.ceil(n / 5)));
+    : t && t.europeu ? gruposEuropeu(n - 1).map((grupo, x) => ({ x, y: 0, grupo })) : emGrade(n, i.por_linha ? i.por_linha : n <= 5 ? n : n > 27 ? 9 : Math.ceil(n / Math.ceil(n / 5)));
   i.cartas.forEach((c, k) => { if (c.papel) pos[k].papel = c.papel; });
-  return { id: t ? t.id : 'livre', nome: i.titulo, pos, explica: (t && t.explica) || '' };
+  return { id: t ? t.id : 'livre', nome: fcSemRepetir(i.titulo), pos, explica: (t && t.explica) || '' };
 }
 function fcTiragem(i, q, c) {
   const b = acharBaralho(i.baralho);
@@ -154,12 +155,13 @@ const fcDeOutroPerfil = (chave, id) => !!id && perfis.some((p) => { if (p.id ===
 function fcReceberCaixa(id, x) {
   const vindas = guardado(FC_VINDAS, {});
   if (vindas[id]) return '';
-  if (fcDeOutroPerfil(CS_Q, x.consulta_id) || (!x.consulta_id && fcDeOutroPerfil(CS_C, x.consulente_id))) return 'outro';
+  if (x.consulta_id === CS_EU) csParaMim(); // cada perfil tem a sua: entra na de quem buscou
+  else if (fcDeOutroPerfil(CS_Q, x.consulta_id) || (!x.consulta_id && fcDeOutroPerfil(CS_C, x.consulente_id))) return 'outro';
   const q = x.consulta_id && consultas.find((y) => y.id === x.consulta_id), juntar = (a) => (a && a.trim() ? a.replace(/\s+$/, '') + '\n\n' : '') + x.texto;
   let r = '';
-  if (x.tipo === 'tiragem') r = q && fcAcrescentar(q, x.item) ? 'carta' : '';
+  if (x.tipo === 'tiragem') r = q && fcAcrescentar(q, x.item) ? (x.item.ligada ? 'carta' : 'resultado') : '';
   else if (q) { q.nota = juntar(q.nota); csSalvarQ(); r = 'nota'; } else {
-    const c = csConsulente(x.consulente_id); // a consulta foi apagada daqui: a anotação não se perde
+    const c = csConsulente(gaFicha(x.consulente_id)); // a consulta foi apagada daqui: a anotação não se perde
     if (c) { c.notas = juntar(c.notas); csSalvarC(); r = 'nota'; }
   }
   vindas[id] = { quando: Date.now(), campos: {} };
@@ -200,7 +202,7 @@ function fcReceber(id, quando, n) {
     anotar();
     return meus ? 'conflito' : mudou ? 'mudou' : '';
   }
-  const c = csConsulente(n.consulente_id) || csPorNome(n.consulente, true);
+  const c = csConsulente(gaFicha(n.consulente_id)) || csPorNome(n.consulente, true);
   if (n.nascimento && !c.nasc) { c.nasc = n.nascimento; csSalvarC(); }
   let data = n.criada;
   if (n.data) { const [a, m, d, h, min] = n.data.split(/[- :]/).map(Number); data = new Date(a, m - 1, d, h || 0, min || 0).getTime(); }
@@ -226,9 +228,10 @@ async function fcBuscar() {
   falar('Buscando.');
   try {
     if (!(await fcGarantir())) { falar('O conector foi zerado. Não há consultas para buscar.', true); return; }
-    const { novas, caixa } = await cnPedir('GET', '/api/novas');
+    const { novas, caixa, pedidos } = await cnPedir('GET', '/api/novas');
     if (telaAtual === 'consulta') csGravarCamposConsulta();
-    const conta = { nova: 0, mudou: 0, conflito: 0, outro: 0, ruim: 0, nota: 0, carta: 0 }, nomes = new Set();
+    if (telaAtual === 'consulente') csGravarFicha(false);
+    const conta = { resultado: 0, nova: 0, mudou: 0, conflito: 0, outro: 0, ruim: 0, nota: 0, carta: 0 }, nomes = new Set();
     for (const x of novas.sort((a, b) => a.quando - b.quando)) {
       let n; try { n = await cofreDecifrar(fcCofre().k, x.cif); } catch (e) { conta.ruim++; continue; }
       const r = fcReceber(x.id, x.quando, n);
@@ -241,18 +244,22 @@ async function fcBuscar() {
       if (r) conta[r]++;
       if (r !== 'outro') await cnPedir('DELETE', '/api/caixa/' + x.id);
     }
+    const mudancas = await gaReceberPedidos(pedidos || []);
     const lembretes = await mmSincronizar().catch(() => 0);
     if (telaAtual === 'consulentes' || telaAtual === 'consulente' || telaAtual === 'consulta') PREPARAR[telaAtual]();
-    const f = [];
+    const f = mudancas.slice();
     if (conta.nova) f.push(csPlural(conta.nova, 'consulta nova', 'consultas novas') + ': ' + Array.from(nomes).join(', ') + '. Abra em Consulentes');
     if (conta.mudou) f.push(csPlural(conta.mudou, 'consulta completada', 'consultas completadas'));
     if (conta.carta) f.push(csPlural(conta.carta, 'carta esclarecedora entrou', 'cartas esclarecedoras entraram'));
+    if (conta.resultado) f.push(csPlural(conta.resultado, 'resultado a mais entrou', 'resultados a mais entraram'));
     if (conta.nota) f.push(csPlural(conta.nota, 'anotação ditada entrou', 'anotações ditadas entraram'));
     if (lembretes) f.push('Agenda, diário, significados ou modelos: ' + csPlural(lembretes, 'mudança', 'mudanças'));
     if (conta.conflito) f.push('Em ' + csPlural(conta.conflito, 'consulta', 'consultas') + ', o que você escreveu aqui ficou no lugar do que mudou no Claude');
     if (conta.outro) f.push(csPlural(conta.outro, 'consulta é', 'consultas são') + ' de outro perfil. Abra o outro perfil e busque lá');
     if (conta.ruim) f.push(csPlural(conta.ruim, 'consulta não abriu', 'consultas não abriram') + ' com a sua senha');
-    falar(f.length ? f.join('. ') + '.' : 'Nenhuma consulta nova.', true);
+    falar(f.length ? f.join('. ') + '.' : 'Nada novo.', true);
+    // o que mudou aqui volta para lá, em silêncio
+    if (mudancas.length) { if (fcOpc().mandar || Object.keys(guardado(FC_FORAM, {})).length) await fcSincronizar().catch(() => {}); await gaSincronizar().catch(() => {}); }
   } catch (e) {
     falar('Não consegui buscar: ' + fcErro(e) + '.', true);
   } finally { fcOcupado = false; }

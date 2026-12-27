@@ -43,7 +43,11 @@ const mapas = [
   trecho('sinastria.js', 'const sntPlural', 'function sntItens'),
   trecho('sinastria.js', '/** O texto que vai para a consulta', '// ---------------------------------------------------------------- PDF')
 ];
+// o texto de Como usar, por tópico: [título, texto]
+const semMarca = (h) => h.replace(/<\/(p|li|ul|ol|h4)>/g, '\n').replace(/<[^>]+>/g, '').replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&nbsp;/g, ' ').replace(/&amp;/g, '&').replace(/[ \t]+/g, ' ').replace(/\s*\n\s*/g, '\n').trim();
+const ajuda = trecho('index.html', '<section class="tela" id="tela-como"', '</section>').split('<h3').slice(1).map((t) => { const f = t.indexOf('</h3>'); return [semMarca(t.slice(t.indexOf('>') + 1, f)), semMarca(t.slice(f + 5).replace(/<button[\s\S]*$/, ''))]; });
+if (ajuda.length < 5 || ajuda.some((t) => !t[0])) throw new Error('preparar.js: Como usar mudou de formato');
 const proprio = ['oraculos.js', 'calculos.js', 'estatistica.js'].map((n) => fs.readFileSync(path.join(__dirname, n), 'utf8')).join('\n');
 fs.writeFileSync(path.join(__dirname, 'dados-gerados.mjs'), ['// Gerado por preparar.js. Não editar.', ler('dados.js'), ler('runas-dados.js'), ler('runas.js'), semTela,
-  ...dados, ...sorteios, ...mapas, proprio, ler('cofre-cripto.js'), ler('funcoes-dados.js'),
-  'export { EMBUTIDOS, TIRAGENS, RUNAS_ELDER, RUNAS_NOVO, ORACULOS, consultarOraculo, CALCULOS, calcular, cofreNormal, cofreDerivar, cofreCifrar, cofreDecifrar, cofreConfere, CF_FUNCOES, cfFuncao, cfLigada, cfLimpar, estCartas, estIrmas, estIrmasDe, estAssuntos, calcNascimento, ceuIso, ceuHora, ceuPartes, ceuRetorno, ceuAniversario };', ''].join('\n'));
+  ...dados, ...sorteios, ...mapas, proprio, ler('cofre-cripto.js'), ler('funcoes-dados.js'), ler('ajustes-dados.js'), 'const AJUDA = ' + JSON.stringify(ajuda) + ';',
+  'export { AJUDA, CF_AJUSTES, cfAjuste, cfAjusteTipo, cfAjusteFala, cfAjusteValor, CF_ESTILO, cfEstilo, CF_COMBO, cfCombo, MODELOS, EMBUTIDOS, TIRAGENS, RUNAS_ELDER, RUNAS_NOVO, ORACULOS, consultarOraculo, CALCULOS, calcular, cofreNormal, cofreDerivar, cofreCifrar, cofreDecifrar, cofreConfere, CF_FUNCOES, cfFuncao, cfLigada, cfLimpar, estCartas, estIrmas, estIrmasDe, estAssuntos, calcNascimento, ceuIso, ceuHora, ceuPartes, ceuRetorno, ceuAniversario };', ''].join('\n'));
