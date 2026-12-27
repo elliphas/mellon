@@ -99,6 +99,8 @@
   .caixa { background: var(--cartao); border-radius: 0.6rem; padding: 0.6rem 0.9rem; margin: 0.6rem 0; }
   ol.lista, ul.lista { padding-left: 0; list-style: none; margin: 0.4rem 0; }
   ol.lista li, ul.lista li { margin: 0; }
+  #pn-ve { padding-left: 1.2rem; margin: 0.4rem 0; }
+  #pn-ve li, #pn-registro li { margin: 0.45rem 0; }
   ul.posicoes li { padding: 0.35rem 0; border-bottom: 1px solid #ffffff22; }
   .vazia { opacity: 0.7; font-style: italic; }
   img.previa { display: block; max-width: 100%; margin: 0.6rem auto; border: 2px solid var(--borda); border-radius: 0.4rem; background: #000; }
@@ -453,6 +455,9 @@
   </div>
   <button id="la-tg-desligar" hidden>Desligar o meu Telegram</button>
   <button id="la-bot">Ligar o bot de novo</button>
+  <h3>Ponte com a Muse</h3>
+  <button id="la-ponte" aria-describedby="la-ponte-d">Ponte com a Muse</button>
+  <p class="ajuda" id="la-ponte-d">Deixa a Muse, assistente de IA da Meta, ler os números da loja. Vem desligada.</p>
   <h3>Férias e limite</h3>
   <label class="marca"><input type="checkbox" id="la-pausada"> Loja em pausa: ninguém compra nem pede</label>
   <label for="la-volta">Volta sozinha em, por exemplo 20/01/2027. Vazio: só quando você abrir</label>
@@ -491,6 +496,43 @@
   <h3>Desligar</h3>
   <button id="la-esquecer">Tirar a loja só deste aparelho</button>
   <button id="la-encerrar" class="perigo">Encerrar a loja e apagar tudo do servidor</button>
+  <button class="voltar">Voltar</button>
+</section>
+<section class="tela" id="tela-loja-ponte" hidden>
+  <h2 tabindex="-1">Ponte com a Muse</h2>
+  <p>A Muse é uma assistente de IA da Meta. Com a ponte ligada, ela lê só números da loja, somados, e não muda nada.</p>
+  <h3>O que ela vê</h3>
+  <ul id="pn-ve">
+    <li>Quantos pedidos há em cada situação e em cada serviço, com o nome dos serviços que estão à venda.</li>
+    <li>Quantos vencem em 24 e em 72 horas, e quantos já venceram.</li>
+    <li>O total de vendas e de créditos do mês, e os créditos por entregar.</li>
+    <li>Se a loja está aberta ou em pausa, e quantos pagamentos esperam a sua conferência.</li>
+  </ul>
+  <h3>O que ela nunca vê</h3>
+  <p>Nome, contato, nascimento, pergunta, resposta, ficha, áudio, código de cliente ou de pedido e pagamento de cada pessoa.</p>
+  <p class="ajuda">Em mês de uma venda só, o total é o valor dela, sem dizer de quem. Os números que ela ler ficam também com a Meta.</p>
+  <h3>Situação</h3>
+  <p id="pn-estado"></p>
+  <div id="pn-painel" hidden>
+    <button id="pn-criar" class="principal">Criar a chave e ligar a ponte</button>
+    <div id="pn-chave-caixa" role="group" aria-label="Chave nova" hidden>
+      <p id="pn-chave-d">Copie agora: a chave só aparece esta vez e some ao sair desta tela. Cole apenas na tela segura da Muse, a que pede chaves e senhas. Nunca na conversa, com ela ou com qualquer pessoa.</p>
+      <label for="pn-chave">Chave da ponte</label>
+      <input type="text" id="pn-chave" readonly autocomplete="off" spellcheck="false">
+      <button id="pn-copiar" class="principal" aria-describedby="pn-chave-d">Copiar a chave</button>
+      <button id="pn-pronto">Já colei, tirar da tela</button>
+    </div>
+    <button id="pn-ligar" hidden>Desligar a ponte</button>
+    <button id="pn-revogar" class="perigo" hidden>Revogar a chave</button>
+    <div id="pn-areas" role="group" aria-label="O que a chave pode" hidden>
+      <h3>O que a chave pode</h3>
+      <label class="marca"><input type="checkbox" id="pn-gestao"> Gestão: ler os números da loja</label>
+    </div>
+    <h3>Registro</h3>
+    <p class="ajuda">Data, ação e resultado dos últimos 90 dias. Não guarda o que foi lido.</p>
+    <button id="pn-atualizar">Atualizar</button>
+    <div id="pn-registro"></div>
+  </div>
   <button class="voltar">Voltar</button>
 </section>
 
@@ -2544,6 +2586,7 @@
 <script src="loja.js"></script>
 <script src="loja-pedido.js"></script>
 <script src="loja-claude.js"></script>
+<script src="loja-ponte.js"></script>
 <script src="pdfbaralho.js"></script>
 <script src="remoto.js"></script>
 <script src="mesa-ajustes.js"></script>

@@ -1,0 +1,100 @@
+// Loja do Ânima: a ponte com a Muse, outra assistente de IA. Fase 1: só leitura de números. Documentação para ela: PONTE.md.
+//
+// Regras:
+//   Desligada de fábrica. A chave nasce no app; aqui fica só o resumo dela, com nome próprio: não serve no lugar da chave do app nem da credencial do Claude, e nenhuma das duas serve aqui.
+//   Só números somados. Nunca sai nome, código de cliente, de pedido ou de compra, pergunta, contato, nascimento, resposta nem o valor de uma venda à parte.
+//   De texto livre, só o nome dos serviços que estão à venda na página, que já é público. Os outros vão somados num item só.
+//   Ponte desligada, chave errada ou revogada e loja sem dono recusam igual. O motivo só aparece para quem atende, no registro.
+//   O registro leva data, ação e resultado, com nomes fixos daqui: nada do que veio no pedido é copiado, nem o endereço chamado.
+//   Área nova: uma linha em AREAS, com as rotas dela. Chave que já existe não ganha área nova sozinha.
+import { DIA, HORA, Problema, hoje } from './contas.mjs';
+import { fecho } from './mais.mjs';
+
+export const PONTE_MINUTO = 30, PONTE_DIA = 500;
+const REG_MAX = 200, REG_DIAS = 90, REG_CONTA = 100; // linhas, dias e até quanto uma linha conta
+const ESTADOS_PEDIDO = ['novo', 'aceito', 'publicado', 'recusado', 'cancelado', 'desfeito'];
+const AREAS = { gestao: { '/api/ponte/gestao/resumo': { nome: 'ler os números da loja', fazer: numeros } } };
+const RECUSA = 'Acesso recusado.';
+
+const ler = async (loja) => Object.assign({ ligada: false, h: '', areas: [], criada: 0 }, await loja.st.get('ponte'));
+/** As linhas do registro com mais esta. A repetição da mesma hora soma numa linha só, para ninguém encher o registro nem gastar gravação sem fim. */
+async function comLinha(loja, acao, resultado) {
+  const t = loja.agora(), l = ((await loja.st.get('ponteReg')) || []).filter((x) => x.quando > t - REG_DIAS * DIA), i = l.findIndex((x) => x.acao === acao && x.resultado === resultado && t - x.desde < HORA);
+  if (i < 0) return [{ desde: t, quando: t, acao, resultado, n: 1 }, ...l].slice(0, REG_MAX);
+  if (l[i].n >= REG_CONTA) return null;
+  const [x] = l.splice(i, 1); return [Object.assign(x, { quando: t, n: x.n + 1 }), ...l];
+}
+async function registrar(loja, acao, resultado, mais) {
+  const r = await comLinha(loja, acao, resultado), m = Object.assign({}, mais, r ? { ponteReg: r } : {});
+  if (Object.keys(m).length) await loja.por(m);
+}
+
+/** O que chega por /api/ponte. Roda dentro da fila da loja. resumoDe e igual vêm de loja.js. */
+export async function atenderPonte(loja, { caminho, metodo, chave, busca, ip }, { resumoDe, igual }) {
+  const p = await ler(loja), dono = await loja.dono(), h = await resumoDe('loja-ponte:' + chave), certa = igual(p.h || '0'.repeat(64), h);
+  if (!certa || !p.h || !p.ligada || !dono) {
+    loja.frear('ponte:' + ip, PONTE_MINUTO, 60000);
+    if (p.criada) await registrar(loja, 'tentativa de entrar', !p.h ? 'recusada: não há chave' : !certa ? 'recusada: chave errada' : 'recusada: ponte desligada');
+    throw new Problema(RECUSA, 401);
+  }
+  const area = Object.keys(AREAS).find((a) => AREAS[a][caminho]), rota = area && AREAS[area][caminho], raiz = caminho === '/api/ponte', acao = raiz ? 'ver as permissões' : rota ? rota.nome : 'pedir algo que não existe';
+  const negar = async (motivo, texto, status) => { await registrar(loja, acao, motivo); throw new Problema(texto, status); };
+  try { loja.frear('ponte:chave', PONTE_MINUTO, 60000); } catch (e) { return negar('recusada: muitas por minuto', e.message, 429); }
+  const dia = hoje(loja.agora()), uso = p.uso && p.uso.dia === dia ? p.uso : { dia, n: 0 };
+  if (uso.n >= PONTE_DIA) return negar('recusada: limite do dia', 'O limite de chamadas de hoje acabou. Volte amanhã.', 429);
+  uso.n++; const gasto = { ponte: Object.assign(p, { uso }) };
+  const recusar = async (motivo, texto, status) => { await registrar(loja, acao, motivo, gasto); throw new Problema(texto, status); };
+  if (!raiz && !rota) return recusar('recusada: não existe', 'Esta rota não existe.', 404);
+  if (metodo !== 'GET') return recusar('recusada: só leitura', 'Esta ponte só lê. Use GET.', 405);
+  if (busca) return recusar('recusada: endereço com dados', 'Esta rota não recebe nada no endereço. Se a chave foi escrita nele, peça para trocar a chave no Ânima.', 400);
+  if (rota && !p.areas.includes(area)) return recusar('recusada: área desligada', 'Esta área não está liberada.', 403);
+  const r = raiz ? { versao: 1, areas: p.areas, rotas: p.areas.flatMap((a) => Object.keys(AREAS[a] || {})), limites: { por_minuto: PONTE_MINUTO, por_dia: PONTE_DIA } } : await rota.fazer(loja);
+  await registrar(loja, acao, 'atendida', gasto);
+  return r;
+}
+
+/** Os números da loja. Tudo aqui é contagem ou soma. */
+async function numeros(loja) {
+  const t = loja.agora(), cfg = await loja.cfg(), pedidos = await loja.lista('p:'), compras = await loja.lista('o:'), f = await fecho(loja);
+  const abertos = pedidos.filter((p) => loja.aberta(p, 'p')), conta = (l, c) => l.filter(c).length, ate = (h) => conta(abertos, (p) => p.prazo > t && p.prazo <= t + h * HORA);
+  const venda = cfg.servicos.filter((s) => s.ativo), linha = (servico, l) => ({ servico, sem_resposta: conta(l, (p) => loja.aberta(p, 'p')), total: l.length });
+  const fora = pedidos.filter((p) => !venda.some((s) => s.id === p.servico.id)), conferir = compras.filter((o) => o.estado === 'avisou');
+  return {
+    area: 'gestao', gerado_em: new Date(t).toISOString(), fuso: 'America/Sao_Paulo',
+    loja: { situacao: !cfg.pix ? 'incompleta' : cfg.pausada ? 'pausada' : 'aberta', volta_em: (cfg.pausada && cfg.volta) || null },
+    pedidos: {
+      sem_resposta: abertos.length, prazos: { vencidos: conta(abertos, (p) => p.prazo <= t), vencem_em_24h: ate(24), vencem_em_72h: ate(72) },
+      por_estado: Object.fromEntries(ESTADOS_PEDIDO.map((e) => [e, conta(pedidos, (p) => p.estado === e)])),
+      por_servico: venda.map((s) => linha(s.nome, pedidos.filter((p) => p.servico.id === s.id))).concat(fora.length ? [linha('Serviços que não estão à venda', fora)] : [])
+    },
+    mes: { mes: f.mes, vendas: f.vendasMes, entrou_em_centavos: f.valorMes, creditos_vendidos: f.creditosVendidos, pedidos_respondidos: f.entregues, creditos_entregues: f.creditosEntregues },
+    creditos_por_entregar: { livres: f.livres, reservados: f.reservados },
+    alertas: { pagamentos_para_conferir: conferir.length, pagamentos_para_conferir_ha_mais_de_24h: conta(conferir, (o) => (o.avisou || o.criado) <= t - DIA) }
+  };
+}
+
+// ---------------------------------------------------------------- quem atende, pelo app
+/** O que a tela mostra. O resumo da chave não sai daqui. */
+export async function verPonte(loja) {
+  const p = await ler(loja), t = loja.agora();
+  return { ligada: p.ligada, chave: !!p.h, criada: p.h ? p.criada : 0, areas: p.areas, registro: ((await loja.st.get('ponteReg')) || []).filter((x) => x.quando > t - REG_DIAS * DIA).map(({ quando, acao, resultado, n }) => ({ quando, acao, resultado, n })) };
+}
+export async function mudarPonte(loja, { fazer, resumo, areas }) {
+  const p = await ler(loja), semChave = () => { if (!p.h) throw new Problema('Ainda não há chave. Crie uma.', 409); };
+  let feito;
+  if (fazer === 'chave') {
+    if (!/^[a-f0-9]{64}$/.test(resumo || '')) throw new Problema('Chave mal formada.');
+    feito = p.h ? 'trocar a chave' : 'criar a chave e ligar';
+    if (!p.h) Object.assign(p, { ligada: true, areas: ['gestao'] }); // chave nova começa só com os números
+    Object.assign(p, { h: resumo, criada: loja.agora() });
+  } else if (fazer === 'ligar') { semChave(); p.ligada = true; feito = 'ligar a ponte'; } else if (fazer === 'desligar') { p.ligada = false; feito = 'desligar a ponte'; } else if (fazer === 'areas') {
+    semChave(); if (!Array.isArray(areas) || areas.some((a) => !Object.prototype.hasOwnProperty.call(AREAS, a))) throw new Problema('Área desconhecida.');
+    p.areas = Object.keys(AREAS).filter((a) => areas.includes(a)); feito = 'mudar as permissões';
+  } else if (fazer === 'revogar') { if (!p.h) return verPonte(loja); Object.assign(p, { h: '', ligada: false, areas: [] }); feito = 'revogar a chave'; } else throw new Problema('Ação desconhecida.', 404);
+  await registrar(loja, feito, 'feito no Ânima', { ponte: p });
+  return verPonte(loja);
+}
+/** A loja mudou de aparelho: a chave dada no antigo para de valer. */
+export async function largarPonte(loja) {
+  const p = await ler(loja); if (p.h) await registrar(loja, 'revogar a chave', 'loja ligada em outro aparelho', { ponte: Object.assign(p, { h: '', ligada: false, areas: [] }) });
+}

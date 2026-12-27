@@ -32,7 +32,7 @@ export async function fecho(loja, mes) {
   let livres = 0, reservados = 0;
   livros.forEach((l) => { const s = saldoDe(l); livres += s.disponivel - lotes(l).filter((x) => x.vence && x.vence <= t).reduce((n, x) => n + x.resta, 0); reservados += s.reservado; });
   const soma = (l, k) => l.reduce((s, x) => s + x[k], 0);
-  return { mes: m, valorMes: soma(vm, 'valor'), vendasMes: vm.length, entregues: g.length, creditosEntregues: soma(g, 'creditos'), total: soma(v, 'valor'), vendas: v.length, livres, reservados, abertos: (await loja.abertos()).filter(([k]) => k === 'p').length };
+  return { mes: m, valorMes: soma(vm, 'valor'), vendasMes: vm.length, creditosVendidos: soma(vm, 'creditos'), entregues: g.length, creditosEntregues: soma(g, 'creditos'), total: soma(v, 'valor'), vendas: v.length, livres, reservados, abertos: (await loja.abertos()).filter(([k]) => k === 'p').length };
 }
 export const falarFecho = (f) => 'Fecho de ' + mesNome(f.mes) + '.\nEntraram ' + reais(f.valorMes) + ' em ' + plural(f.vendasMes, 'venda', 'vendas') + '.\n' + plural(f.entregues, 'pedido respondido', 'pedidos respondidos') + ', que somam ' + creditos(f.creditosEntregues) + '.\nAinda por entregar, hoje: ' + creditos(f.livres + f.reservados) + '. São ' + f.livres + ' livres nas contas e ' + f.reservados + ' reservados em ' + plural(f.abertos, 'pedido aberto', 'pedidos abertos') + '.';
 

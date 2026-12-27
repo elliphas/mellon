@@ -93,7 +93,9 @@ const CENARIOS = [
   { rotulo: 'loja, aparência', tela: 'loja-aparencia', preparo: "semearLoja(); lj.dados.config = Object.assign({}, lj.dados.config, { tema: 'proprio' });" },
   { rotulo: 'loja, perguntas frequentes', tela: 'loja-faq', preparo: 'semearLoja();' },
   { rotulo: 'loja, uma pergunta frequente', tela: 'loja-item', preparo: "semearLoja(); lj.item = { lista: 'faq', x: Object.assign({ pos: 1 }, LJ_FAQ[0]) };" },
-  { rotulo: 'loja, ajustes', tela: 'loja-ajustes', preparo: 'semearLoja();' }
+  { rotulo: 'loja, ajustes', tela: 'loja-ajustes', preparo: 'semearLoja();' },
+  { rotulo: 'loja, ponte sem chave', tela: 'loja-ponte', preparo: 'semearLoja(); pn.dados = { ligada: false, chave: false, criada: 0, areas: [], registro: [] };' },
+  { rotulo: 'loja, ponte com chave nova', tela: 'loja-ponte', preparo: "semearLoja(); pn.dados = { ligada: true, chave: true, criada: Date.now(), areas: ['gestao'], registro: [{ quando: Date.now(), acao: 'ler os números da loja', resultado: 'atendida', n: 2 }] };", depois: "$('pn-chave').value = 'chave de mentira'; $('pn-chave-caixa').hidden = false;" }
 ];
 
 (async () => {

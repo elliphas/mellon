@@ -5,6 +5,16 @@
 // ou, se não houver, a mais nova que existir.
 // Cada item: [texto, aviso]. O aviso diz o que já foi conferido e onde.
 const DIAG_LISTAS = {
+  '1.72': [
+    ['Ponte com a Muse (novo)', [
+      ['Loja, Ajustes da loja, Ponte com a Muse: a tela diz o que a Muse vê, o que nunca vê, e que a ponte está desligada.', 'testado no navegador; aparelho, TalkBack e NVDA não testados'],
+      ['Criar a chave e ligar a ponte: o app pergunta antes, e o foco cai em Copiar a chave. Sair da tela e voltar: a chave não aparece mais.', 'testado no navegador; aparelho, TalkBack e NVDA não testados'],
+      ['Colar a chave na tela segura da Muse e pedir os números da loja. Conferir com o que está em Loja.', 'testado com servidor local; Cloudflare e Muse não testadas'],
+      ['Atualizar o Registro: diz a data, ler os números da loja e atendida, sem mostrar o que foi lido.', 'testado com servidor local; Cloudflare não testada'],
+      ['Trocar a chave: a Muse para de ler com a antiga. Colar a nova: volta a ler.', 'testado com servidor local; Cloudflare e Muse não testadas'],
+      ['Desligar a ponte ou Revogar a chave: a Muse é recusada, e a tentativa aparece no Registro.', 'testado com servidor local; Cloudflare e Muse não testadas']
+    ]]
+  ],
   '1.70': [
     ['Responder um pedido numa tela só (novo)', [
       ['Abrir um pedido de cartas e tocar em Jogar o padrão: as cartas saem ali mesmo, com um campo de leitura para cada tiragem.', 'testado no navegador; aparelho e TalkBack não testados'],

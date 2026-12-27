@@ -10,6 +10,7 @@
 //   POST /telegram                    o Telegram avisa aqui; só entra com o segredo combinado
 // Rotas do cliente (Authorization: Bearer <prova que sai do segredo do link>): /api/eu, /api/compra/<id>, /api/pedido/<id>, /api/arquivo/<pedido>/<item>, /api/telegram
 // Rotas de quem atende (Authorization: Bearer <chave do app>): /api/dono/...
+// Rotas da ponte com a Muse (Bearer <chave da ponte>): GET /api/ponte e /api/ponte/gestao/resumo. Só números somados (ponte.mjs, PONTE.md).
 // Rota do conector do Claude (Bearer <credencial>): GET e POST /api/claude/pedido/<6 primeiros do código>. Só publica resposta em pedido sem resposta (doClaude).
 //
 // Regras:
@@ -24,6 +25,7 @@ import { tratarTelegram, avisoCompra, avisoPedido } from './bot.mjs';
 import { ligarComandos } from './bot-comandos.mjs';
 import { emPausa, avisoDaPausa, cheia, contarPedido, devolverVaga, fecho, falarFecho, boasVindas, precoPara, cupomPara, comCupom, devolverCupom, falarCupom, premiar, escreverDepoimento, decidirDepoimento, depoimentosPublicos } from './mais.mjs';
 import { pedirDuas, decidirDuas, anotar } from './voz.mjs';
+import { atenderPonte, verPonte, mudarPonte, largarPonte } from './ponte.mjs';
 
 const MAX_CLIENTES = 2000, MAX_COMPRAS = 3, MAX_PEDIDOS = 10, MAX_ITENS = 30, MAX_AVISOS = 3, COTA = 800 * 1048576, PARTE = 1000000;
 const TIPOS_ARQUIVO = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8' };
@@ -92,6 +94,7 @@ export class Loja {
       const chave = (req.headers.get('Authorization') || '').replace(/^Bearer /, '');
       let r;
       if (p.startsWith('/api/dono')) r = await this.doDono(req, u, chave);
+      else if (p === '/api/ponte' || p.startsWith('/api/ponte/')) r = await this.so(async () => json(await atenderPonte(this, { caminho: p, metodo: m, chave, busca: !!u.search, ip: this.ip(req) }, { resumoDe: resumo, igual })));
       else if (p.startsWith('/api/claude/')) r = await this.doClaude(req, p, chave);
       else if (p === '/api/loja' && m === 'GET') { this.frear('ip:' + this.ip(req), 120, 60000); r = json(await this.publico()); } else if (p.startsWith('/api/imagem/') && m === 'GET') r = await this.imagem(req, p.slice(12)); else if (p === '/api/previa' && m === 'GET') {
         this.frear('pv:' + this.ip(req), 60, 60000);
@@ -513,6 +516,8 @@ export class Loja {
       if (partes[0] === 'cliente' && m === 'GET') { const c = await this.cliente(partes[1]), l = await this.emDia(c.id); return json({ id: c.id, nome: c.nome, saldo: saldoDe(l), extrato: l.slice().reverse().slice(0, 300).map(({ quando, tipo, d: x, r, texto: t, vence }) => ({ quando, tipo, d: x, r, texto: t, vence })) }); }
       if (partes[0] === 'pedido' && m === 'GET') { const v = await this.achar('p', partes[1]), r = this.pedidoDono(v); r.itens.forEach((i, k) => { i.selo = v.itens[k].selo; }); return json(r); }
       if (partes[0] === 'fecho' && m === 'GET') { const f = await fecho(this, partes[1]); return json(Object.assign(f, { texto: falarFecho(f) })); }
+      if (partes[0] === 'ponte' && m === 'GET') return json(await verPonte(this));
+      if (partes[0] === 'ponte' && m === 'POST') return json(await mudarPonte(this, corpo));
       if (partes[0] === 'acao' && m === 'POST') return json(await this.agir(corpo));
       throw new Problema('Não há nada aqui.', 404);
     });
@@ -523,7 +528,7 @@ export class Loja {
     if (!igual(corpo.prova, await resumo('anima-loja:' + this.token))) throw new Problema('Esse não é o token do bot desta loja. Copie de novo no BotFather.', 403);
     if (!(await seloPubServe(corpo.pub))) throw new Problema('Chave mal formada.');
     const antes = await this.dono(), d = Object.assign({}, antes, { chave: await resumo(chave), pub: corpo.pub, desde: this.agora() });
-    if (antes && antes.chave !== d.chave) delete d.credencial; // outro aparelho: a permissão dada ao Claude acaba
+    if (antes && antes.chave !== d.chave) { delete d.credencial; await largarPonte(this); } // outro aparelho: as permissões dadas ao Claude e à Muse acabam
     await this.st.put('dono', d);
     const aviso = await this.ligarBot(d, origem);
     if (antes && antes.tg && antes.chave !== d.chave) await this.avisar('dono', 'A loja foi ativada em outro aparelho. Se não foi você, troque o token no BotFather agora.');
