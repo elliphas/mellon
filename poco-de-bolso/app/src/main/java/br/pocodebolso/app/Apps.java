@@ -145,7 +145,7 @@ final class Apps {
     private void um(App a) {
         t.abrir(a.nome, () -> {
             boolean pode = !prot.contains(a.pacote), sh = Shell.pronto();
-            if (!pode) t.texto("Está em uso como leitor de tela, voz, teclado, tela inicial ou pelo próprio Poco de Bolso. Por segurança, não mexo nele.");
+            if (!pode) t.texto("Está em uso como leitor de tela, voz, teclado, tela inicial ou pelo próprio Sam. Por segurança, não mexo nele.");
             t.botao("Abrir", () -> abrirApp(a.pacote));
             t.botao("Detalhes", () -> t.fazer("Lendo.", () -> detalhes(a), s -> t.resultado("Detalhes de " + a.nome, s)));
             t.botao("Ver os travamentos dele", () -> t.erros.doApp(a.pacote));

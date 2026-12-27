@@ -78,7 +78,7 @@ final class Instalador {
         PackageInstaller pi = c.getPackageManager().getPackageInstaller();
         int id = -1;
         try {
-            if (!c.getPackageManager().canRequestPackageInstalls()) return "falta deixar o Poco de Bolso instalar apps. Está em Shizuku e permissões";
+            if (!c.getPackageManager().canRequestPackageInstalls()) return "falta deixar o Sam instalar apps. Está em Shizuku e permissões";
             PackageInstaller.SessionParams p = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
             if (Build.VERSION.SDK_INT >= 31) p.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED);
             id = pi.createSession(p);

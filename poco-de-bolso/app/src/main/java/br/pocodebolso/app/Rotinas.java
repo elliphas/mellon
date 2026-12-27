@@ -121,7 +121,7 @@ final class Rotinas {
     static JSONObject achar(Context c, String id) { for (JSONObject r : Dados.objetos(c, "rotinas")) if (id != null && id.equals(r.optString("id"))) return r; return null; }
     static String favorita(Context c) {
         JSONObject r = achar(c, Dados.prefs(c).getString("rotina_favorita", ""));
-        return r == null ? "Escolha a rotina do bloco no Poco de Bolso, em Comandos e rotinas." : rodar(c, r, s -> new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> android.widget.Toast.makeText(c.getApplicationContext(), s, android.widget.Toast.LENGTH_LONG).show()));
+        return r == null ? "Escolha a rotina do bloco no Sam, em Comandos e rotinas." : rodar(c, r, s -> new android.os.Handler(android.os.Looper.getMainLooper()).post(() -> android.widget.Toast.makeText(c.getApplicationContext(), s, android.widget.Toast.LENGTH_LONG).show()));
     }
     private void atalho(JSONObject r) {
         ShortcutManager m = t.getSystemService(ShortcutManager.class);

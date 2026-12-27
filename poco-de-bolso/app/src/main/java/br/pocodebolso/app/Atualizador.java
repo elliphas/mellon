@@ -73,7 +73,7 @@ final class Atualizador {
     }
     private static String nomeBonito(Context c, String base, Item i) {
         if (i.instalado()) try { return c.getPackageManager().getApplicationLabel(c.getPackageManager().getApplicationInfo(i.pacote, 0)).toString(); } catch (Exception e) { /* usa a pasta */ }
-        String[][] n = {{"tarot-acessivel", "Ânima"}, {"cena-falada", "Linear Video"}, {"voz-dosvox", "Voz do DOSVOX"}, {"figurinhas", "Figurinhas Acessíveis"}, {"lancador", "Lançador Acessível"}, {"poco-de-bolso", "Poco de Bolso"}};
+        String[][] n = {{"tarot-acessivel", "Ânima"}, {"cena-falada", "Linear Video"}, {"voz-dosvox", "Voz do DOSVOX"}, {"figurinhas", "Figurinhas Acessíveis"}, {"lancador", "Lançador Acessível"}, {"poco-de-bolso", "Sam"}};
         for (String[] x : n) if (x[0].equals(base)) return x[1];
         String s = base.replace('-', ' ');
         return Character.toUpperCase(s.charAt(0)) + s.substring(1);

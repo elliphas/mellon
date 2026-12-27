@@ -73,7 +73,7 @@ final class Autoteste {
             if (r.isEmpty()) sim.add(e.getKey()); else nao.add(e.getKey() + ": " + r);
         }
         String v = "?"; try { v = t.getPackageManager().getPackageInfo(t.getPackageName(), 0).versionName; } catch (Exception e) { /* sempre existe */ }
-        return Dados.gravar(t, "Autoteste", sim.size() + " funcionam, " + nao.size() + " com problema.\nPoco de Bolso " + v + ", " + Build.MODEL + ", Android " + Build.VERSION.RELEASE + ", " + Build.DISPLAY
+        return Dados.gravar(t, "Autoteste", sim.size() + " funcionam, " + nao.size() + " com problema.\nSam " + v + ", " + Build.MODEL + ", Android " + Build.VERSION.RELEASE + ", " + Build.DISPLAY
                 + "\n\nCom problema:\n" + (nao.isEmpty() ? "nenhum" : String.join("\n", nao)) + "\n\nFuncionam:\n" + String.join("\n", sim)
                 + "\n\nNão testado, porque mudaria o celular: instalar, desinstalar, desligar app, limpar cache, modo banco, emprestar, guarda do TalkBack, perfis, blocos dos ajustes rápidos."
                 + (Shell.pronto() ? "" : "\nCom o Shizuku ligado, o autoteste confere mais 15 funções."));
