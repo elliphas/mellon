@@ -15,6 +15,10 @@ on:
       - 'tarot-acessivel/web/calculos.js'
       - 'tarot-acessivel/web/oraculos.js'
       - 'tarot-acessivel/web/mais-*.js'
+      - 'tarot-acessivel/web/mapa*.js'
+      - 'tarot-acessivel/web/sinastria*.js'
+      - 'tarot-acessivel/web/runas.js'
+      - 'tarot-acessivel/web/cofre-cripto.js'
       - '.github/workflows/anima-conector.yml'
 
 concurrency: anima-conector
@@ -72,6 +76,7 @@ jobs:
           echo "$r" | jq -e '.result.isError != true' > /dev/null || { echo "::error::criar_mesa falhou: $(echo "$r" | jq -r '.result.content[0].text')"; exit 1; }
           id=$(echo "$r" | jq -r '.result.content[0].text' | jq -r .mesa_id)
           mcp "{\"jsonrpc\":\"2.0\",\"id\":3,\"method\":\"tools/call\",\"params\":{\"name\":\"apagar_mesa\",\"arguments\":{\"mesa_id\":\"$id\"}}}" | jq -e '.result.isError != true' > /dev/null
+          node conferir.mjs "$url" || { echo "::error::a conferência do cofre ou da sinastria falhou (motivo na linha acima)"; exit 1; }
           echo "Conector no ar: $url (o endereço com a chave vem do botão no app)" | tee -a "$GITHUB_STEP_SUMMARY"
           if ! grep -q "anima-conector.$SUBDOMINIO.workers.dev" ../web/conector.js; then
             echo "::warning::O endereço no app (conector.js, SERVIDOR_CONECTOR) não é $url. Mude lá."
