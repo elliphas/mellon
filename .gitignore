@@ -19,3 +19,6 @@ tarot-acessivel/ferramentas/RELATORIO_A11Y.txt
 tarot-acessivel/conector/node_modules/
 tarot-acessivel/conector/dados-gerados.mjs
 tarot-acessivel/conector/.wrangler/
+tarot-acessivel/loja/node_modules/
+tarot-acessivel/loja/dados-gerados.mjs
+tarot-acessivel/loja/.wrangler/

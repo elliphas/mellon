@@ -81,6 +81,11 @@ Pendências da análise do TalkBack, da versão 2.4 (anotadas em 10/12/2026):
 - **Trocar o jeito de falar avisos** quando o Poco receber o Android 16 (o atual foi marcado como obsoleto).
 
 ### Ânima
+- **Recuperar o Telegram e criar o bot da loja** (anotada em 27/12/2026)
+  - Ver depois: não lembro a conta nem como conecta.
+  - Entrar no Telegram pelo celular, com o número de telefone (o código chega por SMS ou no aparelho já conectado).
+  - Em t.me/BotFather mandar /newbot, escolher nome e usuário terminado em bot.
+  - Guardar o token só no segredo TELEGRAM_BOT_TOKEN: github.com/elliphas/mellon/settings/secrets/actions/new. Nunca no chat nem em arquivo.
 
 - **Um só botão "Continuar" na tela inicial** (anotada em 18/12/2026)
   - Hoje Repetir, Voltar à tiragem em andamento e Voltar à consulta em andamento aparecem cada um por sua conta; dá para os três aparecerem juntos, meio repetidos. Trocar pelos três por um só botão "Continuar", escolhendo o mais específico (consulta em andamento > tiragem em andamento > repetir).
