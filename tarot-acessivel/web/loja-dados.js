@@ -102,8 +102,9 @@ const LJ_PADRAO = {
   servicos: LJ_SERVICOS, catalogo: LJ_CATALOGO
 };
 const LJ_MAX = { nome: 60, texto: 4000, pergunta: 3000, creditos: 100000, valor: 10000000, pacotes: 20, servicos: 60, arquivo: 20 * 1048576, imagem: 300 * 1024, foto: 300 * 1024, publicar: 9 * 1048576, faq: 40, faixas: 10 };
-const LJ_PRIVACIDADE = 2; // sobe quando o texto de privacidade da página mudar: a página pede o aceite de novo
+const LJ_PRIVACIDADE = 3; // sobe quando o texto de privacidade da página mudar: a página pede o aceite de novo
 const LJ_PRIVACIDADE_CLAUDE = 2; // o primeiro texto que fala do Claude: pedido de quem aceitou um mais antigo não vai para o conector
+const LJ_PRIVACIDADE_CALCULO = 3; // o primeiro que diz que signos, casas e aspectos calculados podem ir
 
 // ==== REGRAS ==== Daqui para baixo não vai para a página do cliente (loja/preparar.js corta aqui).
 /** A conferência dos ajustes, uma só para a loja, para o app e para o conector do Claude. Só contas: sem rede e sem guardar nada. */

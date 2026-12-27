@@ -5,6 +5,28 @@
 // ou, se não houver, a mais nova que existir.
 // Cada item: [texto, aviso]. O aviso diz o que já foi conferido e onde.
 const DIAG_LISTAS = {
+  '1.70': [
+    ['Responder um pedido numa tela só (novo)', [
+      ['Abrir um pedido de cartas e tocar em Jogar o padrão: as cartas saem ali mesmo, com um campo de leitura para cada tiragem.', 'testado no navegador; aparelho e TalkBack não testados'],
+      ['Abrir um pedido de mapa ou sinastria: o cálculo já vem pronto, com a roda. Se a cidade não for achada, o app diz e deixa corrigir.', 'testado no navegador; aparelho e TalkBack não testados'],
+      ['Tocar em Pedir o texto ao Claude: a frase é copiada, e Abrir o Claude leva à conversa. Lá, o Claude já conhece as cartas ou o cálculo, sem data, hora nem cidade de nascimento.', 'testado com servidor local; claude.ai não testado'],
+      ['Aprovar o texto na conversa e tocar em Buscar do Claude: ele cai no campo do pedido, e nada é publicado.', 'testado com servidor local; claude.ai não testado'],
+      ['Tocar em Conferir e publicar: diz o que vai e avisa se faltar a roda ou alguma foto. Cancelar não manda nada.', 'testado no navegador; aparelho e TalkBack não testados'],
+      ['Na página da pessoa, a roda do mapa aparece com descrição, junto da explicação e do texto.', 'testado com servidor local; Cloudflare, aparelho, TalkBack e NVDA não testados'],
+      ['Abrir a ficha e a consulta da pessoa depois: estão preenchidas, sem você ter criado nada.', 'testado no navegador; aparelho e TalkBack não testados']
+    ]],
+    ['Telas reorganizadas (novo)', [
+      ['Na tela inicial, Loja e Claude estão sempre lá. Perfil e ajustes não repete nenhum dos dois.', 'testado no navegador; aparelho e TalkBack não testados'],
+      ['Em Claude: Buscar do Claude, Fichas e consultas, O que o Claude pode fazer, Padrão de jogo e Modelos de leitura.', 'testado no navegador; aparelho e TalkBack não testados'],
+      ['O botão de buscar se chama Buscar do Claude em todas as telas.', 'testado no navegador; aparelho e TalkBack não testados']
+    ]],
+    ['Cadastro de clientes (novo)', [
+      ['Na página da loja, criar um cadastro: pede nome completo, data, hora se souber, e cidade de nascimento.', 'testado com servidor local; Cloudflare, aparelho, TalkBack e NVDA não testados'],
+      ['Quem já tinha página aceita o texto de privacidade novo e completa os dados em Minha conta.', 'testado com servidor local; Cloudflare, aparelho, TalkBack e NVDA não testados'],
+      ['Em Loja, Clientes, criar a página de uma pessoa: os campos de nascimento são opcionais, e o link sai pronto.', 'testado com servidor local; Cloudflare, aparelho, TalkBack e NVDA não testados'],
+      ['Na tela de uma pessoa, ouvir Link novo e Desligar o link: cada um explica o que acontece.', 'testado no navegador; aparelho e TalkBack não testados']
+    ]]
+  ],
   '1.69': [
     ['Fotos das cartas na resposta da loja (novo)', [
       ['Num pedido com consulta do Ânima, ouvir Tiragens que vão junto: diz quantas são, e cada uma tem a leitura para mudar.', 'testado no navegador; TalkBack não testado'],

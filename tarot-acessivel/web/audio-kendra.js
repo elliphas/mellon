@@ -102,7 +102,7 @@
     pdf: (blocos) => maisFazerPdf('Ânima - ' + sntUltimo.titulo, blocos, 'manter')
   });
 
-  // recado pronto da consulta (função Recado em áudio, em Ajustes, Conector do Claude)
+  // recado pronto da consulta (função Recado em áudio, em Claude, O que o Claude pode fazer)
   criar('tela-consulta', 'cc-mensagem-copiar', {
     ligado: () => fnLigada('audio'), abre: 'cc-mensagem-det', muda: 'cc-mensagem',
     titulo: 'Recado em áudio', ajuda: 'Uma voz do Kendra lê o recado, para mandar no lugar do texto.', vazio: 'Escreva o recado antes.',

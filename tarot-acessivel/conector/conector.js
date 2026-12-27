@@ -161,7 +161,7 @@ const CONSULTA_NOVA = { consulente_id: txt('id de listar_fichas'), consulente: t
   calculos: { type: 'array', maxItems: MAX_TIRAGENS, description: 'mapa, sinastria e cálculos que entram na mesma consulta; sem pessoa, usa a ficha da consulta', items: obj(Object.assign({}, CALCULO, { recado: txt('leitura deste resultado, vai no arquivo'), anotacao: txt('anotação só de quem atende') }), ['calculo']) } };
 const FERRAMENTAS = [
   { name: 'listar_funcoes', title: 'O que está liberado', description: 'Lista as funções do conector, ligadas e desligadas. Leia antes de conduzir algo que não tem ferramenta própria (sugerir pergunta melhor, modo estudo, frase de abertura, segunda leitura) e quando a pessoa perguntar o que está liberado. Função desligada não se faz de outro jeito.', inputSchema: obj({}), annotations: { readOnlyHint: true } },
-  { name: 'mudar_funcoes', title: 'Ligar e desligar funções', description: 'Liga ou desliga funções, só quando a pessoa pedir e escrever a senha nesta mensagem, mesmo com as fichas destrancadas. Nunca adivinhe, guarde nem repita a senha. Sem senha, a pessoa muda no Ânima, em Ajustes, Conector do Claude. Três senhas erradas bloqueiam.', inputSchema: obj({ ligar: { type: 'array', items: { type: 'string', enum: CF_FUNCOES.map((f) => f.id) } }, desligar: { type: 'array', items: { type: 'string', enum: CF_FUNCOES.map((f) => f.id) } }, senha: txt('a senha, como a pessoa escreveu') }, ['senha']) },
+  { name: 'mudar_funcoes', title: 'Ligar e desligar funções', description: 'Liga ou desliga funções, só quando a pessoa pedir e escrever a senha nesta mensagem, mesmo com as fichas destrancadas. Nunca adivinhe, guarde nem repita a senha. Sem senha, a pessoa muda no Ânima, em Claude, O que o Claude pode fazer. Três senhas erradas bloqueiam.', inputSchema: obj({ ligar: { type: 'array', items: { type: 'string', enum: CF_FUNCOES.map((f) => f.id) } }, desligar: { type: 'array', items: { type: 'string', enum: CF_FUNCOES.map((f) => f.id) } }, senha: txt('a senha, como a pessoa escreveu') }, ['senha']) },
   { name: 'listar_baralhos', title: 'Listar baralhos e tiragens', description: 'Lista os baralhos (os do app e os próprios que a pessoa mandou) e as tiragens do Ânima que dá para sortear por aqui.', inputSchema: obj({}), annotations: { readOnlyHint: true } },
   { name: 'sortear_cartas', title: 'Sortear cartas', description: 'Embaralha e sorteia cartas de verdade (sorteio do servidor, não invente cartas). Informe tiragem ou quantidade.', annotations: { readOnlyHint: true },
     inputSchema: obj({ baralho: txt('rws (tarot, padrão), lenormand, sibilla, runas, runas-novo ou o id de um baralho próprio de listar_baralhos'), tiragem: txt('id de uma tiragem de listar_baralhos'), quantidade: { type: 'integer', minimum: 1, maximum: 78 }, invertidas: { type: 'boolean', description: 'permitir cartas invertidas' } }) },
@@ -450,9 +450,9 @@ export class Caixa {
   }
   async exigirAberto() {
     const c = await this.st.get('cofre');
-    if (!c) throw new Error('Ainda não há senha. No Ânima: Perfil e ajustes, Fichas e consultas no Claude, Criar a senha.');
+    if (!c) throw new Error('Ainda não há senha. No Ânima: Claude, Fichas e consultas, Criar a senha.');
     const k = await this.chaveAberta();
-    if (!k) throw new Error(c.erros >= MAX_ERROS ? 'Bloqueado por senhas erradas. Só dá para liberar no Ânima: Perfil e ajustes, Fichas e consultas no Claude.' : 'Está trancado. Peça a senha e use destrancar, ou peça para tocar em Destravar no Ânima, em Perfil e ajustes, Fichas e consultas no Claude.');
+    if (!k) throw new Error(c.erros >= MAX_ERROS ? 'Bloqueado por senhas erradas. Só dá para liberar no Ânima: Claude, Fichas e consultas.' : 'Está trancado. Peça a senha e use destrancar, ou peça para tocar em Destravar no Ânima, em Claude, Fichas e consultas.');
     await this.st.put('uso', Date.now());
     return k;
   }
@@ -520,12 +520,12 @@ export class Caixa {
   async ligada(id) { return cfLigada(((await this.st.get('funcoes')) || {}).ligadas, id); }
   async exigirFuncao(id) {
     if (await this.ligada(id)) return;
-    if (cfFuncao(id).soAqui) throw new Error('A função ' + cfFuncao(id).nome + ' está desligada. Só se liga no Ânima, em Ajustes, Conector do Claude, porque ' + PORQUE(id) + '. Não faça o mesmo por outro caminho.');
-    throw new Error('A função ' + cfFuncao(id).nome + ' está desligada. Para ligar: no Ânima, em Ajustes, Conector do Claude; ou aqui, com mudar_funcoes e a senha que a pessoa escrever. Não faça o mesmo por outro caminho.');
+    if (cfFuncao(id).soAqui) throw new Error('A função ' + cfFuncao(id).nome + ' está desligada. Só se liga no Ânima, em Claude, O que o Claude pode fazer, porque ' + PORQUE(id) + '. Não faça o mesmo por outro caminho.');
+    throw new Error('A função ' + cfFuncao(id).nome + ' está desligada. Para ligar: no Ânima, em Claude, O que o Claude pode fazer; ou aqui, com mudar_funcoes e a senha que a pessoa escrever. Não faça o mesmo por outro caminho.');
   }
   async listar_funcoes() {
     const f = ((await this.st.get('funcoes')) || {}).ligadas, l = (sim) => CF_FUNCOES.filter((x) => cfLigada(f, x.id) === sim).map((x) => ({ id: x.id, nome: x.nome, grupo: x.grupo, o_que_faz: x.ajuda }));
-    return texto({ ligadas: l(true), desligadas: l(false), para_mudar: 'No Ânima, em Ajustes, Conector do Claude, ou por mudar_funcoes, só com a senha.' });
+    return texto({ ligadas: l(true), desligadas: l(false), para_mudar: 'No Ânima, em Claude, O que o Claude pode fazer, ou por mudar_funcoes, só com a senha.' });
   }
   async mudar_funcoes({ ligar, desligar, senha }) {
     const mudar = [].concat(ligar || [], desligar || []);
@@ -533,13 +533,13 @@ export class Caixa {
     mudar.forEach((id) => { if (!cfFuncao(id)) throw new Error('Função desconhecida: ' + id + '. Use listar_funcoes.'); });
     if ((ligar || []).some((id) => (desligar || []).includes(id))) throw new Error('A mesma função está para ligar e para desligar.');
     const so = (ligar || []).map(cfFuncao).find((x) => x.soAqui);
-    if (so) throw new Error(so.nome + ' só se liga no Ânima, em Ajustes, Conector do Claude, porque ' + PORQUE(so.id) + '. Nada mudou. Desligar, dá por aqui.');
+    if (so) throw new Error(so.nome + ' só se liga no Ânima, em Claude, O que o Claude pode fazer, porque ' + PORQUE(so.id) + '. Nada mudou. Desligar, dá por aqui.');
     await this.conferirSenha(senha);
     const f = Object.assign({}, ((await this.st.get('funcoes')) || {}).ligadas);
     (ligar || []).forEach((id) => { f[id] = true; });
     (desligar || []).forEach((id) => { f[id] = false; });
     await this.gravarFuncoes(f);
-    return texto((ligar && ligar.length ? 'Ligado: ' + ligar.map((id) => cfFuncao(id).nome).join(', ') + '. ' : '') + (desligar && desligar.length ? 'Desligado: ' + desligar.map((id) => cfFuncao(id).nome).join(', ') + '. ' : '') + 'O Ânima mostra a mudança ao abrir Ajustes, Conector do Claude.');
+    return texto((ligar && ligar.length ? 'Ligado: ' + ligar.map((id) => cfFuncao(id).nome).join(', ') + '. ' : '') + (desligar && desligar.length ? 'Desligado: ' + desligar.map((id) => cfFuncao(id).nome).join(', ') + '. ' : '') + 'O Ânima mostra a mudança ao abrir Claude, O que o Claude pode fazer.');
   }
 
   // ------------------------------------------------------------ agenda, diário, significados e modelos
@@ -622,7 +622,7 @@ export class Caixa {
     return l;
   }
   async porNaCaixa(k, x, id) {
-    if (!id && (await this.st.list({ prefix: 'x:' })).size >= MAX_CAIXA) throw new Error('Muitas anotações à espera do Ânima. Peça para tocar em Buscar consultas do Claude.');
+    if (!id && (await this.st.list({ prefix: 'x:' })).size >= MAX_CAIXA) throw new Error('Muitas anotações à espera do Ânima. Peça para tocar em Buscar do Claude.');
     id = id || novoId('xc');
     await this.st.put('x:' + id, { cif: await cofreCifrar(k, x), quando: Date.now() });
     return id;
@@ -772,7 +772,7 @@ export class Caixa {
     if (!(await cofreConfere(k, c.prova))) {
       const faltam = MAX_ERROS - c.erros;
       if (faltam <= 0) await this.st.delete('aberto');
-      throw new Error('Senha errada. ' + (faltam > 0 ? (faltam === 1 ? 'Resta 1 tentativa.' : 'Restam ' + faltam + ' tentativas.') : 'Bloqueado: só dá para liberar no Ânima, em Perfil e ajustes, Fichas e consultas no Claude.'));
+      throw new Error('Senha errada. ' + (faltam > 0 ? (faltam === 1 ? 'Resta 1 tentativa.' : 'Restam ' + faltam + ' tentativas.') : 'Bloqueado: só dá para liberar no Ânima, em Claude, Fichas e consultas.'));
     }
     c.erros = 0;
     await this.st.put({ cofre: c, uso: Date.now() });
@@ -799,7 +799,7 @@ export class Caixa {
 
   async listar_fichas({ busca }) {
     const k = await this.exigirAberto(), todas = await this.resumos(k), b = cofreNormal(busca);
-    if (!todas.length) return texto('Nenhuma ficha aqui. No Ânima: Perfil e ajustes, Fichas e consultas no Claude, marcar Mandar as fichas dos consulentes.');
+    if (!todas.length) return texto('Nenhuma ficha aqui. No Ânima: Claude, Fichas e consultas, marcar Mandar as fichas dos consulentes.');
     const l = todas.filter((f) => !b || cofreNormal(f.nome).includes(b));
     return texto(l.length ? l.map(({ perfil, ...f }) => { const r = todas.filter((x) => x.consulente_id !== f.consulente_id && parecidos(x.nome, f.nome)); return r.length ? Object.assign(f, { talvez_repetida: r.map((x) => x.nome + ' (' + x.consulente_id + ')') }) : f; }) : 'Nenhuma ficha com esse nome.');
   }
@@ -942,7 +942,7 @@ export class Caixa {
     const id = (q && q.consulente_id) || (c && c.consulente_id) || '';
     if (a.na_ficha && !id) throw new Error('Para anotar na ficha, diga de quem é.');
     await this.porNaCaixa(k, { tipo: 'nota', consulta_id: c && !a.na_ficha ? c.consulta_id : '', consulente_id: id, texto: t });
-    return texto({ guardada: true, onde: c && !a.na_ficha ? 'nas anotações da consulta de ' + c.data : 'nas anotações da ficha', consulente: (q && q.consulente) || c.consulente, no_app: 'Entra ao tocar em Buscar consultas do Claude.' });
+    return texto({ guardada: true, onde: c && !a.na_ficha ? 'nas anotações da consulta de ' + c.data : 'nas anotações da ficha', consulente: (q && q.consulente) || c.consulente, no_app: 'Entra ao tocar em Buscar do Claude.' });
   }
   async tirar_esclarecedora(a) {
     const k = await this.exigirAberto(), c = await this.acharConsulta(k, a.consulta_id), caixa = (await this.caixaAberta(k)).filter((x) => x.x.tipo === 'tiragem' && x.x.consulta_id === a.consulta_id).map((x) => x.x.item);
@@ -963,7 +963,7 @@ export class Caixa {
       c.nova.itens.push(item);
       await this.st.put('n:' + a.consulta_id, { cif: await cofreCifrar(k, c.nova), quando: Date.now() });
     } else await this.porNaCaixa(k, { tipo: 'tiragem', consulta_id: a.consulta_id, consulente_id: c.consulente_id || '', item });
-    return texto({ consulta_id: a.consulta_id, resultado: { id: item.id, titulo: item.titulo, nome_baralho: b.nome, carta }, proximo_passo: 'Escreva a leitura com revisar_consulta, no resultado ' + item.id + '. No Ânima, entra ao tocar em Buscar consultas do Claude.' });
+    return texto({ consulta_id: a.consulta_id, resultado: { id: item.id, titulo: item.titulo, nome_baralho: b.nome, carta }, proximo_passo: 'Escreva a leitura com revisar_consulta, no resultado ' + item.id + '. No Ânima, entra ao tocar em Buscar do Claude.' });
   }
 
   // ------------------------------------------------------------ significados, modelos, agenda e diário
@@ -998,7 +998,7 @@ export class Caixa {
     return j;
   }
   async modelos(a) {
-    if (a.acao === 'listar') { const l = await this.lerMem('modelos'); return texto(l.length ? l.map(({ id, ...m }) => m) : 'Nenhum modelo ainda. Crie com acao salvar, ou no Ânima, em Perfil e ajustes, Modelos de leitura.'); }
+    if (a.acao === 'listar') { const l = await this.lerMem('modelos'); return texto(l.length ? l.map(({ id, ...m }) => m) : 'Nenhum modelo ainda. Crie com acao salvar, ou no Ânima, em Claude, Modelos de leitura.'); }
     if (a.acao === 'apagar') { const m = await this.acharModelo(a.nome); await this.gravarMem('modelos', m.id, null); return texto('Apagado o modelo ' + m.nome + '.'); }
     if (a.acao !== 'salvar') throw new Error('acao: listar, salvar ou apagar.');
     const id = slug(a.nome), antes = (await this.lerMem('modelos')).find((x) => x.id === id);
@@ -1148,7 +1148,7 @@ export class Caixa {
   }
   async ler_padrao() {
     const p = await this.st.get('padrao');
-    if (!p) return texto({ definido: false, vale: PADRAO, como_definir: 'No Ânima, em Perfil e ajustes, Padrão de jogo no Claude, ou com mudar_padrao.' });
+    if (!p) return texto({ definido: false, vale: PADRAO, como_definir: 'No Ânima, em Claude, Padrão de jogo, ou com mudar_padrao.' });
     const nome = async (j) => { if (!j) return null; const b = await this.acharBaralho(j.baralho).catch(() => null); return { ...j, nome_baralho: b ? b.nome : 'não está no conector: mande o baralho no Ânima, em Baralhos, Deixar disponível no Claude', nome_tiragem: j.tiragem ? tiragemDe(j.tiragem).nome : undefined }; };
     return texto({ definido: true, principal: await nome(p.principal), apoio: (await nome(p.apoio)) || 'sem apoio', estilo: p.estilo || 'não definido' });
   }
@@ -1187,7 +1187,7 @@ export class Caixa {
     const id = novoId('qc');
     await this.st.put('n:' + id, { cif: await cofreCifrar(k, c), quando: Date.now() });
     return { consulta_id: id, consulente: c.consulente, ficha: c.consulente_id ? 'entra na ficha que já existe' : 'não há ficha com esse nome aqui: o app liga pelo nome ou cria a ficha', data: c.data || 'agora', pergunta: c.pergunta, resultados: saida, cartas_irmas: irmas.length ? irmas : undefined, tom: (modelo && modelo.estilo) || undefined,
-      proximo_passo: 'Escreva a leitura com revisar_consulta. No Ânima, a pessoa toca em Buscar consultas do Claude.' };
+      proximo_passo: 'Escreva a leitura com revisar_consulta. No Ânima, a pessoa toca em Buscar do Claude.' };
   }
 
   /** Joga o que foi pedido: {itens (o que se guarda), saida (o que a conversa vê), irmas}. */
@@ -1308,7 +1308,7 @@ export class Caixa {
       }
     }
     const resto = itens.length || ['recado', 'anotacao', 'proxima', 'mensagem', 'pronta'].some((c) => a[c] !== undefined);
-    if (naCaixa && !resto) return texto('Gravado. No Ânima, entra ao tocar em Buscar consultas do Claude.');
+    if (naCaixa && !resto) return texto('Gravado. No Ânima, entra ao tocar em Buscar do Claude.');
     if (!v && !nova) throw new Error('Não achei essa consulta. Use listar_consultas.');
     const consulta = (v || nova).c, r = (v && v.r) || { campos: {}, itens: {} };
     for (const [dele, meu] of [['recado', 'recado'], ['anotacao', 'nota'], ['proxima', 'proxima'], ['mensagem', 'mensagem']]) if (a[dele] !== undefined) r.campos[meu] = cabe(a[dele]);
@@ -1329,7 +1329,7 @@ export class Caixa {
       Object.assign(consulta, r.campos);
       consulta.itens.forEach((i) => Object.assign(i, r.itens[i.id] || {}));
       await this.st.put('n:' + id, { cif: await cofreCifrar(nova.k, consulta), quando: Date.now() });
-      return texto('Gravado. No Ânima, entra ao tocar em Buscar consultas do Claude.');
+      return texto('Gravado. No Ânima, entra ao tocar em Buscar do Claude.');
     }
     if (a.pronta !== undefined) r.pronta = !!a.pronta;
     r.quando = Date.now();

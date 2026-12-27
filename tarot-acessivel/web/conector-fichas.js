@@ -18,6 +18,8 @@ const FC_MAX = 250000;
 const fcCofre = () => guardado(FC_COFRE, null);
 const fcOpc = (p) => Object.assign({ mandar: false, nasc: true, notas: true, historico: true }, guardado(FC_OPC, {})[p || perfilId]);
 function fcGuardarOpc(o) { const t = guardado(FC_OPC, {}); t[perfilId] = Object.assign(fcOpc(), o); guardar(FC_OPC, t); }
+/** O nome de todo botão que traz do conector o que foi feito na conversa. Um só, em todas as telas. */
+const FC_BUSCAR = 'Buscar do Claude';
 const fcHora = (t) => new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 const fcErro = (e) => (e && e.message) || 'sem internet';
 /** Cifra o que vai para o servidor, se já houver senha. */
@@ -53,10 +55,11 @@ async function fcGarantir() {
 
 // ---------------------------------------------------------------- mandar as fichas
 const fcDataHora = (t) => isoDoDia(t) + ' ' + fcHora(t);
-const fcResultado = (x, o) => Object.assign({ id: x.id, oraculo: csNomeOraculo(x.tipo), titulo: x.titulo, data: fcDataHora(x.data), pergunta: x.pergunta || '', texto: x.texto, recado: x.recado || '' }, cnCartas(x), o.notas ? { anotacao: x.nota || '' } : {});
+const fcResultado = (x, o) => Object.assign({ id: x.id, oraculo: csNomeOraculo(x.tipo), titulo: x.titulo, data: fcDataHora(x.data), pergunta: x.pergunta || '', texto: x.qid ? lpSemNascimento(consultas.find((q) => q.id === x.qid), x.texto) : x.texto, recado: x.recado || '' }, cnCartas(x), o.notas ? { anotacao: x.nota || '' } : {});
 function fcMontar(c, o) {
   const f = { nome: c.nome, perfil: perfilId, quem_atende: (CFG.oraculista || '').trim() };
-  if (o.nasc) Object.assign(f, { nascimento: c.nasc || '', hora: c.hora || '', lugar: c.lugar || '' });
+  const doApp = (k) => (c[k] && !(c.nascLoja && c.nascLoja[k] === c[k]) ? c[k] : ''); // o que a pessoa contou na loja fica só aqui
+  if (o.nasc) Object.assign(f, { nascimento: doApp('nasc'), hora: doApp('hora'), lugar: doApp('lugar') });
   if (o.notas) f.anotacoes = c.notas || '';
   if (!o.historico) return f;
   f.consultas = []; f.tiragens_avulsas = [];
@@ -227,9 +230,10 @@ function fcReceber(id, quando, n) {
   anotar();
   return 'nova';
 }
-async function fcBuscar() {
+/** antes: o que já entrou nesta mesma busca, para dizer junto. */
+async function fcBuscar(antes) {
   if (fcOcupado) { falar('Ainda estou mandando ou buscando. Espere terminar.', true); return; }
-  if (!fcCofre()) { falar('Crie a senha primeiro, em Perfil e ajustes, Fichas e consultas no Claude.', true); return; }
+  if (!fcCofre()) { falar('Crie a senha primeiro, em Claude, Fichas e consultas.', true); return; }
   fcOcupado = true;
   falar('Buscando.');
   try {
@@ -253,7 +257,7 @@ async function fcBuscar() {
     const mudancas = await gaReceberPedidos(pedidos || []);
     const lembretes = await mmSincronizar().catch(() => 0);
     if (telaAtual === 'consulentes' || telaAtual === 'consulente' || telaAtual === 'consulta') PREPARAR[telaAtual]();
-    const f = mudancas.slice();
+    const f = (typeof antes === 'string' && antes ? [antes] : []).concat(mudancas);
     if (conta.nova) f.push(csPlural(conta.nova, 'consulta nova', 'consultas novas') + ': ' + Array.from(nomes).join(', ') + '. Abra em Consulentes');
     if (conta.mudou) f.push(csPlural(conta.mudou, 'consulta completada', 'consultas completadas'));
     if (conta.carta) f.push(csPlural(conta.carta, 'carta esclarecedora entrou', 'cartas esclarecedoras entraram'));
@@ -454,7 +458,7 @@ $('pj-salvar').onclick = async () => {
 /** Baralho próprio só joga no Claude se já tiver sido mandado: oferece mandar. */
 async function pjFaltam(principal, apoio, feito) {
   const faltam = Array.from(new Set([principal, apoio].filter(Boolean).map((j) => j.baralho))).map(acharBaralho).filter((b) => b && !b.embutido && !cnBaralhos()[b.id]);
-  if (!faltam.length) { falar(feito + (mmVaiOuPadrao(feito) ? ', aqui e no conector.' : ' neste aparelho. Para o Claude ver, ligue o envio em Fichas e consultas no Claude.'), true); return; }
+  if (!faltam.length) { falar(feito + (mmVaiOuPadrao(feito) ? ', aqui e no conector.' : ' neste aparelho. Para o Claude ver, ligue o envio em Claude, Fichas e consultas.'), true); return; }
   if (!(await perguntar(feito + '. ' + faltam.map((b) => b.nome).join(' e ') + ' ainda não está no Claude, e sem isso não dá para jogar com ele lá. Mandar nomes, descrições e fotos das cartas agora?', { sim: 'Mandar' }))) return;
   cnMandandoBaralho = true;
   falar('Mandando o baralho. Deixe o app aberto até eu avisar.', true);

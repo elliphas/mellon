@@ -83,6 +83,7 @@ const CENARIOS = [
   { rotulo: 'loja, depoimentos', tela: 'loja-depoimentos', preparo: 'semearLoja();' },
   { rotulo: 'loja, pedido', tela: 'loja-pedido', preparo: "semearLoja(); lj.pedido = 'p1';" },
   { rotulo: 'loja, fecho', tela: 'loja-fecho', preparo: 'semearLoja();' },
+  { rotulo: 'loja, criar conta de cliente', tela: 'loja-cliente-novo', preparo: 'semearLoja(); ljCriarCliente();' },
   { rotulo: 'loja, clientes', tela: 'loja-clientes', preparo: 'semearLoja();' },
   { rotulo: 'loja, cliente', tela: 'loja-cliente', preparo: "semearLoja(); lj.cliente = 'k1';" },
   { rotulo: 'loja, pedidos', tela: 'loja-pedidos', preparo: 'semearLoja();' },

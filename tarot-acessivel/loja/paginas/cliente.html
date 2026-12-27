@@ -66,7 +66,20 @@
 <button type="button" class="dobra" id="k-mostrar" aria-expanded="false" aria-controls="k-caixa">Mostrar o meu link</button><div id="k-caixa" hidden><label for="k-link">Link desta página</label><input type="text" id="k-link" readonly autocomplete="off"></div>
 <button id="k-copiar">Copiar o meu link</button><button id="k-trocar">Trocar o meu link</button>
 <label class="marca"><input type="checkbox" id="k-lembrar"> <span>Lembrar da minha página neste aparelho</span></label>
-<h3>Meus dados</h3><button id="d-baixar">Baixar os meus dados</button><button id="d-apagar" class="perigo">Apagar os meus dados</button>
+<h3 id="t-dados">Meus dados</h3><p id="m-diz"></p><button type="button" class="dobra" id="m-abrir" aria-expanded="false" aria-controls="m-form">Ver e mudar os meus dados</button>
+<form id="m-form" hidden novalidate><label for="m-nome">Nome completo</label>
+<input type="text" id="m-nome" maxlength="100" autocomplete="name" aria-describedby="m-erro">
+<label for="m-data">Data de nascimento, com dia, mês e ano</label>
+<input type="text" id="m-data" inputmode="numeric" maxlength="10" placeholder="25/03/1990" autocomplete="bday" aria-describedby="m-erro">
+<label for="m-hora">Hora de nascimento, se souber</label>
+<input type="text" id="m-hora" maxlength="10" placeholder="14:30" autocomplete="off" aria-describedby="m-erro">
+<label for="m-lugar">Cidade e estado onde nasceu</label>
+<input type="text" id="m-lugar" maxlength="120" placeholder="Campinas, SP" autocomplete="off" aria-describedby="m-erro">
+<label for="m-contato">WhatsApp ou e-mail, se quiser</label>
+<input type="text" id="m-contato" maxlength="120" autocomplete="off">
+<p class="suave">Vale para os próximos pedidos. Só quem atende lê.</p><p class="erro" id="m-erro"></p>
+<button class="principal" id="m-guardar">Guardar os meus dados</button></form>
+<button id="d-baixar">Baixar os meus dados</button><button id="d-apagar" class="perigo">Apagar os meus dados</button>
 <div id="d-caixa" hidden><p class="solto" id="d-texto"></p><label for="d-campo">Para confirmar, escreva apagar</label><input type="text" id="d-campo" autocomplete="off" autocapitalize="none"><button id="d-sim" class="perigo">Apagar tudo agora</button><button id="d-nao">Não apagar</button></div>
 </div></section>
 <section aria-labelledby="t-regras"><h2 id="t-regras">Regras e uso dos dados</h2><button class="dobra" aria-expanded="false" aria-controls="regras-caixa">Ver regras, prazo e uso dos dados</button><div id="regras-caixa" hidden><p class="solto" id="regras"></p><ul class="lista" id="prazos"></ul><p class="solto" id="reembolso"></p><div id="privacidade2"></div></div></section>

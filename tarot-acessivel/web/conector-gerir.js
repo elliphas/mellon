@@ -2,7 +2,7 @@
 // Carregado depois de conector-mais.js (usa cnPedir, fcCofre, fcOpc, fnLigada, mmGravar) e de ajustes-dados.js.
 //
 // Regras:
-//   Nada muda sozinho: os pedidos só são aplicados em Buscar consultas do Claude, na ordem em que foram feitos, e uma vez só.
+//   Nada muda sozinho: os pedidos só são aplicados em Buscar do Claude, na ordem em que foram feitos, e uma vez só.
 //   Se o que está aqui não é o que o Claude conhecia, o app pergunta. O que apaga, junta ou mexe em cobrança, pergunta sempre.
 //   Função desligada ou de outro perfil: o pedido fica no servidor, sem mudar nada.
 //   O retrato (ajustes, baralhos, minhas tiragens, combos, materiais, tiragens guardadas e cobranças) nasce desligado e vai cifrado.
@@ -384,7 +384,7 @@ async function gaReceberPedidos(l) {
   if (fizemos.length) f.unshift(csPlural(fizemos.length, 'mudança feita', 'mudanças feitas') + ': ' + fizemos.slice(0, 3).join(' ') + (fizemos.length > 3 ? ' E mais ' + (fizemos.length - 3) + '.' : ''));
   if (conta.recusado) f.push(csPlural(conta.recusado, 'mudança não feita', 'mudanças não feitas') + ', como você escolheu');
   if (conta.outro) f.push(csPlural(conta.outro, 'mudança é', 'mudanças são') + ' de outro perfil. Abra o outro perfil e busque lá');
-  if (conta.desligada) f.push(csPlural(conta.desligada, 'mudança espera', 'mudanças esperam') + ' uma função desligada em Ajustes, Conector do Claude');
+  if (conta.desligada) f.push(csPlural(conta.desligada, 'mudança espera', 'mudanças esperam') + ' uma função desligada em Claude, O que o Claude pode fazer');
   if (conta.ruim) f.push(csPlural(conta.ruim, 'mudança não abriu', 'mudanças não abriram') + ' com a sua senha');
   return f.map((t) => t.replace(/\.$/, ''));
 }

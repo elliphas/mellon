@@ -3,6 +3,7 @@
 // Rotas de fora (qualquer pessoa):
 //   GET  /  /c  /loja.js  /cliente.js  /estilo.css    as páginas (paginas/)
 //   GET  /api/loja                    pacotes, serviços e textos. Nunca a chave Pix nem nada de cliente
+//   POST /api/dados                   o cadastro corrigido por quem é cliente: nome, contato e nascimento (os dois últimos, fechados)
 //   GET  /api/imagem/<código>         a foto e a capa da loja, que quem atende mandou
 //   GET  /previa  /previa-loja  /api/previa    a prévia da aparência, só com o código que o app pede (1 hora)
 //   POST /api/cadastro                cria a página de um cliente
@@ -258,6 +259,7 @@ export class Loja {
       if (rota === 'POST telegram') return json(await this.codigoCliente(c));
       if (rota === 'DELETE telegram') { delete c.tg; await this.st.put('c:' + c.id, c); return json({ ok: true }); }
       if (!c.aceite || c.aceite.versao !== LJ_PRIVACIDADE) throw new Problema('Primeiro, leia e aceite o uso dos dados.', 403);
+      if (rota === 'POST dados') return json(await this.mudarDados(c, corpo));
       if (rota === 'POST cupom') { this.frear('cup:' + c.id, 10, 60000); const cfg = await this.cfg(), k = await cupomPara(this, c, corpo.codigo, cfg); return json({ codigo: k.id, tipo: k.tipo, valor: k.valor, texto: falarCupom(k).replace(/, até \d+ usos?/, ''), pacotes: Object.fromEntries(cfg.pacotes.filter((x) => x.ativo).map((x) => [x.id, comCupom(x, k)])) }); }
       if (!idServe(id)) throw new Problema('Não há nada aqui.', 404);
       if (rota === 'PUT depoimento') { await escreverDepoimento(this, c, id, corpo); return json({ ok: true }); }
@@ -290,6 +292,15 @@ export class Loja {
       compras: (await this.lista('o:' + c.id + ':')).sort(recente).slice(0, 50).map((o) => this.compraVer(o, cfg)), pedidos: pedidos.map((p) => this.pedidoVer(p)),
       refazer: pedidos.filter((p) => this.aberta(p, 'p') && p.dono !== d.pub).map((p) => p.id)
     };
+  }
+  /** Quem é cliente completa ou corrige o cadastro. O servidor só vê o nome: contato e nascimento chegam fechados. */
+  async mudarDados(c, corpo) {
+    const d = await this.dono();
+    if (!d || corpo.dono !== d.pub) throw new Problema('A loja mudou enquanto esta página estava aberta. Recarregue e tente de novo.', 409);
+    this.frear('dados:' + c.id, 10, 600000);
+    c.nome = nomePessoa(corpo.nome); c.paraDono = selo(corpo.paraDono, 6000); c.meu = selo(corpo.meu, 6000); c.dono = d.pub;
+    await this.st.put('c:' + c.id, c);
+    return { ok: true, nome: c.nome };
   }
   /** O app de quem atende mudou de chave: a página fecha de novo, para a chave nova, o que é preciso. */
   async resselar(c, corpo) {

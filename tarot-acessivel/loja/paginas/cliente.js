@@ -32,16 +32,39 @@ async function entrar() {
   $('aceite').hidden = true; mostrar();
   $('k-lembrar').checked = lembrada() === segredo;
   await refazerSelos();
+  await porMeus();
   await desenhar();
   ordenar();
 }
+// ---------------------------------------------------------------- o cadastro: nome, nascimento e contato
+let meus = {}; // {contato, nascimento}, aberto só neste aparelho
+async function porMeus() {
+  try { meus = await seloAbrir(priv, eu.meu); } catch (e) { meus = {}; }
+  const n = meus.nascimento || {}; $('m-nome').value = n.nome || eu.nome; $('m-data').value = n.data ? n.data.split('-').reverse().join('/') : ''; $('m-hora').value = n.hora || ''; $('m-lugar').value = n.lugar || ''; $('m-contato').value = meus.contato || '';
+  $('m-diz').textContent = n.data ? 'O seu cadastro está completo.' : 'Falta a sua data e a cidade de nascimento. Com elas, o mapa e os cálculos já vêm preenchidos nos pedidos.';
+  porNascimento();
+}
+/** Os dados de quem pede já vêm escritos no pedido; dá para mudar ali. */
+function porNascimento() { const n = meus.nascimento; if (!n || $('f-n-nome').value || $('f-n-data').value) return; $('f-n-nome').value = n.nome || ''; $('f-n-data').value = n.data ? n.data.split('-').reverse().join('/') : ''; $('f-n-hora').value = n.hora || ''; $('f-n-lugar').value = n.lugar || ''; }
+$('m-form').addEventListener('submit', (ev) => {
+  ev.preventDefault();
+  trabalhar($('m-guardar'), async () => {
+    const mal = (campo, msg) => { $('m-erro').textContent = msg; $(campo).setAttribute('aria-invalid', 'true'); $(campo).focus(); falar(msg, true); };
+    $('m-erro').textContent = ''; $('m-form').querySelectorAll('[aria-invalid]').forEach((x) => x.removeAttribute('aria-invalid'));
+    const nome = $('m-nome').value.trim(); if (nome.length < 2) return mal('m-nome', 'Escreva o seu nome completo.');
+    const n = lerNascimento('m-', nome); if (n.erro) return mal(n.campo, n.erro);
+    const novo = { contato: $('m-contato').value.trim(), nascimento: n };
+    try { await pedir('POST', '/api/dados', { dono: eu.loja.dono, nome, paraDono: await seloFechar(eu.loja.dono, Object.assign({ priv }, novo)), meu: await seloFechar(eu.pub, novo) }); } catch (e) { $('m-erro').textContent = e.message; throw e; }
+    eu = await buscarEu(); ['nome', 'data', 'hora', 'lugar'].forEach((x) => { $('f-n-' + x).value = ''; }); receber(); await porMeus(); falar('Dados guardados.');
+  });
+});
 /** O aplicativo de quem atende mudou de chave: fecha de novo, para a chave nova. */
 async function refazerSelos() {
   if (!eu.loja.dono || (eu.dono === eu.loja.dono && !eu.refazer.length)) return;
   try {
-    const pedidos = {}, contato = (await seloAbrir(priv, eu.meu)).contato;
+    const pedidos = {}, meu = await seloAbrir(priv, eu.meu);
     for (const id of eu.refazer) pedidos[id] = await seloFechar(eu.loja.dono, await seloAbrir(priv, eu.pedidos.find((p) => p.id === id).copia));
-    await pedir('POST', '/api/selo', { dono: eu.loja.dono, paraDono: await seloFechar(eu.loja.dono, { priv, contato }), pedidos });
+    await pedir('POST', '/api/selo', { dono: eu.loja.dono, paraDono: await seloFechar(eu.loja.dono, Object.assign({}, meu, { priv })), pedidos });
   } catch (e) { /* fica para a próxima vez */ }
 }
 /** Redesenha uma parte só se ela mudou, e devolve o foco ao mesmo botão. */
@@ -186,7 +209,6 @@ $('f-servico').onchange = desenharForm;
 $('f-outro').onclick = () => { sobre = null; desenharForm(); $($('pedir').hidden ? 't-pedir' : 'f-servico').focus(); };
 function pedirSobre(s, p) { sobre = { servico: s.id, pedido: p.id }; $('f-erro').textContent = ''; desenharForm(); $('f-pergunta').focus(); falar($('f-para').textContent + ' ' + $('f-custo').textContent); }
 function errar(campo, msg) { $('f-erro').textContent = msg; if (campo) { $(campo).setAttribute('aria-invalid', 'true'); $(campo).focus(); } falar(msg, true); }
-function dataCerta(t) { const m = t.match(/^(\d{1,2})[/. -]?(\d{1,2})[/. -]?(\d{4})$/), d = m && new Date(Date.UTC(+m[3], +m[2] - 1, +m[1])); return d && d.getUTCDate() === +m[1] && d.getUTCMonth() === +m[2] - 1 && d <= new Date() && +m[3] > 1850 ? m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0') : ''; }
 let pedidoId = '';
 $('pedir').addEventListener('submit', (ev) => {
   ev.preventDefault();
@@ -207,7 +229,7 @@ $('pedir').addEventListener('submit', (ev) => {
     try {
       await pedir('PUT', '/api/pedido/' + pedidoId, { servico: s.id, preco: precoDe(s), sobre: sobre ? sobre.pedido : undefined, dono: eu.loja.dono, cif: await seloFechar(eu.loja.dono, o), copia: await seloFechar(eu.pub, o) });
     } catch (e) { if (e.status) pedidoId = ''; $('f-erro').textContent = e.message; throw e; }
-    pedidoId = ''; sobre = null; $('pedir').reset(); await atualizar(); $('t-pedidos').focus();
+    pedidoId = ''; sobre = null; $('pedir').reset(); porNascimento(); await atualizar(); $('t-pedidos').focus();
     falar('Pedido mandado: ' + s.nome + '. ' + (custa ? creditos(custa) + (custa === 1 ? ' reservado.' : ' reservados.') : ''));
   });
 });
@@ -323,9 +345,9 @@ function tiragem(p, i) {
   const o = abertas.get(i.id), leitura = textoDe(p, i);
   if (!o) return [el('p', { classe: 'erro' }, 'A foto de uma tiragem não abriu. Fale com quem atende.'), leitura && el('p', { classe: 'solto' }, leitura)];
   const c = o.cartas || [], id = 'cartas-' + i.id, aberto = desdobrados.has(id), quantas = c.length + (c.length === 1 ? ' carta' : ' cartas');
-  const im = el('img', { classe: 'imagem', width: Number(o.w) || 800, height: Number(o.h) || 600, alt: 'Foto das cartas. ' + (c.length > 13 ? quantas + '. Os nomes estão em Cartas desta tiragem.' : c.join('. ') + '.') }), aviso = el('div', { hidden: true });
+  const im = el('img', { classe: 'imagem', width: Number(o.w) || 800, height: Number(o.h) || 600, alt: o.alt ? String(o.alt) : 'Foto das cartas. ' + (c.length > 13 ? quantas + '. Os nomes estão em Cartas desta tiragem.' : c.join('. ') + '.') }), aviso = el('div', { hidden: true });
   im.onload = () => { im.width = im.naturalWidth; im.height = im.naturalHeight; };
-  const tenta = async () => { try { await porFoto(p, i, im); im.hidden = false; if (aviso.contains(document.activeElement)) { b.focus(); falar('A foto de ' + o.nome + ' chegou.'); } aviso.hidden = true; } catch (e) { im.hidden = true; aviso.replaceChildren(el('p', {}, 'A foto desta tiragem não veio.'), botao('ft-' + i.id, 'Tentar de novo a foto de ' + o.nome, tenta)); aviso.hidden = false; } };
+  const tenta = async () => { try { await porFoto(p, i, im); im.hidden = false; if (aviso.contains(document.activeElement)) { b.focus(); falar('A imagem de ' + o.nome + ' chegou.'); } aviso.hidden = true; } catch (e) { im.hidden = true; aviso.replaceChildren(el('p', {}, o.alt ? 'Esta imagem não veio.' : 'A foto desta tiragem não veio.'), botao('ft-' + i.id, 'Tentar de novo a ' + (o.alt ? 'imagem' : 'foto') + ' de ' + o.nome, tenta)); aviso.hidden = false; } };
   im.pedirFoto = tenta; if (urls.has(i.id)) im.src = urls.get(i.id); else vigia.observe(im);
   const caixa = el('ul', { id, classe: 'lista', hidden: !aberto }, c.map((x) => el('li', {}, x))), b = el('button', { type: 'button', classe: 'dobra', 'data-chave': id, 'aria-expanded': String(aberto), 'aria-controls': id }, 'Cartas desta tiragem: ' + o.nome + ', ' + quantas);
   dobrar(b, caixa, (sim) => { if (sim) desdobrados.add(id); else desdobrados.delete(id); });
@@ -366,7 +388,7 @@ function parteDoLivro(p, fotos) {
     if (i.foto && abertas.get(i.id)) {
       const o = abertas.get(i.id), f = fotos.get(i.id), leitura = textoDe(p, i);
       b.push(['H4', o.nome]);
-      if (f) b.push(['IMG', { bytes: f, alt: 'Foto das cartas de ' + o.nome + '. Os nomes estão a seguir.' }]);
+      if (f) b.push(['IMG', { bytes: f, alt: o.alt ? String(o.alt) : 'Foto das cartas de ' + o.nome + '. Os nomes estão a seguir.' }]);
       if ((o.cartas || []).length) b.push(['P', 'Cartas: ' + o.cartas.join('; ') + '.']);
       if (leitura) b.push(['P', leitura]);
       return;
@@ -410,7 +432,7 @@ $('tg-ligar').onclick = () => trabalhar($('tg-ligar'), async () => { const r = a
 $('tg-parar').onclick = () => trabalhar($('tg-parar'), async () => { await pedir('DELETE', '/api/telegram'); await atualizar(); $('tg-ligar').focus(); falar('Avisos parados.'); });
 $('d-baixar').onclick = () => trabalhar($('d-baixar'), async () => {
   await atualizar();
-  const o = { nome: eu.nome, contato: (await seloAbrir(priv, eu.meu)).contato, desde: new Date(eu.desde).toISOString(), saldo: eu.saldo, extrato: eu.extrato, compras: eu.compras.map(({ pix, ...c }) => c), pedidos: eu.pedidos.map((p) => ({ servico: p.servico.nome, estado: p.estado, criado: new Date(p.criado).toISOString(), enviado: abertas.get('q' + p.id), motivo: (abertas.get('m' + p.id) || {}).texto, resposta: p.itens.map((i) => abertas.get(i.id)), depoimento: eu.falas[p.id] })) };
+  const m = await seloAbrir(priv, eu.meu), o = { nome: eu.nome, contato: m.contato, nascimento: m.nascimento, desde: new Date(eu.desde).toISOString(), saldo: eu.saldo, extrato: eu.extrato, compras: eu.compras.map(({ pix, ...c }) => c), pedidos: eu.pedidos.map((p) => ({ servico: p.servico.nome, estado: p.estado, criado: new Date(p.criado).toISOString(), enviado: abertas.get('q' + p.id), motivo: (abertas.get('m' + p.id) || {}).texto, resposta: p.itens.map((i) => abertas.get(i.id)), depoimento: eu.falas[p.id] })) };
   const a = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify(o, null, 2)], { type: 'application/json' })), download: 'meus-dados.json' });
   document.body.append(a); a.click(); a.remove(); falar('Arquivo com os seus dados pronto.');
 });
