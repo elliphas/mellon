@@ -2,6 +2,7 @@
 name: revisor
 description: Revisor (Sonnet) só de leitura para a palavra-chave "revisão": lista bugs e falhas de TalkBack/NVDA de um app sem editar nada. Use quando a pessoa pedir revisão, olhar bugs ou checar acessibilidade de um app.
 context: fork
+background: true
 model: sonnet
 allowed-tools: Read, Grep, Glob
 ---

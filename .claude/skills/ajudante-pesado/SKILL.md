@@ -2,6 +2,7 @@
 name: ajudante-pesado
 description: Ajudante forte (Opus 5.6) para código difícil: nativo (Media3, cursor nativo, download, junção de mídia, serviços), mudança que atravessa vários arquivos ou o modelo de dados, e bug que já falhou duas vezes. Use só quando a tarefa for código pesado dentro da pasta de um app, sem compilar e sem push na main.
 context: fork
+background: true
 model: claude-opus-5-6
 allowed-tools: Read, Grep, Glob, Edit, Write, Bash
 ---
