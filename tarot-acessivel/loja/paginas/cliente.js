@@ -41,11 +41,18 @@ let meus = {}; // {contato, nascimento}, aberto só neste aparelho
 async function porMeus() {
   try { meus = await seloAbrir(priv, eu.meu); } catch (e) { meus = {}; }
   const n = meus.nascimento || {}; $('m-nome').value = n.nome || eu.nome; $('m-data').value = n.data ? n.data.split('-').reverse().join('/') : ''; $('m-hora').value = n.hora || ''; $('m-lugar').value = n.lugar || ''; $('m-contato').value = meus.contato || '';
-  $('m-diz').textContent = n.data ? 'O seu cadastro está completo.' : 'Falta a sua data e a cidade de nascimento. Com elas, o mapa e os cálculos já vêm preenchidos nos pedidos.';
+  const falta = [!n.data && 'a sua data de nascimento', !n.lugar && 'a sua cidade de nascimento'].filter(Boolean).join(' e ');
+  $('m-diz').textContent = falta ? 'Falta ' + falta + '. Com data e cidade, o mapa e os cálculos já vêm preenchidos nos pedidos.' : 'O seu cadastro está completo.';
   porNascimento();
 }
 /** Os dados de quem pede já vêm escritos no pedido; dá para mudar ali. */
-function porNascimento() { const n = meus.nascimento; if (!n || $('f-n-nome').value || $('f-n-data').value) return; $('f-n-nome').value = n.nome || ''; $('f-n-data').value = n.data ? n.data.split('-').reverse().join('/') : ''; $('f-n-hora').value = n.hora || ''; $('f-n-lugar').value = n.lugar || ''; }
+function porNascimento() {
+  const n = meus.nascimento; if (!n) return;
+  const br = n.data ? n.data.split('-').reverse().join('/') : '', por = (c, v) => { if (v && !$('f-n-' + c).value) $('f-n-' + c).value = v; };
+  // nome ou data de outra pessoa no pedido: não mistura
+  if (($('f-n-nome').value && n.nome && $('f-n-nome').value !== n.nome) || ($('f-n-data').value && br && $('f-n-data').value !== br)) return;
+  por('nome', n.nome); por('data', br); por('hora', n.hora); por('lugar', n.lugar);
+}
 $('m-form').addEventListener('submit', (ev) => {
   ev.preventDefault();
   trabalhar($('m-guardar'), async () => {
