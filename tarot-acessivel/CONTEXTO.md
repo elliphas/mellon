@@ -8,7 +8,7 @@
 - **Planos e testes:** `PLANO.md` (fases dos oráculos); testes do motor do mapa: `node tarot-acessivel/ferramentas/testar_mapa.js` e `testar_sinastria.js`.
 
 ## Estado Atual
-**Pedido da loja numa tela só, telas reorganizadas e cadastro (27/12/2026), 1.70 pronta em código, não compilada:**
+**Pedido da loja numa tela só, telas reorganizadas e cadastro (27/12/2026), 1.70 mandada compilar, conector 1.8.0:**
 - `web/loja-pedido.js` cuida do pedido: Jogar o padrão, mapa, sinastria e numerologia calculados ao abrir, Pedir o texto ao Claude, Buscar do Claude (o texto cai no campo vazio) e Conferir e publicar (diz o que vai e avisa se faltar imagem). Ficha e consulta se preenchem por trás (`ljGarantirConsulta`). Outros oráculos (I Ching, runas de mesa, método europeu) ainda abrem a consulta.
 - Ao Claude vai `jogo` só nos pedidos em que se tocou em Pedir o texto: cartas, ou signos, casas, aspectos e números. Nunca data, hora, cidade nem nomes. O cálculo só vai de quem aceitou a privacidade 3 (`LJ_PRIVACIDADE_CALCULO`). O nascimento que a loja pôs na ficha (`nascLoja`) também não vai pelo envio de fichas.
 - `rascunho_loja` usa as cartas do pedido, sem consulta. `publicar_resposta_loja` avisa que a roda do mapa não vai por lá.
