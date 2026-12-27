@@ -263,10 +263,12 @@
   <p class="ajuda">Fichas são dados de outras pessoas. Elas vão cifradas e ficam trancadas com a sua senha. O que o Claude ler fica escrito no histórico da conversa, mesmo depois de trancar ou zerar.</p>
   <h3>Senha</h3>
   <p id="fc-estado"></p>
+  <label for="fc-tempo">Tempo destravado</label>
+  <select id="fc-tempo"><option value="30">30 minutos</option><option value="120">2 horas</option><option value="480">8 horas</option><option value="1440">24 horas</option></select>
   <button id="fc-destravar" class="principal" hidden>Destravar por 30 minutos</button>
   <button id="fc-trancar" hidden>Trancar agora</button>
   <button id="fc-senha">Criar a senha</button>
-  <p class="ajuda">Destravar aqui evita escrever a senha na conversa. Depois de 30 minutos tranca sozinho. Três senhas erradas bloqueiam, e só esta tela libera.</p>
+  <p class="ajuda">Destravar aqui evita escrever a senha na conversa. Passado o tempo escolhido, tranca sozinho. O tempo vale também quando a senha é escrita no Claude. Quanto maior, mais tempo as fichas ficam abertas. Três senhas erradas bloqueiam, e só esta tela libera.</p>
   <h3>O que vai para o Claude</h3>
   <label class="marca"><input type="checkbox" id="fc-mandar"> Mandar as fichas dos consulentes deste perfil</label>
   <p class="ajuda">Ligado, manda agora e depois só o que mudar, quando a tela inicial abrir. Desligar tira as fichas do servidor. Para deixar uma pessoa de fora, abra a ficha dela.</p>

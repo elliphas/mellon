@@ -8,6 +8,8 @@
 - **Planos e testes:** `PLANO.md` (fases dos oráculos); testes do motor do mapa: `node tarot-acessivel/ferramentas/testar_mapa.js` e `testar_sinastria.js`.
 
 ## Estado Atual
+**Tempo destravado (27/12/2026), conector 1.4.1, 1.65 (mandada compilar em 27/12/2026):** em Fichas e consultas no Claude, escolher 30 min, 2 h, 8 h ou 24 h. Só o app muda (`POST /api/cofre/tempo`); vale também para a senha escrita no chat. Testado no navegador com servidor local; Cloudflare e aparelho não.
+
 **Gerir o Ânima pelo Claude (27/12/2026), conector 1.4.0, 1.64 (mandada compilar em 27/12/2026):**
 - `conector/gerir.mjs`: editar, criar, juntar e apagar ficha; editar e apagar consulta ou resultado; acrescentar resultado; tiragens guardadas; baralhos; minhas tiragens; combos; materiais; cobranças; ajustes (`web/ajustes-dados.js`); como usar; fotos das cartas (`ver_cartas`, imagem com o nome em texto, até 4 por vez). São 48 funções em `web/funcoes-dados.js`.
 - Toda mudança é um pedido cifrado (`p:`), com cofre aberto e duas chamadas (prévia e código). O app (`web/conector-gerir.js`) aplica em Buscar consultas do Claude: pergunta se o que está aqui é outro, e sempre para apagar, juntar e cobrar. Função desligada ou outro perfil: o pedido espera.

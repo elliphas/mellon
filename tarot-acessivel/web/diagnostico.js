@@ -5,6 +5,13 @@
 // ou, se não houver, a mais nova que existir.
 // Cada item: [texto, aviso]. O aviso diz o que já foi conferido e onde.
 const DIAG_LISTAS = {
+  '1.65': [
+    ['Tempo destravado (novo)', [
+      ['Perfil e ajustes, Fichas e consultas no Claude, Tempo destravado: escolher 2 horas e tocar em Destravar. A hora falada é daqui a 2 horas.', 'testado no navegador com servidor local; aparelho não testado'],
+      ['Com 2 horas escolhidas, trancar e destravar escrevendo a senha no Claude: ele responde 2 horas.', 'testado com servidor local; claude.ai não testado'],
+      ['Ainda destravado, voltar para 30 minutos: a hora de trancar encurta.', 'testado com servidor local']
+    ]]
+  ],
   '1.64': [
     ['Corrigir, juntar e apagar pelo Claude (novo)', [
       ['No Claude: corrige a data de nascimento dessa pessoa. Ele mostra o que muda e espera o sim. No app, Consulentes, Buscar consultas do Claude: a ficha muda.', 'testado no navegador com servidor local; aparelho e claude.ai não testados'],

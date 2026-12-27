@@ -126,6 +126,16 @@ class Guarda {
     await fala(/Destravado até/, () => p.click('#fc-destravar'));
     ok((await mcp('listar_fichas')).length === 2, 'o botão libera e destrava, sem senha no chat');
 
+    // ---- tempo escolhido no app
+    await fala(/passa a durar 2 horas/, () => p.selectOption('#fc-tempo', '120'));
+    await fala(/Destravado até/, () => p.click('#fc-destravar'));
+    ok(caixa().m.get('aberto').ate - relogio() > 119 * 60000, 'o botão abre por 2 horas');
+    await mcp('trancar');
+    ok(/2 horas/.test(JSON.stringify(await mcp('destrancar', { senha: 'lua pedra e rio' }))), 'a senha no chat também abre por 2 horas');
+    await fala(/passa a durar 30 minutos/, () => p.selectOption('#fc-tempo', '30'));
+    ok(caixa().m.get('aberto').ate - relogio() <= 30 * 60000 + 1000, 'tempo menor encurta o que estava aberto');
+    await fala(/Destravado até/, () => p.click('#fc-destravar'));
+
     // ---- 30 minutos
     const alarme = caixa().alarme;
     ok(alarme - relogio() <= 30 * 60000 + 1000, 'o servidor marcou a hora de trancar');
