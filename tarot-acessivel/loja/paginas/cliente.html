@@ -10,23 +10,27 @@
 </head>
 <body>
 <main>
+<p class="cartao aviso" id="previa" hidden><strong>Prévia.</strong> Só você vê, e nada aqui é mandado. <a id="previa-outra" href="/previa"></a></p>
 <header>
-<svg class="enfeite" viewBox="0 0 100 100" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="50" cy="50" r="44"/><circle cx="50" cy="50" r="39" stroke-dasharray="1 5" stroke-linecap="round"/><path d="M50 18 L56 44 L82 50 L56 56 L50 82 L44 56 L18 50 L44 44 Z" fill="currentColor" stroke="none"/><path d="M30 30 L40 40 M70 30 L60 40 M30 70 L40 60 M70 70 L60 60"/><circle cx="50" cy="50" r="5" fill="var(--cartao)"/></svg>
+<img id="capa" alt="" hidden>
+<img id="logo" alt="" hidden>
+<svg id="enfeite" class="enfeite" viewBox="0 0 100 100" aria-hidden="true" focusable="false" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="50" cy="50" r="44"/><circle cx="50" cy="50" r="39" stroke-dasharray="1 5" stroke-linecap="round"/><path d="M50 18 L56 44 L82 50 L56 56 L50 82 L44 56 L18 50 L44 44 Z" fill="currentColor" stroke="none"/><path d="M30 30 L40 40 M70 30 L60 40 M30 70 L40 60 M70 70 L60 60"/><circle cx="50" cy="50" r="5" fill="var(--cartao)"/></svg>
 <h1 id="nome" tabindex="-1">Abrindo a sua página</h1>
+<p class="abre solto" id="saudacao" hidden></p>
 </header>
 <noscript><p class="cartao">Esta página precisa do JavaScript ligado no navegador.</p></noscript>
 <div id="fechada" class="cartao aviso" hidden><p id="fechada-texto"></p><button id="fechada-de-novo">Tentar de novo</button> <a class="botao" href="/">Ir para a loja</a></div>
-<section id="aceite" hidden aria-labelledby="t-aceite"><h2 id="t-aceite" tabindex="-1">Antes de começar</h2><div class="cartao"><div id="privacidade"></div><button class="principal" id="aceitar">Li e concordo</button></div></section>
+<section id="aceite" hidden aria-labelledby="t-aceite"><h2 id="t-aceite" tabindex="-1">Antes de começar</h2><div class="cartao"><p id="priv-curta"></p><button type="button" class="dobra" aria-expanded="false" aria-controls="privacidade">Ler tudo sobre o uso dos dados</button><div id="privacidade" hidden></div><button class="principal" id="aceitar">Li e concordo</button></div></section>
 <div id="corpo" hidden>
 <p class="cartao aviso solto" id="pausa" hidden></p>
-<section class="cartao saldo" aria-labelledby="t-saldo"><h2 id="t-saldo" class="fala">Saldo</h2><p id="saldo"></p><p class="suave" id="saldo-mais"></p></section>
+<section class="cartao saldo" aria-labelledby="t-saldo"><h2 id="t-saldo" class="fala">Saldo</h2><p id="saldo"></p><button type="button" class="principal" id="ir-comprar">Comprar créditos</button><p class="suave" id="saldo-mais"></p></section>
 <section id="s-compras" aria-labelledby="t-compras" hidden><h2 id="t-compras" tabindex="-1">Compras em andamento</h2><div class="pilha" id="compras"></div></section>
-<section aria-labelledby="t-pedir"><h2 id="t-pedir" tabindex="-1">Fazer um pedido</h2>
+<section id="s-pedir" aria-labelledby="t-pedir"><h2 id="t-pedir" tabindex="-1">Fazer um pedido</h2>
 <form id="pedir" class="cartao" novalidate>
-<label for="f-servico">O que você quer</label>
-<select id="f-servico" aria-describedby="f-desc"></select>
-<p class="suave" id="f-desc"></p>
-<div id="f-sobre-caixa" hidden><label for="f-sobre">Sobre qual resposta</label><select id="f-sobre"></select></div>
+<div id="f-servico-caixa"><label for="f-servico">O que você quer</label>
+<select id="f-servico" aria-describedby="f-desc"></select></div>
+<div id="f-para-caixa" hidden><p id="f-para"></p><button type="button" id="f-outro">Fazer outro pedido</button></div>
+<div class="suave com-icone"><span id="f-icone"></span><span id="f-desc"></span></div>
 <div id="f-pergunta-caixa"><label for="f-pergunta" id="f-pergunta-rot">Sua pergunta</label><textarea id="f-pergunta" rows="4" maxlength="3000" aria-describedby="f-erro"></textarea></div>
 <div id="f-detalhes-caixa" hidden><label for="f-detalhes">Contexto, se quiser</label><textarea id="f-detalhes" rows="3" maxlength="3000"></textarea></div>
 <fieldset id="f-nascimento-caixa" hidden><legend>Seus dados de nascimento</legend>
@@ -43,20 +47,29 @@
 <p class="erro" id="f-erro"></p>
 <button class="principal" id="f-mandar">Mandar o pedido</button>
 </form></section>
-<section aria-labelledby="t-pedidos"><h2 id="t-pedidos" tabindex="-1">Pedidos e respostas</h2><p id="sem-pedidos">Nenhum pedido ainda.</p><div class="pilha" id="pedidos"></div></section>
-<section aria-labelledby="t-comprar"><h2 id="t-comprar" tabindex="-1">Comprar créditos</h2><form id="cupom" hidden novalidate><label for="cp-campo">Cupom, se tiver</label><input type="text" id="cp-campo" maxlength="30" autocomplete="off" autocapitalize="characters" aria-describedby="cp-texto"><button id="cp-usar">Usar o cupom</button><p id="cp-texto" class="suave"></p></form><ul class="grade" id="pacotes"></ul><p id="sem-pacotes" hidden>Nenhum pacote à venda agora.</p></section>
+<section id="s-pedidos" aria-labelledby="t-pedidos"><h2 id="t-pedidos" tabindex="-1">Pedidos e respostas</h2><p id="sem-pedidos">Ainda não há nada por aqui. O seu primeiro pedido vai aparecer neste lugar.</p><div class="pilha" id="pedidos"></div></section>
+<section id="s-livro" aria-labelledby="t-livro" hidden><h2 id="t-livro" tabindex="-1">Livro de leituras</h2><div class="cartao"><p id="lv-desc"></p><p id="lv-tem"></p>
+<button type="button" class="principal" id="lv-comprar">Comprar o livro</button>
+<div id="lv-caixa" hidden><p id="lv-custo"></p><button type="button" class="principal" id="lv-sim">Confirmar a compra</button><button type="button" id="lv-nao">Não comprar</button></div>
+<button type="button" class="principal" id="lv-baixar" hidden>Baixar o meu livro em PDF</button></div></section>
+<section aria-labelledby="t-comprar"><h2 id="t-comprar" tabindex="-1">Comprar créditos</h2><form id="cupom" hidden novalidate><label for="cp-campo">Cupom, se tiver</label><input type="text" id="cp-campo" maxlength="30" autocomplete="off" autocapitalize="characters" aria-describedby="cp-texto"><button id="cp-usar">Usar o cupom</button><p id="cp-texto" class="suave"></p></form><ul class="grade" id="pacotes"></ul><p id="sem-pacotes" hidden>Nenhum crédito à venda agora.</p>
+<form id="avulso" class="cartao" hidden novalidate><h3 id="t-avulso">Escolher a quantidade</h3><p id="av-diz"></p><ul class="lista" id="av-faixas" hidden></ul>
+<label for="av-n" id="av-rot">Quantos créditos</label><input type="text" id="av-n" inputmode="numeric" maxlength="7" autocomplete="off" aria-describedby="av-erro"><p class="erro" id="av-erro"></p>
+<button class="principal" id="av-ver">Ver o total</button>
+<div id="av-caixa" hidden><p class="preco" id="av-total"></p><p id="av-conta"></p><button type="button" class="principal" id="av-sim">Confirmar e gerar o Pix</button><button type="button" id="av-nao">Mudar a quantidade</button></div></form></section>
+<section aria-labelledby="t-faq" id="s-faq" hidden><h2 id="t-faq" tabindex="-1">Perguntas frequentes</h2><div id="faq" class="faq"></div></section>
 <section aria-labelledby="t-extrato"><h2 id="t-extrato">Extrato</h2><button class="dobra" aria-expanded="false" aria-controls="extrato">Ver todos os lançamentos</button><ul class="servicos" id="extrato" hidden></ul></section>
-<section aria-labelledby="t-conta"><h2 id="t-conta">Minha conta</h2><div class="cartao">
+<section aria-labelledby="t-conta"><h2 id="t-conta">Minha conta</h2><button class="dobra" aria-expanded="false" aria-controls="conta-caixa">Ver avisos, link e meus dados</button><div class="cartao" id="conta-caixa" hidden>
 <div id="tg-caixa"><h3>Avisos no Telegram</h3><p id="tg-texto"></p><button id="tg-ligar">Receber avisos no Telegram</button><a class="botao principal" id="tg-link" hidden target="_blank" rel="noopener noreferrer">Abrir o Telegram e tocar em Iniciar</a><button id="tg-parar" hidden>Parar os avisos</button></div>
 <div id="ind-caixa" hidden><h3>Indicar a loja</h3><p id="ind-texto"></p><label for="ind-link">Link para indicar. Ele não abre a sua página</label><input type="text" id="ind-link" readonly><button id="ind-copiar">Copiar o link para indicar</button></div>
-<h3>Meu link</h3><p>O link é a sua chave. Se alguém viu, troque: o antigo para de abrir.</p>
-<label for="k-link">Link desta página</label><input type="text" id="k-link" readonly>
+<h3>Meu link</h3><p>O link é a sua chave. Se alguém viu, troque.</p>
+<button type="button" class="dobra" id="k-mostrar" aria-expanded="false" aria-controls="k-caixa">Mostrar o meu link</button><div id="k-caixa" hidden><label for="k-link">Link desta página</label><input type="text" id="k-link" readonly autocomplete="off"></div>
 <button id="k-copiar">Copiar o meu link</button><button id="k-trocar">Trocar o meu link</button>
 <label class="marca"><input type="checkbox" id="k-lembrar"> <span>Lembrar da minha página neste aparelho</span></label>
 <h3>Meus dados</h3><button id="d-baixar">Baixar os meus dados</button><button id="d-apagar" class="perigo">Apagar os meus dados</button>
 <div id="d-caixa" hidden><p class="solto" id="d-texto"></p><label for="d-campo">Para confirmar, escreva apagar</label><input type="text" id="d-campo" autocomplete="off" autocapitalize="none"><button id="d-sim" class="perigo">Apagar tudo agora</button><button id="d-nao">Não apagar</button></div>
 </div></section>
-<section aria-labelledby="t-regras"><h2 id="t-regras">Regras</h2><button class="dobra" aria-expanded="false" aria-controls="regras-caixa">Ver regras, prazo, devolução e uso dos dados</button><div id="regras-caixa" hidden><p class="solto" id="regras"></p><ul class="lista" id="prazos"></ul><p class="solto" id="reembolso"></p><div id="privacidade2"></div></div></section>
+<section aria-labelledby="t-regras"><h2 id="t-regras">Regras e uso dos dados</h2><button class="dobra" aria-expanded="false" aria-controls="regras-caixa">Ver regras, prazo e uso dos dados</button><div id="regras-caixa" hidden><p class="solto" id="regras"></p><ul class="lista" id="prazos"></ul><p class="solto" id="reembolso"></p><div id="privacidade2"></div></div></section>
 </div>
 </main>
 <div class="fala" id="fala" aria-live="polite"></div><div class="fala" id="alerta" aria-live="assertive"></div>

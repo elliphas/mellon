@@ -39,23 +39,56 @@ async function copiar(campo, dito) {
 /** Botão que abre e fecha uma parte (o <details> do navegador é lido errado por alguns leitores de tela). */
 function dobrar(b, caixa, aoMudar) { b.addEventListener('click', () => { const abre = caixa.hidden; caixa.hidden = !abre; b.setAttribute('aria-expanded', String(abre)); if (aoMudar) aoMudar(abre); }); }
 document.querySelectorAll('button.dobra').forEach((b) => dobrar(b, $(b.getAttribute('aria-controls'))));
+// a prévia que quem atende abre pelo Ânima: a mesma página, com o rascunho dos ajustes. Nada é mandado nem lembrado
+const PREVIA = location.pathname.startsWith('/previa');
 const LEMBRADO = 'loja.pagina';
 const lembrada = () => { try { const s = localStorage.getItem(LEMBRADO); return seloSegredoServe(s) ? s : ''; } catch (e) { return ''; } };
-function lembrar(s) { try { if (s) localStorage.setItem(LEMBRADO, s); else localStorage.removeItem(LEMBRADO); } catch (e) { /* navegador sem memória */ } }
+function lembrar(s) { if (PREVIA) return; try { if (s) localStorage.setItem(LEMBRADO, s); else localStorage.removeItem(LEMBRADO); } catch (e) { /* navegador sem memória */ } }
 const linkDe = (s) => location.origin + '/c#' + s;
+const descDe = (s) => s.desc + (s.volta ? ' Você recebe ' + creditos(s.volta) + ' de volta na compra.' : '');
 const falarBrinde = (b) => (!b ? '' : b.tipo === 'credito' ? 'Boas-vindas: quem cria a primeira página ganha ' + creditos(b.valor) + '.' : b.valor === 100 ? 'Boas-vindas: a primeira pergunta é grátis.' : 'Boas-vindas: a primeira pergunta tem ' + b.valor + ' por cento de desconto.');
-function vestir(l) { document.documentElement.dataset.tema = l.tema; }
+async function buscarPrevia() {
+  const cod = location.hash.slice(1), r = await chamar('GET', '/api/previa', null, cod), daLoja = location.pathname === '/previa-loja';
+  $('previa').hidden = false; $('previa-outra').href = (daLoja ? '/previa' : '/previa-loja') + '#' + cod; $('previa-outra').textContent = daLoja ? 'Ver a página do cliente' : 'Ver a página de entrada';
+  return r.loja;
+}
+/** O ícone do serviço. Só enfeite: o leitor de tela não o encontra. */
+function icone(s) {
+  const n = 'http://www.w3.org/2000/svg', v = document.createElementNS(n, 'svg'), p = document.createElementNS(n, 'path');
+  Object.entries({ class: 'icone', viewBox: '0 0 24 24', 'aria-hidden': 'true', focusable: 'false' }).forEach(([k, x]) => v.setAttribute(k, x)); p.setAttribute('d', (LJ_ICONES[ljIcone(s)] || LJ_ICONES.estrela)[1]); v.append(p); return v;
+}
+/** Cores, foto, capa e boas-vindas. */
+function vestir(l) {
+  const r = document.documentElement, p = ljPaletaDe(l.tema, l.cores); r.dataset.tema = l.tema;
+  if (p) Object.entries(p.cores).forEach(([k, v]) => r.style.setProperty('--' + k, v));
+  r.style.colorScheme = p ? (p.claro ? 'light' : 'dark') : '';
+  ['logo', 'capa'].forEach((k) => {
+    const i = (l.imagens || {})[k], e = $(k); if (!i) return;
+    e.onerror = () => { e.hidden = true; if (k === 'logo') $('enfeite').removeAttribute('hidden'); }; e.alt = i.alt; e.src = '/api/imagem/' + i.v; e.hidden = false; if (k === 'logo') $('enfeite').setAttribute('hidden', '');
+  });
+  $('saudacao').textContent = l.saudacao || ''; $('saudacao').hidden = !l.saudacao;
+}
+const falarFaixas = (a) => a.faixas.map((f) => el('li', {}, 'A partir de ' + creditos(f.de) + ', mais ' + f.bonus + ' de bônus.'));
+/** Perguntas frequentes: cada pergunta é um título com um botão que abre a resposta. */
+function mostrarFaq(l) {
+  $('s-faq').hidden = !(l.faq && l.faq.length); if ($('s-faq').hidden) return;
+  $('faq').replaceChildren(...l.faq.map((f) => { const id = 'fq-' + f.id, c = el('div', { id, hidden: true }, el('p', { classe: 'solto' }, ljPreencher(f.r, l))), b = el('button', { type: 'button', classe: 'dobra', 'aria-expanded': 'false', 'aria-controls': id }, f.p); dobrar(b, c); return el('div', { classe: 'pergunta' }, el('h3', {}, b), c); }));
+}
+const PRIV_CURTA = 'Só quem atende lê as suas perguntas, e pode usar o Claude, uma inteligência artificial, para ler e rascunhar a resposta. Nada é vendido. Você apaga tudo quando quiser.';
 function mostrarRegras(l) {
   $('regras').textContent = l.regras || ''; $('reembolso').textContent = l.reembolso ? 'Devolução: ' + l.reembolso : '';
-  $('prazos').replaceChildren(el('li', {}, 'Resposta em até ' + horas(l.prazo) + '. Se o pedido for recusado, os créditos voltam na hora.'), el('li', {}, l.validade ? 'Os créditos valem por ' + l.validade + ' dias, contados da compra.' : 'Os créditos não vencem.'), el('li', {}, 'PDF e áudio ficam na sua página por ' + l.guardar + ' dias. Baixe para guardar.'));
+  $('prazos').replaceChildren(el('li', {}, 'Resposta em até ' + horas(l.prazo) + '. Se o pedido for recusado, os créditos voltam na hora.'), el('li', {}, 'Os créditos ' + ljValidade(l.validade) + '.'), el('li', {}, 'PDF e áudio ficam na sua página por ' + l.guardar + ' dias. Baixe para guardar.'));
 }
 function mostrarPrivacidade(caixa, l) {
+  $('priv-curta').textContent = PRIV_CURTA;
   caixa.replaceChildren(el('ul', { classe: 'lista' }, [
     'Guardamos o seu nome, o contato que você deixar, os seus pedidos, as respostas, as compras e o extrato.',
-    'Perguntas, contato e dados de nascimento são fechados no seu aparelho antes de sair, e só quem atende abre. As respostas só abrem com o seu link ou por quem atende.',
+    'Perguntas, contato e dados de nascimento são fechados no seu aparelho antes de sair, e só quem atende abre, com a exceção do próximo item. As respostas só abrem com o seu link ou por quem atende.',
+    'Quem atende pode usar o Claude, uma inteligência artificial da empresa Anthropic, para ler o pedido e escrever um rascunho da resposta. Nesse caso, o seu nome, o serviço, as datas e o texto da sua pergunta ficam também no servidor que liga o aplicativo Ânima ao Claude, cifrados com a senha de quem atende, até o pedido ser respondido. O Claude lê esse texto, e ele pode continuar no histórico da conversa de quem atende. O áudio, o contato e os dados de nascimento não vão por esse caminho. Quem revisa e publica a resposta é sempre quem atende.',
     'No Telegram de quem atende aparecem só o seu nome, o valor e o tipo do pedido. Se a resposta for mandada por lá, ela passa pelo Telegram antes de chegar aqui.',
     'Você não precisa de Telegram. Se escolher mandar a pergunta em áudio pelo bot, o áudio passa pelo Telegram, e quem atende ouve por lá ou no Ânima.',
     'Depoimento é opcional e só vai para a página da loja se você autorizar. Diferente das perguntas, ele fica guardado sem cifra.',
+    'O Livro de leituras é montado no seu aparelho, só com as suas perguntas e o que foi publicado como resposta para você. Ele nunca leva anotações de quem atende.',
     'O servidor fica na Cloudflare. Nada é vendido nem usado para propaganda.',
     'Quem atende pode copiar o seu pedido para uma ficha de atendimento, no aplicativo Ânima.',
     'Você pode baixar ou apagar os seus dados quando quiser, na sua página. Fica só o registro da venda, com data e valor, sem o seu nome.'

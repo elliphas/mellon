@@ -15,7 +15,7 @@ export const duracao = (s) => [s >= 60 ? plural(Math.floor(s / 60), 'minuto', 'm
 const TEMPO_RASCUNHO = 6 * HORA;
 
 export function avisoCompra(o, c) {
-  return { texto: 'Compra ' + curto(o.id) + ' de ' + c.nome + '.\nDiz que pagou ' + reais(o.pacote.valor) + ' por ' + creditos(o.pacote.creditos) + '.\nConfira no extrato do banco e escolha.',
+  return { texto: 'Compra ' + curto(o.id) + ' de ' + c.nome + '.\nDiz que pagou ' + reais(o.pacote.valor) + ' por ' + creditos(o.pacote.creditos) + '.' + (o.pacote.quantidade ? '\nA pessoa escolheu a quantidade: ' + creditos(o.pacote.quantidade) + (o.pacote.bonus ? ', mais ' + o.pacote.bonus + ' de bônus' : '') + '.' : '') + (o.pacote.cupom ? '\nCom o cupom ' + o.pacote.cupom + '.' : '') + '\nConfira no extrato do banco e escolha.',
     botoes: [[['Recebi', 'aprovar:' + o.id], ['Não recebi', 'negar:' + o.id]], [['Ver depois', 'depois:' + o.id]]] };
 }
 export function avisoPedido(p, c) {
@@ -167,7 +167,7 @@ async function mensagem(loja, chat, m, t) {
   return null;
 }
 async function dizerRascunho(loja, chat, id, antes, voz) {
-  const p = await loja.achar('p', id), n = p.itens.filter((i) => !i.pub).length;
+  const p = await loja.achar('p', id), n = p.itens.filter((i) => !i.pub && !i.de).length;
   if (voz) { await dizer(loja, chat, antes + ' Publicar para ' + (await loja.nomeDe(p.cid)) + ', no pedido ' + curto(id) + '? Rascunho com ' + plural(n, 'item', 'itens') + '. Se quiser, escreva antes um resumo.', [[['Publicar agora', 'publicar:' + id]], [['Escrever um resumo', 'resumo:' + id], ['Apagar o rascunho', 'descartar:' + id]], [['Continuar depois', 'parar:' + id]]]); return; }
   await dizer(loja, chat, antes + ' Rascunho do pedido ' + curto(id) + ' com ' + plural(n, 'item', 'itens') + '. Mande mais ou publique.', botoesRascunho(id));
 }

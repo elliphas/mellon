@@ -5,6 +5,54 @@
 // ou, se não houver, a mais nova que existir.
 // Cada item: [texto, aviso]. O aviso diz o que já foi conferido e onde.
 const DIAG_LISTAS = {
+  '1.67': [
+    ['Aparência da loja (novo)', [
+      ['Loja, Aparência da loja: trocar as cores. O app fala o contraste. Em As minhas cores, escolher Creme e Dourado: ele diz que escureceu a cor.', 'testado no navegador; TalkBack não testado'],
+      ['Foto ou logotipo, escolher a imagem: uma foto da galeria. O foco vai para o texto alternativo. Sem ele, Guardar não deixa.', 'testado no navegador; galeria do aparelho não testada'],
+      ['Ver a prévia: abre no navegador com a Pessoa de Exemplo, e há um link para a outra página. A loja ainda está como antes.', 'testado com servidor local; aparelho não testado'],
+      ['Guardar a aparência: abrir a loja e ouvir as boas-vindas e o texto da foto.', 'testado no navegador; TalkBack e NVDA não testados'],
+      ['Pacotes, preços e cupons, abrir um serviço, Ícone na página: trocar. O leitor de tela não lê o ícone na página.', 'testado no navegador; TalkBack e NVDA não testados']
+    ]],
+    ['Perguntas frequentes (novo)', [
+      ['Na página da loja e na do cliente: as perguntas vêm fechadas, dá para pular por títulos, e cada uma abre num toque.', 'testado no navegador; TalkBack e NVDA não testados'],
+      ['Loja, Perguntas frequentes da página: criar uma, mudar o lugar, desligar outra e apagar.', 'testado no navegador; TalkBack não testado'],
+      ['Mudar as horas para responder em Ajustes da loja: a resposta de Quando a minha resposta chega muda junto.', 'testado com servidor local']
+    ]],
+    ['Comprar a quantidade que quiser (novo)', [
+      ['Na página do cliente, Comprar créditos, Escolher a quantidade: escrever 1000 e tocar em Ver o total. Ouvir o total, o bônus e a validade antes de confirmar.', 'testado no navegador; TalkBack e NVDA não testados'],
+      ['Confirmar e gerar o Pix, Já paguei: o bot diz o valor e a quantidade. Os créditos só entram depois de Recebi.', 'testado com Telegram de mentira; Pix no banco não testado'],
+      ['Pacotes, preços e cupons, o botão em Quantidade à escolha: mudar mínimo, máximo e preço, acrescentar uma faixa de bônus, e desligar.', 'testado no navegador; TalkBack não testado'],
+      ['Se vender para o ano todo: em Ajustes da loja, Prazos, conferir os dias que o crédito vale. De fábrica são 180.', 'testado com servidor local']
+    ]],
+    ['Pedidos da loja no Claude (novo)', [
+      ['Ajustes, Conector do Claude, Pedidos da loja: vem desligada. Ao ligar, o app avisa que a pergunta do cliente passa a ficar no conector e é lida pelo Claude.', 'testado no navegador com servidores locais; aparelho não testado'],
+      ['Ligar todas não liga Pedidos da loja. Pedir ao Claude para ligar também não liga.', 'testado com servidor local; claude.ai não testado'],
+      ['Abrir um pedido de quem ainda não aceitou o texto novo da loja: o app diz por que ele não vai. Depois que a pessoa abre a página e aceita, tocar em Atualizar na Loja, e ele vai.', 'testado com servidores locais'],
+      ['Destravar e pedir ao Claude: veja os pedidos da loja. Ele diz nome, serviço, prazo e a pergunta.', 'testado com servidor local; claude.ai não testado'],
+      ['Pedir um rascunho de resposta e dizer sim. No pedido, Buscar rascunho do Claude, Revisar o rascunho do Claude: o texto vai para o campo, e o foco vai junto.', 'testado no navegador; TalkBack não testado'],
+      ['Antes de publicar, a página do cliente não mostra nada. Depois de publicar, o pedido some do conector.', 'testado com servidores locais'],
+      ['Desligar Pedidos da loja: ouvir que os pedidos saíram do conector.', 'testado com servidor local']
+    ]],
+    ['Página do cliente (novo)', [
+      ['Comprar créditos, logo abaixo do saldo, leva aos pacotes.', 'testado no navegador; TalkBack e NVDA não testados'],
+      ['Abrir a página com resposta nova: Pedidos e respostas vem antes de Fazer um pedido. Abrir de novo: volta à ordem de sempre.', 'testado no navegador'],
+      ['Pergunta de esclarecimento não está em O que você quer. Fica num botão dentro da resposta e abre o pedido já escolhido.', 'testado no navegador; TalkBack não testado'],
+      ['Minha conta vem recolhida. Aberta, o leitor não lê o link: só depois de Mostrar o meu link. Copiar funciona sem mostrar.', 'testado no navegador; TalkBack e NVDA não testados']
+    ]],
+    ['Livro de leituras na loja (novo)', [
+      ['Loja, Pacotes, serviços e cupons: Livro de leituras aparece no lugar de PDF completo, com 50 créditos e devolve 10. Os outros preços continuam os seus.', 'testado com servidor local'],
+      ['Abrir o serviço: dá para mudar o preço e quantos créditos voltam.', 'testado no navegador; TalkBack não testado'],
+      ['Na página do cliente, em Livro de leituras: comprar pede confirmação, e o saldo cai 50 e sobe 10.', 'testado no navegador; TalkBack e NVDA não testados'],
+      ['Baixar o meu livro em PDF: abrir e ouvir. Traz as perguntas e respostas já publicadas, com títulos para pular de uma a outra.', 'estrutura do PDF conferida; leitura por TalkBack e NVDA não testada'],
+      ['Publicar outra resposta e baixar de novo: ela está no livro, sem nova cobrança.', 'testado no navegador'],
+      ['Publicar o PDF desta consulta na loja: na página há Ler o texto de, com o nome do PDF, e esse texto entra no livro.', 'testado no navegador'],
+      ['Abrir a compra do livro em Todos os pedidos, Desfazer a compra do livro: voltam 50, saem 10, e o livro some da página.', 'testado no navegador; TalkBack não testado']
+    ]],
+    ['Loja, para conferir de novo', [
+      ['Página do cliente: quem já tinha página lê e aceita o texto novo uma vez, e o saldo não muda.', 'testado com servidor local; NVDA e TalkBack não testados'],
+      ['Escrever uma resposta num pedido, sair sem publicar e abrir outro: o campo vem vazio. Voltar ao primeiro: o texto está lá.', 'testado no navegador']
+    ]]
+  ],
   '1.66': [
     ['Ligar a Loja (novo)', [
       ['Perfil e ajustes, Loja: a tela diz que está desligada e que a chave Pix sai do aparelho ao ligar.', 'testado no navegador com servidor local; aparelho não testado'],

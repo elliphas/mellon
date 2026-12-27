@@ -18,7 +18,7 @@ const DONO = 501, OUTRO = 777, CLI = 888;
     // ---- fechada
     let r = await chamar('GET', '/api/loja');
     ok(r.status === 200 && !r.pronta && !r.pacotes, 'sem dono, a loja diz que não está aberta');
-    ok((await chamar('POST', '/api/cadastro', { nome: 'Teste', aceite: 1 })).status >= 400 && (await dono('GET', '')).status === 401, 'sem dono, ninguém cadastra nem manda');
+    ok((await chamar('POST', '/api/cadastro', { nome: 'Teste', aceite: 2 })).status >= 400 && (await dono('GET', '')).status === 401, 'sem dono, ninguém cadastra nem manda');
     ok((await dono('POST', '/ativar', { prova: t.sha('anima-loja:outro'), pub: par.pub })).status === 403, 'sem o token do bot, não ativa');
     r = await dono('POST', '/ativar', { prova: t.sha('anima-loja:' + t.TOKEN), pub: par.pub });
     const wh = tg.chamadas.find((c) => c.metodo === 'setWebhook');
@@ -50,7 +50,7 @@ const DONO = 501, OUTRO = 777, CLI = 888;
     const a11y = async (rotulo) => { await p.evaluate(() => { document.querySelector('main').id = 'principal'; }); const a = await p.evaluate('(() => {' + auditar.toString() + '\n' + auditarDocumento.toString() + ';return { t: auditar("principal"), d: auditarDocumento() }; })()'); ok(!a.t.falhas.length && !a.d.length, 'acessibilidade: ' + rotulo, [a.t.falhas, a.d]); };
     const falou = async (re) => { await p.waitForFunction((s) => new RegExp(s).test(document.getElementById('fala').textContent + document.getElementById('alerta').textContent), re.source, { timeout: 8000 }).catch(async () => { throw new Error('não falou ' + re + ': ' + await p.evaluate(() => document.getElementById('fala').textContent + '|' + document.getElementById('alerta').textContent + '|' + document.getElementById('faixa').textContent)); }); };
     await p.goto(t.base + '/'); await p.waitForSelector('#corpo:not([hidden])');
-    ok(await p.evaluate(() => document.querySelectorAll('main img').length === 0 && document.getElementById('apresentacao').textContent.includes('<img')), 'texto com HTML aparece como texto');
+    ok(await p.evaluate(() => document.querySelectorAll('main img:not([hidden]), #apresentacao *').length === 0 && document.getElementById('apresentacao').textContent.includes('<img')), 'texto com HTML aparece como texto');
     await a11y('página da loja'); await foto('1-loja');
     await p.click('#c-criar'); await falou(/Escreva o seu nome/);
     await p.fill('#c-nome', 'William Inventado'); await p.click('#c-criar'); await falou(/concorda/);
@@ -135,20 +135,26 @@ const DONO = 501, OUTRO = 777, CLI = 888;
     const soma = (await eu()).extrato.reduce((s, x) => [s[0] + x.d, s[1] + x.r], [0, 0]); ok(soma[0] === 80 && soma[1] === 0, 'o saldo é a soma do extrato');
 
     // ---- isolamento
-    const b = await selo.seloCliente('Outra Pessoa', '', par.pub); await chamar('POST', '/api/cadastro', Object.assign({ aceite: 1 }, b.corpo));
+    const b = await selo.seloCliente('Outra Pessoa', '', par.pub); await chamar('POST', '/api/cadastro', Object.assign({ aceite: 2 }, b.corpo));
     const bAuth = b.corpo.auth;
     for (const [m, c] of [['POST', '/api/pedido/' + ped2 + '/cancelar'], ['POST', '/api/compra/' + compra.id + '/paguei'], ['PUT', '/api/pedido/' + ped2], ['PUT', '/api/compra/' + compra.id]]) ok([404, 409].includes((await chamar(m, c, {}, bAuth)).status), 'cliente não mexe no que é de outro: ' + m + ' ' + c.split('/')[2]);
     ok(!(await chamar('GET', '/api/eu', null, bAuth)).pedidos.length && (await chamar('GET', '/api/dono', null, bAuth)).status === 401, 'cliente não vê os outros nem vira dono');
     ok((await chamar('POST', '/api/cadastro', {}, '', { Origin: 'https://outro.exemplo' })).status === 403, 'site de fora não chama a loja');
-    for (const n of ['http://golpe.com', 'Clique golpe.com', 'x', 'A<b>', '12345']) assert((await chamar('POST', '/api/cadastro', Object.assign({ aceite: 1 }, (await selo.seloCliente('Teste', '', par.pub)).corpo, { nome: n }))).status === 400, n);
+    for (const n of ['http://golpe.com', 'Clique golpe.com', 'x', 'A<b>', '12345']) assert((await chamar('POST', '/api/cadastro', Object.assign({ aceite: 2 }, (await selo.seloCliente('Teste', '', par.pub)).corpo, { nome: n }))).status === 400, n);
     ok(true, 'nome com endereço ou símbolo é recusado');
     ok((await chamar('POST', '/api/cadastro', { nome: 'x'.repeat(70000) })).status === 413, 'corpo grande demais é recusado');
-    let barrou = 0; for (let i = 0; i < 6; i++) if ((await chamar('POST', '/api/cadastro', Object.assign({ aceite: 1 }, (await selo.seloCliente('Mais Gente', '', par.pub)).corpo))).status === 429) barrou++;
+    let barrou = 0; for (let i = 0; i < 6; i++) if ((await chamar('POST', '/api/cadastro', Object.assign({ aceite: 2 }, (await selo.seloCliente('Mais Gente', '', par.pub)).corpo))).status === 429) barrou++;
     ok(barrou > 0, 'muitos cadastros do mesmo lugar são barrados');
 
     // ---- link trocado, revogado e novo
-    await p.click('#k-trocar'); await falou(/Link trocado/);
-    const novoLink = await p.inputValue('#k-link'), auth2 = (await selo.seloLink(novoLink.split('#')[1])).auth;
+    const tudoNaTela = () => p.evaluate(() => document.body.innerText + [...document.querySelectorAll('input,textarea')].map((x) => x.value).join(' ')), dobraConta = '[aria-controls=conta-caixa]';
+    ok(!(await p.isVisible('#k-trocar')) && await p.getAttribute(dobraConta, 'aria-expanded') === 'false', 'Minha conta vem recolhida');
+    await p.click(dobraConta); const seg0 = (await p.evaluate(() => location.hash)).slice(1);
+    ok(await p.isVisible('#k-trocar') && !(await p.isVisible('#k-link')) && !(await tudoNaTela()).includes(seg0), 'aberta, o link secreto não está em lugar nenhum da tela');
+    await a11y('minha conta aberta'); await p.click('#k-mostrar'); ok((await p.inputValue('#k-link')).endsWith('#' + seg0) && await p.getAttribute('#k-mostrar', 'aria-expanded') === 'true', 'Mostrar o meu link mostra');
+    await a11y('link à mostra'); await p.click('#k-mostrar'); ok(!(await tudoNaTela()).includes(seg0), 'e esconde de novo');
+    await p.click('#k-trocar'); await falou(/Link trocado/); ok(!(await p.isVisible('#k-link')) && await p.evaluate(() => document.activeElement.id) === 'k-copiar', 'trocar não mostra o link, e o foco vai para Copiar');
+    await p.click('#k-mostrar'); const novoLink = await p.inputValue('#k-link'), auth2 = (await selo.seloLink(novoLink.split('#')[1])).auth;
     ok((await eu()).status === 401 && (await chamar('GET', '/api/eu', null, auth2)).saldo.disponivel === 80, 'o link antigo para, o novo abre com o mesmo saldo');
     await agir({ acao: 'revogar', cliente: cid }); ok((await chamar('GET', '/api/eu', null, auth2)).status === 401, 'revogar fecha o link');
     const daGente = await selo.seloAbrir(par.priv, (await dono('GET', '')).clientes.find((c) => c.id === cid).paraDono), tr = await selo.seloTrocar(daGente.priv);
@@ -167,7 +173,7 @@ const DONO = 501, OUTRO = 777, CLI = 888;
     await chamar('POST', '/api/compra/' + c2 + '/paguei', {}, tr.corpo.auth); tg.fora = false; t.passar(120000);
     av = await t.novas(() => t.alarme()); ok(/R\$ 20,00/.test(t.falas(av, DONO)) && av.filter((c) => /R\$ 20,00/.test(c.text || '')).length === 1, 'com o Telegram fora do ar, o aviso sai depois, uma vez');
     // ---- apagar os dados
-    await p.click('#d-apagar'); await p.fill('#d-campo', 'apagar'); await foto('5-conta');
+    await p.click('[aria-controls=conta-caixa]'); await p.click('#d-apagar'); await p.fill('#d-campo', 'apagar'); await foto('5-conta');
     av = await t.novas(async () => { await p.click('#d-sim'); await p.waitForFunction(() => document.getElementById('nome').textContent === 'Tudo apagado'); await t.quieto(); });
     ok(![...guarda.m].some(([k, v]) => k.includes(cid) || (!k.startsWith('av') && JSON.stringify(v).includes('William'))) && /apagou os próprios dados/.test(t.falas(av)), 'apagar some com tudo daquela pessoa e avisa', [...guarda.m.keys()]);
     r = await chamar('GET', '/api/dono', null, chave2); ok(r.resumo.vendas === 1 && r.resumo.total === 10000 && r.resumo.entregues === 1, 'fica só a venda, sem nome');

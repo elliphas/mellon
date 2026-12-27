@@ -58,8 +58,9 @@ function dataDe(t, agora) {
   const monta = (a) => a + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0'), h = hoje(agora);
   return m[3] ? monta(m[3]) : monta(h.slice(0, 4)) > h ? monta(h.slice(0, 4)) : monta(Number(h.slice(0, 4)) + 1);
 }
+const linhaAvulso = (a) => 'Quantidade à escolha: ' + (a.ativo ? 'de ' + a.min + ' a ' + creditos(a.max) + ', ' + reais(a.preco) + ' cada' + a.faixas.map((f) => '; a partir de ' + f.de + ', mais ' + f.bonus).join('') : 'desligada') + '. Muda no Ânima.';
 const linhaPacote = (p) => p.nome + ': ' + creditos(p.creditos) + ' por ' + reais(p.valor) + (p.ativo ? '' : ', desligado');
-const linhaServico = (s) => s.nome + ': ' + (s.preco ? creditos(s.preco) : 'sem custo') + (s.ativo ? '' : ', desligado');
+const linhaServico = (s) => s.nome + ': ' + (s.preco ? creditos(s.preco) : 'sem custo') + (s.volta ? ', devolve ' + s.volta : '') + (s.ativo ? '' : ', desligado');
 
 export function ligarComandos(loja) {
   const confirmar = async (chat, pergunta, a) => {
@@ -124,7 +125,7 @@ export function ligarComandos(loja) {
       const c = await loja.ajustar({ pausada: true, volta, avisoPausa: texto(m[2], 500) });
       await dizer(loja, chat, 'Férias. Ninguém compra nem pede até lá, e as páginas dos clientes abrem.\nAparece na loja: ' + avisoDaPausa(c) + '\nNesse dia ela abre sozinha. Para voltar antes, escreva abrir.', [[['Abrir a loja', 'cmd:abrir']]]);
     },
-    async limite(chat, t) { const c = await loja.ajustar({ limiteDia: inteiro(t, 0, 1000, 'Limite de pedidos por dia') }); await dizer(loja, chat, c.limiteDia ? 'Limite: ' + plural(c.limiteDia, 'pedido', 'pedidos') + ' por dia. Esclarecimento e PDF não contam.' : 'Sem limite de pedidos por dia.'); },
+    async limite(chat, t) { const c = await loja.ajustar({ limiteDia: inteiro(t, 0, 1000, 'Limite de pedidos por dia') }); await dizer(loja, chat, c.limiteDia ? 'Limite: ' + plural(c.limiteDia, 'pedido', 'pedidos') + ' por dia. Esclarecimento e livro não contam.' : 'Sem limite de pedidos por dia.'); },
     async boasvindas(chat, t) {
       const n = Number((t.match(/\d+/) || [])[0]), b = !n ? { tipo: 'nada' } : /%|por\s*cento|desconto/i.test(t) ? { tipo: 'desconto', valor: n } : { tipo: 'credito', valor: n };
       if (!n && !/^(n[aã]o|nada|desligar)$/i.test(t)) throw new Problema('Escreva boas-vindas 10 créditos, boas-vindas 50% ou boas-vindas não.');
@@ -159,7 +160,7 @@ export function ligarComandos(loja) {
       if (!/^cliente\s/i.test(t)) throw new Problema('Escreva apagar cliente, apagar pacote ou apagar cupom, e o nome.');
       return comPessoa(chat, 'apagar', t.replace(/^cliente\s+/i, ''));
     },
-    async pacotes(chat) { const p = (await loja.cfg()).pacotes; await dizer(loja, chat, p.length ? p.map(linhaPacote).join('\n') : 'Nenhum pacote.'); },
+    async pacotes(chat) { const { pacotes: p, avulso: a } = await loja.cfg(); await dizer(loja, chat, (p.length ? p.map(linhaPacote).join('\n') : 'Nenhum pacote.') + '\n' + linhaAvulso(a)); },
     async pacote(chat, t) {
       const [nome, n, v] = partido(t); if (!v) throw new Problema('Escreva assim: pacote Pacote de 100 | 100 | 90,00');
       const ja = (await loja.cfg()).pacotes.find((x) => semAcento(x.nome) === semAcento(nome)), p = pacoteCerto({ id: ja ? ja.id : 'p' + seloSorte(4), nome: ja ? ja.nome : nome, creditos: inteiro(n, 1, 100000, 'Créditos do pacote'), valor: centavos(v), ativo: true });

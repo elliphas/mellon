@@ -26,10 +26,11 @@ const fcAbrirSelo = async (o) => (o && o.cif ? Object.assign(await cofreDecifrar
 
 /** Esquece o que este aparelho sabia do servidor. Fichas, consultas e baralhos daqui não mudam. */
 function fcEsquecer() {
-  [FC_COFRE, FC_FORAM, FC_QUANDO, CN_ENVIADAS, CN_BARALHOS, MM_MANDAR, GA_MANDAR, GA_FORAM].forEach((k) => localStorage.removeItem(k));
+  [FC_COFRE, FC_FORAM, FC_QUANDO, CN_ENVIADAS, CN_BARALHOS, MM_MANDAR, GA_MANDAR, GA_FORAM, LC_FOI].forEach((k) => localStorage.removeItem(k));
   const t = guardado(FC_OPC, {});
   Object.keys(t).forEach((p) => { t[p].mandar = false; });
   guardar(FC_OPC, t);
+  fnLojaDesligar(); // mandar de novo os pedidos da loja, só ligando de novo
 }
 /** O estado do servidor. Se foi zerado (por aqui ou na conversa), o app para de mandar. */
 /** Quanto tempo o cofre fica destravado, em minutos. */
@@ -46,7 +47,7 @@ async function fcEstado() {
 async function fcGarantir() {
   const e = await fcEstado(), c = fcCofre();
   if (!c) return false;
-  if (!e.existe) { localStorage.removeItem(FC_FORAM); await cnPedir('PUT', '/api/cofre', Object.assign({ minutos: fcTempo() }, c)); }
+  if (!e.existe) { [FC_FORAM, LC_FOI].forEach((x) => localStorage.removeItem(x)); await cnPedir('PUT', '/api/cofre', Object.assign({ minutos: fcTempo() }, c)); }
   return true;
 }
 

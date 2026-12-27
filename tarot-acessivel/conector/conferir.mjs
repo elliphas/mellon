@@ -41,6 +41,15 @@ try {
   await mcp('editar_ficha', Object.assign({ confirmar: previa.codigo }, novo));
   const { pedidos } = await api('GET', '/novas');
   if (pedidos.length !== 1 || (await cofreDecifrar(k, pedidos[0].cif)).valores.nome !== novo.nome) throw new Error('o pedido não voltou');
+  // os pedidos da loja: só com a função ligada pelo app, cifrados, e o rascunho volta como pedido
+  let sem = false; try { await api('PUT', '/loja', { cif: await cofreCifrar(k, { pedidos: [] }) }); } catch (e) { sem = /desligados/.test(e.message); }
+  if (!sem) throw new Error('aceitou pedidos da loja com a função desligada');
+  await api('PUT', '/funcoes', { ligadas: { loja: true } });
+  await api('PUT', '/loja', { cif: await cofreCifrar(k, { pedidos: [{ id: 'abc123', nome: 'Pessoa Inventada', servico: 'Uma pergunta', pergunta: 'teste?' }], fora_daqui: 0 }) });
+  if (!/teste\?/.test(await mcp('pedidos_loja', { acao: 'ler', id: 'abc123' }))) throw new Error('o pedido da loja não voltou');
+  const rasc = { id: 'abc123', texto: 'rascunho inventado' }, prova = JSON.parse(await mcp('rascunho_loja', rasc));
+  await mcp('rascunho_loja', Object.assign({ confirmar: prova.codigo }, rasc));
+  if ((await api('GET', '/novas')).pedidos.length !== 2) throw new Error('o rascunho da loja não voltou');
   // a foto vem do servidor da mesa
   const v = await (await fetch(url + '/mcp/' + chave, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ jsonrpc: '2.0', id: 1, method: 'tools/call', params: { name: 'ver_cartas', arguments: { cartas: ['m00'] } } }) })).json();
   if (!v.result || !v.result.content.some((x) => x.type === 'image')) throw new Error('a foto da carta não veio');
@@ -48,4 +57,4 @@ try {
 } catch (e) { falha = e; }
 try { await api('DELETE', '/cofre'); } catch (e) { falha = falha || e; }
 if (falha) { console.error('O cofre falhou: ' + falha.message); process.exit(1); }
-console.log('Cofre conferido: senha, consulta criada, sinastria, busca, funções, agenda, esclarecedora, pedidos, foto, trancar e zerar.');
+console.log('Cofre conferido: senha, consulta criada, sinastria, busca, funções, agenda, esclarecedora, pedidos, loja, foto, trancar e zerar.');

@@ -88,6 +88,10 @@ const CENARIOS = [
   { rotulo: 'loja, pedidos', tela: 'loja-pedidos', preparo: 'semearLoja();' },
   { rotulo: 'loja, preços', tela: 'loja-precos', preparo: 'semearLoja();' },
   { rotulo: 'loja, serviço', tela: 'loja-item', preparo: "semearLoja(); lj.item = { lista: 'servicos', x: LJ_PADRAO.servicos[0] };" },
+  { rotulo: 'loja, quantidade', tela: 'loja-avulso', preparo: "semearLoja(); lj.dados.config.avulso = Object.assign({}, LJ_AVULSO, { faixas: [{ de: 500, bonus: 50 }] });" },
+  { rotulo: 'loja, aparência', tela: 'loja-aparencia', preparo: "semearLoja(); lj.dados.config = Object.assign({}, lj.dados.config, { tema: 'proprio' });" },
+  { rotulo: 'loja, perguntas frequentes', tela: 'loja-faq', preparo: 'semearLoja();' },
+  { rotulo: 'loja, uma pergunta frequente', tela: 'loja-item', preparo: "semearLoja(); lj.item = { lista: 'faq', x: Object.assign({ pos: 1 }, LJ_FAQ[0]) };" },
   { rotulo: 'loja, ajustes', tela: 'loja-ajustes', preparo: 'semearLoja();' }
 ];
 
