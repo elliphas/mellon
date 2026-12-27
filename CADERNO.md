@@ -275,6 +275,13 @@ Carem é gerente de projeto na BIP e usa o Jira no projeto da reforma tributári
   - Testar antes: xbox.com/play com NVDA+R num menu do Diablo 4.
   - O mesmo caminho pode servir ao mod do RE3 Nemesis.
 
+### Poppy Playtime acessível no PC (mod novo)
+- **Mod de acessibilidade para o Poppy Playtime** (anotada em 27/12/2026)
+  - Faço mais tarde. Tenho o jogo no Xbox, mas não há Play Anywhere listado nem mod no console: precisa da versão da Steam.
+  - Capítulo 1 é grátis na Steam (pede 20 GB, instalar no D). Meu PC atende o mínimo dos cinco capítulos pela ficha da Steam; não testado rodando.
+  - Sem mod pronto para cegos achado. Base possível: UE4SS com Tolk, como o mod PalworldAccessibility (github.com/nordanc/PalworldAccessibility); não testado no Poppy.
+  - Passos: 1) explorador que anota texto e objetos do capítulo 1; 2) menus, legendas e avisos de interação no NVDA; 3) bipe com direção e distância do objetivo; 4) puzzles do GrabPack e perseguições, a parte difícil.
+
 ## Desenvolvimento
 
 Ideias de rumo, que viram projeto ou app por si (não são só um ajuste pequeno), conversadas em 12/12/2026 a partir do TeleZapp (cliente de WhatsApp e Telegram para Windows, código aberto, GPL-3 — ideia sim, código não se copia) e do Mini Mesa de Som (mesa de som/voz acessível para Windows, MIT — dá para reaproveitar com crédito). Começaram a ser feitas duas delas (marcadas abaixo).
