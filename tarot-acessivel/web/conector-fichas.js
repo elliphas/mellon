@@ -26,7 +26,7 @@ const fcAbrirSelo = async (o) => (o && o.cif ? Object.assign(await cofreDecifrar
 
 /** Esquece o que este aparelho sabia do servidor. Fichas, consultas e baralhos daqui não mudam. */
 function fcEsquecer() {
-  [FC_COFRE, FC_FORAM, FC_QUANDO, CN_ENVIADAS, CN_BARALHOS].forEach((k) => localStorage.removeItem(k));
+  [FC_COFRE, FC_FORAM, FC_QUANDO, CN_ENVIADAS, CN_BARALHOS, MM_MANDAR].forEach((k) => localStorage.removeItem(k));
   const t = guardado(FC_OPC, {});
   Object.keys(t).forEach((p) => { t[p].mandar = false; });
   guardar(FC_OPC, t);
@@ -47,7 +47,7 @@ async function fcGarantir() {
 
 // ---------------------------------------------------------------- mandar as fichas
 const fcDataHora = (t) => isoDoDia(t) + ' ' + fcHora(t);
-const fcResultado = (x, o) => Object.assign({ id: x.id, oraculo: csNomeOraculo(x.tipo), titulo: x.titulo, data: fcDataHora(x.data), pergunta: x.pergunta || '', texto: x.texto, recado: x.recado || '' }, o.notas ? { anotacao: x.nota || '' } : {});
+const fcResultado = (x, o) => Object.assign({ id: x.id, oraculo: csNomeOraculo(x.tipo), titulo: x.titulo, data: fcDataHora(x.data), pergunta: x.pergunta || '', texto: x.texto, recado: x.recado || '' }, cnCartas(x), o.notas ? { anotacao: x.nota || '' } : {});
 function fcMontar(c, o) {
   const f = { nome: c.nome, perfil: perfilId, quem_atende: (CFG.oraculista || '').trim() };
   if (o.nasc) Object.assign(f, { nascimento: c.nasc || '', hora: c.hora || '', lugar: c.lugar || '' });
@@ -56,7 +56,7 @@ function fcMontar(c, o) {
   f.consultas = []; f.tiragens_avulsas = [];
   let tamanho = 0;
   const cabe = (lista, x) => { tamanho += JSON.stringify(x).length; if (tamanho > FC_MAX) f.cortado = 'As mais antigas ficaram de fora, por tamanho.'; else lista.push(x); };
-  csConsultasDe(c.id).forEach((q) => cabe(f.consultas, Object.assign({ id: q.id, data: fcDataHora(q.data), tema: q.tema || '', pergunta: q.pergunta || '', recado: q.recado || '', resultados: csItensDe(q).map((x) => fcResultado(x, o)) }, o.notas ? { anotacao: q.nota || '', proxima: q.proxima || '' } : {})));
+  csConsultasDe(c.id).forEach((q) => cabe(f.consultas, Object.assign({ id: q.id, data: fcDataHora(q.data), tema: q.tema || '', pergunta: q.pergunta || '', recado: q.recado || '', mensagem: q.mensagem || undefined, resultados: csItensDe(q).map((x) => fcResultado(x, o)) }, o.notas ? { anotacao: q.nota || '', proxima: q.proxima || '' } : {})));
   csTiragensAvulsas(c.id).sort((a, b) => b.data - a.data).forEach((h) => cabe(f.tiragens_avulsas, fcResultado(csItemDeLeitura(h, ''), o)));
   return f;
 }
@@ -115,6 +115,7 @@ function fcTiragem(i, q, c) {
     cartas: i.cartas.map((x) => { const daqui = b && acharCarta(b, x.id); return { id: x.id, nome: daqui ? daqui.nome : x.nome, inv: !!x.invertida }; }),
     ordemTirada: i.cartas.map((_, n) => n), extras: 0, invertidas: i.cartas.some((x) => x.invertida), embaralhadas: 0, travado: true, v2: 1,
     consultaId: q.id, consulenteId: c.id, pergunta: i.pergunta, recado: i.recado, notas: i.nota };
+  if (i.ligada) l.ligada = i.ligada; // carta esclarecedora: de que tiragem e de que carta
   if (c.nasc) l.nascimento = c.nasc;
   return l;
 }
@@ -133,8 +134,40 @@ async function fcRoda(i) {
     await csImgPut(i.id, urls);
   } catch (e) { /* fica só o texto */ }
 }
+/** Põe um resultado a mais (carta esclarecedora) numa consulta que já está aqui. Devolve false se ele já estava. */
+function fcAcrescentar(q, i) {
+  const tem = csItensDe(q), c = csConsulente(q.consulenteId) || { id: '', nome: '', nasc: '' };
+  if (tem.some((x) => x.id === i.id)) return false;
+  const data = Math.max(q.data, ...tem.map((x) => x.data)) + 1;
+  if (i.k === 'item') { q.itens.push({ id: i.id, tipo: i.tipo, titulo: i.titulo, pergunta: i.pergunta, texto: i.texto, data, nota: i.nota, recado: i.recado }); if (i.dados) fcRoda(i); } else {
+    historico.unshift(Object.assign(fcTiragem(i, q, c), { data }));
+    if (historico.length > 300) historico.length = 300;
+    guardar('tarot.historico', historico);
+    if (q.oraculos && !q.oraculos.includes('cartas')) q.oraculos.push('cartas');
+  }
+  csSalvarQ();
+  return true;
+}
+/** Se a consulta é de outro perfil deste aparelho. */
+const fcDeOutroPerfil = (chave, id) => !!id && perfis.some((p) => { if (p.id === perfilId) return false; try { return (JSON.parse(localStorage.getItem(chaveReal(chave, p.id))) || []).some((x) => x.id === id); } catch (e) { return false; } });
+/** Uma anotação ditada ou uma carta esclarecedora. Entra uma vez só. Devolve 'nota', 'carta', 'outro' (fica no servidor) ou ''. */
+function fcReceberCaixa(id, x) {
+  const vindas = guardado(FC_VINDAS, {});
+  if (vindas[id]) return '';
+  if (fcDeOutroPerfil(CS_Q, x.consulta_id) || (!x.consulta_id && fcDeOutroPerfil(CS_C, x.consulente_id))) return 'outro';
+  const q = x.consulta_id && consultas.find((y) => y.id === x.consulta_id), juntar = (a) => (a && a.trim() ? a.replace(/\s+$/, '') + '\n\n' : '') + x.texto;
+  let r = '';
+  if (x.tipo === 'tiragem') r = q && fcAcrescentar(q, x.item) ? 'carta' : '';
+  else if (q) { q.nota = juntar(q.nota); csSalvarQ(); r = 'nota'; } else {
+    const c = csConsulente(x.consulente_id); // a consulta foi apagada daqui: a anotação não se perde
+    if (c) { c.notas = juntar(c.notas); csSalvarC(); r = 'nota'; }
+  }
+  vindas[id] = { quando: Date.now(), campos: {} };
+  guardar(FC_VINDAS, vindas);
+  return r;
+}
 const fcCampos = (n) => {
-  const c = { recado: n.recado, nota: n.nota, proxima: n.proxima };
+  const c = { recado: n.recado, nota: n.nota, proxima: n.proxima, mensagem: n.mensagem || '' };
   n.itens.forEach((i) => ['pergunta', 'recado', 'nota'].forEach((k) => { c[i.id + '|' + k] = i[k] || ''; }));
   return c;
 };
@@ -154,6 +187,8 @@ function fcReceber(id, quando, n) {
     if (v && v.quando === quando) return '';
     let mudou = 0, meus = 0;
     if (q && v) {
+      // resultado que não veio da outra vez (o que veio e foi apagado aqui não volta)
+      n.itens.forEach((i) => { if (!((i.id + '|pergunta') in v.campos) && fcAcrescentar(q, i)) mudou++; });
       const agora = cnCampos(q);
       Object.entries(campos).forEach(([k, novo]) => {
         if (novo === v.campos[k] || !(k in agora) || agora[k] === novo) return; // não mudou lá, saiu daqui ou já está igual
@@ -169,7 +204,7 @@ function fcReceber(id, quando, n) {
   if (n.nascimento && !c.nasc) { c.nasc = n.nascimento; csSalvarC(); }
   let data = n.criada;
   if (n.data) { const [a, m, d, h, min] = n.data.split(/[- :]/).map(Number); data = new Date(a, m - 1, d, h || 0, min || 0).getTime(); }
-  q = { id, consulenteId: c.id, data, pergunta: n.pergunta, tema: '', oraculos: Array.from(new Set(n.itens.map((i) => (i.k === 'item' ? i.tipo : 'cartas')))), itens: [], nota: n.nota, recado: n.recado, proxima: n.proxima, encerrada: data, v2: 1 };
+  q = { id, consulenteId: c.id, data, pergunta: n.pergunta, tema: '', oraculos: Array.from(new Set(n.itens.map((i) => (i.k === 'item' ? i.tipo : 'cartas')))), itens: [], nota: n.nota, recado: n.recado, proxima: n.proxima, mensagem: n.mensagem || '', encerrada: data, v2: 1 };
   // as cartas entram primeiro: se faltar espaço no meio, buscar de novo começa do zero sem repetir
   const ids = new Set(n.itens.map((i) => i.id)), tiragens = [];
   n.itens.forEach((i, k) => {
@@ -191,19 +226,29 @@ async function fcBuscar() {
   falar('Buscando.');
   try {
     if (!(await fcGarantir())) { falar('O conector foi zerado. Não há consultas para buscar.', true); return; }
-    const { novas } = await cnPedir('GET', '/api/novas');
+    const { novas, caixa } = await cnPedir('GET', '/api/novas');
     if (telaAtual === 'consulta') csGravarCamposConsulta();
-    const conta = { nova: 0, mudou: 0, conflito: 0, outro: 0, ruim: 0 }, nomes = new Set();
+    const conta = { nova: 0, mudou: 0, conflito: 0, outro: 0, ruim: 0, nota: 0, carta: 0 }, nomes = new Set();
     for (const x of novas.sort((a, b) => a.quando - b.quando)) {
       let n; try { n = await cofreDecifrar(fcCofre().k, x.cif); } catch (e) { conta.ruim++; continue; }
       const r = fcReceber(x.id, x.quando, n);
       if (r) conta[r]++;
       if (r === 'nova') nomes.add(n.consulente);
     }
+    for (const x of (caixa || []).sort((a, b) => a.quando - b.quando)) {
+      let n; try { n = await cofreDecifrar(fcCofre().k, x.cif); } catch (e) { conta.ruim++; continue; }
+      const r = fcReceberCaixa(x.id, n);
+      if (r) conta[r]++;
+      if (r !== 'outro') await cnPedir('DELETE', '/api/caixa/' + x.id);
+    }
+    const lembretes = await mmSincronizar().catch(() => 0);
     if (telaAtual === 'consulentes' || telaAtual === 'consulente' || telaAtual === 'consulta') PREPARAR[telaAtual]();
     const f = [];
     if (conta.nova) f.push(csPlural(conta.nova, 'consulta nova', 'consultas novas') + ': ' + Array.from(nomes).join(', ') + '. Abra em Consulentes');
     if (conta.mudou) f.push(csPlural(conta.mudou, 'consulta completada', 'consultas completadas'));
+    if (conta.carta) f.push(csPlural(conta.carta, 'carta esclarecedora entrou', 'cartas esclarecedoras entraram'));
+    if (conta.nota) f.push(csPlural(conta.nota, 'anotação ditada entrou', 'anotações ditadas entraram'));
+    if (lembretes) f.push('Agenda, diário, significados ou modelos: ' + csPlural(lembretes, 'mudança', 'mudanças'));
     if (conta.conflito) f.push('Em ' + csPlural(conta.conflito, 'consulta', 'consultas') + ', o que você escreveu aqui ficou no lugar do que mudou no Claude');
     if (conta.outro) f.push(csPlural(conta.outro, 'consulta é', 'consultas são') + ' de outro perfil. Abra o outro perfil e busque lá');
     if (conta.ruim) f.push(csPlural(conta.ruim, 'consulta não abriu', 'consultas não abriram') + ' com a sua senha');
@@ -339,18 +384,25 @@ function pjListas(pre, j) {
   $(pre + '-qtd').value = j.quantidade || 3; $(pre + '-invertidas').checked = !!j.invertidas;
   $(pre + '-qtd-caixa').hidden = !!t.value;
 }
+let pjModelo = null; // null: o padrão; '' : modelo novo; id: o modelo que está na tela
 function pjMostrar() {
-  const p = pjLer();
+  const m = pjModelo ? mmPegar('modelos', pjModelo) : null, p = pjModelo === null ? pjLer() : m || { principal: { baralho: 'rws', tiragem: 'tres', quantidade: 0 }, apoio: null, estilo: '' };
+  $('pj-titulo').textContent = pjModelo === null ? 'Padrão de jogo no Claude' : m ? 'Modelo ' + m.nome : 'Novo modelo de leitura';
+  $('pj-ajuda').hidden = pjModelo !== null; $('pj-nome-caixa').hidden = pjModelo === null;
+  $('pj-nome').value = m ? m.nome : '';
+  $('pj-salvar').textContent = pjModelo === null ? 'Salvar o padrão' : 'Salvar o modelo';
+  $('pj-apagar').hidden = !m;
   pjListas('pj', p.principal); pjListas('pja', p.apoio || { baralho: 'rws', tiragem: '', quantidade: 3 });
   $('pj-apoio').checked = !!p.apoio; $('pj-apoio-caixa').hidden = !p.apoio;
   $('pj-estilo').value = p.estilo || '';
-  $('pj-estado').textContent = p.sujo ? 'Mudou aqui e ainda não foi para o conector.' : p.quando ? 'O conector está com este padrão.' : 'O conector ainda não tem um padrão seu. Sem ele, valem três cartas do tarot, sem apoio.';
+  $('pj-estado').textContent = pjModelo !== null ? 'Na conversa, peça a leitura com o nome do modelo.' : p.sujo ? 'Mudou aqui e ainda não foi para o conector.' : p.quando ? 'O conector está com este padrão.' : 'O conector ainda não tem um padrão seu. Sem ele, valem três cartas do tarot, sem apoio.';
 }
 PREPARAR['padrao-jogo'] = async () => {
   pjMostrar();
+  if (pjModelo !== null) return;
   try { if (await pjSincronizar() === 'veio' && telaAtual === 'padrao-jogo') { pjMostrar(); falar('O padrão mudou na conversa com o Claude. Já está aqui.'); } } catch (e) { /* sem internet: fica o daqui */ }
 };
-$('b-padrao-jogo').onclick = () => ir('padrao-jogo');
+$('b-padrao-jogo').onclick = () => { pjModelo = null; ir('padrao-jogo'); };
 ['pj', 'pja'].forEach((pre) => { $(pre + '-tiragem').onchange = () => { $(pre + '-qtd-caixa').hidden = !!$(pre + '-tiragem').value; }; });
 $('pj-apoio').onchange = () => { $('pj-apoio-caixa').hidden = !$('pj-apoio').checked; };
 /** Lê um jogo da tela; null se não dá para jogar (já avisou). */
@@ -368,20 +420,24 @@ $('pj-salvar').onclick = async () => {
   if (cnMandandoBaralho) { falar('Ainda estou mandando um baralho. Espere terminar.', true); return; }
   const principal = pjDaTela('pj'), apoio = principal && $('pj-apoio').checked ? pjDaTela('pja') : null;
   if (!principal || ($('pj-apoio').checked && !apoio)) return;
+  if (pjModelo !== null) { if (await mdSalvar(principal, apoio, $('pj-estilo').value.trim())) await pjFaltam(principal, apoio, 'Modelo salvo'); return; }
   guardar(PJ_CHAVE, { principal, apoio, estilo: $('pj-estilo').value.trim(), quando: pjLer().quando, sujo: true });
   pjMostrar();
   try { await pjSincronizar(); } catch (e) { falar('Guardei aqui, mas não consegui mandar ao conector: ' + fcErro(e) + '. Vou tentar de novo quando esta tela abrir.', true); return; }
   if (telaAtual === 'padrao-jogo') pjMostrar();
-  // baralho próprio só joga no Claude se já tiver sido mandado
+  await pjFaltam(principal, apoio, 'Padrão salvo');
+};
+/** Baralho próprio só joga no Claude se já tiver sido mandado: oferece mandar. */
+async function pjFaltam(principal, apoio, feito) {
   const faltam = Array.from(new Set([principal, apoio].filter(Boolean).map((j) => j.baralho))).map(acharBaralho).filter((b) => b && !b.embutido && !cnBaralhos()[b.id]);
-  if (!faltam.length) { falar('Padrão salvo, aqui e no conector.', true); return; }
-  if (!(await perguntar('Padrão salvo. ' + faltam.map((b) => b.nome).join(' e ') + ' ainda não está no Claude, e sem isso não dá para jogar com ele lá. Mandar nomes, descrições e fotos das cartas agora?', { sim: 'Mandar' }))) return;
+  if (!faltam.length) { falar(feito + (mmVaiOuPadrao(feito) ? ', aqui e no conector.' : ' neste aparelho. Para o Claude ver, ligue o envio em Fichas e consultas no Claude.'), true); return; }
+  if (!(await perguntar(feito + '. ' + faltam.map((b) => b.nome).join(' e ') + ' ainda não está no Claude, e sem isso não dá para jogar com ele lá. Mandar nomes, descrições e fotos das cartas agora?', { sim: 'Mandar' }))) return;
   cnMandandoBaralho = true;
   falar('Mandando o baralho. Deixe o app aberto até eu avisar.', true);
-  try { for (const b of faltam) await cnMandarBaralho(b); falar('Pronto. O padrão já pode ser jogado no Claude.', true); }
+  try { for (const b of faltam) await cnMandarBaralho(b); falar(feito.startsWith('Padrão') ? 'Pronto. O padrão já pode ser jogado no Claude.' : 'Pronto. O baralho está no Claude.', true); }
   catch (e) { falar('Não consegui mandar tudo: ' + fcErro(e) + '. Abra o baralho e toque em Deixar disponível no Claude para continuar.', true); }
   finally { cnMandandoBaralho = false; }
-};
+}
 
 // com o envio ligado (ou algo por tirar), a tela inicial atualiza em silêncio, no máximo a cada 2 minutos
 let fcVez = 0;

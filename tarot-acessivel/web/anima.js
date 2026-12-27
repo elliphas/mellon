@@ -572,6 +572,7 @@ $('pf-apagar').onclick = async () => {
   if (!(await perguntar('Apagar o perfil ' + nomeDoPerfil(p) + ', com as tiragens guardadas, os materiais, as artes e o som dele? Não dá para desfazer.', { sim: 'Apagar' }))) return;
   if (!(await conferirSenha(p))) return;
   CHAVES_DO_PERFIL.forEach((k) => localStorage.removeItem(chaveReal(k, p.id)));
+  mmApagarDoPerfil(p.id);
   A.apagarPerfil(p.id);
   perfis = perfis.filter((x) => x.id !== p.id); salvarPerfis();
   // p1 usa as chaves antigas: se ele sai, as chaves sem sufixo ficam sem dono e são limpas acima

@@ -25,8 +25,18 @@ try {
   const { novas } = await api('GET', '/novas');
   const n = await cofreDecifrar(k, novas[0].cif);
   if (novas[0].id !== c.consulta_id || n.itens.length !== 2 || n.itens[1].cartas.length !== 10) throw new Error('a consulta não voltou como foi criada');
+  // funções ligadas e desligadas, agenda cifrada, comparação e esclarecedora
+  await mcp('mudar_funcoes', { desligar: ['sorteio'], senha });
+  let passou = false; try { await mcp('sortear_cartas', { quantidade: 1 }); passou = true; } catch (e) { if (!/desligada/.test(e.message)) throw e; }
+  if (passou) throw new Error('função desligada foi aceita');
+  await mcp('mudar_funcoes', { ligar: ['sorteio'], senha });
+  await mcp('agenda', { acao: 'marcar', texto: 'lembrete inventado', em_dias: 15 });
+  if (JSON.parse(await mcp('agenda', { acao: 'listar' })).lembretes.length !== 1) throw new Error('o lembrete não voltou');
+  const { itens } = await api('GET', '/memoria');
+  if (itens.length !== 1 || !itens[0].cif || itens[0].v) throw new Error('a agenda não está cifrada');
+  await mcp('tirar_esclarecedora', { consulta_id: c.consulta_id, resultado_id: c.resultados[0].id, posicao: 1 });
   await mcp('trancar', {});
 } catch (e) { falha = e; }
 try { await api('DELETE', '/cofre'); } catch (e) { falha = falha || e; }
 if (falha) { console.error('O cofre falhou: ' + falha.message); process.exit(1); }
-console.log('Cofre conferido: senha, consulta criada, sinastria, busca, trancar e zerar.');
+console.log('Cofre conferido: senha, consulta criada, sinastria, busca, funções, agenda, esclarecedora, trancar e zerar.');

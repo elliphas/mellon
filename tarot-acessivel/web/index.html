@@ -32,7 +32,7 @@
   .boas-vindas { font-family: var(--letra-titulo); font-size: 1.15em; margin: 0.3rem 0 0.4rem; opacity: 0.95; }
   h3 { margin: 1.2rem 0 0.5rem; font-size: 1.2rem; }
   h2:focus, h1:focus { outline: none; }
-  button, select, input[type=text], input[type=number], textarea { font: inherit; }
+  button, select, input[type=text], input[type=number], input[type=date], input[type=time], textarea { font: inherit; }
   textarea { width: 100%; padding: 0.5rem; border-radius: 0.4rem; border: 2px solid var(--borda); background: var(--campo); color: var(--campo-texto); line-height: 1.5; }
   #mt-previa img, #pg-previa img { display: block; max-width: 100%; margin: 0.6rem auto; border: 1px solid var(--borda); }
   button { display: flex; align-items: center; gap: 0.7rem; width: 100%; min-height: 3rem; margin: 0.45rem 0; padding: 0.6rem 0.9rem; border: 2px solid var(--borda);
@@ -59,7 +59,8 @@
   label.marca { display: flex; align-items: center; gap: 0.6rem; min-height: 2.8rem; }
   label.marca input { width: 1.5rem; height: 1.5rem; flex: none; }
   input[type=checkbox], input[type=radio], input[type=range] { accent-color: var(--borda); }
-  select, input[type=text], input[type=number], input[type=password] { width: 100%; min-height: 2.8rem; padding: 0.4rem; border-radius: 0.4rem; border: 2px solid var(--borda);
+  input[type=date], input[type=time] { color-scheme: dark; }
+  select, input[type=text], input[type=number], input[type=date], input[type=time], input[type=password] { width: 100%; min-height: 2.8rem; padding: 0.4rem; border-radius: 0.4rem; border: 2px solid var(--borda);
     background: var(--campo); color: var(--campo-texto); }
   input[type=range] { width: 100%; min-height: 2.6rem; }
   .ajuda { font-size: 0.95rem; opacity: 0.9; }
@@ -162,6 +163,7 @@
   .sn-ajuda { border-left: 3px solid var(--borda); padding-left: 0.6rem; }
   #avisos { z-index: 5; position: fixed; left: 0; right: 0; bottom: 0; background: #000c; color: #fff; padding: 0.5rem 1rem; font-size: 1rem; min-height: 0; }
   #avisos:empty { display: none; }
+  .lembrete { padding: 0.4rem 0; } .lembrete p, .lembrete h4 { margin: 0.3rem 0; } .texto-livre { white-space: pre-wrap; }
   dialog { border: 2px solid var(--borda); border-radius: 0.8rem; background: var(--cartao); color: var(--texto); width: min(92vw, 520px); }
   dialog::backdrop { background: #000a; }
 </style>
@@ -189,6 +191,7 @@
   <p id="inicio-boas-vindas" class="boas-vindas"></p>
   <button class="principal" id="b-consultar" data-icone="mesa">Consultar</button>
   <button id="b-combo" data-icone="cartas" hidden>Combo completo</button>
+  <button id="b-agenda-hoje" data-icone="livro" hidden>Agenda</button>
   <button id="b-repetir" data-icone="cartas" hidden>Repetir</button>
   <button id="b-continuar" data-icone="mesa" hidden>Voltar ao oráculo em andamento</button>
   <button id="b-consulta-aberta" data-icone="mesa" hidden>Voltar para a consulta em andamento</button>
@@ -233,6 +236,7 @@
   </details>
   <button id="b-claude-fichas" data-icone="perfil">Fichas e consultas no Claude</button>
   <button id="b-padrao-jogo" data-icone="cartas">Padrão de jogo no Claude</button>
+  <button id="b-modelos" data-icone="cartas">Modelos de leitura no Claude</button>
   <button id="b-diagnostico" data-icone="livro">Diagnóstico: lista para testar esta versão</button>
   <button id="b-como" data-icone="ajuda">Como usar e créditos</button>
   <button class="voltar">Voltar</button>
@@ -259,6 +263,8 @@
     <button id="fc-agora">Mandar agora</button>
   </div>
   <p id="fc-foram" class="ajuda"></p>
+  <label class="marca"><input type="checkbox" id="fc-memoria" aria-describedby="fc-memoria-d"> Mandar também a agenda, o diário pessoal, os significados e os modelos</label>
+  <p class="ajuda" id="fc-memoria-d">A agenda e o diário vão cifrados. Os significados e os modelos vão sem cifra: não escreva nome de ninguém neles. O que o Claude criar vem para cá mesmo com isto desligado.</p>
   <h3>Consultas feitas no Claude</h3>
   <p class="ajuda">Entram na ficha da pessoa, com as tiragens na mesa e as fotos no PDF. Buscar de novo não repete.</p>
   <button id="fc-buscar" hidden>Buscar consultas do Claude</button>
@@ -270,9 +276,11 @@
 
 <!-- ===================== Padrão de jogo no Claude ===================== -->
 <section class="tela" id="tela-padrao-jogo" hidden>
-  <h2 tabindex="-1">Padrão de jogo no Claude</h2>
-  <p class="ajuda">O jogo que vale quando você só faz a pergunta na conversa. O que você disser lá troca só aquela vez. Também dá para mudar o padrão pela conversa, e ele aparece aqui.</p>
+  <h2 tabindex="-1" id="pj-titulo">Padrão de jogo no Claude</h2>
+  <p class="ajuda" id="pj-ajuda">O jogo que vale quando você só faz a pergunta na conversa. O que você disser lá troca só aquela vez. Também dá para mudar o padrão pela conversa, e ele aparece aqui.</p>
   <p id="pj-estado"></p>
+  <div id="pj-nome-caixa" hidden><label for="pj-nome">Nome do modelo (por exemplo: amor, trabalho)</label>
+  <input type="text" id="pj-nome" autocomplete="off" maxlength="60"></div>
   <h3>Tiragem principal</h3>
   <label for="pj-baralho">Baralho da principal</label>
   <select id="pj-baralho"></select>
@@ -296,6 +304,91 @@
   <label for="pj-estilo">Estilo da leitura (opcional, por exemplo: direta, sem rodeios, carta por carta e um resumo no fim)</label>
   <textarea id="pj-estilo" rows="3" maxlength="2000"></textarea>
   <button class="principal" id="pj-salvar">Salvar o padrão</button>
+  <button id="pj-apagar" class="perigo" hidden>Apagar este modelo</button>
+  <button class="voltar">Voltar</button>
+</section>
+
+<!-- ===================== Modelos, agenda, diário e significados (1.63) ===================== -->
+<section class="tela" id="tela-modelos-jogo" hidden>
+  <h2 tabindex="-1">Modelos de leitura</h2>
+  <p class="ajuda">Jogos com nome, cada um com o seu baralho, tiragem e tom. No Claude, peça: joga o modelo amor para a pessoa. Não escreva nome de consulente aqui.</p>
+  <p id="md-onde" class="ajuda"></p>
+  <button class="principal" id="md-novo" data-icone="mais">Novo modelo</button>
+  <p id="md-vazio" class="ajuda">Nenhum modelo ainda.</p>
+  <ul class="lista" id="md-lista"></ul>
+  <button class="voltar">Voltar</button>
+</section>
+
+<section class="tela" id="tela-agenda" hidden>
+  <h2 tabindex="-1">Agenda e datas</h2>
+  <div id="ag-bloco">
+  <h3 id="ag-lista-titulo" tabindex="-1">Lembretes</h3>
+  <p id="ag-vazio" class="ajuda">Nenhum lembrete pendente.</p>
+  <ul class="lista" id="ag-lista"></ul>
+  <h3>Novo lembrete</h3>
+  <label for="ag-texto">O que lembrar</label>
+  <input type="text" id="ag-texto" autocomplete="off" maxlength="500">
+  <label for="ag-quem">De quem é</label>
+  <select id="ag-quem"></select>
+  <label for="ag-dias">Daqui a quantos dias (opcional)</label>
+  <input type="number" id="ag-dias" inputmode="numeric" min="0" max="3650">
+  <label for="ag-data">Dia</label>
+  <input type="date" id="ag-data">
+  <label for="ag-hora">Hora (opcional)</label>
+  <input type="time" id="ag-hora">
+  <button class="principal" id="ag-salvar">Marcar o lembrete</button>
+  <p class="ajuda">Os lembretes de hoje aparecem na tela inicial quando o Ânima abre. O celular não avisa com o app fechado.</p>
+  <p id="ag-onde" class="ajuda"></p>
+  </div>
+  <div id="ag-datas-bloco">
+  <h3>Aniversários e retorno solar</h3>
+  <p id="ag-datas-vazio" class="ajuda">Nada nos próximos 45 dias. Só conta quem tem o nascimento na ficha.</p>
+  <ul id="ag-datas"></ul>
+  </div>
+  <div id="ag-luas-bloco">
+  <h3>Próximas luas</h3>
+  <ul id="ag-luas"></ul>
+  </div>
+  <button class="voltar">Voltar</button>
+</section>
+
+<section class="tela" id="tela-diario-pessoal" hidden>
+  <h2 tabindex="-1">Diário pessoal</h2>
+  <p class="ajuda">Só seu. Não vai em arquivo de consulente. No Claude, dá para ditar uma entrada e pedir o resumo do mês, que aparece aqui.</p>
+  <label for="dp-texto">O que escrever</label>
+  <textarea id="dp-texto" rows="4" maxlength="15000"></textarea>
+  <label for="dp-data">Dia</label>
+  <input type="date" id="dp-data">
+  <button class="principal" id="dp-salvar">Guardar no diário</button>
+  <p id="dp-onde" class="ajuda"></p>
+  <label for="dp-mes">Mês</label>
+  <select id="dp-mes"></select>
+  <p id="dp-conta" class="ajuda"></p>
+  <div id="dp-resumo-bloco" hidden><h3>Resumo do mês</h3>
+  <p id="dp-resumo" class="texto-livre"></p></div>
+  <h3 id="dp-lista-titulo" tabindex="-1">Entradas</h3>
+  <p id="dp-vazio" class="ajuda">Nada escrito neste mês.</p>
+  <ul class="lista" id="dp-lista"></ul>
+  <button class="voltar">Voltar</button>
+</section>
+
+<section class="tela" id="tela-significados" hidden>
+  <h2 tabindex="-1">Meus significados</h2>
+  <p class="ajuda">O sentido que você dá a cada carta. As leituras no Claude usam o seu no lugar do tradicional. Não escreva nome de ninguém aqui.</p>
+  <label for="sg-baralho">Baralho</label>
+  <select id="sg-baralho"></select>
+  <label for="sg-carta">Carta</label>
+  <select id="sg-carta"></select>
+  <label for="sg-sentido">O que ela significa para você</label>
+  <textarea id="sg-sentido" rows="3" maxlength="4000"></textarea>
+  <label for="sg-invertida">Invertida (opcional)</label>
+  <textarea id="sg-invertida" rows="2" maxlength="4000"></textarea>
+  <button class="principal" id="sg-salvar">Guardar o significado</button>
+  <button id="sg-apagar" class="perigo" hidden>Apagar o significado desta carta</button>
+  <p id="sg-onde" class="ajuda"></p>
+  <h3>Cartas que já têm o seu</h3>
+  <p id="sg-conta" class="ajuda"></p>
+  <ul class="lista" id="sg-lista"></ul>
   <button class="voltar">Voltar</button>
 </section>
 
@@ -307,6 +400,8 @@
   <button id="cs-claude-buscar" hidden>Buscar consultas do Claude</button>
   <p id="cs-vazio" class="ajuda">Nenhum consulente ainda. Toque em Novo consulente, ou em Consultar na tela inicial.</p>
   <button id="cs-eu" data-icone="livro">Para mim</button>
+  <button id="cs-agenda" data-icone="livro">Agenda e datas</button>
+  <button id="cs-diario" data-icone="livro">Diário pessoal</button>
   <ul class="lista" id="cs-lista"></ul>
   <h3>Cartas e materiais</h3>
   <button id="b-historico" data-icone="livro">Tiragens de cartas guardadas e materiais em PDF</button>
@@ -337,6 +432,8 @@
   <label for="cn-ordem">Ordem das consultas no arquivo desta pessoa</label>
   <select id="cn-ordem"><option value="">Seguir o padrão dos ajustes</option><option value="recente">Da mais recente para a mais antiga</option><option value="antiga">Da mais antiga para a mais recente</option></select>
   <button class="principal" id="cn-mandar-arquivo">Mandar o arquivo</button>
+  <button id="cn-livro" aria-describedby="cn-livro-d">Livro de leituras em PDF</button>
+  <p class="ajuda" id="cn-livro-d">Um PDF único com tudo da pessoa, da primeira consulta à última, também cada mapa e cálculo na sua data.</p>
   <details id="cn-mais-det"><summary>Mais opções</summary>
   <button id="cn-arquivo">Outras opções do arquivo</button>
   <label class="marca" id="cn-sem-claude-caixa" hidden><input type="checkbox" id="cn-sem-claude"> Nunca mandar esta ficha para o Claude</label>
@@ -397,6 +494,12 @@
     <label for="cc-proxima">Para a próxima consulta (só seu, aparece como lembrete)</label>
     <textarea id="cc-proxima" rows="2"></textarea>
   </div>
+  </details>
+  <details id="cc-mensagem-det"><summary>Recado pronto para mandar</summary>
+  <label for="cc-mensagem">Recado curto, para mandar por mensagem (não vai no arquivo)</label>
+  <textarea id="cc-mensagem" rows="4"></textarea>
+  <button id="cc-mensagem-mandar">Mandar o recado</button>
+  <button id="cc-mensagem-copiar">Copiar o recado</button>
   </details>
   <h3>Ações</h3>
   <button class="principal" id="cc-mandar-arquivo">Mandar o arquivo</button>
@@ -930,6 +1033,7 @@
   <p id="bar-nenhum" class="ajuda" hidden>Você ainda não tem baralho próprio.</p>
   <ul class="lista" id="bar-lista"></ul>
   <button class="principal" id="bar-novo" data-icone="mais">Adicionar um baralho</button>
+  <button id="bar-significados" data-icone="livro">Meus significados das cartas</button>
   <button id="bar-importar">Abrir um baralho recebido (arquivo .zip)</button>
   <button id="bar-sincronizar" data-icone="cartas">Sincronizar os baralhos com o computador</button>
   <h3>Vêm com o app</h3>
@@ -1034,6 +1138,7 @@
     <p class="ajuda explica">Este baralho vem com o app. Dá para mudar o nome de cada carta.</p>
     <button id="bd-restaurar">Voltar aos nomes originais</button>
   </div>
+  <button id="bd-significados">Meus significados deste baralho</button>
   <label for="bd-tiragem">Tiragem padrão deste baralho</label>
   <p class="ajuda" id="bd-tiragem-exp">Já vem escolhida na Nova tiragem.</p>
   <select id="bd-tiragem" aria-describedby="bd-tiragem-exp"></select>
@@ -1264,6 +1369,7 @@
     <li><button data-ir="aj-pagamentos">Pagamentos</button></li>
     <li><button data-ir="aj-copia">Cópia de segurança</button></li>
     <li><button data-ir="aj-diario">Diário: bloqueio e cópia</button></li>
+    <li><button data-ir="aj-conector">Conector do Claude: ligar e desligar funções</button></li>
     <li><button data-ir="aj-sistema">Bateria e atualização</button></li>
     <li><button data-ir="aj-lab">Experimentos</button></li>
   </ul>
@@ -1562,10 +1668,27 @@
     <p id="dcp-estado" class="ajuda" aria-live="polite"></p>
     <button id="dcp-guardar">Guardar a cópia do diário na pasta Download</button>
     <button id="dcp-mandar">Mandar a cópia do diário</button>
+    <div id="dcp-cifrada-bloco">
+    <h4>Cópia cifrada</h4>
+    <p class="ajuda">O mesmo, com a agenda, o diário pessoal, os significados e os modelos, num arquivo que só abre com a senha que você escolher na hora.</p>
+    <button id="dcp-cifrada-guardar">Guardar a cópia cifrada na pasta Download</button>
+    <button id="dcp-cifrada-mandar">Mandar a cópia cifrada</button>
+    </div>
     <button id="dcp-importar">Importar uma cópia do diário</button>
     <button id="dcp-desfazer" hidden>Desfazer a última substituição</button>
   </div>
   <p id="dcp-indisponivel" class="ajuda" hidden>A cópia só do diário funciona só no app do celular.</p>
+  <button class="voltar">Voltar</button>
+</section>
+
+<section class="tela" id="tela-aj-conector" hidden>
+  <h2 tabindex="-1" id="aj-conector-titulo">Conector do Claude: funções</h2>
+  <p class="ajuda">O que o Claude pode fazer com o Ânima. O que você desligar, o conector recusa e diz como ligar. Na conversa, dá para perguntar o que está liberado; mudar por lá, só com a senha.</p>
+  <p id="fn-estado"></p>
+  <div id="fn-lista"></div>
+  <h3>Todas</h3>
+  <button id="fn-ligar">Ligar todas</button>
+  <button id="fn-desligar">Desligar todas</button>
   <button class="voltar">Voltar</button>
 </section>
 
@@ -2065,6 +2188,7 @@
 <script src="mapa-cidades.js"></script>
 <script src="mapa.js"></script>
 <script src="sinastria-motor.js"></script>
+<script src="mapa-ceu.js"></script>
 <script src="sinastria-dados.js"></script>
 <script src="sinastria-roda.js"></script>
 <script src="sinastria-temas.js"></script>
@@ -2099,9 +2223,11 @@
 <script src="consulentes.js"></script>
 <script src="consulta-mesa.js"></script>
 <script src="arquivo.js"></script>
+<script src="funcoes-dados.js"></script>
 <script src="conector.js"></script>
 <script src="cofre-cripto.js"></script>
 <script src="conector-fichas.js"></script>
+<script src="conector-mais.js"></script>
 <script src="acoes-padrao.js"></script>
 <script src="sons-oraculos.js"></script>
 <script src="pagamento.js"></script>

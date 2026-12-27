@@ -23,11 +23,11 @@
   window.audioPedacos = pedacos;
   const linhasDe = (blocos) => blocos.filter((b) => ['h1', 'h2', 'p'].includes(b.t) && b.s).map((b) => b.s);
 
-  /** fonte: { nome(), blocos(), pdf(blocos) }. */
+  /** fonte: { nome(), blocos(), pdf(blocos) }. Opcionais: ligado() no lugar da chave do Experimento; titulo e ajuda; abre: id do botão recolhível que mostra a caixa. Sem pdf, só o áudio. */
   function criar(tela, depoisDe, fonte) {
     const caixa = document.createElement('div');
     caixa.hidden = true;
-    caixa.innerHTML = '<h3>Áudio da leitura (experimental)</h3><p class="ajuda">Uma voz do Kendra lê a leitura, para a pessoa ouvir junto com o PDF. Deixe o Ânima aberto enquanto gera.</p>'
+    caixa.innerHTML = '<h3>' + (fonte.titulo || 'Áudio da leitura (experimental)') + '</h3><p class="ajuda">' + (fonte.ajuda || 'Uma voz do Kendra lê a leitura, para a pessoa ouvir junto com o PDF.') + ' Deixe o Ânima aberto enquanto gera.</p>'
       + '<label>Voz do Kendra <select class="ak-voz"></select></label><button class="ak-gerar">Gerar o áudio</button><button class="ak-cancelar" hidden>Cancelar o áudio</button>'
       + '<p class="ajuda ak-estado" aria-live="polite"></p><div class="ak-pronto" hidden><button class="ak-ouvir">Ouvir o áudio</button><button class="ak-parar">Parar</button>'
       + '<button class="ak-junto principal">Mandar o PDF com o áudio</button><button class="ak-mandar">Mandar só o áudio</button></div>';
@@ -43,7 +43,7 @@
       Promise.resolve(fonte.blocos()).then((b) => {
         blocos = b;
         const partes = b ? pedacos(linhasDe(b)) : [];
-        if (!partes.length) { falar('Ainda não há leitura para gerar o áudio.', true); return; }
+        if (!partes.length) { falar(fonte.vazio || 'Ainda não há leitura para gerar o áudio.', true); return; }
         c.blocos = blocos;
         q('.ak-pronto').hidden = true; q('.ak-gerar').hidden = true; q('.ak-cancelar').hidden = false;
         q('.ak-estado').textContent = 'Gerando o áudio, ' + partes.length + (partes.length === 1 ? ' trecho.' : ' trechos.');
@@ -54,7 +54,7 @@
     q('.ak-ouvir').onclick = () => A.vozOuvir();
     q('.ak-parar').onclick = () => A.vozParar();
     q('.ak-mandar').onclick = () => A.vozMandar(false);
-    q('.ak-junto').onclick = async () => {
+    if (!fonte.pdf) { q('.ak-junto').remove(); q('.ak-mandar').textContent = 'Mandar o áudio'; } else q('.ak-junto').onclick = async () => {
       window.__pdfInfo = null;
       await fonte.pdf(c.blocos);
       if (window.__pdfInfo) A.vozMandar(true);
@@ -64,10 +64,11 @@
     const zerar = () => { q('.ak-pronto').hidden = true; q('.ak-cancelar').hidden = true; q('.ak-gerar').hidden = false; q('.ak-estado').textContent = ''; };
     new MutationObserver(() => {
       if (sec.hidden) return;
-      caixa.hidden = !(labAtivo('vozKendra') && A.vozPreparar);
+      caixa.hidden = !((fonte.ligado ? fonte.ligado() : labAtivo('vozKendra')) && A.vozPreparar);
       zerar();
-      if (!caixa.hidden) A.vozPreparar();
+      if (!caixa.hidden && (!fonte.abre || detalhesAberto(fonte.abre))) A.vozPreparar();
     }).observe(sec, { attributes: true, attributeFilter: ['hidden'] });
+    if (fonte.abre) $(fonte.abre).addEventListener('click', () => { if (!caixa.hidden && detalhesAberto(fonte.abre)) A.vozPreparar(); });
     if (fonte.muda) {
       new MutationObserver(zerar).observe($(fonte.muda), { childList: true });
       $(fonte.muda).addEventListener('change', zerar);
@@ -99,6 +100,14 @@
     // sem a lista de contatos: no áudio ela só alonga
     blocos: () => (sntUltimo ? sntBlocosPdf() : null),
     pdf: (blocos) => maisFazerPdf('Ânima - ' + sntUltimo.titulo, blocos, 'manter')
+  });
+
+  // recado pronto da consulta (função Recado em áudio, em Ajustes, Conector do Claude)
+  criar('tela-consulta', 'cc-mensagem-copiar', {
+    ligado: () => fnLigada('audio'), abre: 'cc-mensagem-det', muda: 'cc-mensagem',
+    titulo: 'Recado em áudio', ajuda: 'Uma voz do Kendra lê o recado, para mandar no lugar do texto.', vazio: 'Escreva o recado antes.',
+    nome: () => 'Recado para ' + (csNomeDe(consultas.find((x) => x.id === csVendoQ)) || 'você'),
+    blocos: () => ($('cc-mensagem').value.trim() ? $('cc-mensagem').value.split('\n').map((s) => ({ t: 'p', s })) : null)
   });
 
   const nomeArquivo = () => arqNomeSeguro('Consultas de ' + csArqCtx.c.nome + ', ' + new Date().toISOString().slice(0, 10));

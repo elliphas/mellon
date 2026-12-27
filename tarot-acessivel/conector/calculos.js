@@ -11,7 +11,10 @@ const CALCULOS = {
   biorritmo: ['Biorritmo', clBiorritmo, 'nascimento'],
   lua: ['Lua do dia', clLua, 'nada; data_referencia para outro dia'],
   gematria: ['Gematria', clGematria, 'nome'],
-  nome_runas: ['Oráculo do nome, em runas', clNomeRunas, 'nome']
+  nome_runas: ['Oráculo do nome, em runas', clNomeRunas, 'nome'],
+  transitos: ['Céu do dia sobre o mapa da pessoa (trânsitos)', null, 'nascimento e lugar; data_referencia para outro dia'],
+  retorno_solar: ['Próximo retorno solar, com o mapa dele', null, 'nascimento, hora e lugar'],
+  luas: ['Calendário de luas: dia e hora de cada fase', null, 'nada; data_referencia para começar em outro dia e dias, de 1 a 400']
 };
 
 /** Data em AAAA-MM-DD ou dia, mês e ano. '' se vazia. */
@@ -46,6 +49,12 @@ function calcMapa(v) {
   return { e, r: mpCalcular({ ano: e.dt.y, mes: e.dt.m, dia: e.dt.d, hora: e.hora, min: e.min, fuso: e.fuso, lat: e.lat, lon: e.lon, casas: e.casas }) };
 }
 
+/** O instante do nascimento. Sem hora ou sem cidade conhecida, o meio-dia, e exato = false. */
+function calcNascimento(p) {
+  const x = clData(calcData(p.nascimento, 'nascimento'));
+  try { const { e, r } = calcMapa(calcEntrada(p, 1)); return { data: r.data, exato: r.temHora, e }; } catch (erro) { return { data: ceuMeioDia(x), exato: false, e: null }; }
+}
+
 /** {tipo, titulo, texto, dados}: o mesmo texto que o app guarda na consulta. tipo é o do app. */
 function calcular(a) {
   if (!Object.prototype.hasOwnProperty.call(CALCULOS, a.calculo)) throw new Error('Cálculo desconhecido. Há: ' + Object.keys(CALCULOS).join(', ') + '.');
@@ -59,6 +68,23 @@ function calcular(a) {
     if (nA === nB) { nA += ' (1)'; nB += ' (2)'; }
     const s = snCalcular(rA, rB), l = stmCalcular(s, rA, rB, nA, nB);
     return { tipo: 'sinastria', titulo: 'Sinastria de ' + nA + ' e ' + nB, texto: sntTextoCompleto({ resumo: l.resumo, temas: l.temas, partes: sntFrases(s, rA, rB, nA, nB) }), dados: { a: A, b: B } };
+  }
+  const dia = clData(calcData(a.data_referencia, 'referência')) || clHoje();
+  if (a.calculo === 'transitos') {
+    const v = calcEntrada(a.pessoa, 1);
+    return { tipo: 'calculos', titulo: 'Céu de ' + clFala(dia) + (v.nome ? ' no mapa de ' + v.nome : ' no mapa'), texto: ceuTransitosTexto(calcMapa(v).r, dia).join('\n') };
+  }
+  if (a.calculo === 'retorno_solar') {
+    const v = calcEntrada(a.pessoa, 1), n = calcMapa(v), quando = ceuRetorno(n.r.data, new Date(ceuMeioDia(dia).getTime() - 43200000));
+    if (!quando) throw new Error('Não achei o próximo retorno solar.');
+    if (v.semhora) return { tipo: 'calculos', titulo: 'Retorno solar' + (v.nome ? ' de ' + v.nome : ''), texto: 'O Sol volta ao grau do nascimento por volta de ' + clFala(ceuPartes(quando)) + '. Sem a hora de nascimento, o dia pode variar em um, e não há mapa do retorno.' };
+    const m = mpCalcular({ ano: quando.getUTCFullYear(), mes: quando.getUTCMonth() + 1, dia: quando.getUTCDate(), hora: quando.getUTCHours(), min: quando.getUTCMinutes(), fuso: 0, lat: n.e.lat, lon: n.e.lon, casas: n.e.casas });
+    return { tipo: 'calculos', titulo: 'Retorno solar' + (v.nome ? ' de ' + v.nome : '') + ' em ' + ceuPartes(quando).y, texto: ['O Sol volta ao grau do nascimento em ' + ceuQuando(quando) + ', no horário de Brasília.', 'Mapa do retorno, para a cidade de nascimento:', 'Ascendente em ' + CEU_LUGAR(m.asc) + '.', 'Meio do Céu em ' + CEU_LUGAR(m.mc) + '.']
+      .concat(m.planetas.map((p) => p.nome + ' em ' + CEU_LUGAR(p) + ', casa ' + p.casa + (p.retrogrado ? ', retrógrado' : '') + '.')).join('\n') };
+  }
+  if (a.calculo === 'luas') {
+    const dias = Math.min(400, Math.max(1, Math.round(Number(a.dias) || 60)));
+    return { tipo: 'calculos', titulo: 'Calendário de luas a partir de ' + clFala(dia), texto: ['Horário de Brasília.'].concat(ceuLuas(new Date(ceuMeioDia(dia).getTime() - 43200000), dias).map(ceuLuaTexto)).join('\n') };
   }
   const p = a.pessoa || {};
   const r = CALCULOS[a.calculo][1]({ nome: String(p.nome || '').trim().slice(0, 200), nasc: clData(calcData(p.nascimento, 'nascimento')), ref: clData(calcData(a.data_referencia, 'referência')) });

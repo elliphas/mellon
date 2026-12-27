@@ -26,15 +26,22 @@ async function cnPedir(metodo, caminho, corpo) {
   return r.json();
 }
 
+/** As cartas de uma tiragem guardada, com os ids, para o conector contar, comparar e tirar esclarecedora. Tiragem pela metade fica só no texto. */
+function cnCartas(x) {
+  const h = x.k === 'leitura' && historico.find((l) => l.id === x.id);
+  if (!h || !(h.cartas || []).length || !h.cartas.every(Boolean)) return {};
+  const pos = (h.tiragem && h.tiragem.pos) || [];
+  return { baralho: h.baralhoId, cartas: h.cartas.map((c, i) => ({ id: c.id, nome: c.nome, invertida: !!c.inv, papel: (pos[i] && pos[i].papel) || '' })), ligada: h.ligada };
+}
 function cnPacote(q) {
   return {
-    consulente: csNomeDe(q), data: csData(q.data), pergunta: q.pergunta || '', recado: q.recado || '', nota: q.nota || '', proxima: q.proxima || '',
-    itens: csItensDe(q).map((x) => ({ id: x.id, k: x.k, oraculo: csNomeOraculo(x.tipo), titulo: x.titulo, pergunta: x.pergunta || '', texto: x.texto, recado: x.recado || '', nota: x.nota || '' }))
+    consulente: csNomeDe(q), data: csData(q.data), pergunta: q.pergunta || '', recado: q.recado || '', nota: q.nota || '', proxima: q.proxima || '', mensagem: q.mensagem || '',
+    itens: csItensDe(q).map((x) => Object.assign({ id: x.id, k: x.k, oraculo: csNomeOraculo(x.tipo), titulo: x.titulo, pergunta: x.pergunta || '', texto: x.texto, recado: x.recado || '', nota: x.nota || '' }, cnCartas(x)))
   };
 }
 /** Os campos que a revisão pode mudar, como estão agora: 'recado' (da consulta) e 'idDoResultado|recado'. */
 function cnCampos(q) {
-  const p = cnPacote(q), c = { recado: p.recado, nota: p.nota, proxima: p.proxima };
+  const p = cnPacote(q), c = { recado: p.recado, nota: p.nota, proxima: p.proxima, mensagem: p.mensagem };
   p.itens.forEach((i) => ['pergunta', 'recado', 'nota', 'texto'].forEach((k) => { c[i.id + '|' + k] = i[k]; }));
   return c;
 }
@@ -148,11 +155,12 @@ $('cf-claude-trocar').onclick = async () => {
   // os baralhos não vencem sozinhos: sem apagar com a chave antiga, ficariam lá para sempre
   try {
     for (const id of Object.keys(cnBaralhos())) await cnTirarBaralho(id);
+    await cnPedir('DELETE', '/api/memoria');
     if (fcCofre()) await cnPedir('DELETE', '/api/cofre');
   } catch (e) { falar('Não troquei: não consegui apagar tudo do endereço antigo, ' + (e.message || 'sem internet') + '. Tente de novo.', true); return; }
   localStorage.removeItem(CN_CHAVE);
   const tinhaSenha = !!fcCofre();
-  fcEsquecer(); localStorage.removeItem(FC_ZERADO);
+  fcEsquecer(); localStorage.removeItem(FC_ZERADO); fnReenviar();
   falar('Endereço trocado. Copie o novo e cole no claude.ai.' + (tinhaSenha ? ' Para as fichas, crie a senha de novo.' : ''), true);
 };
 
