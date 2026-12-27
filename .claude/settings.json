@@ -4,6 +4,7 @@
       "Read(/downloads/**)"
     ],
     "allow": [
+      "mcp__nima__*",
       "Bash(javac:*)",
       "Bash(node:*)",
       "Bash(npm test:*)",
