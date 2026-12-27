@@ -3,7 +3,7 @@
 // Nada sai do aparelho sem tocar em "Revisar com o Claude". A chave é sorteada aqui e não entra na cópia de segurança.
 'use strict';
 
-const SERVIDOR_CONECTOR = window.__servidorConector || 'https://anima-conector.vozinteira-5b829372.workers.dev';
+const SERVIDOR_CONECTOR = window.__servidorConector || 'https://anima-conector.valfenda-sam.workers.dev';
 const CN_CHAVE = 'anima.conector', CN_ENVIADAS = 'tarot.conectorEnviadas';
 
 function cnChave() {
