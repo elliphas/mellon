@@ -90,6 +90,12 @@ Pendências da análise do TalkBack, da versão 2.4 (anotadas em 10/12/2026):
   - Hoje só agrupa um botão (Tiragens de cartas guardadas e materiais em PDF). Sem necessidade de título pra um item só.
 - **Exportação de baralhos não leva os nomes editados** (anotada em 19/12/2026)
   - Os nomes das cartas editados no aplicativo não saem no PDF nem no zip exportados. Investigar.
+- **Consulta de exemplo para testar o conector** (anotada em 27/12/2026)
+  - Teste de criar a consulta pelo chat e abrir no Ânima; usar consulente e pessoa fictícios (o repo é público).
+  - Pergunta: depois da conversa de hoje, o que a outra pessoa pensa em fazer em relação a mim? Vai me deixar em paz?
+  - Principal, 7 cartas do baralho Wicca (bmxf27uml), ids na ordem: k40, k19, k9, k23, k1, k18, k14.
+  - Apoio, Cruz Celta do baralho Senhor dos Anéis (bmxxq4og5), ids na ordem: k42, k6, k71, k35, k40, k29, k76, k33, k3, k48.
+  - Síntese da leitura: trégua por um tempo, mas não é ponto final; manter o limite claro.
 
 ### Papo de regra
 
@@ -114,6 +120,10 @@ Pendências da análise do TalkBack, da versão 2.4 (anotadas em 10/12/2026):
 - **Logo para os apps Orfeu, Atendente, Linear Video, Ânima e Lançador** (anotada em 10/12/2026)
   - Cada app ganha o seu logo: o ícone na tela do celular, a abertura do app e o programa de Windows, onde houver.
   - Hoje o visual é bem minimalista.
+- **Reconectar os conectores dos 3 apps** (anotada em 27/12/2026)
+  - Atualizar o conector com os links novos no Sam, no Andrew e no Ânima. Tem que ser feito no celular.
+- **Recado Falado com a voz Kendra** (anotada em 27/12/2026)
+  - Fica para depois: o Recado Falado falar com a Kendra.
 
 ### Ideias novas de 12/12/2026 (conversa sobre melhorar os apps)
 
