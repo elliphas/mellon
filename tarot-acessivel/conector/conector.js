@@ -12,7 +12,7 @@
 // Baralhos próprios ficam até a pessoa tirar pelo app.
 import { EMBUTIDOS, TIRAGENS, RUNAS_ELDER, RUNAS_NOVO } from './dados-gerados.mjs';
 
-const MESA_PUBLICA = 'https://anima-mesa.vozinteira-5b829372.workers.dev';
+const MESA_PUBLICA = 'https://anima-mesa.valfenda-sam.workers.dev';
 const PRAZO = 30 * 86400000, MAX_CONSULTA = 400000, MAX_GUARDADAS = 60, MAX_CAMPO = 20000, MAX_MESAS = 60;
 const MAX_BARALHO = 400000, MAX_BARALHOS = 12, MAX_CARTAS = 200, MAX_FOTO = 600000;
 const VERSOES = ['2025-06-18', '2025-03-26', '2024-11-05'];
