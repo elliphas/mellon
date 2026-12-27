@@ -66,8 +66,8 @@ const LJ_FAQ = [
   ['Paguei e os créditos não apareceram. E agora?', 'Toque em Já paguei. Uma pessoa confere no banco antes de liberar, por isso pode demorar um pouco. Não pague de novo.'],
   ['Posso desistir de um pedido?', 'Pode, enquanto ele não tiver sido aceito. Os créditos voltam para o seu saldo. Para a devolução em dinheiro, veja as Regras.'],
   ['Por quanto tempo a resposta fica aqui?', 'O texto fica na sua página. PDF, imagem e áudio ficam por {guardar}: baixe para guardar.'],
-  ['O que é o Livro de leituras?', 'É um PDF com as suas perguntas e respostas. Você paga uma vez, e ele cresce a cada resposta nova. Leva também as respostas de antes da compra. Áudio, imagem e arquivo entram só pelo nome.'],
-  ['Quem lê o que eu escrevo?', 'Só quem atende. A sua pergunta sai fechada do seu aparelho. Quem atende pode usar o Claude, uma inteligência artificial, para ler o pedido e escrever um rascunho, e é sempre uma pessoa que revisa e publica. O texto completo está em Regras e uso dos dados.'],
+  ['O que é o Livro de leituras?', 'É um PDF com as suas perguntas e respostas. Você paga uma vez, e ele cresce a cada resposta nova. Leva também as respostas de antes da compra. As fotos das cartas entram também. Áudio e outros arquivos entram só pelo nome.'],
+  ['Quem lê o que eu escrevo?', 'Só quem atende. A sua pergunta sai fechada do seu aparelho. Quem atende pode usar o Claude, uma inteligência artificial, para ler o pedido e escrever um rascunho, e é sempre uma pessoa que revisa e aprova. O texto completo está em Regras e uso dos dados.'],
   ['Preciso do Telegram?', 'Não. Ele só serve para avisar você e para mandar a pergunta em áudio, com até 2 minutos. Tudo o mais acontece nesta página.'],
   ['Perdi o meu link. O que eu faço?', 'Fale com quem atende. Dá para criar um link novo, com tudo o que era seu, e o antigo para de abrir.'],
   ['Alguém viu o meu link. Tem problema?', 'O link é a sua chave: quem tem o link abre a sua página. Em Minha conta, toque em Trocar o meu link.']
@@ -101,7 +101,7 @@ const LJ_PADRAO = {
   pacotes: [{ id: 'p20', nome: 'Pacote de 20', creditos: 20, valor: 2000, ativo: true }, { id: 'p100', nome: 'Pacote de 100', creditos: 100, valor: 10000, ativo: true }],
   servicos: LJ_SERVICOS, catalogo: LJ_CATALOGO
 };
-const LJ_MAX = { nome: 60, texto: 4000, pergunta: 3000, creditos: 100000, valor: 10000000, pacotes: 20, servicos: 60, arquivo: 20 * 1048576, imagem: 300 * 1024, faq: 40, faixas: 10 };
+const LJ_MAX = { nome: 60, texto: 4000, pergunta: 3000, creditos: 100000, valor: 10000000, pacotes: 20, servicos: 60, arquivo: 20 * 1048576, imagem: 300 * 1024, foto: 300 * 1024, publicar: 9 * 1048576, faq: 40, faixas: 10 };
 const LJ_PRIVACIDADE = 2; // sobe quando o texto de privacidade da página mudar: a página pede o aceite de novo
 const LJ_PRIVACIDADE_CLAUDE = 2; // o primeiro texto que fala do Claude: pedido de quem aceitou um mais antigo não vai para o conector
 
@@ -170,6 +170,7 @@ function cupomCerto(k) {
 }
 /** A loja configurada antes do livro: ele entra no lugar do PDF completo. Nenhum outro serviço muda, e o preço do PDF só fica se a pessoa tinha trocado o de fábrica. */
 function catalogoEmDia(c) {
+  if (c && c.faq) c = Object.assign({}, c, { faq: c.faq.map((f) => Object.assign({}, f, { r: String(f.r || '').replace('Áudio, imagem e arquivo entram só pelo nome.', 'As fotos das cartas entram também. Áudio e outros arquivos entram só pelo nome.').replace('é sempre uma pessoa que revisa e publica.', 'é sempre uma pessoa que revisa e aprova.') })) }); // frases de fábrica de antes da 1.69
   if (!c || !c.servicos || c.catalogo >= LJ_CATALOGO) return c;
   const l = c.servicos.slice(), i = l.findIndex((s) => s.tipo === 'pdf'), livro = Object.assign({}, LJ_SERVICOS.find((s) => s.tipo === 'livro'));
   if (i >= 0 && l[i].preco !== 30) { livro.preco = l[i].preco; livro.volta = Math.min(livro.volta, livro.preco); }

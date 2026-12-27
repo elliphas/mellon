@@ -294,7 +294,13 @@
   <div id="lq-corpo"></div>
   <div id="lq-responder" hidden>
     <h3>Responder por aqui</h3>
-    <label for="lq-texto">Resposta em texto</label>
+    <div id="lq-tiragens" hidden>
+      <h4>Tiragens que vão junto</h4>
+      <p id="lq-tiragens-d" tabindex="-1"></p>
+      <label class="marca"><input type="checkbox" id="lq-fotos"> Levar as fotos das cartas</label>
+      <div id="lq-leituras"></div>
+    </div>
+    <label for="lq-texto" id="lq-texto-r">Resposta em texto</label>
     <textarea id="lq-texto" rows="5" maxlength="20000"></textarea>
     <button id="lq-publicar" class="principal">Publicar este texto</button>
     <button id="lq-guardar">Pôr no rascunho</button>
@@ -2103,7 +2109,14 @@
   <h3>Pedidos da loja no Claude</h3>
   <p>Nasce desligado. Para ligar: Ajustes, Conector do Claude, Pedidos da loja. Antes, ligue a loja e crie a senha em Fichas e consultas no Claude. Ligado, a pergunta do cliente passa a ficar no conector, cifrada com a sua senha, e o Claude a lê quando estiver destravado. Vão só os pedidos sem resposta, com o nome, o serviço, as datas e o prazo. Pergunta em áudio só vai se você anotar em uma linha. Não vão o áudio, o contexto, o nascimento, o contato nem nada de pagamento.</p>
   <p>Só vai pedido de quem aceitou, na página da loja, o texto que fala do Claude. Quem está em Nunca mandar esta ficha fica de fora. Abra o pedido para saber por que ele não foi. Pedido respondido, recusado ou cancelado sai do conector quando o Ânima atualizar a loja: se você respondeu pelo bot, abra o Ânima.</p>
-  <p>O Claude pode escrever um rascunho de resposta. No pedido, toque em Buscar rascunho do Claude, depois em Revisar o rascunho do Claude: o texto vai para o campo de resposta, você muda o que quiser e publica. Nada chega ao cliente sozinho.</p>
+  <p>O Claude pode escrever um rascunho de resposta. No pedido, toque em Buscar rascunho do Claude, depois em Revisar o rascunho do Claude: o texto vai para o campo de resposta, você muda o que quiser e publica. Por esse caminho, nada chega ao cliente sozinho.</p>
+  <h3>Deixar o Claude publicar respostas da loja</h3>
+  <p>Nasce desligado. Para ligar: Ajustes, Conector do Claude, Deixar o Claude publicar respostas. Precisa de Pedidos da loja ligado. O rascunho continua funcionando igual, para quando você preferir publicar pelo app.</p>
+  <p>Ligado, o Ânima cria na loja uma permissão só para isso e a entrega ao conector, cifrada com a sua senha. Com ela, o Claude só consegue publicar uma resposta em pedido que ainda não tem resposta. Ele não aprova pagamento, não mexe em saldo, não devolve dinheiro, não muda a loja e não vê os seus clientes.</p>
+  <p>O risco: quem estiver na sua conversa com o Claude, com as fichas destravadas, consegue publicar em seu nome. O que foi publicado aparece na hora para a pessoa, e os créditos são gastos. O Claude mostra o texto inteiro, o pedido e o que será gasto, e só publica com o seu sim. O bot avisa você de cada publicação. Desligar a caixa revoga a permissão na hora.</p>
+  <h3>Fotos das cartas na resposta da loja</h3>
+  <p>Quando o pedido tem uma consulta do Ânima, ou o rascunho do Claude traz as cartas, as tiragens vão junto com a resposta. A pessoa vê a foto de cada tiragem com o nome escrito em cada carta, a lista das cartas em texto e a leitura. O texto do final vem depois, juntando tudo. O Livro de leituras em PDF leva as mesmas fotos.</p>
+  <p>Vai só a foto, os nomes das cartas e o recado de cada tiragem. Anotações, o nome que está na sua ficha e o resto da consulta não vão. No pedido, em Tiragens que vão junto, você muda a leitura de cada uma, tira uma tiragem ou desmarca Levar as fotos das cartas. Tiragem que já foi não vai de novo. A foto não vence: fica na página como o texto. Para tirar, use Tirar item, no pedido.</p>
   <h3>Runas e I Ching</h3>
   <p>Runas: dois baralhos que vêm no app, Elder Futhark (24 runas) e Futhark Mais Novo (16). Na tela Nova tiragem, escolha o baralho de runas e o texto de cada runa: curto, poético ou só o nome. Nove runas do Elder não invertem, porque o desenho é igual de cabeça para baixo; elas saem sempre em pé, mesmo com invertidas ligado. Para ler runas use Uma carta, Três cartas ou Três Nornes (passado, presente e futuro).</p>
   <p>Mais oráculos: na tela inicial, um botão só reúne os oráculos rápidos (carta do dia, sim ou não, pêndulo e Ogham) e mais nove: chakras, animais de poder, cartas de afirmação, litomancia (pedras), livro das respostas, oráculo por palavra, astragalomancia (ossos), varetas chinesas e omikuji. Em cada um dá para ouvir, mandar o texto ou a imagem, guardar a consulta na sua lista e gerar um PDF para o consulente. O Caderno do consulente junta várias consultas guardadas num PDF só. Cada oráculo também tem um livreto em PDF com todos os textos. São jogos de reflexão, não previsões, e todos os textos são próprios do Ânima.</p>

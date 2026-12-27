@@ -421,3 +421,7 @@ Fases 1 (runas) e 6 (I Ching) de `PLANO.md` feitas no código (13/12/2026). Falt
 ## Arquivado do CONTEXTO.md em 2026-12-27
 
 **Mapa na consulta com significados (24/12/2026), sem compilar:** `CS_COLETA.mapa` (`web/consulta-mesa.js`) agora guarda sempre a leitura, como o combo. Conferido no navegador e em `testar_consulta_texto.js`; não testado no celular.
+
+## Arquivado do CONTEXTO.md em 2026-12-27
+
+**Próximo passo:** 1.68 mandada compilar (com conector 1.6.0 e loja); passar as listas da 1.68 e da 1.67. A loja já está ligada no aparelho e o bot responde (1.66); a lista da 1.66 ainda está por passar. Ainda por conferir: lista da 1.64 no Poco e no claude.ai. Regra: toda ideia nova do conector entra em `web/funcoes-dados.js`, com liga e desliga.

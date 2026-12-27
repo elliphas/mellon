@@ -163,7 +163,7 @@ LJ_TELAS['loja-pedido'] = async () => {
   if (lj.textoDe !== p.id) { if (lj.textoDe) lj.textos[lj.textoDe] = $('lq-texto').value; $('lq-texto').value = lj.textos[p.id] || ''; lj.textoDe = p.id; } // o que se escreveu para uma pessoa não aparece no pedido de outra
   const nome = ljNome(p.cid), c = ljClienteDe(p.cid), q = await ljAbrirSelo('p' + p.id + p.cif.slice(-12), p.cif), nota = p.nota && await ljAbrirSelo('n' + p.nota.slice(-20), p.nota), aberto = ['novo', 'aceito'].includes(p.estado);
   const sg = p.itens.length ? await ljSegredoDe(c) : null, todos = p.itens.length ? (await ljPedir('GET', '/pedido/' + p.id).catch(() => p)).itens : [], itens = todos.filter((i) => !todos.some((x) => x.id === i.de)); // a versão escrita de um PDF anda com ele
-  const ditos = []; for (const i of itens) { const o = sg && i.selo ? await ljAbrirSelo('i' + i.id, i.selo, sg.priv) : null; ditos.push(i.tipo === 'texto' ? 'Texto' + (o ? ': ' + o.texto : '') : 'Arquivo' + (o ? ': ' + o.nome : '') + ', ' + (i.tam / 1048576).toFixed(1).replace('.', ',') + ' megabytes' + (todos.some((x) => x.de === i.id) ? ', com o texto para ler na página e no livro' : '')); }
+  const ditos = []; for (const i of itens) { const o = sg && i.selo ? await ljAbrirSelo('i' + i.id, i.selo, sg.priv) : null; if (i.foto) { const l = []; for (const x of todos.filter((y) => y.de === i.id)) { const s = sg && x.selo && await ljAbrirSelo('i' + x.id, x.selo, sg.priv); if (s) l.push(s.texto); } ditos.push('Tiragem com foto das cartas' + (o ? ': ' + o.nome : '') + (l.length ? '\n' + l.join('') : '')); continue; } ditos.push(i.tipo === 'texto' ? 'Texto' + (o ? ': ' + o.texto : '') : 'Arquivo' + (o ? ': ' + o.nome : '') + ', ' + (i.tam / 1048576).toFixed(1).replace('.', ',') + ' megabytes' + (todos.some((x) => x.de === i.id) ? ', com o texto para ler na página e no livro' : '')); }
   if (telaAtual !== 'loja-pedido' || lj.pedido !== p.id) return;
   $('lq-titulo').textContent = p.servico.nome + ', de ' + nome;
   const mexe = (rot, o, classe) => ljBotao(rot, () => ljFazer(Object.assign({ id: p.id }, o)), classe), linha = (i, k) => ljEl('div', {}, ljP(ditos[k], 'texto-loja'), ljBotao('Tirar item ' + (k + 1), async () => { if (!i.pub || await perguntar('Tirar da página de ' + nome + '?', { sim: 'Tirar' })) await ljFazer({ acao: 'tirarItem', id: p.id, item: i.id }); }));
@@ -196,6 +196,7 @@ LJ_TELAS['loja-pedido'] = async () => {
     lcNoPedido(p)
   ]);
   $('lq-responder').hidden = !['novo', 'aceito', 'publicado'].includes(p.estado) || !c;
+  await ljMostrarTiragens(p);
 };
 function ljAudio(p) {
   const cx = ljEl('div', {});
@@ -223,14 +224,85 @@ async function ljGuardarArquivo(p, nome, mime, bytes, escrito) {
   for (let i = 0; i < ts.length; i++) await ljAgir({ acao: 'responder', id: p.id, de: item, item: seloHex(await seloResumo(item + i)).slice(0, 12), selo: await seloFechar(pub, { texto: ts[i] }) });
   await ljPedir('PUT', '/arquivo/' + p.id + '/' + item + '?selo=' + encodeURIComponent(await seloFechar(pub, { nome, mime })), await seloFecharBytes(pub, bytes)); delete lj.refs[k];
 }
+
+// ---------------------------------------------------------------- as tiragens que vão com a resposta
+// Vai a foto das cartas, os nomes e a leitura de cada tiragem (o recado dela). Anotação, nome da ficha e o resto da consulta nunca vão.
+const ljIdFoto = async (pid, id) => seloHex(await seloResumo('foto:' + pid + ':' + id)).slice(0, 12); // sai do pedido e da tiragem: repetir não manda duas vezes. O conector faz a mesma conta
+const ljConsultaDe = (p) => consultas.find((x) => (x.lojaPedidos || []).includes(p.id)) || null;
+const ljDaTiragem = (h, leitura) => ({ id: h.id, h, nome: h.tiragem.nome + ' (' + (h.baralhoNome || 'baralho') + ')', leitura: String(leitura || '').trim() });
+/** Os nomes das cartas, com a posição. */
+function ljCartas(h) {
+  const M = h.tiragem.montes;
+  return h.cartas.map((c, i) => {
+    if (!c) return '';
+    const p = h.tiragem.pos[i] || {}, nome = c.nome + (c.inv ? ', invertida' : '');
+    return M ? nomeDoMonte(M, p.monte).replace(' · ', ', ') + ': ' + nome : ehClar(h, i) ? papelClar(h, p) + ', ' + numeroNaMesa(h, i) + ': ' + nome : numeroNaMesa(h, i) + '. ' + (p.papel ? p.papel + ': ' : '') + nome;
+  }).filter(Boolean);
+}
+/** O que ainda não foi para a loja: as tiragens do rascunho do Claude que está no campo ou, sem ele, as da consulta deste pedido. */
+async function ljTiragensDe(p) {
+  const r = lj.doClaude === p.id && lcRascunho(p), q = ljConsultaDe(p);
+  return r && (r.tiragens || []).length ? ljFaltam(p, q, r.tiragens.map(lcTiragem)) : q ? ljTiragensDaConsulta(p, q) : [];
+}
+/** As da consulta, a principal antes das de apoio. */
+const ljTiragensDaConsulta = (p, q) => ljFaltam(p, q, csItensDe(q).filter((x) => x.k === 'leitura').map((x) => ljDaTiragem(historico.find((h) => h.id === x.id), x.recado)).sort((a, b) => /\bapoio\b/i.test(a.h.tiragem.nome) - /\bapoio\b/i.test(b.h.tiragem.nome)));
+async function ljFaltam(p, q, l) {
+  const vao = [], irmaos = [p].concat(((q && q.lojaPedidos) || []).filter((id) => id !== p.id).map(ljPedidoDe).filter(Boolean));
+  for (const x of l) {
+    let foi = false; for (const y of irmaos) { const f = await ljIdFoto(y.id, x.id); if (y.itens.some((i) => i.id === f)) foi = true; }
+    if (!foi && x.h.cartas.some(Boolean)) vao.push(x);
+  }
+  return vao;
+}
+/** As caixas de leitura, uma por tiragem. Só se refazem quando a lista muda, para não perder o que se escreveu. */
+async function ljMostrarTiragens(p) {
+  const l = await ljTiragensDe(p), chave = p.id + (lj.doClaude === p.id ? ' claude ' : ' ') + l.map((x) => x.id).join(); if (lj.pedido !== p.id) return;
+  if (lj.tirDe !== chave) { lj.tirDe = chave; lj.tir = l; ljDesenharTiragens(); }
+}
+function ljDesenharTiragens() {
+  const l = lj.tir, sem = l.filter((x) => !acharBaralho(x.h.baralhoId)).map((x) => x.nome);
+  $('lq-tiragens').hidden = !l.length; $('lq-fotos').checked = !CFG.lojaSemFotos; $('lq-texto-r').textContent = l.length ? 'Texto do final, que junta tudo' : 'Resposta em texto'; $('lq-publicar').textContent = l.length ? 'Publicar as tiragens e o texto' : 'Publicar este texto';
+  $('lq-tiragens-d').textContent = csPlural(l.length, 'tiragem vai', 'tiragens vão') + ' junto. A pessoa vê a foto, os nomes das cartas e a leitura. Suas anotações não vão.' + (sem.length ? ' O baralho não está neste aparelho, e a foto sai só com os nomes em: ' + sem.join(', ') + '.' : '');
+  $('lq-leituras').replaceChildren(...l.flatMap((x, k) => {
+    const c = ljEl('textarea', { id: 'lq-l' + k, rows: '4', maxlength: '20000' }); c.value = x.leitura; c.oninput = () => { x.leitura = c.value.trim(); };
+    return [ljEl('label', { for: 'lq-l' + k }, 'Leitura de ' + x.nome + ', carta por carta'), c, ljBotao('Não mandar ' + x.nome, async () => { lj.tir = lj.tir.filter((y) => y !== x); ljDesenharTiragens(); (lj.tir.length ? $('lq-tiragens-d') : $('lq-texto')).focus(); falar(x.nome + ' não vai.'); })];
+  }));
+}
+/** A foto em JPEG, do tamanho que cabe. */
+async function ljFoto(h) {
+  const cv = await desenharTiragem(Object.assign({}, h, { cliente: '' }), true), foto = document.createElement('canvas'), cx = foto.getContext('2d');
+  for (const [lado, q] of [[1600, 0.82], [1400, 0.74], [1200, 0.66], [1000, 0.6], [800, 0.5], [600, 0.4]]) {
+    const k = Math.min(1, lado / Math.max(cv.width, cv.height)); foto.width = Math.round(cv.width * k); foto.height = Math.round(cv.height * k);
+    cx.imageSmoothingQuality = 'high'; cx.drawImage(cv, 0, 0, foto.width, foto.height);
+    const b = await new Promise((f) => foto.toBlob(f, 'image/jpeg', q)); if (b && b.size <= LJ_MAX.foto) return { bytes: new Uint8Array(await b.arrayBuffer()), w: foto.width, h: foto.height };
+  }
+  throw new Error('a imagem ficou grande demais');
+}
+/** Foto e leitura de uma tiragem, no rascunho. A leitura fica presa à foto. */
+async function ljGuardarTiragem(p, x) {
+  const pub = ljClienteDe(p.cid).pub, id = await ljIdFoto(p.id, x.id);
+  let f; try { f = await ljFoto(x.h); } catch (e) { throw new Error('Não consegui montar a foto de ' + x.nome + ': ' + e.message + '. Desmarque Levar as fotos para mandar só o texto.'); }
+  await ljPedir('PUT', '/arquivo/' + p.id + '/' + id + '?foto=1&selo=' + encodeURIComponent(await seloFechar(pub, { nome: x.nome, mime: 'image/jpeg', w: f.w, h: f.h, cartas: ljCartas(x.h) })), await seloFecharBytes(pub, f.bytes));
+  if (x.leitura) await ljAgir({ acao: 'responder', id: p.id, de: id, item: seloHex(await seloResumo(id + x.leitura)).slice(0, 12), selo: await seloFechar(pub, { texto: x.leitura }) });
+}
+/** Primeiro cada tiragem, depois o texto que junta tudo. */
+async function ljGuardarResposta(p, t, tir) {
+  if (tir.length && !CFG.lojaSemFotos) falar('Montando as fotos das cartas.');
+  for (const x of tir) if (!CFG.lojaSemFotos) await ljGuardarTiragem(p, x); else if (x.leitura) await ljGuardarTexto(p, x.nome + '\n' + x.leitura);
+  if (t) await ljGuardarTexto(p, t);
+}
+$('lq-fotos').onchange = () => { CFG.lojaSemFotos = !$('lq-fotos').checked; salvarCfg(); falar(CFG.lojaSemFotos ? 'As fotos não vão. As leituras vão como texto.' : 'As fotos vão com a resposta.'); };
 const ljTravar = (id, f) => { const b = $(id); b.onclick = async () => { if (lj.indo) return; lj.indo = true; try { await f(); } catch (e) { falar(e.message, true); } finally { lj.indo = false; } }; };
+async function ljDaTela() {
+  const p = ljPedidoDe(lj.pedido), t = $('lq-texto').value.trim(), tir = $('lq-tiragens').hidden ? [] : lj.tir;
+  if (!t && !(tir.length && (!CFG.lojaSemFotos || tir.some((x) => x.leitura)))) { falar('Escreva a resposta.', true); $('lq-texto').focus(); return false; }
+  await ljGuardarResposta(p, t, tir); $('lq-texto').value = ''; lj.tirDe = ''; lcUsado(p.id); await ljAtualizar(); return true;
+}
 ljTravar('lq-guardar', async () => {
-  const p = ljPedidoDe(lj.pedido), t = $('lq-texto').value.trim(); if (!t) { falar('Escreva a resposta.', true); $('lq-texto').focus(); return; }
-  await ljGuardarTexto(p, t); $('lq-texto').value = ''; lcUsado(p.id); await ljAtualizar(); falar('Texto no rascunho.');
+  if (await ljDaTela()) falar('No rascunho.');
 });
 ljTravar('lq-publicar', async () => {
-  const p = ljPedidoDe(lj.pedido), t = $('lq-texto').value.trim(); if (!t) { falar('Escreva a resposta.', true); $('lq-texto').focus(); return; }
-  await ljGuardarTexto(p, t); $('lq-texto').value = ''; lcUsado(p.id); await ljAtualizar(); await ljPublicar(p);
+  const p = ljPedidoDe(lj.pedido); if (await ljDaTela()) await ljPublicar(p);
 });
 $('lq-arquivo').onchange = async () => {
   const f = $('lq-arquivo').files[0], p = ljPedidoDe(lj.pedido); if (!f || lj.indo) return;
@@ -277,13 +349,15 @@ ljTravar('cc-loja-pdf', async () => {
   if (!m.sec.length && !m.unicos.length) { falar('Ainda não há nada para colocar no arquivo.', true); return; }
   falar('Montando o PDF. Pode levar alguns segundos.', true);
   const nome = arqNomeSeguro('Consulta de ' + c.nome + ', ' + isoDoDia(q.data)) + '.pdf', { pdf } = await maisBytesPdf(nome, await csBlocosArquivo(c, m), arqOpcoesPdf());
-  await ljGuardarArquivo(p, nome, 'application/pdf', pdf, csTextoArquivo(c, m)); await ljPublicar(p);
+  await ljGuardarArquivo(p, nome, 'application/pdf', pdf, csTextoArquivo(c, m));
+  if (!CFG.lojaSemFotos && arq().itens.imagens) await ljGuardarResposta(p, '', (await ljTiragensDaConsulta(p, q)).map((x) => Object.assign(x, { leitura: '' }))); // a leitura já está no PDF
+  await ljPublicar(p);
 });
 ljTravar('cc-loja-texto', async () => {
   csGravarCamposConsulta();
-  const { q, p } = await ljDaConsulta(), t = await perguntar('O texto que ' + ljNome(p.cid) + ' vai ler na página. Confira antes.', { campo: true, longo: true, rotulo: 'Texto da resposta', valor: q.mensagem || q.recado || '', sim: 'Continuar' });
-  if (!t) return;
-  await ljGuardarTexto(p, t); await ljPublicar(p);
+  const { q, p } = await ljDaConsulta(), tir = await ljTiragensDaConsulta(p, q), t = await perguntar((tir.length ? csPlural(tir.length, 'tiragem vai', 'tiragens vão') + ' antes, ' + (CFG.lojaSemFotos ? 'sem foto, só com ' : 'com a foto das cartas e ') + 'o recado de cada uma: ' + tir.map((x) => x.nome).join(', ') + '. Depois, o' : 'O') + ' texto que ' + ljNome(p.cid) + ' vai ler na página. Confira antes.', { campo: true, longo: true, rotulo: 'Texto da resposta', valor: q.mensagem || q.recado || '', sim: 'Continuar' });
+  if (t === null || (!t.trim() && !tir.length)) return;
+  await ljGuardarResposta(p, t.trim(), tir); await ljAtualizar(); await ljPublicar(p);
 });
 $('cc-loja-pedido').onclick = () => { lj.pedido = consultas.find((x) => x.id === csVendoQ).loja; ir('loja-pedido'); };
 
@@ -519,7 +593,7 @@ ljTravar('la-encerrar', async () => {
   if (t === null) return; if (semAcento(t) !== 'encerrar') throw new Error('Não encerrei. Escreva encerrar para confirmar.');
   await ljPedir('DELETE', ''); ljEsquecer(); falar('Loja encerrada. Nada mais está no servidor.');
 });
-ljTravar('la-esquecer', async () => { if (!(await perguntar('Tirar a loja só deste aparelho? Ela continua no ar. Para voltar a cuidar dela, ligue de novo com o token do bot.', { sim: 'Tirar daqui' }))) return; ljEsquecer(); falar('Tirei deste aparelho. A loja continua no ar.'); });
+ljTravar('la-esquecer', async () => { if (!(await perguntar('Tirar a loja só deste aparelho? Ela continua no ar. Para voltar a cuidar dela, ligue de novo com o token do bot.', { sim: 'Tirar daqui' }))) return; if (guardado(LC_CRED, null)) await lcRevogar(); ljEsquecer(); falar('Tirei deste aparelho. A loja continua no ar.'); });
 
 Object.keys(LJ_TELAS).forEach((t) => { PREPARAR[t] = () => ljAbrir(t); });
 $('b-loja').onclick = () => ir('loja'); $('b-inicio-loja').onclick = () => ir('loja');

@@ -8,6 +8,16 @@
 - **Planos e testes:** `PLANO.md` (fases dos oráculos); testes do motor do mapa: `node tarot-acessivel/ferramentas/testar_mapa.js` e `testar_sinastria.js`.
 
 ## Estado Atual
+**Pedido anotado (27/12/2026), para a 1.70, nada feito:** reorganizar o app (Loja sempre na tela inicial; tudo do Claude num lugar só; Perfil só dados da pessoa, Ajustes sem repetir a Loja); quem atende criar conta de cliente; cadastro com nome completo, nascimento, hora (opcional) e cidade, indo para a ficha e servindo a mapa e cálculos.
+
+**Fotos das cartas na resposta da loja e publicar pelo Claude (27/12/2026), 1.69 mandada compilar, conector 1.7.0:**
+- Item `arquivo` com `foto: true` (`PUT /api/dono/arquivo/…?foto=1`, até 300 KB): não vence, entra na página e no livro. O selo leva título e nomes das cartas. A leitura é um texto com `de` = id da foto; o id sai do pedido e da tiragem (`ljIdFoto`), e a mesma não vai duas vezes. A foto vem de `desenharTiragem(h, true)`, sem o nome da ficha. Anotação nunca vai.
+- App: Tiragens que vão junto, em `#lq-responder` (`web/loja.js`); fonte: o rascunho do Claude ou a consulta ligada ao pedido. `CFG.lojaSemFotos` desliga.
+- Conector: `rascunho_loja` recebe `consulta_id` ou `tiragens`. `publicar_resposta_loja` (função `loja_publicar`, desligada de fábrica, só se liga no app e exige `loja`) publica em duas etapas, com o cofre aberto.
+- Credencial: nasce no app (`anima.lojaClaudeCredencial`), a loja guarda só o resumo (`dono.credencial`) e o conector a guarda cifrada (`j:loja_publicar`). Só serve em `/api/claude/pedido/<6 letras>`: ver o necessário e publicar uma vez em pedido sem resposta (`doClaude`). Desligar, zerar, tirar a loja ou ativar noutro aparelho revoga. O conector chama a loja por `LOJA_SVC` (`conector/wrangler.toml`).
+- Pelo conector vão as cartas soltas numa foto só, e a página as junta (`juntarCartas` em `cliente.js`).
+- Publicar a loja antes do conector. Teste: `node tarot-acessivel/ferramentas/testar_loja_fotos.js [pasta]` (uns 3 min). Não testado: Cloudflare, claude.ai, Telegram, aparelho, TalkBack e NVDA.
+
 **Editar a loja pelo Claude (27/12/2026), 1.68 mandada compilar, conector 1.6.0:**
 - Função `loja_ajustes` (nasce desligada, só se liga no app). O app manda os ajustes a `PUT /api/loja/ajustes` cifrados, só as chaves de `LJ_REGRAS.paraClaude`: sem Pix, imagens, indicação, boas-vindas em créditos nem cliente.
 - Ferramenta `editar_loja` (`conector/gerir.mjs`), ler e mudar, em duas etapas. O pedido vai por caminhos (`servicos/<id>/preco`); `GA_OPS['loja.mudar']` (`web/loja-claude.js`) lê a loja na hora, compara, confere e publica por `PUT /config`. Botão Buscar mudanças do Claude, em Loja.
@@ -81,5 +91,3 @@
 **1.58 (26/12/2026), baralho próprio no conector do Claude, não testada no aparelho:** em Ações do baralho, Deixar disponível no Claude manda nomes, descrições e fotos (700 px, só as novas ou mudadas) para o `anima-conector`; `listar_baralhos`, `sortear_cartas` e `criar_mesa` passam a aceitar o baralho. Fica no servidor até tirar pelo app, apagar o baralho ou trocar o endereço. Teste: `node tarot-acessivel/ferramentas/testar_conector_baralho.js`. Não testado na Cloudflare nem no celular.
 
 **1.57 (26/12/2026), Conector do Claude, não testada no aparelho:** `conector/` (Worker `anima-conector`, MCP em `/mcp/<chave>`; fluxo `anima-conector.yml`) sorteia cartas, cria e apaga o link da mesa e lê e revisa consultas; `web/conector.js` tem o botão Revisar com o Claude na consulta e o ajuste Conector do Claude em Perfil e ajustes. A chave nasce no aparelho (fora da cópia); o conector é sem login, o endereço é o segredo. Testado aqui com `wrangler dev` (os dois servidores) e o app no navegador; não testado na Cloudflare, no celular nem no claude.ai.
-
-**Próximo passo:** 1.68 mandada compilar (com conector 1.6.0 e loja); passar as listas da 1.68 e da 1.67. A loja já está ligada no aparelho e o bot responde (1.66); a lista da 1.66 ainda está por passar. Ainda por conferir: lista da 1.64 no Poco e no claude.ai. Regra: toda ideia nova do conector entra em `web/funcoes-dados.js`, com liga e desliga.

@@ -9,6 +9,7 @@
 //   POST /telegram                    o Telegram avisa aqui; só entra com o segredo combinado
 // Rotas do cliente (Authorization: Bearer <prova que sai do segredo do link>): /api/eu, /api/compra/<id>, /api/pedido/<id>, /api/arquivo/<pedido>/<item>, /api/telegram
 // Rotas de quem atende (Authorization: Bearer <chave do app>): /api/dono/...
+// Rota do conector do Claude (Bearer <credencial>): GET e POST /api/claude/pedido/<6 primeiros do código>. Só publica resposta em pedido sem resposta (doClaude).
 //
 // Regras:
 //   Só uma loja por servidor. Para abrir, o app prova que conhece o token do bot, mandando só o resumo dele.
@@ -90,6 +91,7 @@ export class Loja {
       const chave = (req.headers.get('Authorization') || '').replace(/^Bearer /, '');
       let r;
       if (p.startsWith('/api/dono')) r = await this.doDono(req, u, chave);
+      else if (p.startsWith('/api/claude/')) r = await this.doClaude(req, p, chave);
       else if (p === '/api/loja' && m === 'GET') { this.frear('ip:' + this.ip(req), 120, 60000); r = json(await this.publico()); } else if (p.startsWith('/api/imagem/') && m === 'GET') r = await this.imagem(req, p.slice(12)); else if (p === '/api/previa' && m === 'GET') {
         this.frear('pv:' + this.ip(req), 60, 60000);
         const v = await this.st.get('previa'); if (!v || v.ate < this.agora() || !igual(v.h, await resumo(chave))) throw new Problema('Esta prévia venceu. No Ânima, toque de novo em Ver a prévia.', 404);
@@ -275,7 +277,7 @@ export class Loja {
     if (o.avisos) v.avisos = o.avisos;
     return v;
   }
-  pedidoVer(p) { return { id: p.id, servico: p.servico, estado: p.estado, criado: p.criado, prazo: p.prazo, publicado: p.publicado, sobre: p.sobre, copia: p.copia, motivo: p.motivo, voz: p.voz, duas: p.duas, precoDuas: p.precoDuas, nota: p.nota && p.nota.cliente, itens: p.itens.filter((i) => i.pub).map(({ id, tipo, selo: s, tam, quando, vence, foi, de }) => ({ id, tipo, selo: s, tam, quando, vence, foi, de })) }; }
+  pedidoVer(p) { return { id: p.id, servico: p.servico, estado: p.estado, criado: p.criado, prazo: p.prazo, publicado: p.publicado, sobre: p.sobre, copia: p.copia, motivo: p.motivo, voz: p.voz, duas: p.duas, precoDuas: p.precoDuas, nota: p.nota && p.nota.cliente, itens: p.itens.filter((i) => i.pub).map(({ id, tipo, selo: s, tam, quando, vence, foi, foto, de }) => ({ id, tipo, selo: s, tam, quando, vence, foi, foto, de })) }; }
   async eu(c) {
     const cfg = await this.cfg(), d = (await this.dono()) || {}, l = await this.emDia(c.id), recente = (a, b) => b.criado - a.criado;
     const pedidos = (await this.lista('p:' + c.id + ':')).sort(recente), falas = Object.fromEntries((await this.lista('d:' + c.id + ':')).map((x) => [x.id, { texto: x.texto, autoriza: x.autoriza, assina: x.assina, estado: x.estado }]));
@@ -425,6 +427,49 @@ export class Loja {
     return t;
   }
 
+  // ---------------------------------------------------------------- o Claude, com a credencial que o app cria e revoga
+  /** Faz só duas coisas, e só em pedido ainda sem resposta: dizer o que falta para responder (serviço, preço e a chave pública da pessoa) e publicar a resposta, uma vez.
+   *  Corpo do POST: 4 bytes com o tamanho do cabeçalho, o cabeçalho em JSON ({preco, itens: [{id, tipo, selo, de, tam}]}) e as fotos, já cifradas, uma depois da outra. */
+  async doClaude(req, caminho, chave) {
+    const d = await this.dono();
+    if (!provaServe(chave) || !d || !d.credencial || !igual(d.credencial, await resumo('loja-claude:' + chave))) { this.frear('cl:' + this.ip(req), 30, 60000); throw new Problema('A permissão de publicar não vale mais.', 401); }
+    const r = caminho.match(/^\/api\/claude\/pedido\/([a-f0-9]{6})$/), publica = req.method === 'POST';
+    if (!r || !(publica || req.method === 'GET')) throw new Problema('Esta permissão só publica respostas.', 404);
+    const bytes = publica && await ler(req, LJ_MAX.publicar);
+    return this.so(async () => {
+      if (((await this.dono()) || {}).credencial !== d.credencial) throw new Problema('A permissão de publicar não vale mais.', 401); // revogada enquanto o corpo chegava
+      const ids = [...(await this.st.list({ prefix: 'i:' + r[1] }))].filter(([, t]) => t === 'p').map(([k]) => k.slice(2));
+      if (ids.length !== 1) throw new Problema('Este pedido não está mais sem resposta.', 404);
+      const p = await this.achar('p', ids[0]), c = await this.cliente(p.cid);
+      if (!publica) return json({ id: p.id, servico: p.servico.nome, preco: p.servico.preco, pub: c.pub, rascunho: p.itens.some((i) => !i.pub) });
+      return json(await this.publicarDoClaude(p, bytes));
+    });
+  }
+  async publicarDoClaude(p, bytes) {
+    const n = bytes.length > 4 ? new DataView(bytes.buffer, bytes.byteOffset).getUint32(0) : 0;
+    let o; try { o = JSON.parse(new TextDecoder().decode(bytes.subarray(4, 4 + n))); } catch (e) { o = null; }
+    if (!o || !Array.isArray(o.itens) || !o.itens.length || o.itens.length > MAX_ITENS || o.itens.some((i) => !i || typeof i !== 'object')) throw new Problema('Resposta mal formada.');
+    if (p.itens.length) throw new Problema('Há um rascunho começado neste pedido. Termine por lá, para nada sair sem querer.', 409);
+    if (o.preco !== p.servico.preco) throw new Problema('O preço do pedido mudou. Confira de novo.', 409);
+    if (LJ_TIPOS[p.servico.tipo].direto) throw new Problema('Este pedido não recebe resposta.', 409);
+    let onde = 4 + n, letras = 0; const t = this.agora(), fotos = new Set(), itens = o.itens.map((i) => {
+      if (!idServe(i.id)) throw new Problema('Item mal formado.');
+      if (i.tipo === 'foto') { if (!Number.isInteger(i.tam) || i.tam < 78 || onde + i.tam > bytes.length) throw new Problema('Foto mal formada.'); fotos.add(i.id); onde += i.tam; return { id: i.id, tipo: 'arquivo', foto: true, selo: selo(i.selo, 20000, 'A tiragem'), tam: i.tam, quando: t, pub: false, via: 'claude' }; }
+      if (i.tipo !== 'texto' || (i.de !== undefined && !fotos.has(i.de))) throw new Problema('Item mal formado.');
+      letras += String(i.selo).length; return Object.assign({ id: i.id, tipo: 'texto', selo: selo(i.selo, 120000, 'O texto'), quando: t, pub: false, via: 'claude' }, i.de ? { de: i.de } : {});
+    });
+    if (onde !== bytes.length || new Set(itens.map((i) => i.id)).size !== itens.length) throw new Problema('Resposta mal formada.');
+    if (letras > 900000) throw new Problema('Texto demais para uma resposta.', 413);
+    onde = 4 + n; const feitos = [];
+    try {
+      for (const i of itens) if (i.foto) { const g = await this.partir(p, i.id, bytes.subarray(onde, onde + i.tam)); i.partes = g.partes; await this.st.put('cota', g.cota); feitos.push(i); onde += i.tam; }
+      p.itens = itens; await this.gravar('p', p);
+    } catch (e) { for (const i of feitos) await this.tirarPartes(p, i); throw e; }
+    const dito = await ACOES.publicar.call(this, { id: p.id });
+    await this.avisar('dono', 'O Claude publicou a sua resposta no pedido ' + p.id.slice(0, 6) + ': ' + p.servico.nome + ', de ' + await this.nomeDe(p.cid) + '.');
+    return { texto: dito };
+  }
+
   // ---------------------------------------------------------------- quem atende
   async doDono(req, u, chave) {
     const p = u.pathname, m = req.method;
@@ -433,9 +478,9 @@ export class Loja {
     const ha = await this.dono();
     if (!ha || !igual(ha.chave, await resumo(chave))) { this.frear('ch:' + this.ip(req), 30, 60000); throw new Problema(ha ? 'Este aparelho não é o da loja. Ative de novo com o token do bot.' : 'A loja ainda não foi ativada.', 401); }
     const partes = p.split('/').slice(3);
-    if (partes[0] === 'arquivo' && m === 'PUT') { // /api/dono/arquivo/<pedido>/<item>?selo=
-      const bytes = await ler(req, LJ_MAX.arquivo + 1024), s = selo(u.searchParams.get('selo'), 3000);
-      return this.so(async () => json(await this.guardarArquivo(partes[1], partes[2], s, bytes)));
+    if (partes[0] === 'arquivo' && m === 'PUT') { // /api/dono/arquivo/<pedido>/<item>?selo=, e foto=1 para a foto de uma tiragem
+      const foto = u.searchParams.get('foto') === '1', bytes = await ler(req, (foto ? LJ_MAX.foto : LJ_MAX.arquivo) + 1024), s = selo(u.searchParams.get('selo'), foto ? 12000 : 3000);
+      return this.so(async () => json(await this.guardarArquivo(partes[1], partes[2], s, bytes, undefined, foto)));
     }
     if (partes[0] === 'imagem' && m === 'POST') { this.frear('imagem', 30, 600000); const b = await ler(req, LJ_MAX.imagem); return this.so(async () => json(await this.guardarImagem(b))); }
     if (partes[0] === 'audio' && m === 'GET') {
@@ -467,6 +512,7 @@ export class Loja {
     if (!igual(corpo.prova, await resumo('anima-loja:' + this.token))) throw new Problema('Esse não é o token do bot desta loja. Copie de novo no BotFather.', 403);
     if (!(await seloPubServe(corpo.pub))) throw new Problema('Chave mal formada.');
     const antes = await this.dono(), d = Object.assign({}, antes, { chave: await resumo(chave), pub: corpo.pub, desde: this.agora() });
+    if (antes && antes.chave !== d.chave) delete d.credencial; // outro aparelho: a permissão dada ao Claude acaba
     await this.st.put('dono', d);
     const aviso = await this.ligarBot(d, origem);
     if (antes && antes.tg && antes.chave !== d.chave) await this.avisar('dono', 'A loja foi ativada em outro aparelho. Se não foi você, troque o token no BotFather agora.');
@@ -495,7 +541,7 @@ export class Loja {
     return c;
   }
   async ajustar(m) { const c = await this.conferir(m); await this.st.put('cfg', c); return c; }
-  pedidoDono(p) { return { id: p.id, cid: p.cid, servico: p.servico, estado: p.estado, criado: p.criado, prazo: p.prazo, publicado: p.publicado, sobre: p.sobre, cif: p.cif, minha: p.dono, voz: p.voz, duas: p.duas, nota: p.nota && p.nota.dono, audio: !!(p.audio && !p.audio.foi), itens: p.itens.map(({ id, tipo, tam, quando, pub, foi, via, de }) => ({ id, tipo, tam, quando, pub, foi, via, de })) }; }
+  pedidoDono(p) { return { id: p.id, cid: p.cid, servico: p.servico, estado: p.estado, criado: p.criado, prazo: p.prazo, publicado: p.publicado, sobre: p.sobre, cif: p.cif, minha: p.dono, voz: p.voz, duas: p.duas, nota: p.nota && p.nota.dono, audio: !!(p.audio && !p.audio.foi), itens: p.itens.map(({ id, tipo, tam, quando, pub, foi, foto, via, de }) => ({ id, tipo, tam, quando, pub, foi, foto, via, de })) }; }
   async painel() {
     const d = await this.dono(), t = this.agora(), livros = new Map();
     (await this.st.list({ prefix: 'l:' })).forEach((v, k) => { const c = k.split(':')[1]; if (!livros.has(c)) livros.set(c, []); livros.get(c).push(v); });
@@ -503,7 +549,7 @@ export class Loja {
     const saldo = (l) => { const s = saldoDe(l); lotes(l).forEach((x) => { if (x.vence && x.vence <= t) s.disponivel -= x.resta; }); return s; };
     const aberto = (tipo, l) => { const o = l.sort((a, b) => b.criado - a.criado), ab = o.filter((x) => this.aberta(x, tipo)); return ab.concat(o.filter((x) => !this.aberta(x, tipo)).slice(0, 100)); };
     return {
-      config: await this.cfg(), telegram: !!d.tg, bot: d.bot || '', pub: d.pub, cota: (await this.st.get('cota')) || 0,
+      config: await this.cfg(), telegram: !!d.tg, bot: d.bot || '', claude: !!d.credencial, pub: d.pub, cota: (await this.st.get('cota')) || 0,
       clientes: (await this.lista('c:')).map((c) => ({ id: c.id, nome: c.nome, criado: c.criado, pub: c.pub, paraDono: c.paraDono, minha: c.dono === d.pub, aceite: !!c.aceite, privacidade: c.aceite ? c.aceite.versao : 0, bloqueado: !!c.bloqueado, telegram: !!c.tg, link: !!c.a, saldo: saldo(livros.get(c.id) || []) })),
       depoimentos: (await this.lista('d:')).sort((a, b) => b.quando - a.quando).slice(0, 100), usos: Object.fromEntries(await Promise.all((await this.cfg()).cupons.map(async (k) => [k.id, (await this.st.list({ prefix: 'u:' + k.id + ':' })).size]))),
       compras: aberto('o', await this.lista('o:')).map((o) => ({ id: o.id, cid: o.cid, nome: o.pacote.nome, creditos: o.pacote.creditos, valor: o.pacote.valor, estado: o.estado, criado: o.criado, avisou: o.avisou })),
@@ -537,13 +583,14 @@ export class Loja {
     await this.gravar('p', p);
     return { texto: 'Texto guardado como rascunho.' };
   }
-  async guardarArquivo(pid, iid, s, bytes, via) {
+  /** foto: a de uma tiragem. É pequena e faz parte da resposta, como o texto: não vence. */
+  async guardarArquivo(pid, iid, s, bytes, via, foto) {
     const p = await this.achar('p', pid);
     if (p.itens.some((i) => i.id === iid)) return { texto: 'Já estava guardado.' };
     this.itemNovo(p, iid);
     if (bytes.length < 78) throw new Problema('O arquivo veio vazio.');
     const g = await this.partir(p, iid, bytes);
-    p.itens.push({ id: iid, tipo: 'arquivo', selo: s, tam: bytes.length, partes: g.partes, quando: this.agora(), pub: false, via });
+    p.itens.push({ id: iid, tipo: 'arquivo', selo: s, tam: bytes.length, partes: g.partes, quando: this.agora(), pub: false, via, foto: foto || undefined });
     await this.gravar('p', p, { cota: g.cota });
     return { texto: 'Arquivo guardado como rascunho.' };
   }
@@ -756,6 +803,12 @@ const ACOES = {
     if (c.tg) await this.avisar(c.id, 'Um pedido seu não pôde ser atendido, e os créditos voltaram. Veja na sua página.');
     return 'Pedido recusado. ' + (p.servico.preco ? creditos(p.servico.preco) + ' de volta para ' + c.nome + '.' : 'Era sem custo.');
   },
+  /** A permissão de o conector do Claude publicar. resumo: o da credencial, que nasce no app. Sem ele, revoga. */
+  async credencial({ resumo: r }) {
+    const d = await this.dono();
+    if (r) { if (!provaServe(r)) throw new Problema('Credencial mal formada.'); d.credencial = r; } else delete d.credencial;
+    await this.st.put('dono', d); return r ? 'O Claude pode publicar respostas.' : 'O Claude não pode mais publicar.';
+  },
   responder({ id, item, selo: s, de }) { return this.guardarTexto(id, item, s, 'app', de); },
   duasPerguntas(a) { return pedirDuas(this, a); },
   anotar(a) { return anotar(this, a); },
@@ -789,7 +842,7 @@ const ACOES = {
     if (!['novo', 'aceito', 'publicado'].includes(p.estado)) throw new Problema('Este pedido está ' + ESTADOS[p.estado] + '.', 409);
     if (!novos.length) { if (p.estado === 'publicado') return 'Já estava publicado. Nada mudou.'; throw new Problema('Ainda não há resposta para publicar.', 409); }
     const cfg = await this.cfg(), t = this.agora();
-    novos.forEach((i) => { i.pub = true; i.quando = t; if (i.tipo === 'arquivo') i.vence = t + cfg.guardar * DIA; });
+    novos.forEach((i) => { i.pub = true; i.quando = t; if (i.tipo === 'arquivo' && !i.foto) i.vence = t + cfg.guardar * DIA; });
     const primeira = p.estado !== 'publicado', n = p.servico.preco;
     p.estado = 'publicado'; p.publicado = p.publicado || t;
     await this.gravar('p', p, Object.assign(primeira ? { ['g:' + p.id]: { quando: t, creditos: n } } : {}, this.lancar(await this.emDia(c.id), c.id, 'gasto-' + p.id, { tipo: 'gasto', r: -n || 0, texto: p.servico.nome })));

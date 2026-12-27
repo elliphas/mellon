@@ -67,7 +67,8 @@ const CF_GRUPOS = [
   ]],
   ['Loja', [
     ['loja', 'Pedidos da loja', 'Nasce desligada. Ligada, a pergunta do cliente passa a ficar no conector, cifrada com a sua senha, e é lida pelo Claude, com o nome, o serviço e o prazo. Só os pedidos sem resposta. Não vão áudio, nascimento, contato nem pagamento. O rascunho que o Claude escrever só chega ao cliente se você publicar aqui.', true],
-    ['loja_ajustes', 'Editar a loja', 'Nasce desligada. Ligada, o Claude lê os ajustes da loja e propõe mudanças em serviços, preços, pacotes, cupons, perguntas frequentes, regras, prazos, textos, cores e pausa. Nada muda antes de você buscar aqui. Não vão clientes, pedidos, saldos, imagens, chave Pix nem o token do bot.', true]
+    ['loja_ajustes', 'Editar a loja', 'Nasce desligada. Ligada, o Claude lê os ajustes da loja e propõe mudanças em serviços, preços, pacotes, cupons, perguntas frequentes, regras, prazos, textos, cores e pausa. Nada muda antes de você buscar aqui. Não vão clientes, pedidos, saldos, imagens, chave Pix nem o token do bot.', true],
+    ['loja_publicar', 'Deixar o Claude publicar respostas', 'Nasce desligada. Ligada, o Claude publica na página do cliente a resposta que você aprovar na conversa, sem passar por aqui, e os créditos do pedido são gastos. A permissão só serve para isso, em pedido sem resposta: não aprova pagamento, não mexe em saldo nem na loja. Precisa de Pedidos da loja. Desligar revoga na hora.', true]
   ]],
   ['Administrar pela conversa', [
     ['destrancar', 'Destrancar com a senha escrita', 'Desligado, só o botão Destravar daqui abre as fichas.'],

@@ -59,7 +59,8 @@ function fnDesenhar() {
       c.onchange = async () => {
         const sim = c.checked;
         if (cfFuncao(id).soAqui && sim && !(await lcPermitir(id))) { c.checked = false; c.focus(); return; }
-        await fnMudar({ [id]: sim }, nome + (sim ? ', ligada.' : ', desligada.'));
+        const junto = id === 'loja' && !sim && fnLigada('loja_publicar') ? { loja_publicar: false } : {}; if (junto.loja_publicar === false) $('fn-loja_publicar').checked = false; // sem os pedidos, não há o que publicar
+        await fnMudar(Object.assign({ [id]: sim }, junto), nome + (sim ? ', ligada.' : ', desligada.'));
         if (cfFuncao(id).soAqui) await lcMudou(id, sim);
       };
       r.append(c, ' ' + nome); caixa.append(r, p);
