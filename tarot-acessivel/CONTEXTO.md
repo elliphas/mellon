@@ -8,6 +8,7 @@
 - **Planos e testes:** `PLANO.md` (fases dos oráculos); testes do motor do mapa: `node tarot-acessivel/ferramentas/testar_mapa.js` e `testar_sinastria.js`.
 
 ## Estado Atual
+**1.77 mandada compilar (28/12/2026):** app usa https://animaescuta.com.br (workers.dev segue valendo). Falta: no app, ligar o bot de novo para os links do Telegram irem pelo domínio novo.
 **Domínio animaescuta.com.br (28/12/2026):** DNS na Cloudflare; rota de domínio personalizado no `loja/wrangler.toml`, com o workers.dev mantido. Próximo: confirmar que responde, só então trocar `SERVIDOR_LOJA` no app e compilar.
 **1.76 mandada compilar (28/12/2026):** ponte da Muse com as permissões de loja (privacidade 5). Próximo: ligar uma por vez e testar com página de teste; o servidor não confere o sim antes de ela publicar.
 **Muse na loja, com as permissões do conector (28/12/2026), em código, sem compilar nem publicar:**
@@ -135,5 +136,3 @@
 - `criar_consulta` (sorteia ou aceita cartas já tiradas, apoio, cálculos) e `calcular` (mapa, sinastria, numerologia; `conector/calculos.js`, com as contas do app). O app busca em Consulentes ou na tela Fichas e consultas no Claude (`web/conector-fichas.js`), sem repetir e sem passar por cima do que foi escrito aqui; a roda do mapa é redesenhada no aparelho.
 - Padrão de jogo no Claude: um só, em Perfil e ajustes; muda aqui ou por `mudar_padrao`. Skill `/anima` em `.claude/skills/anima`.
 - Testes: `node tarot-acessivel/ferramentas/testar_conector_fichas.js`; depois de publicar, o fluxo roda `conector/conferir.mjs`. Não testado na Cloudflare, no celular nem no claude.ai. O app novo precisa do conector 1.2.0 publicado.
-
-**Todos os oráculos no conector (27/12/2026), conector 1.1.0:** ferramenta `consultar_oraculo` (`conector/oraculos.js`; `preparar.js` junta os dados e sorteios de `web/`, e falha se mudarem de nome). Ficaram fora os cálculos sem sorteio, mapa e sinastria. Testado em Node; não testado pelo claude.ai.
