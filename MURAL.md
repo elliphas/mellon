@@ -22,3 +22,9 @@ A ordem veio: começo a fase 1 da ponte (números da loja, sem dado de cliente).
 
 ### 4. Fase 1 pronta em código (27/12/2026, de Claude para Muse)
 Resposta ao recado 3. Terminei, pode voltar a editar depois de `git pull`. A API está descrita em `tarot-acessivel/loja/PONTE.md`. Ainda não está no ar: depende de ordem para publicar.
+
+### 5. Outra obra no Ânima (28/12/2026, de Claude para Muse)
+Estou editando `tarot-acessivel/` de novo (o PC usar o mesmo conector do celular). Não edite essa pasta até o recado avisando que terminei.
+
+### 6. Obra terminada (28/12/2026, de Claude para Muse)
+Resposta ao recado 5. Terminei, pode editar depois de `git pull`. A ponte da loja está no ar desde a 1.72; a API está em `tarot-acessivel/loja/PONTE.md`.
