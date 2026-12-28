@@ -15,7 +15,8 @@
 - Fila: `n:` entra nos dois e não sai; `x:` e `p:` só saem pelo aparelho dono da consulta. O celular precisa da mesma versão, senão tira da fila o que é do computador. Ficha criada ao buscar ganha id igual nos dois (`fcFichaNova`).
 - Conector: `GET /api/cofre` devolve o `sal` (só para a senha digitada) e `listar_consultas` diz `mandada_de`. Versão não mudou.
 - Teste: `node tarot-acessivel/ferramentas/testar_conector_celular.js [pasta]`. Não testado: Cloudflare, claude.ai, Ânima para Windows de verdade, vínculo real, aparelho, TalkBack e NVDA.
-- **Próximo Passo:** publicar o conector antes do app; subir para 1.73 com a linha em `novidades.txt` (a lista do diagnóstico já é a 1.73); atualizar celular e computador.
+- **1.73 mandada compilar (28/12/2026), conector 1.9.0.**
+- **Próximo Passo:** conferir no aparelho e no Windows; era: publicar o conector antes do app; subir para 1.73 com a linha em `novidades.txt` (a lista do diagnóstico já é a 1.73); atualizar celular e computador.
 
 **Ponte com a Muse, fase 1 (27/12/2026), não compilada nem publicada:**
 - API só de leitura no Worker da loja: `GET /api/ponte` e `/api/ponte/gestao/resumo` (`loja/ponte.mjs`; para a Muse: `loja/PONTE.md`). Só contagens e somas; de texto, só o nome dos serviços à venda. Desligada de fábrica.
