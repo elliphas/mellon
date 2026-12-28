@@ -614,7 +614,7 @@ ljTravar('la-encerrar', async () => {
   if (t === null) return; if (semAcento(t) !== 'encerrar') throw new Error('Não encerrei. Escreva encerrar para confirmar.');
   await ljPedir('DELETE', ''); ljEsquecer(); falar('Loja encerrada. Nada mais está no servidor.');
 });
-ljTravar('la-esquecer', async () => { if (!(await perguntar('Tirar a loja só deste aparelho? Ela continua no ar. Para voltar a cuidar dela, ligue de novo com o token do bot.', { sim: 'Tirar daqui' }))) return; if (guardado(LC_CRED, null)) await lcRevogar(); ljEsquecer(); falar('Tirei deste aparelho. A loja continua no ar.'); });
+ljTravar('la-esquecer', async () => { if (!(await perguntar('Tirar a loja só deste aparelho? Ela continua no ar. Para voltar a cuidar dela, ligue de novo com o token do bot.', { sim: 'Tirar daqui' }))) return; if (guardado(LC_CRED, null)) await lcRevogar(); await pnLargar(); ljEsquecer(); falar('Tirei deste aparelho. A loja continua no ar.'); });
 
 Object.keys(LJ_TELAS).forEach((t) => { PREPARAR[t] = () => ljAbrir(t); });
 $('b-inicio-loja').onclick = () => ir('loja');
