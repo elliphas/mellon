@@ -433,3 +433,7 @@ Fases 1 (runas) e 6 (I Ching) de `PLANO.md` feitas no código (13/12/2026). Falt
 ## Arquivado do CONTEXTO.md em 2026-12-27
 
 **1.58 (26/12/2026), baralho próprio no conector do Claude, não testada no aparelho:** em Ações do baralho, Deixar disponível no Claude manda nomes, descrições e fotos (700 px, só as novas ou mudadas) para o `anima-conector`; `listar_baralhos`, `sortear_cartas` e `criar_mesa` passam a aceitar o baralho. Fica no servidor até tirar pelo app, apagar o baralho ou trocar o endereço. Teste: `node tarot-acessivel/ferramentas/testar_conector_baralho.js`. Não testado na Cloudflare nem no celular.
+
+## Arquivado do CONTEXTO.md em 2026-12-28
+
+**1.59 (26/12/2026), compilada e publicada no repo antigo; aqui saiu como 1.60:** Baralhos na tela inicial (`b-inicio-baralhos`), lista separada em Meus baralhos e Vêm com o app, e Deixar disponível no Claude direto na tela do baralho. Motivo: na 1.58, no aparelho, o botão não foi achado dentro do popup Ações do baralho; no Chromium com a página do APK ele aparece, causa não encontrada.

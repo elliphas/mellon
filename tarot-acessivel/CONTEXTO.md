@@ -8,6 +8,7 @@
 - **Planos e testes:** `PLANO.md` (fases dos oráculos); testes do motor do mapa: `node tarot-acessivel/ferramentas/testar_mapa.js` e `testar_sinastria.js`.
 
 ## Estado Atual
+**1.75 mandada compilar (28/12/2026):** canal de relato de problemas (loja, app e ponte com permissão Relatos) e ajustes da mesa. Próximo: aceitar a privacidade 4 numa página de teste, mandar um relato, ligar Relatos na ponte e testar no aparelho.
 **Relato de problemas da loja (28/12/2026), em código, sem compilar nem publicar:**
 - Página de cliente: Algo deu errado? (e um botão em cada pedido), 5 por dia. App: `web/loja-relatos.js`, tela `loja-relatos`. Servidor: `loja/relatos.mjs` (`r:<cliente>:<id>`), que explica a cifra no topo.
 - Ponte: permissão `relatos`, desligada de fábrica, `GET /api/ponte/relatos/novos` e `POST /api/ponte/relatos/triar` (`loja/PONTE.md`). A página fecha uma cópia para a chave da ponte (`paraIa`); a particular fica no servidor trancada com a chave da Muse. Chave antiga precisa ser trocada para ligar.
@@ -130,5 +131,3 @@
 **Servidor novo (27/12/2026):** conectores na conta Cloudflare própria, `valfenda-sam.workers.dev`. Não testado no aparelho.
 
 **Trazido do repo antigo para o mellon (26/12/2026):** código da 1.58 e 1.59. No mellon a 1.58 publicada é só a 1.57 recompilada (teste de build); compilada aqui como 1.60, para passar a 1.59 do repo antigo.
-
-**1.59 (26/12/2026), compilada e publicada no repo antigo; aqui saiu como 1.60:** Baralhos na tela inicial (`b-inicio-baralhos`), lista separada em Meus baralhos e Vêm com o app, e Deixar disponível no Claude direto na tela do baralho. Motivo: na 1.58, no aparelho, o botão não foi achado dentro do popup Ações do baralho; no Chromium com a página do APK ele aparece, causa não encontrada.
