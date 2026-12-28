@@ -176,6 +176,7 @@ public class MainActivity extends ComponentActivity {
             }
         });
         web.addJavascriptInterface(new Ponte(this), "Android");
+        web.addJavascriptInterface(new MesaRadionica(this), "AndroidMesaRad"); // MESA-RAD (experimental): ver web/mesa-rad.js
         FrameLayout raiz = new FrameLayout(this);
         previa = new PreviewView(this);
         previa.setImplementationMode(PreviewView.ImplementationMode.COMPATIBLE);
