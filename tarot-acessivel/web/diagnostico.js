@@ -5,6 +5,23 @@
 // ou, se não houver, a mais nova que existir.
 // Cada item: [texto, aviso]. O aviso diz o que já foi conferido e onde.
 const DIAG_LISTAS = {
+  // MESA-RAD (experimental): ao tirar a mesa, apague esta área (ver mesa-rad.js)
+  '1.74': [
+    ['Mesa do Arcanjo Miguel, teste do sensor (experimental)', [
+      ['Ajustes, Experimentos: Mesa do Arcanjo Miguel começa desligada. Ligar: aparece o botão Abrir a mesa do Arcanjo Miguel. Desligar: ele some.', 'testado no navegador com sensor de mentira; aparelho, sensor real e TalkBack não testados'],
+      ['Abrir a mesa: o foco cai no título. A situação diz que o giroscópio e o acelerômetro estão prontos, sem precisar tocar em nada.', 'testado no navegador com sensor de mentira; aparelho, sensor real e TalkBack não testados'],
+      ['Apoiar o cotovelo e o antebraço, celular baixo e solto na mão. Tocar em Calibrar e ficar parado: vibra e fala no começo e no fim, e diz o tamanho do tremor.', 'testado no navegador com sensor de mentira; aparelho, sensor real e TalkBack não testados'],
+      ['Calibrar mexendo a mão de propósito: o aplicativo recusa, diz o motivo e mantém a calibração anterior, se houver.', 'testado no navegador com sensor de mentira; aparelho, sensor real e TalkBack não testados'],
+      ['Tocar em Começar a leitura e deixar a mão parada por um minuto: nenhuma resposta é dita.', 'testado no navegador com sensor de mentira; aparelho, sensor real e TalkBack não testados'],
+      ['Balançar de leve para a frente e para trás, parar, balançar de lado, parar, e girar em círculo nos dois sentidos: cada um é dito certo, uma vez, com vibração.', 'testado no navegador com sensor de mentira; aparelho, sensor real e TalkBack não testados'],
+      ['Com a leitura ligada, mudar a inclinação do celular: diz que mudou de posição. Tocar em Calibrar: volta a ler, sem perder os testes guardados.', 'testado no navegador com sensor de mentira; aparelho, sensor real e TalkBack não testados'],
+      ['Começar o teste comparativo e seguir as cinco instruções faladas. No fim, o foco vai para o resultado, com estabilidade, tempo e clareza.', 'testado no navegador com sensor de mentira; aparelho, sensor real e TalkBack não testados'],
+      ['Copiar este resultado e colar numa conversa: sai em texto simples, uma informação por linha.', 'testado no navegador com sensor de mentira; aparelho, sensor real e TalkBack não testados'],
+      ['Sair do aplicativo no meio da leitura e voltar: diz que a leitura parou, e recomeça ao tocar no botão. Sair da tela pelo Voltar também para o sensor.', 'testado no navegador com sensor de mentira; aparelho, sensor real e TalkBack não testados'],
+      ['Mudar um limite em Ajustes da leitura, recomeçar e conferir. Depois, Voltar aos valores de fábrica.', 'testado no navegador com sensor de mentira; aparelho, sensor real e TalkBack não testados'],
+      ['Num celular sem giroscópio, se houver: a tela diz que falta o sensor e o que dá para fazer, e os botões de leitura não aparecem.', 'testado no navegador com sensor de mentira; aparelho, sensor real e TalkBack não testados']
+    ]]
+  ],
   '1.73': [
     ['O computador com o conector do celular (novo)', [
       ['No computador e no celular, com os dois ligados em Celular como baralho: no computador, Claude, Usar o conector do celular, Pedir ao celular. O mesmo número de 6 algarismos aparece nos dois.', 'testado no navegador; aparelho, TalkBack e NVDA não testados'],
