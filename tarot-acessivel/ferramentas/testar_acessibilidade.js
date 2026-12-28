@@ -52,7 +52,7 @@ function semearLoja() {
   const s = LJ_PADRAO.servicos[0], agora = Date.now();
   lj.dados = { config: LJ_PADRAO, telegram: false, bot: 'bot_teste', usos: {}, clientes: [{ id: 'k1', nome: 'Pessoa Teste', criado: agora, minha: false, aceite: true, link: true, saldo: { disponivel: 20, reservado: 20 } }],
     compras: [{ id: 'o1', cid: 'k1', nome: 'Pacote de 20', creditos: 20, valor: 2000, estado: 'avisou', criado: agora }], pedidos: [{ id: 'p1', cid: 'k1', servico: s, estado: 'novo', criado: agora, prazo: agora, itens: [], cif: 'x' }],
-    depoimentos: [{ id: 'p0', cid: 'k1', texto: 'Texto', autoriza: true, assina: true, estado: 'novo', quando: agora }], resumo: { mes: '2027-01', valorMes: 0, vendasMes: 0, entregues: 0, livres: 20, reservados: 20 } };
+    depoimentos: [{ id: 'p0', cid: 'k1', texto: 'Texto', autoriza: true, assina: true, estado: 'novo', quando: agora }], relatos: [{ numero: 2, cid: 'k1', area: 'pagamento', pedido: 'p1', quando: agora, estado: 'novo', cif: 'x', ia: 'vai' }, { numero: 1, cid: 'k1', area: 'outro', quando: agora, estado: 'resolvido', cif: 'x', ia: '' }], resumo: { mes: '2027-01', valorMes: 0, vendasMes: 0, entregues: 0, livres: 20, reservados: 20 } };
 }
 
 // Cenários das telas que só abrem com estado: { rotulo, tela, preparo (roda na página), depois (opcional, roda depois de abrir) }.
@@ -88,6 +88,7 @@ const CENARIOS = [
   { rotulo: 'fichas, com o conector próprio', tela: 'claude-fichas', preparo: 'delete A.pc; localStorage.removeItem(CN_CEL); cxDesenhar();' },
   { rotulo: 'loja ligada', tela: 'loja', preparo: 'semearLoja();' },
   { rotulo: 'loja, depoimentos', tela: 'loja-depoimentos', preparo: 'semearLoja();' },
+  { rotulo: 'loja, relatos de problemas', tela: 'loja-relatos', preparo: 'semearLoja();' },
   { rotulo: 'loja, pedido', tela: 'loja-pedido', preparo: "semearLoja(); lj.pedido = 'p1';" },
   { rotulo: 'loja, fecho', tela: 'loja-fecho', preparo: 'semearLoja();' },
   { rotulo: 'loja, criar conta de cliente', tela: 'loja-cliente-novo', preparo: 'semearLoja(); ljCriarCliente();' },

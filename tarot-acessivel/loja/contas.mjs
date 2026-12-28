@@ -31,6 +31,8 @@ export function nomePessoa(v) {
   if (n.length < 2 || n.length > 100 || !/^[\p{L}\p{M} .'’-]+$/u.test(n) || /\.\S/.test(n) || !/\p{L}{2}/u.test(n)) throw new Problema('Escreva o nome só com letras, de 2 a 100.');
   return n;
 }
+/** Um conteúdo já fechado: só confere a forma e o tamanho. */
+export function selo(v, max, nome) { if (typeof v !== 'string' || v.length < 20 || v.length > max || !/^[A-Za-z0-9+/]+={0,2}$/.test(v)) throw new Problema((nome || 'O conteúdo') + ' veio errado ou grande demais.', 413); return v; }
 export const semAcento = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
 // ---------------------------------------------------------------- como se fala
 export const plural = (n, um, varios) => n + ' ' + (n === 1 ? um : varios);

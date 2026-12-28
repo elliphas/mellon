@@ -5,6 +5,18 @@
 // ou, se não houver, a mais nova que existir.
 // Cada item: [texto, aviso]. O aviso diz o que já foi conferido e onde.
 const DIAG_LISTAS = {
+  '1.75': [
+    ['Relato de problemas da loja (novo)', [
+      ['Página de cliente, depois de publicar a loja: ela pede de novo o aceite do uso dos dados. O texto fala da triagem dos relatos pela Muse.', 'testado no navegador; aparelho, TalkBack e NVDA não testados'],
+      ['Tocar em Algo deu errado?: o formulário abre. Enviar vazio diz que falta escrever, e o foco volta ao campo.', 'testado no navegador; aparelho, TalkBack e NVDA não testados'],
+      ['Num pedido, tocar em Algo deu errado neste pedido?: o relato já vem ligado a ele, e dá para desligar.', 'testado no navegador; aparelho, TalkBack e NVDA não testados'],
+      ['Sem internet, enviar: diz o motivo e o texto continua no campo. Com internet, enviar: diz o número do relato, e ele aparece em Os seus relatos.', 'testado no navegador; aparelho, TalkBack e NVDA não testados'],
+      ['Relatar em Pagamento: o bot avisa você na hora, só com o número e a área.', 'testado com servidor local; Cloudflare, Telegram e Muse não testados'],
+      ['Loja, Relatos de problemas: ler, abrir o pedido, marcar Em análise, Resolvido ou Não é bug, e apagar. A pessoa vê a situação na página.', 'testado no navegador; aparelho, TalkBack e NVDA não testados'],
+      ['Ponte com a Muse: Relatos começa desligado. Com chave antiga, a tela pede para trocar a chave antes. Ligar pergunta antes e muda o aviso da página.', 'testado no navegador; aparelho, TalkBack e NVDA não testados'],
+      ['A Muse lê só os relatos novos mandados depois de ligar, com contato e código tapados, e marca como triados. O Registro mostra as chamadas.', 'testado com servidor local; Cloudflare, Telegram e Muse não testados']
+    ]]
+  ],
   // MESA-RAD (experimental): ao tirar a mesa, apague esta área (ver mesa-rad.js)
   '1.74': [
     ['Mesa do Arcanjo Miguel, teste do sensor (experimental)', [

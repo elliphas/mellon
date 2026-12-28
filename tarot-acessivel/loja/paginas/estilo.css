@@ -74,6 +74,8 @@ input + button { margin-top: 0.8rem; }
 .passos li { counter-increment: passo; display: flex; align-items: center; gap: 0.9rem; }
 .passos li::before { content: counter(passo); content: counter(passo) / ''; flex: none; display: grid; place-items: center; width: 2.4rem; height: 2.4rem; border-radius: 50%; font: 600 1.1rem Georgia, serif; color: var(--sobre); background: var(--borda); }
 #avulso { margin-top: 0.9rem; }
+/* ---- título que é botão */
+.com-botao button { margin: 0; font-size: 1.3rem; } .com-botao::after { display: none; } #rl-meus { margin-top: 1.2rem; }
 /* ---- perguntas frequentes */
 .faq { display: grid; gap: 0.6rem; }
 .pergunta { background: var(--cartao); border: 1px solid color-mix(in srgb, var(--borda) 45%, transparent); border-radius: 1rem; }

@@ -8,9 +8,9 @@
 //   GET  /previa  /previa-loja  /api/previa    a prévia da aparência, só com o código que o app pede (1 hora)
 //   POST /api/cadastro                cria a página de um cliente
 //   POST /telegram                    o Telegram avisa aqui; só entra com o segredo combinado
-// Rotas do cliente (Authorization: Bearer <prova que sai do segredo do link>): /api/eu, /api/compra/<id>, /api/pedido/<id>, /api/arquivo/<pedido>/<item>, /api/telegram
+// Rotas do cliente (Authorization: Bearer <prova que sai do segredo do link>): /api/eu, /api/compra/<id>, /api/pedido/<id>, /api/arquivo/<pedido>/<item>, /api/relato/<id> (relatos.mjs), /api/telegram
 // Rotas de quem atende (Authorization: Bearer <chave do app>): /api/dono/...
-// Rotas da ponte com a Muse (Bearer <chave da ponte>): GET /api/ponte e /api/ponte/gestao/resumo. Só números somados (ponte.mjs, PONTE.md).
+// Rotas da ponte com a Muse (Bearer <chave da ponte>): /api/ponte e as rotas de cada permissão: gestao (números somados) e relatos (problemas relatados, para triagem). ponte.mjs, relatos.mjs, PONTE.md.
 // Rota do conector do Claude (Bearer <credencial>): GET e POST /api/claude/pedido/<6 primeiros do código>. Só publica resposta em pedido sem resposta (doClaude).
 //
 // Regras:
@@ -20,11 +20,12 @@
 //   No Telegram só aparecem nome, valor, tipo e código do pedido.
 //   Tudo o que muda passa por uma fila (so), um de cada vez, e pode ser repetido sem creditar nem cobrar de novo.
 import { PAGINAS, pixMontar, seloFechar, seloFecharBytes, seloPubServe, seloResumo, seloHex, seloSorte, LJ_TIPOS, LJ_PADRAO, LJ_MAX, LJ_PRIVACIDADE, ljAvulso } from './dados-gerados.mjs';
-import { DIA, HORA, Problema, ordenar, saldoDe, lotes, texto, nomePessoa, inteiro, ajustesCertos, reais, creditos, hoje, diaHora, catalogoEmDia } from './contas.mjs';
+import { DIA, HORA, Problema, ordenar, saldoDe, lotes, texto, nomePessoa, selo, inteiro, ajustesCertos, reais, creditos, hoje, diaHora, catalogoEmDia } from './contas.mjs';
 import { tratarTelegram, avisoCompra, avisoPedido } from './bot.mjs';
 import { ligarComandos } from './bot-comandos.mjs';
 import { emPausa, avisoDaPausa, cheia, contarPedido, devolverVaga, fecho, falarFecho, boasVindas, precoPara, cupomPara, comCupom, devolverCupom, falarCupom, premiar, escreverDepoimento, decidirDepoimento, depoimentosPublicos } from './mais.mjs';
 import { pedirDuas, decidirDuas, anotar } from './voz.mjs';
+import { triagem, mandarRelato, relatosDoCliente, relatosNaPagina, relatosDoDono, mudarRelato, apagarRelato } from './relatos.mjs';
 import { atenderPonte, verPonte, mudarPonte, largarPonte } from './ponte.mjs';
 
 const MAX_CLIENTES = 2000, MAX_COMPRAS = 3, MAX_PEDIDOS = 10, MAX_ITENS = 30, MAX_AVISOS = 3, COTA = 800 * 1048576, PARTE = 1000000;
@@ -42,7 +43,6 @@ const provaServe = (a) => /^[a-f0-9]{64}$/.test(a || '');
 const tipoDaImagem = (b) => { const c = (i, t) => [...t].every((x, k) => b[i + k] === x.charCodeAt(0)); return b.length < 24 ? '' : b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff ? 'image/jpeg' : b[0] === 0x89 && c(1, 'PNG') ? 'image/png' : c(0, 'RIFF') && c(8, 'WEBP') ? 'image/webp' : ''; };
 /** Compara sem revelar, pelo tempo, onde parou de bater. */
 function igual(a, b) { if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; }
-function selo(v, max, nome) { if (typeof v !== 'string' || v.length < 20 || v.length > max || !/^[A-Za-z0-9+/]+={0,2}$/.test(v)) throw new Problema((nome || 'O conteúdo') + ' veio errado ou grande demais.', 413); return v; }
 
 /** Lê o corpo sem passar do limite, mesmo que o tamanho anunciado seja falso. */
 async function ler(req, max) {
@@ -94,8 +94,10 @@ export class Loja {
       const chave = (req.headers.get('Authorization') || '').replace(/^Bearer /, '');
       let r;
       if (p.startsWith('/api/dono')) r = await this.doDono(req, u, chave);
-      else if (p === '/api/ponte' || p.startsWith('/api/ponte/')) r = await this.so(async () => json(await atenderPonte(this, { caminho: p, metodo: m, chave, busca: !!u.search, ip: this.ip(req) }, { resumoDe: resumo, igual })));
-      else if (p.startsWith('/api/claude/')) r = await this.doClaude(req, p, chave);
+      else if (p === '/api/ponte' || p.startsWith('/api/ponte/')) {
+        const corpo = m === 'POST' ? await lerJson(req, 4000).catch(() => null) : null; // lido fora da fila: corpo lento não para a loja
+        r = await this.so(async () => json(await atenderPonte(this, { caminho: p, metodo: m, chave, corpo, busca: !!u.search, ip: this.ip(req) }, { resumoDe: resumo, igual })));
+      } else if (p.startsWith('/api/claude/')) r = await this.doClaude(req, p, chave);
       else if (p === '/api/loja' && m === 'GET') { this.frear('ip:' + this.ip(req), 120, 60000); r = json(await this.publico()); } else if (p.startsWith('/api/imagem/') && m === 'GET') r = await this.imagem(req, p.slice(12)); else if (p === '/api/previa' && m === 'GET') {
         this.frear('pv:' + this.ip(req), 60, 60000);
         const v = await this.st.get('previa'); if (!v || v.ate < this.agora() || !igual(v.h, await resumo(chave))) throw new Problema('Esta prévia venceu. No Ânima, toque de novo em Ver a prévia.', 404);
@@ -267,6 +269,7 @@ export class Loja {
       if (!idServe(id)) throw new Problema('Não há nada aqui.', 404);
       if (rota === 'PUT depoimento') { await escreverDepoimento(this, c, id, corpo); return json({ ok: true }); }
       if (rota === 'DELETE depoimento') { await this.st.delete('d:' + c.id + ':' + id); return json({ ok: true }); }
+      if (rota === 'PUT relato') return json(await mandarRelato(this, c, id, corpo));
       if (rota === 'PUT compra') return json(await this.comprar(c, id, corpo));
       if (rota === 'POST compra/paguei') return json(await this.paguei(c, id));
       if (rota === 'POST compra/cancelar') return json(await this.desistirCompra(c, id));
@@ -285,7 +288,7 @@ export class Loja {
   pedidoVer(p) { return { id: p.id, servico: p.servico, estado: p.estado, criado: p.criado, prazo: p.prazo, publicado: p.publicado, sobre: p.sobre, copia: p.copia, motivo: p.motivo, voz: p.voz, duas: p.duas, precoDuas: p.precoDuas, nota: p.nota && p.nota.cliente, itens: p.itens.filter((i) => i.pub).map(({ id, tipo, selo: s, tam, quando, vence, foi, foto, de }) => ({ id, tipo, selo: s, tam, quando, vence, foi, foto, de })) }; }
   async eu(c) {
     const cfg = await this.cfg(), d = (await this.dono()) || {}, l = await this.emDia(c.id), recente = (a, b) => b.criado - a.criado;
-    const pedidos = (await this.lista('p:' + c.id + ':')).sort(recente), falas = Object.fromEntries((await this.lista('d:' + c.id + ':')).map((x) => [x.id, { texto: x.texto, autoriza: x.autoriza, assina: x.assina, estado: x.estado }]));
+    const pedidos = (await this.lista('p:' + c.id + ':')).sort(recente), relatos = await relatosDoCliente(this, c.id), falas = Object.fromEntries((await this.lista('d:' + c.id + ':')).map((x) => [x.id, { texto: x.texto, autoriza: x.autoriza, assina: x.assina, estado: x.estado }]));
     if (!c.ind) { c.ind = seloSorte(5); await this.por({ ['c:' + c.id]: c, ['n:' + c.ind]: c.id }); }
     return {
       loja: await this.publico(), nome: c.nome, desde: c.criado, aceite: c.aceite ? c.aceite.versao : 0, bloqueado: !!c.bloqueado, telegram: !!c.tg, pub: c.pub, priv: c.priv, meu: c.meu, dono: c.dono,
@@ -293,6 +296,7 @@ export class Loja {
       saldo: saldoDe(l), vencem: lotes(l).filter((x) => x.vence).sort((a, b) => a.vence - b.vence).map((x) => ({ creditos: x.resta, vence: x.vence })).slice(0, 5),
       extrato: l.slice().reverse().slice(0, 200).map(({ quando, tipo, d, r, texto: t, vence }) => ({ quando, tipo, d, r, texto: t, vence })),
       compras: (await this.lista('o:' + c.id + ':')).sort(recente).slice(0, 50).map((o) => this.compraVer(o, cfg)), pedidos: pedidos.map((p) => this.pedidoVer(p)),
+      relatos: relatosNaPagina(relatos), triagem: await triagem(this), refazerRelatos: relatos.filter((r) => r.dono !== d.pub).slice(0, 50).map((r) => r.id),
       refazer: pedidos.filter((p) => this.aberta(p, 'p') && p.dono !== d.pub).map((p) => p.id)
     };
   }
@@ -314,6 +318,10 @@ export class Loja {
     for (const [id, cif] of Object.entries(corpo.pedidos || {}).slice(0, 200)) {
       const p = idServe(id) && await this.st.get('p:' + c.id + ':' + id);
       if (p && p.dono !== d.pub) { p.cif = selo(cif, 30000); p.dono = d.pub; m['p:' + c.id + ':' + id] = p; }
+    }
+    for (const [id, cif] of Object.entries(corpo.relatos || {}).slice(0, 50)) {
+      const r = idServe(id) && await this.st.get('r:' + c.id + ':' + id);
+      if (r && r.dono !== d.pub) { r.cif = selo(cif, 20000); r.dono = d.pub; m['r:' + c.id + ':' + id] = r; }
     }
     await this.por(m);
     return { ok: true };
@@ -569,7 +577,7 @@ export class Loja {
       clientes: (await this.lista('c:')).map((c) => ({ id: c.id, nome: c.nome, criado: c.criado, pub: c.pub, paraDono: c.paraDono, minha: c.dono === d.pub, aceite: !!c.aceite, privacidade: c.aceite ? c.aceite.versao : 0, bloqueado: !!c.bloqueado, telegram: !!c.tg, link: !!c.a, saldo: saldo(livros.get(c.id) || []) })),
       depoimentos: (await this.lista('d:')).sort((a, b) => b.quando - a.quando).slice(0, 100), usos: Object.fromEntries(await Promise.all((await this.cfg()).cupons.map(async (k) => [k.id, (await this.st.list({ prefix: 'u:' + k.id + ':' })).size]))),
       compras: aberto('o', await this.lista('o:')).map((o) => ({ id: o.id, cid: o.cid, nome: o.pacote.nome, creditos: o.pacote.creditos, valor: o.pacote.valor, estado: o.estado, criado: o.criado, avisou: o.avisou })),
-      pedidos: aberto('p', await this.lista('p:')).map((p) => this.pedidoDono(p)), resumo: await fecho(this)
+      pedidos: aberto('p', await this.lista('p:')).map((p) => this.pedidoDono(p)), resumo: await fecho(this), relatos: await relatosDoDono(this, d.pub)
     };
   }
 
@@ -635,7 +643,7 @@ export class Loja {
     const chaves = ['c:' + c.id]; if (c.a) chaves.push(c.a);
     for (const [k, v] of await this.st.list({ prefix: 'u:' })) if (k.endsWith(':' + c.id)) { chaves.push(k); await this.st.put(k.slice(0, -c.id.length) + 'x' + seloSorte(6), 'saiu'); } // o uso do cupom continua contado, sem a pessoa
     if (c.ind) chaves.push('n:' + c.ind);
-    for (const pre of ['l:', 'o:', 'p:', 'f:', 'd:']) chaves.push(...(await this.st.list({ prefix: pre + c.id + ':' })).keys());
+    for (const pre of ['l:', 'o:', 'p:', 'f:', 'd:', 'r:']) chaves.push(...(await this.st.list({ prefix: pre + c.id + ':' })).keys());
     chaves.slice().filter((k) => /^[op]:/.test(k)).forEach((k) => { const id = k.split(':')[2]; chaves.push('x:' + id, 'i:' + id); });
     for (const pre of ['cod:', 'vz:']) (await this.st.list({ prefix: pre })).forEach((v, k) => { if (v.cid === c.id) chaves.push(k); });
     (await this.st.list({ prefix: 'av:' })).forEach((v, k) => { if (v.para === c.id) chaves.push(k); });
@@ -874,6 +882,8 @@ const ACOES = {
     if (apagar) await this.apagar([...(await this.st.list({ prefix: 'u:' + k.id + ':' })).keys()]);
     return r;
   },
+  relato(a) { return mudarRelato(this, a); },
+  apagarRelato(a) { return apagarRelato(this, a); },
   depoimento({ id, sim }) { return decidirDepoimento(this, id, sim); },
   async servico({ servico: s, apagar }) { const ja = s && (await this.cfg()).servicos.find((x) => x.id === s.id); if (ja && ja.tipo === 'livro') s = Object.assign({}, s, { tipo: 'livro' }); /* o app antigo não conhece o tipo e mandaria outro */ return mudarLista.call(this, 'servicos', s, apagar, 'Serviço'); },
   // ---- clientes

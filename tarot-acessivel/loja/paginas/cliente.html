@@ -57,6 +57,13 @@
 <label for="av-n" id="av-rot">Quantos créditos</label><input type="text" id="av-n" inputmode="numeric" maxlength="7" autocomplete="off" aria-describedby="av-erro"><p class="erro" id="av-erro"></p>
 <button class="principal" id="av-ver">Ver o total</button>
 <div id="av-caixa" hidden><p class="preco" id="av-total"></p><p id="av-conta"></p><button type="button" class="principal" id="av-sim">Confirmar e gerar o Pix</button><button type="button" id="av-nao">Mudar a quantidade</button></div></form></section>
+<section aria-labelledby="t-relato" id="s-relato"><h2 id="t-relato" class="com-botao"><button type="button" class="dobra" id="rl-abrir" aria-expanded="false" aria-controls="rl-caixa">Algo deu errado?</button></h2><div id="rl-caixa" hidden>
+<form id="rl-form" class="cartao" novalidate><p id="rl-sobre" hidden></p><button type="button" id="rl-outro" hidden>Não é sobre este pedido</button>
+<label for="rl-texto">O que aconteceu</label><textarea id="rl-texto" rows="4" maxlength="2000" aria-required="true" aria-describedby="rl-dica rl-erro"></textarea><p class="suave" id="rl-dica">Se puder, conte o que você esperava e o que apareceu. Só este campo é obrigatório.</p><p class="erro" id="rl-erro"></p>
+<label for="rl-area">Onde foi, se souber</label><select id="rl-area"></select>
+<p id="rl-aviso"></p>
+<button class="principal" id="rl-mandar" aria-describedby="rl-aviso">Enviar relato</button></form>
+<div id="rl-meus" hidden><h3>Os seus relatos</h3><ul class="servicos" id="rl-lista"></ul></div></div></section>
 <section aria-labelledby="t-faq" id="s-faq" hidden><h2 id="t-faq" tabindex="-1">Perguntas frequentes</h2><div id="faq" class="faq"></div></section>
 <section aria-labelledby="t-extrato"><h2 id="t-extrato">Extrato</h2><button class="dobra" aria-expanded="false" aria-controls="extrato">Ver todos os lançamentos</button><ul class="servicos" id="extrato" hidden></ul></section>
 <section aria-labelledby="t-conta"><h2 id="t-conta">Minha conta</h2><button class="dobra" aria-expanded="false" aria-controls="conta-caixa">Ver avisos, link e meus dados</button><div class="cartao" id="conta-caixa" hidden>

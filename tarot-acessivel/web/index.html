@@ -289,6 +289,7 @@
     <button id="lj-ir-aparencia">Aparência da loja: cores, foto e boas-vindas</button>
     <button id="lj-ir-faq">Perguntas frequentes da página</button>
     <button id="lj-ir-depoimentos">Depoimentos</button>
+    <button id="lj-ir-relatos">Relatos de problemas</button>
     <button id="lj-ir-ajustes" data-icone="engrenagem">Ajustes da loja</button>
     <button id="lj-copiar" data-icone="link">Copiar o link da loja</button>
     <button id="lj-pausar">Pausar a loja</button>
@@ -304,6 +305,14 @@
   <h2 tabindex="-1">Depoimentos</h2>
   <p class="ajuda">Só vai para a loja o que a pessoa autorizou e você aprovou.</p>
   <div id="ld-lista"></div>
+  <button class="voltar">Voltar</button>
+</section>
+<section class="tela" id="tela-loja-relatos" hidden>
+  <h2 tabindex="-1">Relatos de problemas</h2>
+  <p class="ajuda">Chegam pelo botão Algo deu errado, na página de cada cliente. A situação que você marcar aparece lá. O texto só abre neste aparelho, e para a Muse, se você permitir.</p>
+  <button id="lr-atualizar">Atualizar</button>
+  <button id="lr-muse">O que a Muse pode ler</button>
+  <div id="lr-lista"></div>
   <button class="voltar">Voltar</button>
 </section>
 <section class="tela" id="tela-loja-pedido" hidden>
@@ -461,7 +470,7 @@
   <button id="la-bot">Ligar o bot de novo</button>
   <h3>Ponte com a Muse</h3>
   <button id="la-ponte" aria-describedby="la-ponte-d">Ponte com a Muse</button>
-  <p class="ajuda" id="la-ponte-d">Deixa a Muse, assistente de IA da Meta, ler os números da loja. Vem desligada.</p>
+  <p class="ajuda" id="la-ponte-d">Deixa a Muse, assistente de IA da Meta, ler os números da loja e, se você permitir, os relatos de problemas. Vem desligada.</p>
   <h3>Férias e limite</h3>
   <label class="marca"><input type="checkbox" id="la-pausada"> Loja em pausa: ninguém compra nem pede</label>
   <label for="la-volta">Volta sozinha em, por exemplo 20/01/2027. Vazio: só quando você abrir</label>
@@ -504,7 +513,7 @@
 </section>
 <section class="tela" id="tela-loja-ponte" hidden>
   <h2 tabindex="-1">Ponte com a Muse</h2>
-  <p>A Muse é uma assistente de IA da Meta. Com a ponte ligada, ela lê só números da loja, somados, e não muda nada.</p>
+  <p>A Muse é uma assistente de IA da Meta. Com a ponte ligada, ela lê só números da loja, somados. Os relatos de problemas são outra permissão, que também vem desligada.</p>
   <h3>O que ela vê</h3>
   <ul id="pn-ve">
     <li>Quantos pedidos há em cada situação e em cada serviço, com o nome dos serviços que estão à venda.</li>
@@ -512,6 +521,7 @@
     <li>O total de vendas e de créditos do mês, e os créditos por entregar.</li>
     <li>Se a loja está aberta ou em pausa, e quantos pagamentos esperam a sua conferência.</li>
   </ul>
+  <p>Se você permitir os relatos: o que a pessoa escreveu em Algo deu errado, onde foi, a data e um número. Contato, link, código, data e o nome de quem escreveu saem tapados, mas o app não reconhece tudo. Ela só pode marcar o relato como triado.</p>
   <h3>O que ela nunca vê</h3>
   <p>Nome, contato, nascimento, pergunta, resposta, ficha, áudio, código de cliente ou de pedido e pagamento de cada pessoa.</p>
   <p class="ajuda">Em mês de uma venda só, o total é o valor dela, sem dizer de quem. Os números que ela ler ficam também com a Meta.</p>
@@ -531,6 +541,8 @@
     <div id="pn-areas" role="group" aria-label="O que a chave pode" hidden>
       <h3>O que a chave pode</h3>
       <label class="marca"><input type="checkbox" id="pn-gestao"> Gestão: ler os números da loja</label>
+      <label class="marca"><input type="checkbox" id="pn-relatos" aria-describedby="pn-relatos-d"> Relatos: ler e marcar como triados os problemas que clientes relatam</label>
+      <p class="ajuda" id="pn-relatos-d" hidden></p>
     </div>
     <h3>Registro</h3>
     <p class="ajuda">Data, ação e resultado dos últimos 90 dias. Não guarda o que foi lido.</p>
@@ -2257,6 +2269,9 @@
   <p>Nasce desligado. Para ligar: Claude, O que o Claude pode fazer, Deixar o Claude publicar respostas. Precisa de Pedidos da loja ligado. O rascunho continua funcionando igual, para quando você preferir publicar pelo app.</p>
   <p>Ligado, o Ânima cria na loja uma permissão só para isso e a entrega ao conector, cifrada com a sua senha. Com ela, o Claude só consegue publicar uma resposta em pedido que ainda não tem resposta. Ele não aprova pagamento, não mexe em saldo, não devolve dinheiro, não muda a loja e não vê os seus clientes.</p>
   <p>O risco: quem estiver na sua conversa com o Claude, com as fichas destravadas, consegue publicar em seu nome. O que foi publicado aparece na hora para a pessoa, e os créditos são gastos. O Claude mostra o texto inteiro, o pedido e o que será gasto, e só publica com o seu sim. O bot avisa você de cada publicação. Desligar a caixa revoga a permissão na hora.</p>
+  <h3>Relatos de problemas da loja</h3>
+  <p>Na página de cada cliente há o botão Algo deu errado?, para contar um problema. O relato chega fechado, e você lê em Loja, Relatos de problemas. Se for de pagamento, créditos, resposta ou acesso à página, o bot avisa você na hora, sem o texto. Cada pessoa manda até 5 por dia.</p>
+  <p>A Muse pode fazer a triagem, mas nasce desligada: Loja, Ajustes da loja, Ponte com a Muse, Relatos. A página só diz que ela vai ler enquanto isso estiver ligado, e relato mandado com a permissão desligada não vai para ela.</p>
   <h3>Fotos das cartas na resposta da loja</h3>
   <p>Quando o pedido tem uma consulta do Ânima, ou o rascunho do Claude traz as cartas, as tiragens vão junto com a resposta. A pessoa vê a foto de cada tiragem com o nome escrito em cada carta, a lista das cartas em texto e a leitura. O texto do final vem depois, juntando tudo. O Livro de leituras em PDF leva as mesmas fotos.</p>
   <p>Vai só a foto, os nomes das cartas e o recado de cada tiragem. Anotações, o nome que está na sua ficha e o resto da consulta não vão. No pedido, em Tiragens que vão junto, você muda a leitura de cada uma, tira uma tiragem ou desmarca Levar as imagens. Tiragem que já foi não vai de novo. A foto não vence: fica na página como o texto. Para tirar, use Tirar item, no pedido.</p>
@@ -2643,6 +2658,7 @@
 <script src="loja-pedido.js"></script>
 <script src="loja-claude.js"></script>
 <script src="loja-ponte.js"></script>
+<script src="loja-relatos.js"></script>
 <script src="conector-celular.js"></script>
 <script src="pdfbaralho.js"></script>
 <script src="remoto.js"></script>
