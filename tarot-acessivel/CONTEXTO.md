@@ -8,6 +8,7 @@
 - **Planos e testes:** `PLANO.md` (fases dos oráculos); testes do motor do mapa: `node tarot-acessivel/ferramentas/testar_mapa.js` e `testar_sinastria.js`.
 
 ## Estado Atual
+**1.79 mandada compilar (28/12/2026):** Caixa da Muse com números e relatos (uma chave só) e mesa com o caminho do dedo na tela. Próximo: ligar as duas funções na caixa, desligar a ponte e testar o dedo com TalkBack.
 **Uma chave só para a Muse, e mesa com o dedo na tela (28/12/2026), em código, sem compilar nem publicar:**
 - Caixa da Muse ganhou `loja_numeros` e `loja_relatos` (`numeros_loja`, `relatos_loja`), desligadas de fábrica e só dela (`CF_SO_MUSE`). O conector lê a loja ao vivo por `/api/caixa/` com uma permissão à parte (`caixaMuse` na loja, só o resumo; `muLeitura` no app). Mesma resposta e mesmo tapado da ponte. O par que abre relatos é um só (`PN_PAR`): quem mexer em um lado confere o outro.
 - A ponte continua e pode ser desligada. Nas telas: Caixa da Muse, chave `muse_`; Ponte da loja, chave `ponte_`.
@@ -124,8 +125,6 @@
 - Perguntas pela página e nascimento só abrem no app. Voz e resposta pelo bot passam pelo Telegram. Depoimento fica sem cifra. Telegram é opcional para o cliente. Saldo mora no servidor.
 - Quem tem o token do bot manda na loja: ativar de novo troca o aparelho. Pedido aberto feito para o aparelho antigo só abre no novo depois que a pessoa entrar na página.
 - Testes: `testar_loja.js`, `testar_loja_pedidos.js`, `testar_loja_bot.js`, `testar_loja_app.js` (em `ferramentas/`). Não testado: Cloudflare, Telegram, banco, aparelho, TalkBack e NVDA.
-
-**Tempo destravado (27/12/2026), conector 1.4.1, 1.65 (mandada compilar em 27/12/2026):** em Fichas e consultas no Claude, escolher 30 min, 2 h, 8 h ou 24 h. Só o app muda (`POST /api/cofre/tempo`); vale também para a senha escrita no chat. Testado no navegador com servidor local; Cloudflare e aparelho não.
 
 - `conector/gerir.mjs`: editar, criar, juntar e apagar ficha; editar e apagar consulta ou resultado; acrescentar resultado; tiragens guardadas; baralhos; minhas tiragens; combos; materiais; cobranças; ajustes (`web/ajustes-dados.js`); como usar; fotos das cartas (`ver_cartas`, imagem com o nome em texto, até 4 por vez). São 48 funções em `web/funcoes-dados.js`.
 - Toda mudança é um pedido cifrado (`p:`), com cofre aberto e duas chamadas (prévia e código). O app (`web/conector-gerir.js`) aplica em Buscar consultas do Claude: pergunta se o que está aqui é outro, e sempre para apagar, juntar e cobrar. Função desligada ou outro perfil: o pedido espera.

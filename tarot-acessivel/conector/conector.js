@@ -681,7 +681,7 @@ export class Caixa {
     const nao = (code, message) => ({ jsonrpc: '2.0', id, error: { code, message } });
     if (method === 'initialize') {
       const v = params && params.protocolVersion;
-      return ok({ protocolVersion: VERSOES.includes(v) ? v : VERSOES[0], capabilities: { tools: {} }, serverInfo: { name: 'anima', title: 'Ânima', version: '1.10.0' },
+      return ok({ protocolVersion: VERSOES.includes(v) ? v : VERSOES[0], capabilities: { tools: {} }, serverInfo: { name: 'anima', title: 'Ânima', version: '1.11.0' },
         instructions: this.instrucoes() });
     }
     if (method === 'ping') return ok({});

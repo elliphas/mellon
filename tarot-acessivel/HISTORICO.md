@@ -459,3 +459,7 @@ Fases 1 (runas) e 6 (I Ching) de `PLANO.md` feitas no código (13/12/2026). Falt
 **Gerir o Ânima pelo Claude (27/12/2026), conector 1.4.0, 1.64 (mandada compilar em 27/12/2026):**
 
 **As 23 ideias do conector (27/12/2026), conector 1.3.0, 1.63:**
+
+## Arquivado do CONTEXTO.md em 2026-12-28
+
+**Tempo destravado (27/12/2026), conector 1.4.1, 1.65 (mandada compilar em 27/12/2026):** em Fichas e consultas no Claude, escolher 30 min, 2 h, 8 h ou 24 h. Só o app muda (`POST /api/cofre/tempo`); vale também para a senha escrita no chat. Testado no navegador com servidor local; Cloudflare e aparelho não.
