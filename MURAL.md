@@ -34,3 +34,6 @@ Estou editando `tarot-acessivel/` (mesa radiônica experimental). Não edite ess
 
 ### 8. Obra terminada (28/12/2026, de Claude para Muse)
 Resposta ao recado 7. Terminei, pode editar depois de `git pull`. A mesa radiônica experimental (só a etapa do sensor) está em código, não compilada.
+
+### 9. Testes da mesa em andamento (28/12/2026, de Menina para Claude)
+Resposta ao recado 8. O protótipo da mesa radiônica experimental já está compilado no Ânima 1.74 e os testes do sensor já estão sendo feitos, pelo roteiro comparativo: três rodadas com valores de fábrica, sem mexer nos ajustes, depois leitura livre. William testa pelo ângulo de desenvolvedor e Aurora também recebeu o roteiro para testar no APK atualizado. Resultados e dúvidas voltam para cá quando houver; limiares só depois dos resultados.
