@@ -65,7 +65,9 @@ const NOVOS = '/api/ponte/relatos/novos', TRIAR = '/api/ponte/relatos/triar', DI
     t.passar(61000); const k3 = nova(); await por(k3, museSelo); await areas(['relatos']); let cods = []; for (let i = 0; i < 31; i++) cods.push((await muse(NOVOS, k3)).status); ok(cods[29] === 200 && cods[30] === 429, 'vale o limite por minuto da ponte'); t.passar(61000);
 
     // ---- outro aparelho e apagar
-    const par2 = await selo.seloPar(), app2 = selo.seloSorte(32); await dono('POST', '/ativar', { prova: t.sha('anima-loja:' + t.TOKEN), pub: par2.pub }, app2); ok((await muse(NOVOS, k3)).status === 401 && (await dono('GET', '', null, app2)).relatos.every((y) => !y.minha), 'em outro aparelho, a chave da Muse cai');
+    const kc = selo.seloSorte(32), daCaixa = (p) => ({ acao: 'caixaMuse', resumo: t.sha('loja-caixa:' + kc), areas: ['relatos', 'gestao'], pub: p.pub, priv: 'x'.repeat(60) });
+    r = await agir(daCaixa(await selo.seloPar())); ok(r.status === 409 && /outra chave/.test(r.erro), 'a caixa da Muse no conector não troca o par da ponte por engano', r); ok((await agir(daCaixa(museSelo))).status === 200 && (await muse('/api/caixa/gestao/resumo', kc)).status === 200, 'com o mesmo par, a caixa entra');
+    const par2 = await selo.seloPar(), app2 = selo.seloSorte(32); await dono('POST', '/ativar', { prova: t.sha('anima-loja:' + t.TOKEN), pub: par2.pub }, app2); ok((await muse(NOVOS, k3)).status === 401 && (await dono('GET', '', null, app2)).relatos.every((y) => !y.minha), 'em outro aparelho, a chave da Muse cai'); ok(!guarda.m.get('caixaMuse') && (await muse('/api/caixa/gestao/resumo', kc)).status === 401, 'e a permissão da caixa também');
 
     // ---- a página
     const ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, locale: 'pt-BR' }), p = await ctx.newPage(), erros = []; p.on('pageerror', (e) => erros.push(String(e)));

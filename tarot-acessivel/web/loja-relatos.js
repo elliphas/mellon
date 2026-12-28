@@ -1,7 +1,7 @@
 // Ânima: os problemas que clientes relatam na página ("Algo deu errado?"), dentro da loja. Carregado depois de loja.js. No servidor: loja/relatos.mjs.
 //
 // Regras:
-//   O texto chega fechado e só este aparelho abre. O que vai para a Muse é outra cópia, só com a permissão ligada em Ponte com a Muse.
+//   O texto chega fechado e só este aparelho abre. O que vai para a Muse é outra cópia, só com Relatos ligado na caixa da Muse ou na ponte da loja.
 //   Nada daqui sai sozinho. Mudar a situação aparece na página de quem relatou; apagar tira dos dois lados.
 'use strict';
 
@@ -30,4 +30,4 @@ LJ_TELAS['loja-relatos'] = async () => {
 PREPARAR['loja-relatos'] = () => ljAbrir('loja-relatos');
 $('lj-ir-relatos').onclick = () => ir('loja-relatos');
 ljTravar('lr-atualizar', async () => { falar('Buscando.'); await ljAtualizar(); const n = lrEsperam().length; falar(n ? csPlural(n, 'relato espera', 'relatos esperam') + ' você.' : 'Nenhum relato novo.'); });
-$('lr-muse').onclick = () => ir('loja-ponte');
+$('lr-muse').onclick = () => ir(muAtiva() ? 'muse-funcoes' : 'loja-ponte'); // a caixa vem antes: a ponte é o outro jeito

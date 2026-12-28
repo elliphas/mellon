@@ -5,6 +5,27 @@
 // ou, se não houver, a mais nova que existir.
 // Cada item: [texto, aviso]. O aviso diz o que já foi conferido e onde.
 const DIAG_LISTAS = {
+  '1.79': [
+    ['Uma chave só para a Muse (novo)', [
+      ['Claude, Caixa da Muse, e Loja, Ajustes da loja, Ponte da loja: cada tela diz qual é a sua chave, como ela começa e para que serve.', 'testado no navegador, com servidor local; aparelho, TalkBack e NVDA não testados'],
+      ['O que a Muse pode fazer: Números da loja e Relatos de problemas existem, desligadas. Ligar cada uma explica o risco e pergunta. No Claude, elas não aparecem.', 'testado no navegador, com servidor local; aparelho, TalkBack e NVDA não testados'],
+      ['Com Números da loja ligada, a Muse lê as contas da loja só com a chave da caixa.', 'testado com servidor de mentira; Cloudflare e Muse não testados'],
+      ['Com Relatos de problemas ligada, a página de cliente avisa antes de enviar. A Muse lê o relato novo, com contato e código tapados, e marca como triado. Os de antes não vão.', 'testado com servidor de mentira; Cloudflare e Muse não testados'],
+      ['Com a caixa e a ponte ligadas, as duas telas avisam que dá para desligar a ponte. Desligar ou revogar a ponte: a caixa continua lendo.', 'testado com servidor de mentira; Cloudflare e Muse não testados'],
+      ['Desligar Relatos de problemas: a página para de avisar e a Muse para de ler. Revogar a chave da caixa: a loja também esquece a permissão.', 'testado com servidor de mentira; Cloudflare e Muse não testados']
+    ]],
+    // MESA-RAD (experimental): ao tirar a mesa, apague esta área também
+    ['Mesa do Arcanjo Miguel, dedo na tela (experimental)', [
+      ['Experimentos, Mesa do Arcanjo Miguel, Caminho da leitura: escolher Dedo na tela. A tela explica como usar com o TalkBack e como sair. Falta calibrar.', 'testado no navegador com área de mentira; a área de verdade, o TalkBack e o aparelho não testados'],
+      ['TalkBack ligado, tocar em Calibrar: abre a área, e a instrução é falada. Apoiar um dedo, ouvir Área do dedo e deixar parado: vibra, calibra e diz o tremor.', 'testado no navegador com área de mentira; a área de verdade, o TalkBack e o aparelho não testados'],
+      ['Começar a leitura, apoiar, esperar e deslizar sem levantar: para cima e para baixo, de lado e em círculo nos dois sentidos. Cada um é dito certo, com clareza e velocidade.', 'testado no navegador com área de mentira; a área de verdade, o TalkBack e o aparelho não testados'],
+      ['Se com o dedo apoiado nada chegar: tocar duas vezes, segurar no segundo toque e deslizar sem soltar. Diga qual dos dois jeitos funcionou.', 'testado no navegador com área de mentira; a área de verdade, o TalkBack e o aparelho não testados'],
+      ['Dedo parado por um minuto, ou tirar o dedo: nenhuma resposta é dita.', 'testado no navegador com área de mentira; a área de verdade, o TalkBack e o aparelho não testados'],
+      ['Sair da área pelo Voltar, pelo gesto de voltar do TalkBack, pelo botão Parar, trocando de aplicativo e esperando o tempo limite. Em todos, a página volta e o TalkBack continua normal.', 'testado no navegador com área de mentira; a área de verdade, o TalkBack e o aparelho não testados'],
+      ['Repetir a leitura com o TalkBack desligado: o dedo funciona igual.', 'testado no navegador com área de mentira; a área de verdade, o TalkBack e o aparelho não testados'],
+      ['Teste comparativo nos dois caminhos, celular apoiado e dedo na tela: no fim aparece Os caminhos, lado a lado.', 'testado no navegador com área de mentira; a área de verdade, o TalkBack e o aparelho não testados']
+    ]]
+  ],
   '1.78': [
     ['Caixa da Muse no conector (novo)', [
       ['Claude, Muse: a tela diz que está desligada e explica o risco. Criar a caixa e a chave pergunta antes, e a chave some ao sair da tela.', 'testado no navegador, com servidor local; aparelho, TalkBack e NVDA não testados'],

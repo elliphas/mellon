@@ -80,7 +80,7 @@ const cfFuncao = (id) => CF_FUNCOES.find((f) => f.id === id);
 /** ligadas: {id: true ou false}; o que não está escrito está como nasceu. soAqui: nasce desligada, e só se liga no aparelho. */
 const cfLigada = (ligadas, id) => { const v = ligadas && ligadas[id]; return typeof v === 'boolean' ? v : !(cfFuncao(id) || {}).soAqui; };
 /** Só os ids que existem, em verdadeiro ou falso. */
-function cfLimpar(ligadas) { const o = {}; CF_FUNCOES.forEach((f) => { if (ligadas && typeof ligadas[f.id] === 'boolean') o[f.id] = ligadas[f.id]; }); return o; }
+function cfLimpar(ligadas, lista) { const o = {}; (lista || CF_FUNCOES).forEach((f) => { if (ligadas && typeof ligadas[f.id] === 'boolean') o[f.id] = ligadas[f.id]; }); return o; }
 
 // ---------------------------------------------------------------- as mesmas funções, para a Muse
 // A caixa da Muse (conector/muse.mjs, web/conector-muse.js) usa esta lista, com interruptores próprios: lá, todas nascem desligadas e só se ligam no aparelho.
@@ -97,11 +97,19 @@ const CF_MUSE = {
   loja_publicar: ['Deixar a Muse publicar respostas', 'Ligada, a Muse publica na página da pessoa a resposta que você aprovar na conversa, sem passar por aqui, e os créditos do pedido são gastos. O bot avisa cada uma. Precisa de Pedidos da loja e do seu Telegram ligado ao bot. Desligar revoga na hora.'],
   zerar: ['Zerar a caixa da Muse', 'Apaga do servidor tudo o que está na caixa dela, depois de você confirmar na conversa. Não toca na do Claude.']
 };
-const cfDaMuse = (id) => { const [nome, ajuda] = CF_MUSE[id] || [cfFuncao(id).nome, cfFuncao(id).ajuda]; return { nome, ajuda }; };
+// Só dela: o que antes só a ponte da loja dava. O conector pede à loja na hora, com uma permissão que só lê isto.
+const CF_SO_MUSE = [
+  ['loja_numeros', 'Números da loja', 'Ligada, a Muse lê quantos pedidos há em cada situação e serviço, os prazos, o total de vendas e de créditos do mês e quantos pagamentos esperam conferência. Só contas somadas: nada de nome nem de cliente.'],
+  ['loja_relatos', 'Relatos de problemas', 'Ligada, a Muse lê os relatos novos de Algo deu errado e marca como triados. Contato, link, código, data e o nome de quem escreveu saem tapados. A página avisa a pessoa antes de enviar, e relato mandado antes de ligar não vai.']
+].map(([id, nome, ajuda]) => ({ id, nome, ajuda, grupo: 'Loja', soAqui: true }));
+/** Tudo o que a caixa da Muse pode ter, na ordem da tela. */
+const CF_DA_MUSE = CF_FUNCOES.filter((f) => !CF_MUSE_FORA.includes(f.id)).flatMap((f) => (f.id === 'loja_publicar' ? [f, ...CF_SO_MUSE] : [f]));
+const cfFuncaoMuse = (id) => CF_DA_MUSE.find((f) => f.id === id);
+const cfDaMuse = (id) => { const f = cfFuncaoMuse(id) || cfFuncao(id), [nome, ajuda] = CF_MUSE[id] || [f.nome, f.ajuda]; return { nome, ajuda }; };
 // As respostas do servidor foram escritas para o Claude: aqui viram as da Muse, só nestas frases, para não mexer no texto de ninguém.
 const CF_FALA_MUSE = [
-  ['Claude, O que o Claude pode fazer', 'Claude, Muse, O que a Muse pode fazer'], ['O que o Claude pode fazer', 'O que a Muse pode fazer'],
-  ['Claude, Fichas e consultas', 'Claude, Muse'], ['Mandar as fichas dos consulentes', 'Mandar as fichas autorizadas'],
+  ['Claude, O que o Claude pode fazer', 'Claude, Caixa da Muse, O que a Muse pode fazer'], ['O que o Claude pode fazer', 'O que a Muse pode fazer'],
+  ['Claude, Fichas e consultas', 'Claude, Caixa da Muse'], ['Mandar as fichas dos consulentes', 'Mandar as fichas autorizadas'],
   ['Buscar do Claude', 'Buscar da Muse'], ['Revisar com o Claude', 'Revisar com a Muse'], ['Deixar o Claude publicar respostas', 'Deixar a Muse publicar respostas'],
   ['Deixar disponível no Claude', 'Deixar disponível na Muse'], ['deixado disponível no Claude', 'deixado disponível na Muse'], ['criadas pelo Claude', 'criadas pela Muse']
 ];

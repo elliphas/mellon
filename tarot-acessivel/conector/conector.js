@@ -19,6 +19,7 @@
 //   PUT, DELETE /api/retrato/<perfil>   ajustes, baralhos, materiais e tiragens guardadas, já cifrados no aparelho; DELETE /api/retrato tira todos
 //   PUT, DELETE /api/loja/publicar   a permissão de publicar respostas na loja, cifrada no aparelho; só com Deixar o Claude publicar respostas ligada
 //   PUT, DELETE /api/loja/ajustes    os ajustes da loja, cifrados no aparelho; só com a função Editar a loja ligada
+//   PUT, DELETE /api/loja/numeros, /api/loja/relatos   só na caixa da Muse: a permissão de ler os números e os relatos na loja, cifrada no aparelho
 //   PUT, DELETE /api/loja            os pedidos da loja sem resposta, numa lista só, já cifrada no aparelho; recusa se a função estiver desligada
 //   GET, PUT /api/funcoes           o que está ligado e desligado (web/funcoes-dados.js)
 //   /api/muse/<as mesmas do app>    a caixa da Muse, separada desta, com o segredo próprio dela (muse.mjs); e PUT ligar, GET estado, DELETE revogar
@@ -29,7 +30,7 @@
 // Enquanto está destravado, a chave do cofre fica guardada embrulhada com a chave do endereço, que não fica aqui.
 // Cada chave tem a sua caixa (Durable Object). Consultas e mesas somem sozinhas 30 dias depois do último envio.
 // Baralhos próprios ficam até a pessoa tirar pelo app.
-import { EMBUTIDOS, TIRAGENS, RUNAS_ELDER, RUNAS_NOVO, ORACULOS, consultarOraculo, CALCULOS, calcular, cofreNormal, cofreDerivar, cofreCifrar, cofreDecifrar, cofreConfere, CF_FUNCOES, cfFuncao, cfLigada, cfLimpar, cfFalaMuse, estCartas, estIrmas, estIrmasDe, estAssuntos, calcNascimento, ceuIso, ceuHora, ceuPartes, ceuRetorno, ceuAniversario } from './dados-gerados.mjs';
+import { EMBUTIDOS, TIRAGENS, RUNAS_ELDER, RUNAS_NOVO, ORACULOS, consultarOraculo, CALCULOS, calcular, cofreNormal, cofreDerivar, cofreCifrar, cofreDecifrar, cofreConfere, CF_FUNCOES, cfFuncao, cfLigada, cfLimpar, CF_DA_MUSE, cfFuncaoMuse, cfFalaMuse, estCartas, estIrmas, estIrmasDe, estAssuntos, calcNascimento, ceuIso, ceuHora, ceuPartes, ceuRetorno, ceuAniversario } from './dados-gerados.mjs';
 import gerir from './gerir.mjs';
 import muse, { chaveMuse, rotaMuse } from './muse.mjs';
 
@@ -41,7 +42,7 @@ const tempoDe = (m, antes) => TEMPOS[Number(m)] ? Number(m) : TEMPOS[antes] ? an
 const MAX_ERROS = 3, MAX_FICHA = 700000, MAX_FICHAS = 500, MAX_NOVAS = 100, MAX_TIRAGENS = 8;
 const PADRAO = { principal: { baralho: 'rws', tiragem: 'tres', quantidade: 0, invertidas: false }, apoio: null, estilo: '' };
 const MAX_CAIXA = 200, MAX_FILA = 10, MAX_MEMORIA = 3000, MAX_REGISTRO = 60000, MAX_RETRATO = 1400000, MAX_LOJA = 1400000;
-const DA_LOJA = ['loja', 'loja_ajustes', 'loja_publicar'], PORQUE = (id) => ({ loja: 'passa a mandar dados de clientes', loja_ajustes: 'mexe na loja', loja_publicar: 'passa a publicar para clientes' })[id];
+const DA_LOJA = ['loja', 'loja_ajustes', 'loja_publicar'], SO_DA_MUSE = ['loja_numeros', 'loja_relatos'], PORQUE = (id) => ({ loja: 'passa a mandar dados de clientes', loja_ajustes: 'mexe na loja', loja_publicar: 'passa a publicar para clientes' })[id];
 const COLECOES = { agenda: true, diario: true, significados: false, modelos: false }; // true: cifrada
 const regValido = (i) => /^[A-Za-z0-9_.-]{1,90}$/.test(i || '');
 const VERSOES = ['2025-06-18', '2025-03-26', '2024-11-05'];
@@ -250,6 +251,8 @@ export class Caixa {
     if (p === '/loja') return this.guardarLoja(req, 'loja');
     if (p === '/loja/publicar') return this.guardarLoja(req, 'loja_publicar');
     if (p === '/loja/ajustes') return this.guardarLoja(req, 'loja_ajustes');
+    if (this.muse && p === '/loja/numeros') return this.guardarLoja(req, 'loja_numeros');
+    if (this.muse && p === '/loja/relatos') return this.guardarLoja(req, 'loja_relatos');
     if (p === '/novas' && req.method === 'GET') return this.novas();
     if (p === '/fichas' && req.method === 'DELETE') { await this.apagarFichas(); return json({ ok: true }); }
     const f = p.match(/^\/ficha\/([A-Za-z0-9_-]{1,40})$/);
@@ -507,7 +510,7 @@ export class Caixa {
     let d; try { d = JSON.parse(bruto); } catch (e) { return erro('não é JSON', 400); }
     if (!d || typeof d.cif !== 'string') return erro('sem cifra', 400);
     if (!(await this.st.get('cofre'))) return erro('sem senha criada', 409);
-    if (!(await this.ligada(id))) return erro({ loja: 'os pedidos da loja estão desligados', loja_ajustes: 'os ajustes da loja estão desligados', loja_publicar: 'publicar na loja está desligado' }[id], 409);
+    if (!(await this.ligada(id))) return erro({ loja: 'os pedidos da loja estão desligados', loja_ajustes: 'os ajustes da loja estão desligados', loja_publicar: 'publicar na loja está desligado', loja_numeros: 'os números da loja estão desligados', loja_relatos: 'os relatos da loja estão desligados' }[id], 409);
     await this.st.put({ ['j:' + id]: { cif: d.cif, quando: Date.now() }, uso: Date.now() });
     await this.agendar();
     return json({ ok: true });
@@ -521,11 +524,12 @@ export class Caixa {
     return json({ funcoes: await this.gravarFuncoes(d && d.ligadas) });
   }
   async gravarFuncoes(ligadas) {
-    const f = { ligadas: cfLimpar(ligadas), quando: Date.now() };
+    const f = { ligadas: cfLimpar(ligadas, this.muse && CF_DA_MUSE), quando: Date.now() };
     await this.st.put('funcoes', f);
-    for (const id of DA_LOJA) if (!this.vale(f.ligadas, id)) await this.st.delete('j:' + id);
+    for (const id of this.daLojaAqui()) if (!this.vale(f.ligadas, id)) await this.st.delete('j:' + id);
     return f;
   }
+  daLojaAqui() { return this.muse ? DA_LOJA.concat(SO_DA_MUSE) : DA_LOJA; }
   /** Na caixa da Muse, tudo nasce desligado. */
   vale(ligadas, id) { return this.muse ? !!ligadas && ligadas[id] === true : cfLigada(ligadas, id); }
   async ligada(id) { return this.vale(((await this.st.get('funcoes')) || {}).ligadas, id); }
@@ -544,7 +548,8 @@ export class Caixa {
     const mudar = [].concat(ligar || [], desligar || []);
     if (!mudar.length) throw new Error('Diga o que ligar ou desligar.');
     if (this.muse) this.museLigar(ligar);
-    mudar.forEach((id) => { if (!cfFuncao(id)) throw new Error('Função desconhecida: ' + id + '. Use listar_funcoes.'); });
+    const qual = this.muse ? cfFuncaoMuse : cfFuncao;
+    mudar.forEach((id) => { if (!qual(id)) throw new Error('Função desconhecida: ' + id + '. Use listar_funcoes.'); });
     if ((ligar || []).some((id) => (desligar || []).includes(id))) throw new Error('A mesma função está para ligar e para desligar.');
     const so = (ligar || []).map(cfFuncao).find((x) => x.soAqui);
     if (so) throw new Error(so.nome + ' só se liga no Ânima, em Claude, O que o Claude pode fazer, porque ' + PORQUE(so.id) + '. Nada mudou. Desligar, dá por aqui.');
@@ -553,7 +558,7 @@ export class Caixa {
     (ligar || []).forEach((id) => { f[id] = true; });
     (desligar || []).forEach((id) => { f[id] = false; });
     await this.gravarFuncoes(f);
-    return texto((ligar && ligar.length ? 'Ligado: ' + ligar.map((id) => cfFuncao(id).nome).join(', ') + '. ' : '') + (desligar && desligar.length ? 'Desligado: ' + desligar.map((id) => cfFuncao(id).nome).join(', ') + '. ' : '') + 'O Ânima mostra a mudança ao abrir Claude, O que o Claude pode fazer.');
+    return texto((ligar && ligar.length ? 'Ligado: ' + ligar.map((id) => cfFuncao(id).nome).join(', ') + '. ' : '') + (desligar && desligar.length ? 'Desligado: ' + desligar.map((id) => qual(id).nome).join(', ') + '. ' : '') + 'O Ânima mostra a mudança ao abrir Claude, O que o Claude pode fazer.');
   }
 
   // ------------------------------------------------------------ agenda, diário, significados e modelos
@@ -650,7 +655,7 @@ export class Caixa {
     const daMuse = {}; for (const c of ['muse', 'museReg', 'museCota']) { const v = await this.st.get(c); if (v) daMuse[c] = v; } // a chave dela só cai em revogar
     await this.st.deleteAlarm();
     await this.st.deleteAll();
-    if (funcoes) { DA_LOJA.forEach((id) => { funcoes.ligadas[id] = false; }); await this.st.put('funcoes', funcoes); } // o que é da loja só volta se a pessoa ligar de novo
+    if (funcoes) { this.daLojaAqui().forEach((id) => { funcoes.ligadas[id] = false; }); await this.st.put('funcoes', funcoes); } // o que é da loja só volta se a pessoa ligar de novo
     if (Object.keys(daMuse).length) await this.st.put(daMuse);
     const quando = Date.now();
     await this.st.put('zerado', quando); // só a data, para o app saber
@@ -683,15 +688,15 @@ export class Caixa {
     if (method === 'tools/list') return ok({ tools: this.muse ? this.museFerramentas() : FERRAMENTAS });
     if (method === 'tools/call') {
       const nome = params && params.name, a = (params && params.arguments) || {};
-      if (!FERRAMENTAS.some((f) => f.name === nome)) return nao(-32602, 'ferramenta desconhecida');
-      if (this.muse) return ok(await this.museChamar(nome, a, async () => { if (FUNCAO_DA[nome]) await this.exigirFuncao(FUNCAO_DA[nome]); return this[nome](a); }));
+      if (!FERRAMENTAS.some((f) => f.name === nome) && !(this.muse && this.museSoDela(nome))) return nao(-32602, 'ferramenta desconhecida');
+      if (this.muse) return ok(await this.museChamar(nome, a, async () => { const f = this.funcaoDe(nome); if (f) await this.exigirFuncao(f); return this[nome](a); }));
       try { if (FUNCAO_DA[nome]) await this.exigirFuncao(FUNCAO_DA[nome]); return ok(await this[nome](a)); } catch (e) { return ok(falhou(String((e && e.message) || e))); }
     }
     return nao(-32601, 'método desconhecido');
   }
 
   ferramentas() { return FERRAMENTAS; }
-  funcaoDe(nome) { return FUNCAO_DA[nome]; }
+  funcaoDe(nome) { return (this.muse && this.museSoDela(nome)) || FUNCAO_DA[nome]; }
   instrucoes() { return this.muse ? cfFalaMuse(INSTRUCOES) + this.museMais() : INSTRUCOES; }
 
   async listar_baralhos() {
@@ -1391,7 +1396,7 @@ export default {
       if (req.method !== 'POST') return erro('use POST', 405);
       return caixa(m[1], '/mcp');
     }
-    m = p.match(/^\/api(\/muse)?(\/consulta\/[A-Za-z0-9_-]{1,40}|\/baralho\/[A-Za-z0-9_-]{1,40}(?:\/foto\/[A-Za-z0-9_-]{1,40})?|\/cofre(?:\/destravar|\/trancar|\/tempo)?|\/ficha\/[A-Za-z0-9_-]{1,40}|\/fichas|\/novas|\/ligar|\/estado|\/revogar|\/padrao|\/funcoes|\/loja(?:\/ajustes|\/publicar)?|\/(?:caixa|pedido)\/[A-Za-z0-9_-]{1,40}|\/retrato(?:\/[A-Za-z0-9_-]{1,40})?|\/memoria(?:\/[a-z]{1,20}\/[A-Za-z0-9_.-]{1,90})?)$/);
+    m = p.match(/^\/api(\/muse)?(\/consulta\/[A-Za-z0-9_-]{1,40}|\/baralho\/[A-Za-z0-9_-]{1,40}(?:\/foto\/[A-Za-z0-9_-]{1,40})?|\/cofre(?:\/destravar|\/trancar|\/tempo)?|\/ficha\/[A-Za-z0-9_-]{1,40}|\/fichas|\/novas|\/ligar|\/estado|\/revogar|\/padrao|\/funcoes|\/loja(?:\/ajustes|\/publicar|\/numeros|\/relatos)?|\/(?:caixa|pedido)\/[A-Za-z0-9_-]{1,40}|\/retrato(?:\/[A-Za-z0-9_-]{1,40})?|\/memoria(?:\/[a-z]{1,20}\/[A-Za-z0-9_.-]{1,90})?)$/);
     if (m) {
       const a = req.headers.get('Authorization') || '', chave = a.startsWith('Bearer ') ? a.slice(7) : '';
       if (!chaveValida(chave)) return erro('sem autorização', 401);

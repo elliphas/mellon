@@ -1,8 +1,9 @@
-// Mesa radiônica do Arcanjo Miguel, EXPERIMENTAL. Etapa 1: só o sensor (caminho A) e o teste comparativo.
+// Mesa radiônica do Arcanjo Miguel, EXPERIMENTAL. Etapa 1: só a leitura do movimento e o teste comparativo, por dois caminhos:
+// A, o celular apoiado na mão, com o sensor; D, o dedo na tela, numa área que o Android abre por cima da página (AreaDedo.java).
 // Desligada de fábrica: liga em Ajustes, Experimentos. No computador não existe. Não usa o pêndulo sorteado de oraculos.js.
 //
 // PARA TIRAR TUDO:
-//   1. Apague web/mesa-rad.js, web/mesa-rad-sensor.js, app/src/main/java/br/tarotacessivel/app/MesaRadionica.java,
+//   1. Apague web/mesa-rad.js, web/mesa-rad-sensor.js, app/src/main/java/br/tarotacessivel/app/MesaRadionica.java e AreaDedo.java,
 //      ferramentas/testar_mesa_rad.js, ferramentas/gerar_mesa_rad.js e a pasta ferramentas/mesa-rad-gravacoes.
 //   2. Procure MESA-RAD: são três pontos de ligação, e cada um sai inteiro: o bloco no fim de web/index.html, uma linha em
 //      MainActivity.java e a área em web/diagnostico.js.
@@ -17,15 +18,15 @@
   let memoria = '';
   const N = window.AndroidMesaRad || { falta: () => 'nenhum', ligar: () => 'nenhum', desligar: () => {}, ler: () => memoria, guardar: (j) => { memoria = j; return true; } };
 
-  // ------------------------------------------------------------ guardado: { ligada, ajustes: { 'classificar.piso': 0.05 }, testes: [{ caminho, texto }] }
-  const g = { ligada: false, ajustes: {}, testes: [] };
-  try { const v = JSON.parse(N.ler() || '{}'); g.ligada = v.ligada === true; if (v.ajustes && typeof v.ajustes === 'object') g.ajustes = v.ajustes; if (Array.isArray(v.testes)) g.testes = v.testes; } catch (e) { /* arquivo ruim: começa do zero */ }
+  // ------------------------------------------------------------ guardado: { ligada, caminho, ajustes: { 'classificar.piso': 0.05 }, testes: [{ caminho, texto, resumo }] }
+  const g = { ligada: false, caminho: 'A', ajustes: {}, testes: [] };
+  try { const v = JSON.parse(N.ler() || '{}'); g.ligada = v.ligada === true; if ((M.FABRICA.caminhos[v.caminho] || {}).feito) g.caminho = v.caminho; if (v.ajustes && typeof v.ajustes === 'object') g.ajustes = v.ajustes; if (Array.isArray(v.testes)) g.testes = v.testes; } catch (e) { /* arquivo ruim: começa do zero */ }
   const gravar = () => { let foi = false; try { foi = N.guardar(JSON.stringify(g)); } catch (e) { /* cai no aviso */ } if (!foi) falar('Não consegui guardar. Pode faltar espaço no celular.', true); return foi; };
 
   // ------------------------------------------------------------ o que se ajusta na tela (o resto está em FABRICA)
   const CAMPOS = [
     { k: 'classificar.vezesTremor', nome: 'Quantas vezes o movimento precisa passar do tremor', de: 1.5, ate: 10 },
-    { k: 'classificar.piso', nome: 'Menor movimento que conta, em graus por segundo', de: 1, ate: 30, fator: 180 / Math.PI },
+    { k: 'classificar.piso', nome: 'Menor movimento que conta, em graus por segundo', de: 1, ate: 30, fator: 180 / Math.PI, so: 'A' },
     { k: 'classificar.clareza', nome: 'Clareza mínima para responder, em por cento', de: 30, ate: 95 },
     { k: 'classificar.graus', nome: 'Folga da direção, em graus', de: 10, ate: 44 },
     { k: 'classificar.firmeMs', nome: 'Tempo mantendo a direção antes de responder, em segundos', de: 0.2, ate: 4, fator: 0.001 },
@@ -36,7 +37,9 @@
     { k: 'espera.letraMs', nome: 'Tempo para o leitor de tela falar, por letra, em milissegundos', de: 0, ate: 90 },
     { k: 'classificar.circuloHorario', nome: 'Quanto o giro no sentido do relógio precisa ser redondo, em por cento', de: 35, ate: 95, fator: 100 },
     { k: 'classificar.circuloAnti', nome: 'Quanto o giro contra o relógio precisa ser redondo, em por cento', de: 35, ate: 95, fator: 100 },
-    { k: 'classificar.janelaMs', nome: 'Tempo de movimento que entra na leitura, em segundos', de: 2, ate: 8, fator: 0.001 }
+    { k: 'classificar.janelaMs', nome: 'Tempo de movimento que entra na leitura, em segundos', de: 2, ate: 8, fator: 0.001 },
+    { k: 'dedo.piso', nome: 'Menor movimento do dedo que conta, em centímetros por segundo', de: 0.3, ate: 20, fator: 180 / Math.PI, so: 'D' },
+    { k: 'dedo.limiteMs', nome: 'Tempo limite da área do dedo, em minutos', de: 1, ate: 10, fator: 1 / 60000, so: 'D' }
   ];
   const SIGNIFICADOS = ['', 'sim', 'não', 'talvez'];
   const ler = (o, k) => k.split('.').reduce((a, p) => a[p], o);
@@ -46,33 +49,54 @@
     const cfg = copia(M.FABRICA);
     CAMPOS.forEach((c) => { const v = g.ajustes[c.k]; if (Number.isFinite(v) && naTela(c, v) >= c.de && naTela(c, v) <= c.ate) por(cfg, c.k, v); });
     M.RESPONDEM.forEach((d) => { const v = g.ajustes['respostas.' + d]; if (SIGNIFICADOS.includes(v)) cfg.respostas[d] = v; });
-    return cfg;
+    cfg.caminho = g.caminho;
+    return M.noCaminho(cfg);
   }
+  const noDedo = () => cfg.caminho === 'D';
 
   // ------------------------------------------------------------ fontes: uma por caminho, todas com a mesma interface
-  // { falta(), ligar(aoLer) -> '' ou motivo, desligar() }. B e C entram aqui quando existirem.
+  // { falta(), ligar(aoLer) -> '' ou motivo, desligar(), dizer?(texto, urgente) }. B e C entram aqui quando existirem.
+  let contato = false, pontos = null;
   const FONTES = {
     A: {
       falta: () => N.falta(),
       ligar: (aoLer) => { window.mesaRadLeituras = (lista) => lista.forEach(aoLer); const e = N.ligar(); if (e) window.mesaRadLeituras = null; return e; },
       desligar: () => { window.mesaRadLeituras = null; N.desligar(); }
+    },
+    D: {
+      falta: () => (N.dedoAbrir ? '' : 'area'),
+      ligar: (aoLer) => {
+        contato = false; pontos = new M.Dedo(cfg);
+        window.mesaRadDedo = (lista) => lista.forEach((p) => { contato = !!p[3]; pontos.entrar(p).forEach(aoLer); });
+        window.mesaRadDedoSaiu = (motivo) => { if (fonte !== FONTES.D) return; const era = teste; parar(); if (motivo === 'tempo' || motivo === 'erro') vibrar('erro'); mudarEstado(SAIU[motivo] + (era ? ' O teste foi cancelado, e nada foi guardado.' : '') + (base ? ' A calibração continua valendo.' : ''), true); };
+        const e = N.dedoAbrir(cfg.dedo.limiteMs); if (e) FONTES.D.desligar(); return e;
+      },
+      desligar: () => { window.mesaRadDedo = null; window.mesaRadDedoSaiu = null; contato = false; N.dedoFechar(); fechouEm = Date.now(); },
+      dizer: (t, u) => N.dedoDizer(t, !!u) // a página fica por trás da área, fora do alcance do leitor de tela
     }
   };
+  const SAIU = { voltar: 'Área do dedo fechada pelo Voltar.', botao: 'Área do dedo fechada.', tempo: 'A área do dedo fechou sozinha, pelo tempo limite. Dá para mudar o tempo nos ajustes da leitura.', erro: 'Não consegui abrir a área do dedo neste aparelho. Use o outro caminho.' };
   const SEM = {
     giroscopio: 'Este celular não tem giroscópio, e o caminho A precisa dele.',
     acelerometro: 'Este celular não tem acelerômetro, e o caminho A precisa dele.',
     nenhum: 'Não achei sensor de movimento neste aparelho.',
+    area: 'A leitura com o dedo só existe no aplicativo do celular.',
     recusado: 'O Android não liberou o sensor de movimento. Pode ser a economia de bateria ou o bloqueio de sensores nas configurações rápidas.'
   };
-  const SAIDA_SEM = ' Sem ele, use um celular que tenha o sensor, ou um pêndulo físico fora do aplicativo. A leitura por sensor separado está prevista, mas ainda não existe. O resto do Ânima funciona igual.';
+  const SAIDA_SEM = ' Sem ele, use o caminho do dedo na tela, um celular que tenha o sensor, ou um pêndulo físico fora do aplicativo. A leitura por sensor separado está prevista, mas ainda não existe. O resto do Ânima funciona igual.';
 
   // ------------------------------------------------------------ estado
   let cfg = config(), fonte = null, modo = 'nada'; // nada | calibrando | lendo | testando
   let base = null, leitor = null, tratar = null, retomar = null, teste = null, ultimaLeitura = 0, relogio = 0, vigia = 0;
-  let quali = '', qualiDesde = 0, qualiDita = '', ditaEm = 0;
+  let quali = '', qualiDesde = 0, qualiDita = '', ditaEm = 0, fechouEm = 0;
 
   const dizer = (id, t) => { const e = $(id); if (e && e.textContent !== t) e.textContent = t; };
-  const mudarEstado = (t, urgente) => { dizer('mr-estado', t); falar(t, urgente); };
+  /** Fala pela fonte, se ela tiver voz própria. Logo depois de a área fechar, espera o leitor de tela voltar para a página. */
+  function diga(t, urgente) {
+    if (fonte && fonte.dizer) { fonte.dizer(t, urgente); return; }
+    const falta = 700 - (Date.now() - fechouEm); if (falta > 0) setTimeout(() => falar(t, urgente), falta); else falar(t, urgente);
+  }
+  const mudarEstado = (t, urgente) => { dizer('mr-estado', t); diga(t, urgente); };
   // cada vibração sai junto de um texto falado, e as leituras logo depois dela não contam
   const RITMO = { comeco: '0,60', fim: '0,60,120,60', resposta: '0,120', erro: '0,40,80,40,80,40' };
   function vibrar(qual) { if (CFG.vibrar) { try { if (A.vibrarRitmo) A.vibrarRitmo(RITMO[qual].split(',').map((n) => Math.round(n * cfg.vibracao.duracao)).join(',')); else A.vibrar(Math.round(80 * cfg.vibracao.duracao)); } catch (e) { /* sem vibrador */ } } if (leitor) leitor.ignorar(cfg.vibraMs); }
@@ -82,10 +106,10 @@
   function ligarFonte() {
     if (fonte) return true;
     const f = FONTES[cfg.caminho], erro = f ? f.ligar((l) => { ultimaLeitura = Date.now(); if (tratar) tratar(l); }) : 'nenhum';
-    if (erro) { mudarEstado((SEM[erro] || SEM.recusado) + (erro === 'recusado' ? ' Libere e tente de novo.' : SAIDA_SEM), true); return false; }
+    if (erro) { mudarEstado((SEM[erro] || SEM.recusado) + (erro === 'recusado' ? ' Libere e tente de novo.' : erro === 'area' ? '' : SAIDA_SEM), true); return false; }
     fonte = f; ultimaLeitura = Date.now();
     clearInterval(vigia);
-    vigia = setInterval(() => { if (fonte && Date.now() - ultimaLeitura > 2500) { parar(); vibrar('erro'); mudarEstado('O sensor parou de mandar leituras. Toque de novo para tentar.', true); } }, 1000);
+    vigia = setInterval(() => { if (fonte && Date.now() - ultimaLeitura > 2500) { parar(); vibrar('erro'); mudarEstado((noDedo() ? 'A tela' : 'O sensor') + ' parou de mandar leituras. Toque de novo para tentar.', true); } }, 1000);
     return true;
   }
   /** Para o que estiver acontecendo e solta o sensor. A calibração e os testes guardados ficam. */
@@ -103,27 +127,40 @@
     dizer('mr-testar', teste ? 'Cancelar o teste' : 'Começar o teste comparativo');
   }
 
+  /** Segue quando a fonte está pronta: no dedo, só com ele apoiado há um instante. Sem dedo, chama de novo de tempos em tempos; o tempo limite da área encerra. */
+  function quandoPronto(fn) {
+    if (!noDedo()) { fn(); return; }
+    let desde = 0, chamou = Date.now();
+    const ver = () => {
+      const t = Date.now(); if (!contato) desde = 0; else if (!desde) desde = t;
+      if (desde && t - desde >= cfg.dedo.contatoMs) { fn(); return; }
+      if (!contato && t - chamou >= cfg.dedo.chamaMs) { chamou = t; mudarEstado('Ainda não sinto o dedo. Apoie um dedo na área e deixe parado. Se não der, toque duas vezes e segure no segundo toque. Para sair, use o Voltar.'); }
+      depois(100, ver);
+    };
+    ver();
+  }
+
   // ------------------------------------------------------------ calibração. Falhar ou recalibrar não apaga nada.
   function calibrar(seguir) {
     if (!ligarFonte()) { parar(); return; }
     modo = 'calibrando'; tratar = null; leitor = null; retomar = seguir || null; botoes();
     dizer('mr-quali', 'Calibrando.');
-    const t = 'Apoie o cotovelo e o antebraço, deixe o celular baixo e a mão solta e parada. A calibração começa com uma vibração e leva ' + naTela(CAMPOS[6], cfg.calibrar.duracaoMs) + ' segundos.';
+    const t = (noDedo() ? 'Apoie a mão e deixe um dedo parado no meio da área, sem levantar.' : 'Apoie o cotovelo e o antebraço, deixe o celular baixo e a mão solta e parada.') + ' A calibração começa com uma vibração e leva ' + naTela(CAMPOS[6], cfg.calibrar.duracaoMs) + ' segundos.';
     mudarEstado(t);
-    depois(tempoDaFala(t, cfg.espera.antesMs), () => {
-      vibrar('comeco'); mudarEstado('Calibrando. Mão parada.');
+    depois(tempoDaFala(t, cfg.espera.antesMs), () => quandoPronto(() => {
+      vibrar('comeco'); mudarEstado(noDedo() ? 'Calibrando. Dedo parado.' : 'Calibrando. Mão parada.');
       depois(cfg.vibraMs, () => {
         const c = new M.Calibrador(cfg);
         tratar = (l) => { const r = c.entrar(l); if (r) { tratar = null; calibrou(r); } };
       });
-    });
+    }));
   }
   function calibrou(r) {
     const seguir = retomar; retomar = null;
     if (r.ok) base = r.base;
     vibrar(r.ok ? 'fim' : 'erro');
     let t = r.ok
-      ? 'Calibração pronta. Tremor da mão: ' + (r.base.tremor * 180 / Math.PI).toFixed(1).replace('.', ',') + ' graus por segundo.' + (r.solto ? ' Quase não há tremor: se o celular estiver largado na mesa, segure e recalibre.' : '')
+      ? 'Calibração pronta. Tremor ' + (noDedo() ? 'do dedo: ' : 'da mão: ') + (r.base.tremor * 180 / Math.PI).toFixed(1).replace('.', ',') + (noDedo() ? ' centímetros por segundo.' : ' graus por segundo.') + (r.solto ? ' Quase não há tremor: se o celular estiver largado na mesa, segure e recalibre.' : '')
       : r.motivo + (base ? ' A calibração anterior continua valendo.' : '');
     if (seguir && base) { mudarEstado(t); modo = 'calibrando'; depois(tempoDaFala(t, 500), seguir); return; }
     parar(); mudarEstado(t, !r.ok);
@@ -136,26 +173,26 @@
     if (!ligarFonte()) { parar(); return; }
     modo = 'lendo'; novoLeitor(); botoes();
     dizer('mr-resposta', 'Nenhuma resposta ainda.');
-    vibrar('comeco'); mudarEstado('Lendo o movimento da mão.');
+    vibrar('comeco'); mudarEstado(noDedo() ? 'Lendo o movimento do dedo. ' + (contato ? 'Deslize sem levantar.' : 'Apoie um dedo na área, espere um instante e deslize sem levantar.') : 'Lendo o movimento da mão.');
     tratar = (l) => { const r = leitor.entrar(l); if (!r) return; qualidade(r, true); if (r.resposta) respondeu(r.resposta); };
   }
   const maiuscula = (t) => t.charAt(0).toUpperCase() + t.slice(1);
   function respondeu(r) {
     vibrar('resposta');
-    const quer = cfg.respostas[r.direcao], nome = M.DIRECOES[r.direcao];
-    const t = maiuscula(quer ? quer + ', ' + nome : nome) + '. Clareza de ' + r.clareza + ' por cento.';
-    dizer('mr-resposta', 'Última resposta: ' + t); falar(t); ditaEm = Date.now();
+    const quer = cfg.respostas[r.direcao], nome = M.nomeDirecao(r.direcao, cfg.caminho);
+    const t = maiuscula(quer ? quer + ', ' + nome : nome) + '. Clareza de ' + r.clareza + ' por cento.' + (noDedo() ? ' Velocidade de ' + (r.velocidade * 180 / Math.PI).toFixed(1).replace('.', ',') + ' centímetros por segundo.' : '');
+    dizer('mr-resposta', 'Última resposta: ' + t); diga(t); ditaEm = Date.now();
   }
   /** O texto muda sempre; a fala só sai do que ajuda a corrigir, quando se mantém, e sem repetir. */
   function qualidade(r, completo) {
     const agora = Date.now();
     if (r.qualidade !== quali) { quali = r.qualidade; qualiDesde = agora; }
     if (agora - qualiDesde < 600) return;
-    dizer('mr-quali', M.QUALIDADE[quali]);
-    const falam = completo ? ['fraco', 'confuso', 'forte', 'cansada', 'posicao', 'irregular'] : ['cansada', 'posicao', 'irregular'];
+    dizer('mr-quali', M.textoQualidade(quali, cfg.caminho));
+    const falam = completo ? ['fraco', 'confuso', 'forte', 'cansada', 'posicao', 'irregular', 'semdedo'] : ['cansada', 'posicao', 'irregular', 'semdedo'];
     if (falam.includes(quali) ? quali !== qualiDita : quali === 'bom' && qualiDita) {
       if (agora - qualiDesde < 1500 || agora - ditaEm < 5000) return;
-      qualiDita = quali === 'bom' ? '' : quali; ditaEm = agora; falar(M.QUALIDADE[quali]);
+      qualiDita = quali === 'bom' ? '' : quali; ditaEm = agora; diga(M.textoQualidade(quali, cfg.caminho));
     }
   }
 
@@ -168,14 +205,14 @@
     passo();
   }
   function passo() {
-    const p = M.PASSOS[teste.i];
+    const p = M.PASSOS[teste.i], pedido = noDedo() ? p.dedo : p.texto;
     modo = 'testando'; tratar = null; novoLeitor(); botoes();
     // o leitor já recebe as leituras durante a espera, para os filtros assentarem
     tratar = (l) => leitor.entrar(l);
-    const t = 'Movimento ' + (teste.i + 1) + ' de ' + M.PASSOS.length + '. ' + p.texto + (p.pede === 'parada' ? ' Conta a partir da vibração.' : ' Comece quando vibrar e siga até a próxima instrução.');
+    const t = 'Movimento ' + (teste.i + 1) + ' de ' + M.PASSOS.length + '. ' + (noDedo() && !contato ? 'Apoie um dedo na área. ' : '') + pedido + (p.pede === 'parada' ? ' Conta a partir da vibração.' : ' Comece quando vibrar e siga até a próxima instrução.');
     mudarEstado(t);
-    depois(tempoDaFala(t, cfg.espera.antesMs), () => {
-      vibrar('comeco'); mudarEstado('Já. ' + p.texto);
+    depois(tempoDaFala(t, cfg.espera.antesMs), () => quandoPronto(() => {
+      vibrar('comeco'); mudarEstado('Já. ' + pedido);
       leitor.recomecar();
       const m = new M.Medidor(cfg, p);
       tratar = (l) => {
@@ -183,17 +220,17 @@
         m.entrar(r); qualidade(r, false);
         if (m.pronto) { tratar = null; fimDoPasso(m.resultado()); }
       };
-    });
+    }));
   }
   function fimDoPasso(r) {
     teste.passos.push(r); teste.i++;
     vibrar(r.leu || r.pede === 'parada' ? 'resposta' : 'erro');
-    const t = r.pede === 'parada' ? 'Feito.' : r.leu ? 'Lido: ' + M.DIRECOES[r.leu] + '.' : 'Sem resposta neste movimento.';
+    const t = r.pede === 'parada' ? 'Feito.' : r.leu ? 'Lido: ' + M.nomeDirecao(r.leu, cfg.caminho) + '.' : 'Sem resposta neste movimento.';
     mudarEstado(t);
     if (teste.i < M.PASSOS.length) { depois(tempoDaFala(t, 400), passo); return; }
-    const texto = M.textoDoTeste({ quando: new Date().toLocaleString('pt-BR'), caminho: cfg.caminho, base, limite: leitor.limite, passos: teste.passos }, cfg);
+    const texto = M.textoDoTeste({ quando: new Date().toLocaleString('pt-BR'), caminho: cfg.caminho, base, limite: leitor.limite, passos: teste.passos }, cfg), resumo = M.resumoDoTeste(teste.passos);
     parar(); vibrar('fim');
-    g.testes.push({ caminho: cfg.caminho, texto }); g.testes = g.testes.slice(-20);
+    g.testes.push({ caminho: cfg.caminho, texto, resumo }); g.testes = g.testes.slice(-20);
     const foi = gravar(); resultados();
     if (foi) mudarEstado('Teste pronto e guardado. O resultado está abaixo.');
     $('mr-res-titulo').focus();
@@ -202,7 +239,8 @@
     const n = g.testes.length, u = g.testes[n - 1];
     $('mr-res').hidden = !n;
     if (!n) return;
-    $('mr-texto').replaceChildren(...u.texto.split('\n').map((l) => { const p = document.createElement('p'); p.textContent = l; return p; }));
+    const linhas = (id, t) => $(id).replaceChildren(...t.split('\n').map((l) => { const p = document.createElement('p'); p.textContent = l; return p; })), lado = M.textoDaComparacao(g.testes, M.FABRICA);
+    linhas('mr-texto', u.texto); $('mr-lado').hidden = !lado; if (lado) linhas('mr-lado-texto', lado);
     dizer('mr-quantos', n === 1 ? 'Há 1 teste guardado neste aparelho.' : 'Há ' + n + ' testes guardados neste aparelho. O aplicativo guarda os 20 últimos.');
   }
   async function copiar(texto, feito) {
@@ -217,24 +255,38 @@
   // ------------------------------------------------------------ tela (só existe com a mesa ligada)
   const TELA = `
   <h2 tabindex="-1">Mesa do Arcanjo Miguel</h2>
-  <p>Experimental. Por enquanto é só o teste do sensor: a leitura vem do movimento da sua mão, sem sorteio.</p>
+  <p>Experimental. Por enquanto é só o teste da leitura: ela vem do movimento da sua mão ou do seu dedo, sem sorteio.</p>
+  <h3>Caminho da leitura</h3>
+  <label for="mr-caminho">Como ler o movimento</label>
+  <select id="mr-caminho" aria-describedby="mr-caminhos"></select>
+  <p class="ajuda" id="mr-caminhos"></p>
   <h3>Situação</h3>
   <p id="mr-estado"></p>
   <p id="mr-quali">Leitura parada.</p>
   <p id="mr-resposta">Nenhuma resposta ainda.</p>
   <div id="mr-painel">
     <h3>Leitura</h3>
-    <p class="ajuda">Sente e apoie o cotovelo e o antebraço. Segure o celular baixo, com a mão leve, sem suspender. O que se lê é a inclinação do pulso.</p>
+    <div data-caminho="A"><p class="ajuda">Sente e apoie o cotovelo e o antebraço. Segure o celular baixo, com a mão leve, sem suspender. O que se lê é a inclinação do pulso.</p></div>
+    <div data-caminho="D">
+      <p class="ajuda">Ao calibrar, ler ou testar, abre uma área que toma quase toda a tela. Deixe o celular deitado na mesa, apoie a mão e um dedo só, espere vibrar e deslize de leve, sem levantar. Tirar o dedo conta como parar.</p>
+      <p class="ajuda">Com o TalkBack ligado também funciona: apoie o dedo, espere ele dizer Área do dedo e só então mexa, sem levantar. Deslize rápido logo no começo é gesto do TalkBack, e a área não lê. Se o movimento não chegar, toque duas vezes, segure no segundo toque e deslize sem soltar.</p>
+      <p class="ajuda">Para sair: Voltar, o botão Parar embaixo da área, ou espere o tempo limite. Nada do TalkBack é desligado.</p>
+      <p class="ajuda">O dedo arrasta na tela, e isso pode prender o movimento fino. Faça o teste nos dois caminhos e compare.</p>
+    </div>
     <button id="mr-calibrar"></button>
     <button id="mr-ler" class="principal"></button>
     <h3>Teste comparativo</h3>
     <p class="ajuda">São cinco instruções faladas, uns dois minutos. Mede a estabilidade com a mão parada, o tempo até a resposta e a clareza de cada direção. O tempo inclui a sua reação à vibração.</p>
-    <p class="ajuda" id="mr-caminhos"></p>
     <button id="mr-testar"></button>
   </div>
   <div id="mr-res" hidden>
     <h3 id="mr-res-titulo" tabindex="-1">Resultado do último teste</h3>
     <div id="mr-texto" class="caixa"></div>
+    <div id="mr-lado" hidden>
+      <h3>Os caminhos, lado a lado</h3>
+      <div id="mr-lado-texto" class="caixa"></div>
+      <p class="ajuda">Vale o último teste de cada caminho.</p>
+    </div>
     <button id="mr-copiar">Copiar este resultado</button>
     <p id="mr-quantos"></p>
     <button id="mr-copiar-todos">Copiar todos os testes</button>
@@ -252,6 +304,7 @@
     cfg = modo === 'nada' ? config() : cfg;
     const atual = config();
     $('mr-campos').replaceChildren(...CAMPOS.map((c, i) => {
+      if (c.so && c.so !== g.caminho) return '';
       const d = document.createElement('div'), l = document.createElement('label'), e = document.createElement('input');
       e.id = 'mr-c' + i; l.htmlFor = e.id; l.textContent = c.nome;
       e.type = 'number'; e.step = 'any'; e.min = c.de; e.max = c.ate; e.value = naTela(c, ler(atual, c.k));
@@ -265,7 +318,7 @@
     }));
     $('mr-significados').replaceChildren(...M.RESPONDEM.map((r) => {
       const d = document.createElement('div'), l = document.createElement('label'), e = document.createElement('select');
-      e.id = 'mr-s-' + r; l.htmlFor = e.id; l.textContent = maiuscula(M.DIRECOES[r]);
+      e.id = 'mr-s-' + r; l.htmlFor = e.id; l.textContent = maiuscula(M.nomeDirecao(r, g.caminho));
       SIGNIFICADOS.forEach((s) => { const o = document.createElement('option'); o.value = s; o.textContent = s ? maiuscula(s) : 'Dizer só o movimento'; e.appendChild(o); });
       e.value = atual.respostas[r];
       e.onchange = () => { g.ajustes['respostas.' + r] = e.value; if (gravar()) falar('Guardado.'); if (modo === 'nada') cfg = config(); };
@@ -276,7 +329,7 @@
   function montarTela() {
     if ($('tela-mesa-rad')) return;
     const s = document.createElement('section'); s.className = 'tela'; s.id = 'tela-mesa-rad'; s.hidden = true; s.innerHTML = TELA;
-    const css = document.createElement('style'); css.textContent = '#tela-mesa-rad button, #tela-mesa-rad select, #tela-mesa-rad input { min-height: 4rem; } #mr-texto p { margin: 0.5rem 0; } #mr-res-titulo:focus { outline: none; }'; s.appendChild(css);
+    const css = document.createElement('style'); css.textContent = '#tela-mesa-rad button, #tela-mesa-rad select, #tela-mesa-rad input { min-height: 4rem; } #mr-texto p, #mr-lado-texto p { margin: 0.5rem 0; } #mr-res-titulo:focus { outline: none; }'; s.appendChild(css);
     $('tela-aj-lab').after(s);
     s.querySelector('.voltar').onclick = voltar;
     $('mr-calibrar').onclick = () => {
@@ -294,22 +347,25 @@
     $('mr-fabrica').onclick = () => { g.ajustes = {}; if (gravar()) falar('Valores de fábrica de volta.'); montarAjustes(); };
     // saiu da tela por qualquer caminho: solta o sensor. Cada visita à tela é uma sessão, com calibração própria.
     new MutationObserver(() => { if (s.hidden) { parar(); base = null; } }).observe(s, { attributes: true, attributeFilter: ['hidden'] });
+    const c = M.FABRICA.caminhos;
+    $('mr-caminho').replaceChildren(...Object.keys(c).filter((k) => c[k].feito).map((k) => { const o = document.createElement('option'); o.value = k; o.textContent = c[k].nome; return o; }));
+    $('mr-caminho').onchange = () => { g.caminho = $('mr-caminho').value; base = null; const foi = gravar(); PREPARAR['mesa-rad'](); if (foi) falar(c[g.caminho].nome + '. ' + $('mr-estado').textContent); };
     PREPARAR['mesa-rad'] = () => {
-      cfg = config();
+      parar(); cfg = config();
       const falta = FONTES[cfg.caminho].falta();
       $('mr-painel').hidden = !!falta;
-      dizer('mr-estado', falta ? SEM[falta] + SAIDA_SEM : 'Giroscópio e acelerômetro prontos. Falta calibrar.');
+      dizer('mr-estado', falta ? SEM[falta] + (falta === 'area' ? '' : SAIDA_SEM) : noDedo() ? 'Área do dedo pronta para abrir. Falta calibrar.' : 'Giroscópio e acelerômetro prontos. Falta calibrar.');
       dizer('mr-resposta', falta ? '' : 'Nenhuma resposta ainda.');
-      const c = cfg.caminhos;
-      dizer('mr-caminhos', 'Caminho em teste: ' + cfg.caminho + ', ' + c[cfg.caminho].nome.toLowerCase() + '. Previstos, ainda não feitos: ' + Object.keys(c).filter((k) => !c[k].feito).map((k) => k + ', ' + c[k].nome.toLowerCase()).join('; ') + '.');
-      parar(); montarAjustes(); resultados();
+      $('mr-caminho').value = g.caminho; s.querySelectorAll('[data-caminho]').forEach((e) => { e.hidden = e.dataset.caminho !== g.caminho; });
+      dizer('mr-caminhos', 'Cada caminho tem calibração própria. Previstos, ainda não feitos: ' + Object.keys(c).filter((k) => !c[k].feito).map((k) => c[k].nome.toLowerCase()).join('; ') + '.');
+      montarAjustes(); resultados();
     };
   }
 
   // ------------------------------------------------------------ Ajustes, Experimentos
   const caixa = document.createElement('div');
   caixa.innerHTML = '<label class="marca"><input type="checkbox" id="mr-liga" aria-describedby="mr-liga-d"> Mesa do Arcanjo Miguel (experimental)</label>' +
-    '<p class="ajuda" id="mr-liga-d">Teste do pêndulo pelo movimento da mão, com o giroscópio do celular. Nada é sorteado. Não entra na cópia de segurança e pode sair numa versão futura.</p>' +
+    '<p class="ajuda" id="mr-liga-d">Teste do pêndulo pelo movimento da mão, com o giroscópio do celular, ou do dedo na tela. Nada é sorteado. Não entra na cópia de segurança e pode sair numa versão futura.</p>' +
     '<button id="mr-abrir" hidden>Abrir a mesa do Arcanjo Miguel</button>';
   $('lab-lista').after(caixa);
   const aplicar = () => { $('mr-liga').checked = g.ligada; $('mr-abrir').hidden = !g.ligada; if (g.ligada) montarTela(); else { parar(); const t = $('tela-mesa-rad'); if (t) t.remove(); delete PREPARAR['mesa-rad']; } };

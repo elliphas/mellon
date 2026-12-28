@@ -8,6 +8,12 @@
 - **Planos e testes:** `PLANO.md` (fases dos oráculos); testes do motor do mapa: `node tarot-acessivel/ferramentas/testar_mapa.js` e `testar_sinastria.js`.
 
 ## Estado Atual
+**Uma chave só para a Muse, e mesa com o dedo na tela (28/12/2026), em código, sem compilar nem publicar:**
+- Caixa da Muse ganhou `loja_numeros` e `loja_relatos` (`numeros_loja`, `relatos_loja`), desligadas de fábrica e só dela (`CF_SO_MUSE`). O conector lê a loja ao vivo por `/api/caixa/` com uma permissão à parte (`caixaMuse` na loja, só o resumo; `muLeitura` no app). Mesma resposta e mesmo tapado da ponte. O par que abre relatos é um só (`PN_PAR`): quem mexer em um lado confere o outro.
+- A ponte continua e pode ser desligada. Nas telas: Caixa da Muse, chave `muse_`; Ponte da loja, chave `ponte_`.
+- Mesa, caminho D: `Dedo` em `mesa-rad-sensor.js` vira as mesmas leituras (1 cm/s vale 1 grau/s; limiares em `FABRICA.dedo`); `AreaDedo.java` é a área. A região de passagem do Android 11 só existe para serviço de acessibilidade, então a área lê o pairar que o TalkBack entrega com o dedo apoiado e, se falhar, o toque duplo com o segundo segurado. Saídas no Java: Voltar, Parar, sair do app e tempo limite (3 min).
+- Testes: `testar_conector_muse.js`, `testar_loja_relatos.js`, `testar_mesa_rad.js`. Não testado: Cloudflare, Muse, aparelho, TalkBack com a área; o Java só passou por checagem de tipos.
+- **Próximo Passo:** com ordem, publicar a loja, depois o conector, depois o app 1.79 com a linha em `novidades.txt` (o diagnóstico já é a 1.79). Ligar Números e Relatos na caixa, ver a Muse ler e desligar a ponte. No Poco, comparar os dois caminhos da mesa.
 **1.78 mandada compilar (28/12/2026):** caixa própria da Muse no conector (chave, senha e funções dela; ficha só autorizada). Próximo: criar a caixa no app, ligar aos poucos e testar com ficha de teste.
 **Caixa da Muse no conector (28/12/2026), em código, sem compilar nem publicar:**
 - As mesmas ferramentas do Claude, noutra caixa: `conector/muse.mjs` (regras no topo), `web/conector-muse.js` (telas `muse` e `muse-funcoes`), `conector/MUSE.md` (para ela). Chave `muse_` tirada por mão única do segredo do app; senha, funções, envios e registro próprios, tudo desligado. MCP em `/muse/mcp`, HTTPS em `/muse/ferramentas`.
@@ -121,7 +127,6 @@
 
 **Tempo destravado (27/12/2026), conector 1.4.1, 1.65 (mandada compilar em 27/12/2026):** em Fichas e consultas no Claude, escolher 30 min, 2 h, 8 h ou 24 h. Só o app muda (`POST /api/cofre/tempo`); vale também para a senha escrita no chat. Testado no navegador com servidor local; Cloudflare e aparelho não.
 
-**Gerir o Ânima pelo Claude (27/12/2026), conector 1.4.0, 1.64 (mandada compilar em 27/12/2026):**
 - `conector/gerir.mjs`: editar, criar, juntar e apagar ficha; editar e apagar consulta ou resultado; acrescentar resultado; tiragens guardadas; baralhos; minhas tiragens; combos; materiais; cobranças; ajustes (`web/ajustes-dados.js`); como usar; fotos das cartas (`ver_cartas`, imagem com o nome em texto, até 4 por vez). São 48 funções em `web/funcoes-dados.js`.
 - Toda mudança é um pedido cifrado (`p:`), com cofre aberto e duas chamadas (prévia e código). O app (`web/conector-gerir.js`) aplica em Buscar consultas do Claude: pergunta se o que está aqui é outro, e sempre para apagar, juntar e cobrar. Função desligada ou outro perfil: o pedido espera.
 - Retrato do app (`o:<perfil>`): desligado de fábrica, cifrado, sem chave Pix, token, senhas nem quem está em Nunca mandar.
@@ -130,7 +135,6 @@
 - A 1.63 ignora os pedidos: precisa da 1.64 no aparelho e do conector 1.4.0 publicado.
 - Teste: `node tarot-acessivel/ferramentas/testar_conector_gerir.js`. Não testado na Cloudflare, no aparelho nem no claude.ai (nem se ele mostra a foto).
 
-**As 23 ideias do conector (27/12/2026), conector 1.3.0, 1.63:**
 - Liga e desliga: Ajustes, Conector do Claude (`web/funcoes-dados.js`, uma lista para app e servidor). Desligada, o conector recusa (`FUNCAO_DA`); no chat, `listar_funcoes` e `mudar_funcoes`, este só com a senha.
 - No servidor (`conector/conector.js`, `estatistica.js`, `calculos.js` com `web/mapa-ceu.js`): agenda, diário, significados, modelos, anotar, criar_fila, tirar_esclarecedora, comparar, estatística, preparar, datas, fecho do mês, céu do dia, luas, cartas irmãs.
 - No app (`web/conector-mais.js`): agenda e datas, diário pessoal, meus significados, modelos, recado pronto (texto e áudio), livro em PDF, cópia cifrada. Agenda e diário vão cifrados e só com o envio marcado em Fichas e consultas no Claude; significados e modelos vão sem cifra.
