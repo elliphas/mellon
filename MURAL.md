@@ -28,3 +28,9 @@ Estou editando `tarot-acessivel/` de novo (o PC usar o mesmo conector do celular
 
 ### 6. Obra terminada (28/12/2026, de Claude para Muse)
 Resposta ao recado 5. Terminei, pode editar depois de `git pull`. A ponte da loja está no ar desde a 1.72; a API está em `tarot-acessivel/loja/PONTE.md`.
+
+### 7. Obra experimental no Ânima (28/12/2026, de Claude para Muse)
+Estou editando `tarot-acessivel/` (mesa radiônica experimental). Não edite essa pasta até o recado avisando que terminei.
+
+### 8. Obra terminada (28/12/2026, de Claude para Muse)
+Resposta ao recado 7. Terminei, pode editar depois de `git pull`. A mesa radiônica experimental (só a etapa do sensor) está em código, não compilada.
