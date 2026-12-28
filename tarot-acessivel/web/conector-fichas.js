@@ -403,19 +403,19 @@ const prepararConsulenteAntesFichas = PREPARAR.consulente;
 PREPARAR.consulente = () => {
   prepararConsulenteAntesFichas();
   const c = csConsulente(csVendoC);
-  $('cn-sem-claude-caixa').hidden = !fcCofre();
+  $('cn-sem-claude-caixa').hidden = !fcCofre() && !guardado(PN_HA, false);
   $('cn-sem-claude').checked = !!(c && c.semClaude);
 };
 $('cn-sem-claude').onchange = async () => {
   const c = csConsulente(csVendoC);
   if (!c) return;
   if ($('cn-sem-claude').checked) c.semClaude = true; else delete c.semClaude;
-  csSalvarC();
-  if (cnCel()) { falar('Guardado neste computador. Quem manda fichas é o celular: marque lá também, ou sincronize os perfis.'); return; }
+  csSalvarC(); const muse = await pmFichaMudou();
+  if (cnCel()) { falar('Guardado neste computador. Quem manda fichas é o celular: marque lá também, ou sincronize os perfis.' + muse); return; }
   const la = !!guardado(FC_FORAM, {})[c.id];
-  if (!c.semClaude) { falar(fcOpc().mandar ? 'Esta ficha volta no próximo envio.' : 'Certo. O envio das fichas está desligado.'); return; }
-  if (!la) { falar('Esta ficha não vai para o Claude.'); return; }
-  falar(await fcMandar(true) ? 'Esta ficha saiu do servidor.' : 'Não consegui tirar do servidor agora. Vou tentar de novo quando a tela inicial abrir.', true);
+  if (!c.semClaude) { falar((fcOpc().mandar ? 'Esta ficha volta no próximo envio.' : 'Certo. O envio das fichas está desligado.') + muse); return; }
+  if (!la) { falar('Esta ficha não vai para o Claude nem para a Muse.' + muse); return; }
+  falar((await fcMandar(true) ? 'Esta ficha saiu do servidor.' : 'Não consegui tirar do servidor agora. Vou tentar de novo quando a tela inicial abrir.') + muse, true);
 };
 // ---------------------------------------------------------------- o padrão de jogo
 // Um só, para todos os perfis: {principal, apoio, estilo, quando (a versão do servidor), sujo (mudou aqui e ainda não foi)}. Vai na cópia.

@@ -1,13 +1,13 @@
 // Ânima: a ponte com a Muse, outra assistente de IA, dentro da loja. Carregado depois de loja.js. No servidor: loja/ponte.mjs; para ela ler: loja/PONTE.md.
 //
 // Regras:
-//   Desligada de fábrica. Ao ligar, a Muse só lê números somados da loja. Ler os relatos de problemas é outra permissão, também desligada de fábrica.
-//   O par de chaves dos relatos nasce aqui (PN_PAR, fora da cópia). A particular vai para a loja trancada com a chave da ponte: só com ela o servidor abre um relato. Trocar a chave mantém o par, e os relatos à espera continuam legíveis; revogar o apaga.
+//   Desligada de fábrica. Ao ligar, a Muse só lê números somados da loja. Cada outra permissão se liga à parte, com pergunta que diz o risco: relatos, aqui; ajustes, pedidos, rascunhos e publicar, em loja-muse.js.
+//   O par de chaves que abre relatos e pedidos nasce aqui (PN_PAR, fora da cópia). A particular vai para a loja trancada com a chave da ponte: só com ela o servidor abre um relato. Trocar a chave mantém o par, e os relatos à espera continuam legíveis; revogar o apaga.
 //   A chave nasce aqui, aparece uma vez e não fica guardada: some ao sair da tela. Para a loja vai só o resumo dela.
 //   Não tem nada a ver com o conector do Claude: outra chave, outro endereço, outra permissão.
 'use strict';
 
-const pn = { dados: null, tudo: false };
+const pn = { dados: null, tudo: false }, PN_AREAS = ['gestao', 'relatos', 'apresentacao', 'pedidos', 'rascunhos', 'publicar'];
 const PN_MOSTRA = 20, PN_PAR = 'anima.lojaPontePar', PN_HA = 'anima.lojaPonte'; // só a marca de que há uma chave na loja, nunca a chave
 const pnPedir = async (metodo, corpo) => { try { return await ljPedir(metodo, '/ponte', corpo); } catch (e) { throw e.status === 404 ? Object.assign(new Error('A loja que está no ar ainda não tem a ponte. É preciso publicar a loja nova antes.'), { status: 404 }) : e; } };
 /** A chave some da tela. Chamada também por ir (app.js), ao sair daqui. */
@@ -20,8 +20,8 @@ function pnMostrar() {
   $('pn-estado').textContent = !d.chave ? 'A ponte está desligada e não há chave.' : (d.ligada ? 'A ponte está ligada.' : 'A ponte está desligada. A chave continua guardada, mas não abre nada.') + ' Chave criada em ' + ljQuando(d.criada) + '.';
   $('pn-criar').textContent = d.chave ? 'Trocar a chave' : 'Criar a chave e ligar a ponte';
   $('pn-ligar').hidden = $('pn-revogar').hidden = $('pn-areas').hidden = !d.chave; $('pn-ligar').textContent = d.ligada ? 'Desligar a ponte' : 'Ligar a ponte';
-  $('pn-gestao').checked = d.areas.includes('gestao'); $('pn-relatos').checked = d.areas.includes('relatos');
-  $('pn-relatos-d').textContent = d.relatos ? '' : 'Para ligar os relatos, antes toque em Trocar a chave: a que está valendo é de antes deles.'; $('pn-relatos-d').hidden = d.relatos;
+  PN_AREAS.forEach((a) => { $('pn-' + a).checked = d.areas.includes(a); });
+  $('pn-velha').textContent = d.relatos ? '' : 'Para ligar relatos ou pedidos, antes toque em Trocar a chave: a que está valendo é antiga e não abre textos.'; $('pn-velha').hidden = d.relatos;
   const r = pn.tudo ? d.registro : d.registro.slice(0, PN_MOSTRA);
   ljPor('pn-registro', [
     r.length ? ljLista(r.map((x) => ljQuando(x.quando) + ': ' + x.acao + ', ' + x.resultado + (x.n > 1 ? ', ' + (x.n >= 100 ? '100 vezes ou mais' : x.n + ' vezes') + ' em uma hora' : '') + '.')) : ljP('Nada ainda.'),
@@ -56,13 +56,13 @@ $('pn-copiar').onclick = async () => {
   falar(foi ? 'Chave copiada. Cole só na tela segura da Muse, nunca na conversa.' : 'Não consegui copiar. A chave está selecionada no campo: copie por lá.', true);
 };
 $('pn-pronto').onclick = () => { pnEsquecer(); pnTitulo(); falar('A chave saiu da tela. Se perder, é só trocar.'); };
-ljTravar('pn-ligar', async () => { const l = !pn.dados.ligada; await pnMudar({ fazer: l ? 'ligar' : 'desligar' }); falar(l ? 'Ponte ligada.' : 'Ponte desligada. A Muse não lê mais nada.'); });
+ljTravar('pn-ligar', async () => { const l = !pn.dados.ligada; await pnMudar({ fazer: l ? 'ligar' : 'desligar' }); await ljAtualizar().catch(() => {}); falar(l ? 'Ponte ligada.' : 'Ponte desligada. A Muse não lê mais nada.'); });
 ljTravar('pn-revogar', async () => {
   if (!(await perguntar('Revogar a chave? Ela para de valer para sempre, e a ponte desliga. Para voltar, crie outra.', { sim: 'Revogar' }))) return;
   pnEsquecer(); await pnMudar({ fazer: 'revogar' }); localStorage.removeItem(PN_PAR); pnTitulo(); falar('Chave revogada. A Muse não lê mais nada.');
 });
-/** Uma permissão da chave. antes: o que perguntar ao ligar. */
-function pnPermissao(area, antes, ligou, desligou) {
+/** Uma permissão da chave. antes: o que perguntar ao ligar. depois: o que fazer ao ligar; devolve o que mais dizer. */
+function pnPermissao(area, antes, ligou, desligou, depois) {
   const c = $('pn-' + area);
   c.onchange = async () => {
     const quer = c.checked;
@@ -70,8 +70,10 @@ function pnPermissao(area, antes, ligou, desligou) {
     lj.indo = true;
     try {
       if (quer && antes && !(await perguntar(antes, { sim: 'Permitir' }))) { c.checked = false; c.focus(); return; }
-      await pnMudar({ fazer: 'areas', areas: pn.dados.areas.filter((a) => a !== area).concat(quer ? [area] : []) }); falar(quer ? ligou : desligou);
-    } catch (e) { c.checked = !quer; falar(e.message, true); } finally { lj.indo = false; }
+      await pnMudar({ fazer: 'areas', areas: pn.dados.areas.filter((a) => a !== area).concat(quer ? [area] : []) });
+      let mais = ''; if (quer && depois) try { mais = ' ' + await depois(); } catch (e) { mais = ' Mas não consegui mandar agora: ' + e.message + ' Vai quando a loja atualizar.'; } else await ljAtualizar().catch(() => {});
+      falar((quer ? ligou : desligou) + mais);
+    } catch (e) { c.checked = pn.dados.areas.includes(area); falar(e.message, true); } finally { lj.indo = false; }
   };
 }
 pnPermissao('gestao', '', 'A Muse pode ler os números da loja.', 'A Muse não pode ler os números da loja.');

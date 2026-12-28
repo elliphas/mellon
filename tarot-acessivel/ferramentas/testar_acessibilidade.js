@@ -52,7 +52,7 @@ function semearLoja() {
   const s = LJ_PADRAO.servicos[0], agora = Date.now();
   lj.dados = { config: LJ_PADRAO, telegram: false, bot: 'bot_teste', usos: {}, clientes: [{ id: 'k1', nome: 'Pessoa Teste', criado: agora, minha: false, aceite: true, link: true, saldo: { disponivel: 20, reservado: 20 } }],
     compras: [{ id: 'o1', cid: 'k1', nome: 'Pacote de 20', creditos: 20, valor: 2000, estado: 'avisou', criado: agora }], pedidos: [{ id: 'p1', cid: 'k1', servico: s, estado: 'novo', criado: agora, prazo: agora, itens: [], cif: 'x' }],
-    depoimentos: [{ id: 'p0', cid: 'k1', texto: 'Texto', autoriza: true, assina: true, estado: 'novo', quando: agora }], relatos: [{ numero: 2, cid: 'k1', area: 'pagamento', pedido: 'p1', quando: agora, estado: 'novo', cif: 'x', ia: 'vai' }, { numero: 1, cid: 'k1', area: 'outro', quando: agora, estado: 'resolvido', cif: 'x', ia: '' }], resumo: { mes: '2027-01', valorMes: 0, vendasMes: 0, entregues: 0, livres: 20, reservados: 20 } };
+    depoimentos: [{ id: 'p0', cid: 'k1', texto: 'Texto', autoriza: true, assina: true, estado: 'novo', quando: agora }], relatos: [{ numero: 2, cid: 'k1', area: 'pagamento', pedido: 'p1', quando: agora, estado: 'novo', cif: 'x', ia: 'vai' }, { numero: 1, cid: 'k1', area: 'outro', quando: agora, estado: 'resolvido', cif: 'x', ia: '' }], ponte: { ligada: true, areas: ['gestao', 'apresentacao', 'pedidos', 'rascunhos'], pub: 'x', foram: { p1: 'h' }, rascunhos: [], mudancas: [] }, resumo: { mes: '2027-01', valorMes: 0, vendasMes: 0, entregues: 0, livres: 20, reservados: 20 } };
 }
 
 // Cenários das telas que só abrem com estado: { rotulo, tela, preparo (roda na página), depois (opcional, roda depois de abrir) }.
@@ -90,6 +90,8 @@ const CENARIOS = [
   { rotulo: 'loja, depoimentos', tela: 'loja-depoimentos', preparo: 'semearLoja();' },
   { rotulo: 'loja, relatos de problemas', tela: 'loja-relatos', preparo: 'semearLoja();' },
   { rotulo: 'loja, pedido', tela: 'loja-pedido', preparo: "semearLoja(); lj.pedido = 'p1';" },
+  { rotulo: 'loja, mudanças propostas pela Muse', tela: 'loja', preparo: "semearLoja(); lj.dados.ponte.mudancas = [1, 2].map((n) => ({ id: 'm' + n, quando: Date.now(), frase: 'Mudar a loja: prazo.', valores: { prazo: 40 + n, 'servicos/pergunta/preco': 12 }, antes: { prazo: 72 } }));" },
+  { rotulo: 'loja, pedido com rascunho da Muse', tela: 'loja-pedido', preparo: "semearLoja(); lj.pedido = 'p1'; lj.dados.clientes[0].privacidade = LJ_PRIVACIDADE_MUSE; lj.dados.ponte.rascunhos = [{ id: 'p1', quando: Date.now(), cif: 'rascunho-de-mentira' }]; lj.abertos.set('mp1' + 'rascunho-de-mentira'.slice(-12), { texto: 'Texto de teste', tiragens: [] });" },
   { rotulo: 'loja, fecho', tela: 'loja-fecho', preparo: 'semearLoja();' },
   { rotulo: 'loja, criar conta de cliente', tela: 'loja-cliente-novo', preparo: 'semearLoja(); ljCriarCliente();' },
   { rotulo: 'loja, clientes', tela: 'loja-clientes', preparo: 'semearLoja();' },

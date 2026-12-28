@@ -8,6 +8,14 @@
 - **Planos e testes:** `PLANO.md` (fases dos oráculos); testes do motor do mapa: `node tarot-acessivel/ferramentas/testar_mapa.js` e `testar_sinastria.js`.
 
 ## Estado Atual
+**Muse na loja, com as permissões do conector (28/12/2026), em código, sem compilar nem publicar:**
+- Permissões novas da ponte, cada uma à parte e desligada: `apresentacao` (ler e propor), `pedidos`, `rascunhos` (sortear e guardar), `publicar`. Servidor: `loja/ponte-loja.mjs` (cifra e regras no topo); app: `web/loja-muse.js`; para ela: `loja/PONTE.md`.
+- O app abre a pergunta, tira o que não vai e fecha uma cópia para a chave da ponte (`mp:`). Fora: quem não aceitou a privacidade 5 e quem está em Nunca mandar esta ficha. Sorteio `ms:` e rascunho `mr:` também fechados; tudo sai quando o pedido é respondido. Proposta: `mm:`.
+- Propor, guardar e publicar pedem código (30 min, uma vez, preso ao conteúdo). O servidor não confere o sim da pessoa. Publicar exige o bot ligado, avisa a cada uma, 20 por dia, e passa por `publicarDoClaude`.
+- O sorteio é o do conector: `loja/preparar.js` corta de `conector/conector.js`. Fotos: endereço público do repositório, como a mesa.
+- Teste: `node tarot-acessivel/ferramentas/testar_loja_muse.js [pasta]`. Não testado: Cloudflare, Telegram, Muse, aparelho, TalkBack e NVDA.
+- **Próximo Passo:** com ordem, publicar a loja antes do app e subir para 1.76 com a linha em `novidades.txt` (a lista do diagnóstico já é a 1.76). Se a chave for de antes dos relatos, trocar.
+
 **1.75 mandada compilar (28/12/2026):** canal de relato de problemas (loja, app e ponte com permissão Relatos) e ajustes da mesa. Próximo: aceitar a privacidade 4 numa página de teste, mandar um relato, ligar Relatos na ponte e testar no aparelho.
 **Relato de problemas da loja (28/12/2026), em código, sem compilar nem publicar:**
 - Página de cliente: Algo deu errado? (e um botão em cada pedido), 5 por dia. App: `web/loja-relatos.js`, tela `loja-relatos`. Servidor: `loja/relatos.mjs` (`r:<cliente>:<id>`), que explica a cifra no topo.

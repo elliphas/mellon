@@ -32,7 +32,7 @@ async function lerPdf(bytes) {
 
     // ---- cliente com respostas de antes
     const a = await selo.seloCliente('Noa Inventade', 'contato-secreto', par.pub); await agir({ acao: 'criarCliente', corpo: a.corpo }); const auth = a.corpo.auth, cid = (await dono('GET', '')).clientes[0].id, eu = () => chamar('GET', '/api/eu', null, auth);
-    await chamar('POST', '/api/aceite', { versao: 4 }, auth); await agir({ acao: 'ajuste', cliente: cid, creditos: 40, motivo: 'teste', ref: 'ref-um-1' });
+    await chamar('POST', '/api/aceite', { versao: 5 }, auth); await agir({ acao: 'ajuste', cliente: cid, creditos: 40, motivo: 'teste', ref: 'ref-um-1' });
     const pede = async (servico, o, mais) => { const id = selo.seloSorte(6), sv = (await servicos()).find((x) => x.id === servico); return Object.assign(await chamar('PUT', '/api/pedido/' + id, Object.assign({ servico, preco: sv.preco, dono: par.pub, cif: await selo.seloFechar(par.pub, o), copia: await selo.seloFechar(a.corpo.pub, o) }, mais), auth), { pid: id }); };
     const responde = async (id, texto, de) => { const item = selo.seloSorte(6); await agir({ acao: 'responder', id, item, de, selo: await selo.seloFechar(a.corpo.pub, { texto }) }); return item; };
     const p1 = await pede('pergunta', { pergunta: 'Mudo de casa? 🌙', detalhes: 'contexto-secreto' }); await responde(p1.pid, 'Sim, e “com calma” — em março.\n\n' + 'Uma frase comprida para dobrar a folha do livro. '.repeat(120) + '\nᚠ Fim da primeira.'); await agir({ acao: 'publicar', id: p1.pid });

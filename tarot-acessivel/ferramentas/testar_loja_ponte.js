@@ -27,7 +27,7 @@ const HORA = 3600000, RESUMO = '/api/ponte/gestao/resumo';
 
     // ---- dados inventados, com tudo o que não pode sair
     const pub = await chamar('GET', '/api/loja'), segredos = [];
-    const cliente = async (nome) => { const c = await selo.seloCliente(nome, 'contato-secreto', pub.dono), r = await chamar('POST', '/api/cadastro', Object.assign({ aceite: 4 }, c.corpo), null, { 'cf-connecting-ip': nome }); assert(r.status === 200, r.erro); const l = await selo.seloLink(c.segredo), id = (await dono('GET', '')).clientes.find((x) => x.nome === nome).id; segredos.push(nome, nome.split(' ')[0], id); return { id, pub: c.corpo.pub, auth: l.auth }; };
+    const cliente = async (nome) => { const c = await selo.seloCliente(nome, 'contato-secreto', pub.dono), r = await chamar('POST', '/api/cadastro', Object.assign({ aceite: 5 }, c.corpo), null, { 'cf-connecting-ip': nome }); assert(r.status === 200, r.erro); const l = await selo.seloLink(c.segredo), id = (await dono('GET', '')).clientes.find((x) => x.nome === nome).id; segredos.push(nome, nome.split(' ')[0], id); return { id, pub: c.corpo.pub, auth: l.auth }; };
     const iris = await cliente('Íris Inventada'), noa = await cliente('Noa Inventade'), pac = pub.pacotes[0];
     const compra = async (c, avisa) => { const id = selo.seloSorte(6); segredos.push(id); assert((await chamar('PUT', '/api/compra/' + id, { pacote: pac.id, valor: pac.valor, creditos: pac.creditos }, c.auth)).status === 200); if (avisa) assert((await chamar('POST', '/api/compra/' + id + '/paguei', {}, c.auth)).status === 200); return id; };
     for (const c of [iris, noa]) { await agir({ acao: 'aprovar', id: await compra(c, true) }); await agir({ acao: 'ajuste', cliente: c.id, creditos: 500, motivo: 'motivo-secreto', ref: selo.seloSorte(6) }); }
@@ -58,12 +58,12 @@ const HORA = 3600000, RESUMO = '/api/ponte/gestao/resumo';
 
     // ---- o que a chave não faz
     r = await muse('/api/ponte', k1); ok(r.areas.join() === 'gestao' && r.rotas.join() === RESUMO && r.limites.por_minuto === 30, 'a raiz diz o que a chave pode', r);
-    ok((await muse('/api/ponte/pedidos', k1)).status === 404 && (await muse('/api/ponte/apresentacao', k1)).status === 404, 'apresentação e pedidos ainda não existem');
+    ok((await muse('/api/ponte/fichas', k1)).status === 404 && (await muse('/api/ponte/consultas', k1)).status === 404 && (await muse('/api/ponte/pedidos/abertos', k1)).status === 403, 'fichas e consultas não existem, e pedidos não vem com a chave');
     const antes = JSON.stringify([...guarda.m].filter(([k]) => !k.startsWith('ponte'))); for (const m of ['POST', 'PUT', 'DELETE']) ok((await muse(RESUMO, k1, m, { x: 1 })).status === 405, m + ' é recusado'); ok(antes === JSON.stringify([...guarda.m].filter(([k]) => !k.startsWith('ponte'))), 'nada da loja mudou');
     ok(recusada(await muse(RESUMO + '?chave=' + k1)) && (await muse(RESUMO + '?mes=2026-01', k1)).status === 400, 'chave no endereço não vale, e a rota não aceita nada nele');
     for (const c of ['/api/dono', '/api/dono/ponte', '/api/eu', '/api/claude/pedido/' + ps[0].slice(0, 6)]) ok((await muse(c, k1)).status === 401, 'a chave da ponte não abre ' + c.replace(/\/[a-f0-9]{6}$/, '/...'));
     const cred = selo.seloSorte(32); await agir({ acao: 'credencial', resumo: t.sha('loja-claude:' + cred) }); ok(recusada(await muse(RESUMO, cred)) && recusada(await muse(RESUMO, app)), 'nem a credencial do Claude nem a chave do app abrem a ponte');
-    ok((await fazer('areas', { areas: ['pedidos'] })).status === 400, 'área que não existe não entra'); await fazer('areas', { areas: [] }); ok((await muse(RESUMO, k1)).status === 403 && !(await muse('/api/ponte', k1)).areas.length, 'sem a permissão de gestão, não lê'); await fazer('areas', { areas: ['gestao'] });
+    ok((await fazer('areas', { areas: ['fichas'] })).status === 400 && (await fazer('areas', { areas: ['pedidos'] })).status === 409, 'área que não existe não entra, e chave antiga não abre pedidos'); await fazer('areas', { areas: [] }); ok((await muse(RESUMO, k1)).status === 403 && !(await muse('/api/ponte', k1)).areas.length, 'sem a permissão de gestão, não lê'); await fazer('areas', { areas: ['gestao'] });
     ok((await fetch(t.base + RESUMO, { headers: { Authorization: 'Bearer ' + k1, Origin: 'https://exemplo.com' } })).status === 403, 'site de fora não usa a ponte pelo navegador');
 
     // ---- trocar, desligar, revogar

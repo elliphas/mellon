@@ -5,6 +5,19 @@
 // ou, se não houver, a mais nova que existir.
 // Cada item: [texto, aviso]. O aviso diz o que já foi conferido e onde.
 const DIAG_LISTAS = {
+  '1.76': [
+    ['Muse na loja: ajustes, pedidos, rascunhos e publicar (novo)', [
+      ['Página de cliente, depois de publicar a loja: ela pede de novo o aceite do uso dos dados. O texto diz que a Muse, da Meta, pode ler o nome e a pergunta.', 'testado no navegador, com servidor local; aparelho, TalkBack e NVDA não testados'],
+      ['Loja, Ajustes da loja, Ponte com a Muse: Ajustes da loja, Pedidos, Rascunhos e Publicar vêm desligadas. Cada uma diz o risco e pergunta antes de ligar.', 'testado no navegador, com servidor local; aparelho, TalkBack e NVDA não testados'],
+      ['Ligar Rascunhos ou Publicar sem Pedidos: o app diz para ligar Pedidos antes, e a caixa volta. Publicar sem o Telegram ligado ao bot também é recusado.', 'testado no navegador, com servidor local; aparelho, TalkBack e NVDA não testados'],
+      ['Ligar Pedidos: o app diz quantos foram e quantos ficaram de fora. No pedido, a parte Muse diz se ele foi ou por que não foi.', 'testado no navegador, com servidor local; aparelho, TalkBack e NVDA não testados'],
+      ['Marcar Nunca mandar esta ficha para o Claude nem para a Muse: o pedido dessa pessoa some para a Muse na hora.', 'testado no navegador, com servidor local; aparelho, TalkBack e NVDA não testados'],
+      ['A Muse propõe uma mudança na loja: ela aparece na primeira tela da Loja, com o valor de antes e o de depois. Publicar muda a loja; Recusar não muda nada.', 'testado com servidor e Telegram de mentira; Cloudflare, Telegram e Muse não testados'],
+      ['A Muse sorteia cartas e guarda um rascunho: no pedido, Revisar o rascunho da Muse põe o texto e a tiragem na resposta, e nada sai antes de Conferir e publicar.', 'testado com servidor e Telegram de mentira; Cloudflare, Telegram e Muse não testados'],
+      ['Com Publicar ligada, a Muse mostra a resposta inteira, espera o seu sim e publica. O bot avisa você, e o Registro mostra o código do pedido.', 'testado com servidor e Telegram de mentira; Cloudflare, Telegram e Muse não testados'],
+      ['Desligar Pedidos: Rascunhos e Publicar desligam junto, e a Muse não lê mais nenhum pedido.', 'testado no navegador, com servidor local; aparelho, TalkBack e NVDA não testados']
+    ]]
+  ],
   '1.75': [
     ['Relato de problemas da loja (novo)', [
       ['Página de cliente, depois de publicar a loja: ela pede de novo o aceite do uso dos dados. O texto fala da triagem dos relatos pela Muse.', 'testado no navegador; aparelho, TalkBack e NVDA não testados'],

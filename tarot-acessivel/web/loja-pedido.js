@@ -140,12 +140,17 @@ async function lpJogar(p, q, nota) {
 }
 
 // ---------------------------------------------------------------- o que vai para o Claude, depois de Pedir o texto
-async function lpParaClaude(p, q) {
-  const l = [], c = ljClienteDe(p.cid), con = ljConsultaDe(p), foi = {}; await ljSegredoDe(c);
+/** As cartas que já saíram neste pedido. */
+function lpTiragensDe(p) {
+  const l = [], con = ljConsultaDe(p);
   if (con) for (const x of csItensDe(con).filter((y) => y.k === 'leitura')) {
     const h = historico.find((y) => y.id === x.id), pos = h.tiragem.pos || []; if (!h.cartas.length || !h.cartas.every(Boolean)) continue;
     l.push({ id: h.id, baralho: h.baralhoId, nome_baralho: h.baralhoNome || '', titulo: h.tiragem.nome, tiragem: h.tiragem.id === 'livre' ? '' : h.tiragem.id, cartas: h.cartas.map((k, i) => ({ id: k.id, nome: k.nome, invertida: !!k.inv, papel: (pos[i] && pos[i].papel) || '' })), leitura: h.recado || '' });
   }
+  return l;
+}
+async function lpParaClaude(p, q) {
+  const c = ljClienteDe(p.cid), foi = {}; await ljSegredoDe(c); const l = lpTiragensDe(p);
   if (l.length) foi.tiragens = l.slice(0, 8);
   const x = c && c.privacidade >= LJ_PRIVACIDADE_CALCULO ? lpCalcular(p, q) : null;
   if (x && !x.erro) foi.calculo = { nome: { mapa: 'Mapa astral', sinastria: 'Sinastria', calculos: 'Numerologia' }[x.qual], texto: x.claude };
@@ -211,7 +216,7 @@ async function lpTela(p, q, nota) {
   $('lq-cartas-t').textContent = x ? (x.qual === 'calculos' ? 'Cálculo' : 'Mapa') : 'Cartas';
   $('lq-fotos-cx').hidden = !(lj.tir.length || (x && !x.erro && !foi && x.desenhar)); $('lq-fotos').checked = !CFG.lojaSemFotos;
   // Claude
-  ljPor('lq-claude', lcNoPedido(p));
+  ljPor('lq-claude', lcNoPedido(p)); const daMuse = await pmNoPedido(p); if (telaAtual !== 'loja-pedido' || lj.pedido !== p.id) return; ljPor('lq-muse', daMuse);
   // o resto
   const semOutra = !(outro && aberto);
   ljPor('lq-mais', [p.estado === 'novo' && ljBotao('Aceitar o pedido', () => ljFazer({ id: p.id, acao: 'aceitar' })), pode && semOutra && consulta(),

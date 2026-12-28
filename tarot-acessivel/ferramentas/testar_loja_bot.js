@@ -18,7 +18,7 @@ const DONO = 501, DIA = 864e5, ANA = 888, FORA = 666;
     await dono('PUT', '/config', { pix: { chave: 'teste@exemplo.com', tipo: 'email' } });
     let av = await t.escrever(DONO, (await dono('POST', '/codigo')).comando);
     ok(av.some((c) => c.metodo === 'setMyCommands' && c.scope.chat_id === DONO && c.commands.length <= 100 && c.commands.every((x) => /^[a-z0-9_]{1,32}$/.test(x.command) && x.description.length <= 256)), 'o menu do bot fica só na conversa de quem atende');
-    const cfg = async () => (await dono('GET', '')).config, cad = async (nome, mais, ip) => { const c = await selo.seloCliente(nome, '', par.pub), r = await chamar('POST', '/api/cadastro', Object.assign({ aceite: 4 }, c.corpo, mais), null, ip ? { 'cf-connecting-ip': ip } : {}); assert(r.status === 200, JSON.stringify(r)); const id = (await dono('GET', '')).clientes.find((x) => x.nome === nome).id; return Object.assign(c, { id, auth: c.corpo.auth, eu: () => chamar('GET', '/api/eu', null, c.corpo.auth) }); };
+    const cfg = async () => (await dono('GET', '')).config, cad = async (nome, mais, ip) => { const c = await selo.seloCliente(nome, '', par.pub), r = await chamar('POST', '/api/cadastro', Object.assign({ aceite: 5 }, c.corpo, mais), null, ip ? { 'cf-connecting-ip': ip } : {}); assert(r.status === 200, JSON.stringify(r)); const id = (await dono('GET', '')).clientes.find((x) => x.nome === nome).id; return Object.assign(c, { id, auth: c.corpo.auth, eu: () => chamar('GET', '/api/eu', null, c.corpo.auth) }); };
     const a = await cad('Ana Inventada', null, '10.0.0.1'), b = await cad('Ana Exemplo', null, '10.0.0.2');
     const saldo = async (c) => (await c.eu()).saldo;
 

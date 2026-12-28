@@ -139,13 +139,13 @@ const gaFalta = (oque) => { throw new GaErro(oque); };
  * antes: o que o Claude conhecia. Campo que ele não conhecia só entra direto se estiver vazio aqui.
  */
 async function gaCampos(p, oque, ler, por, nome, dizer) {
-  const antes = p.antes || {}, muda = [], briga = [], livre = !p.antes, ver = dizer || ((c, v) => gaDizer(v)); // sem antes: é novo, nada a comparar
+  const [ele, dele] = p.deMuse ? ['a Muse', 'da Muse'] : ['o Claude', 'do Claude'], antes = p.antes || {}, muda = [], briga = [], livre = !p.antes, ver = dizer || ((c, v) => gaDizer(v)); // sem antes: é novo, nada a comparar
   Object.entries(p.valores).forEach(([c, v]) => { const a = ler(c); if (gaMesmo(a, v)) return; muda.push(c); if (!livre && !(c in antes ? gaMesmo(a, antes[c]) : gaVazio(a))) briga.push(c); });
   if (!muda.length) return 'nada';
   let troca = true;
   if (briga.length) {
-    const lista = briga.slice(0, 4).map((c) => (nome ? nome(c) : c) + ': aqui, ' + ver(c, ler(c)) + '; do Claude, ' + ver(c, p.valores[c]));
-    troca = !!(await perguntar('Em ' + oque + ', aqui está diferente do que o Claude conhecia. ' + lista.join('. ') + '.' + (briga.length > 4 ? ' E mais ' + (briga.length - 4) + '.' : '') + ' Trocar pelo do Claude?', { sim: 'Trocar', nao: 'Deixar o meu' }));
+    const lista = briga.slice(0, 4).map((c) => (nome ? nome(c) : c) + ': aqui, ' + ver(c, ler(c)) + '; ' + dele + ', ' + ver(c, p.valores[c]));
+    troca = !!(await perguntar('Em ' + oque + ', aqui está diferente do que ' + ele + ' conhecia. ' + lista.join('. ') + '.' + (briga.length > 4 ? ' E mais ' + (briga.length - 4) + '.' : '') + ' Trocar pelo ' + dele + '?', { sim: 'Trocar', nao: 'Deixar o meu' }));
   }
   const vao = muda.filter((c) => troca || !briga.includes(c));
   vao.forEach((c) => por(c, p.valores[c]));
@@ -175,7 +175,7 @@ function gaEstilo(m, e) {
 }
 /** Baralho que o Claude já usa: vai de novo, com os nomes certos. */
 async function gaReenviar(id) { const b = acharBaralho(id); if (!b || !cnBaralhos()[id] || cnMandandoBaralho) return; cnMandandoBaralho = true; try { await cnMandarBaralho(b); } catch (e) { /* o botão Atualizar no Claude continua lá */ } finally { cnMandandoBaralho = false; } }
-const gaPerguntar = (p, sim, extra) => perguntar('O Claude pediu: ' + p.frase + (extra ? ' ' + extra : ''), { sim, nao: 'Não fazer' });
+const gaPerguntar = (p, sim, extra) => perguntar((p.deMuse ? 'A Muse propôs: ' : 'O Claude pediu: ') + p.frase + (extra ? ' ' + extra : ''), { sim, nao: 'Não fazer' });
 function gaCobranca(p) {
   const l = [leituraNaMesa, leitura].concat(historico).find((h) => h && (h.cobrancas || []).some((c) => c.id === p.alvo));
   return l ? { l, c: l.cobrancas.find((c) => c.id === p.alvo) } : gaFalta('essa cobrança não está mais aqui');
