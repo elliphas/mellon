@@ -36,7 +36,7 @@ async function lerPdf(bytes) {
     const st = () => Object.values(con.caixas).find((x) => x.chave === chave).st, dono = async (m, c, x) => chamar(m, '/api/dono' + c, x, await em(() => ljEu().chave)), agir = (o) => dono('POST', '/acao', o);
 
     await tela('loja'); await p.fill('#lj-token', t.TOKEN); await fala(/Loja ligada/, async () => { await p.click('#lj-ligar'); await sim(); });
-    const pub = await em(() => lj.dados.pub), c = await selo.seloCliente('Íris Inventada', 'contato-secreto', pub); await chamar('POST', '/api/cadastro', Object.assign({ aceite: 4 }, c.corpo)); const auth = c.corpo.auth;
+    const pub = await em(() => lj.dados.pub), c = await selo.seloCliente('Íris Inventada', 'contato-secreto', pub); await chamar('POST', '/api/cadastro', Object.assign({ aceite: 5 }, c.corpo)); const auth = c.corpo.auth;
     const cid = (await dono('GET', '')).clientes[0].id; await agir({ acao: 'ajuste', cliente: cid, creditos: 900, motivo: 'teste', ref: 'ref-um-1' });
     const pede = async (pergunta, mais) => { const id = selo.seloSorte(6), o = { pergunta }, r = await chamar('PUT', '/api/pedido/' + id, Object.assign({ servico: 'pergunta', preco: 20, dono: pub, cif: await selo.seloFechar(pub, o), copia: await selo.seloFechar(c.corpo.pub, o) }, mais), auth); assert(r.status === 200, JSON.stringify(r)); return id; };
     const eu = () => chamar('GET', '/api/eu', null, auth), dela = async (id) => (await eu()).pedidos.find((x) => x.id === id), priv = await selo.cofreDecifrar((await selo.seloLink(c.segredo)).k, c.corpo.priv), abrir = (s) => selo.seloAbrir(priv, s);

@@ -437,3 +437,7 @@ Fases 1 (runas) e 6 (I Ching) de `PLANO.md` feitas no código (13/12/2026). Falt
 ## Arquivado do CONTEXTO.md em 2026-12-28
 
 **1.59 (26/12/2026), compilada e publicada no repo antigo; aqui saiu como 1.60:** Baralhos na tela inicial (`b-inicio-baralhos`), lista separada em Meus baralhos e Vêm com o app, e Deixar disponível no Claude direto na tela do baralho. Motivo: na 1.58, no aparelho, o botão não foi achado dentro do popup Ações do baralho; no Chromium com a página do APK ele aparece, causa não encontrada.
+
+## Arquivado do CONTEXTO.md em 2026-12-28
+
+**Trazido do repo antigo para o mellon (26/12/2026):** código da 1.58 e 1.59. No mellon a 1.58 publicada é só a 1.57 recompilada (teste de build); compilada aqui como 1.60, para passar a 1.59 do repo antigo.

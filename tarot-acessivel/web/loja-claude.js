@@ -48,11 +48,13 @@ function lcMotivo(p) {
   if (!(c.privacidade >= LJ_PRIVACIDADE_CLAUDE)) return 'a pessoa ainda não aceitou o texto novo sobre o uso dos dados. A página dela pede isso ao abrir';
   return lcNunca(p.cid) ? 'a ficha está em Nunca mandar esta ficha' : '';
 }
+/** O que há no pedido e só dá para ver no app, em palavras. */
+const lcSoNoApp = (p, q, nota) => [p.voz && !nota && 'a pergunta, que é um áudio sem anotação', !p.voz && !q && 'a pergunta, que não abriu no aparelho', q && q.detalhes && 'o contexto que a pessoa escreveu', q && (q.nascimento || q.outra) && 'os dados de nascimento', p.sobre && 'a resposta anterior a que se refere'].filter(Boolean);
 async function lcMontar() {
   const abertos = lj.dados.pedidos.filter(lcAberto).sort((a, b) => a.prazo - b.prazo), vao = abertos.filter((p) => !lcMotivo(p)).slice(0, LC_MAX), pedidos = [];
   for (const p of vao) {
     const q = await ljAbrirSelo('p' + p.id + p.cif.slice(-12), p.cif), nota = p.nota && await ljAbrirSelo('n' + p.nota.slice(-20), p.nota);
-    const so = [p.voz && !nota && 'a pergunta, que é um áudio sem anotação', !p.voz && !q && 'a pergunta, que não abriu no aparelho', q && q.detalhes && 'o contexto que a pessoa escreveu', q && (q.nascimento || q.outra) && 'os dados de nascimento', p.sobre && 'a resposta anterior a que se refere'].filter(Boolean);
+    const so = lcSoNoApp(p, q, nota);
     const jogo = lpPediu(p) ? await lpParaClaude(p, q) : undefined; // só depois de Pedir o texto ao Claude
     pedidos.push({ id: lcCurto(p.id), nome: ljNome(p.cid), servico: p.servico.nome, situacao: LJ_ESTADO[p.estado], pergunta: (p.voz ? nota && nota.texto : q && q.pergunta) || '', veio_por_audio: p.voz ? true : undefined, pedido_em: fcDataHora(p.criado), prazo: fcDataHora(p.prazo), so_no_app: so.length ? so : undefined, jogo });
   }
@@ -120,6 +122,8 @@ async function lcMudou(id, sim) {
 }
 
 // ---------------------------------------------------------------- o rascunho que veio da conversa
+// Guarda também o que a Muse deixou, com de: 'muse', depois que a pessoa toca em Revisar (loja-muse.js).
+const lcDe = (r) => (r && r.de === 'muse' ? 'da Muse' : 'do Claude');
 const lcRascunho = (p) => (lcAberto(p) ? guardado(LC_RASC, {})[lcCurto(p.id)] || null : null);
 function lcTirarRascunho(id) { const t = guardado(LC_RASC, {}); if (!(lcCurto(id) in t)) return; delete t[lcCurto(id)]; guardar(LC_RASC, t); }
 /** Guarda só aqui. Nada vai para a loja nem para o cliente. */
@@ -165,13 +169,13 @@ function lcNoPedido(p) {
       const antes = r ? r.quando : 0; await fcBuscar(); if (telaAtual !== 'loja-pedido' || lj.pedido !== p.id) return;
       await LJ_TELAS['loja-pedido'](); const n = lcRascunho(p); if (n && n.quando !== antes && $('lq-texto').value === n.texto) $('lq-texto').focus();
     }, pediu && !r ? 'principal' : ''),
-    r && ljP(noCampo ? 'O rascunho do Claude está no campo de resposta' + (r.tiragens && r.tiragens.length ? ', com ' + csPlural(r.tiragens.length, 'tiragem', 'tiragens') : '') + '. Só você vê. Nada vai para ' + nome + ' antes de você publicar.' : 'Há um rascunho do Claude diferente do que está no campo. Só você vê.'), r && !noCampo && ljP(r.texto, 'texto-loja'),
-    r && !noCampo && ljBotao('Revisar o rascunho do Claude', async () => {
+    r && ljP(noCampo ? 'O rascunho ' + lcDe(r) + ' está no campo de resposta' + (r.tiragens && r.tiragens.length ? ', com ' + csPlural(r.tiragens.length, 'tiragem', 'tiragens') : '') + '. Só você vê. Nada vai para ' + nome + ' antes de você publicar.' : 'Há um rascunho ' + lcDe(r) + ' diferente do que está no campo. Só você vê.'), r && !noCampo && ljP(r.texto, 'texto-loja'),
+    r && !noCampo && ljBotao('Revisar o rascunho ' + lcDe(r), async () => {
       const c = $('lq-texto');
-      if (c.value.trim() && !(await perguntar('O campo de resposta já tem um texto. Trocar pelo rascunho do Claude?', { sim: 'Trocar' }))) return;
+      if (c.value.trim() && !(await perguntar('O campo de resposta já tem um texto. Trocar pelo rascunho ' + lcDe(r) + '?', { sim: 'Trocar' }))) return;
       c.value = r.texto; lpPorRascunho(p); await LJ_TELAS['loja-pedido'](); const n = lj.tir.length; (n ? $('lq-tiragens-d') : c).focus(); falar(n ? 'O rascunho está no campo de resposta, com ' + csPlural(n, 'tiragem', 'tiragens') + '. Leia, mude o que quiser e publique.' : 'O rascunho está no campo de resposta. Leia, mude o que quiser e publique.');
     }, 'principal'),
-    r && ljBotao('Apagar o rascunho do Claude', async () => { if (!(await perguntar('Apagar o rascunho do Claude?', { sim: 'Apagar' }))) return; if ($('lq-texto').value === r.texto) $('lq-texto').value = ''; lcTirarRascunho(p.id); if (lj.doClaude === p.id) lj.doClaude = ''; lj.tirDe = ''; await LJ_TELAS['loja-pedido'](); falar('Apagado.'); })];
+    r && ljBotao('Apagar o rascunho ' + lcDe(r), async () => { if (!(await perguntar('Apagar o rascunho ' + lcDe(r) + '?', { sim: 'Apagar' }))) return; if ($('lq-texto').value === r.texto) $('lq-texto').value = ''; lcTirarRascunho(p.id); if (lj.doClaude === p.id) lj.doClaude = ''; lj.tirDe = ''; await LJ_TELAS['loja-pedido'](); falar('Apagado.'); })];
 }
 /** A resposta deste pedido já foi para a loja: o rascunho do Claude que estava no campo cumpriu o papel. */
 function lcUsado(id) { if (lj.doClaude === id) { lcTirarRascunho(id); lj.doClaude = ''; } }

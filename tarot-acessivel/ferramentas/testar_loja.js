@@ -18,7 +18,7 @@ const DONO = 501, OUTRO = 777, CLI = 888;
     // ---- fechada
     let r = await chamar('GET', '/api/loja');
     ok(r.status === 200 && !r.pronta && !r.pacotes, 'sem dono, a loja diz que não está aberta');
-    ok((await chamar('POST', '/api/cadastro', { nome: 'Teste', aceite: 4 })).status >= 400 && (await dono('GET', '')).status === 401, 'sem dono, ninguém cadastra nem manda');
+    ok((await chamar('POST', '/api/cadastro', { nome: 'Teste', aceite: 5 })).status >= 400 && (await dono('GET', '')).status === 401, 'sem dono, ninguém cadastra nem manda');
     ok((await dono('POST', '/ativar', { prova: t.sha('anima-loja:outro'), pub: par.pub })).status === 403, 'sem o token do bot, não ativa');
     r = await dono('POST', '/ativar', { prova: t.sha('anima-loja:' + t.TOKEN), pub: par.pub });
     const wh = tg.chamadas.find((c) => c.metodo === 'setWebhook');
@@ -138,15 +138,15 @@ const DONO = 501, OUTRO = 777, CLI = 888;
     const soma = (await eu()).extrato.reduce((s, x) => [s[0] + x.d, s[1] + x.r], [0, 0]); ok(soma[0] === 80 && soma[1] === 0, 'o saldo é a soma do extrato');
 
     // ---- isolamento
-    const b = await selo.seloCliente('Outra Pessoa', '', par.pub); await chamar('POST', '/api/cadastro', Object.assign({ aceite: 4 }, b.corpo));
+    const b = await selo.seloCliente('Outra Pessoa', '', par.pub); await chamar('POST', '/api/cadastro', Object.assign({ aceite: 5 }, b.corpo));
     const bAuth = b.corpo.auth;
     for (const [m, c] of [['POST', '/api/pedido/' + ped2 + '/cancelar'], ['POST', '/api/compra/' + compra.id + '/paguei'], ['PUT', '/api/pedido/' + ped2], ['PUT', '/api/compra/' + compra.id]]) ok([404, 409].includes((await chamar(m, c, {}, bAuth)).status), 'cliente não mexe no que é de outro: ' + m + ' ' + c.split('/')[2]);
     ok(!(await chamar('GET', '/api/eu', null, bAuth)).pedidos.length && (await chamar('GET', '/api/dono', null, bAuth)).status === 401, 'cliente não vê os outros nem vira dono');
     ok((await chamar('POST', '/api/cadastro', {}, '', { Origin: 'https://outro.exemplo' })).status === 403, 'site de fora não chama a loja');
-    for (const n of ['http://golpe.com', 'Clique golpe.com', 'x', 'A<b>', '12345']) assert((await chamar('POST', '/api/cadastro', Object.assign({ aceite: 4 }, (await selo.seloCliente('Teste', '', par.pub)).corpo, { nome: n }))).status === 400, n);
+    for (const n of ['http://golpe.com', 'Clique golpe.com', 'x', 'A<b>', '12345']) assert((await chamar('POST', '/api/cadastro', Object.assign({ aceite: 5 }, (await selo.seloCliente('Teste', '', par.pub)).corpo, { nome: n }))).status === 400, n);
     ok(true, 'nome com endereço ou símbolo é recusado');
     ok((await chamar('POST', '/api/cadastro', { nome: 'x'.repeat(70000) })).status === 413, 'corpo grande demais é recusado');
-    let barrou = 0; for (let i = 0; i < 6; i++) if ((await chamar('POST', '/api/cadastro', Object.assign({ aceite: 4 }, (await selo.seloCliente('Mais Gente', '', par.pub)).corpo))).status === 429) barrou++;
+    let barrou = 0; for (let i = 0; i < 6; i++) if ((await chamar('POST', '/api/cadastro', Object.assign({ aceite: 5 }, (await selo.seloCliente('Mais Gente', '', par.pub)).corpo))).status === 429) barrou++;
     ok(barrou > 0, 'muitos cadastros do mesmo lugar são barrados');
 
     // ---- link trocado, revogado e novo

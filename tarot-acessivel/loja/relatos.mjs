@@ -68,9 +68,9 @@ const TAPAR = [
   [/\+?\(?\d[\d\s().-]{5,}\d/g, '[número]'], [/\b(?:loja)?(?=[a-f0-9]*\d)[a-f0-9]{6,}\b/gi, '[código]'], [/\d{5,}/g, '[número]']
 ];
 /** Tapa o que tem cara de dado pessoal. Nome de outra pessoa e assunto íntimo não dá para reconhecer: por isso PONTE.md manda a Muse não copiar o texto. */
-export function tapar(t, nome) {
+export function tapar(t, nome, max = LJ_RELATO.max) {
   const meu = new Set(semAcento(nome).split(/[^a-z]+/).filter((x) => x.length > 2 && !['dos', 'das'].includes(x)));
-  return TAPAR.reduce((s, [de, por]) => s.replace(de, por), String(t || '').slice(0, LJ_RELATO.max)).replace(/[\p{L}\p{M}]+/gu, (w) => (meu.has(semAcento(w)) ? '[nome]' : w));
+  return TAPAR.reduce((s, [de, por]) => s.replace(de, por), String(t || '').slice(0, max)).replace(/[\p{L}\p{M}]+/gu, (w) => (meu.has(semAcento(w)) ? '[nome]' : w));
 }
 const daMuse = async (loja) => (await loja.lista('r:')).filter((v) => v.estado === 'novo' && v.paraIa).sort((a, b) => a.numero - b.numero);
 export async function lerNovos(loja, { p, chave }) {

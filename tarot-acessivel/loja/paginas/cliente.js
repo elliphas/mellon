@@ -426,7 +426,7 @@ const AVISO_COMUM = ' Não escreva aqui o seu nome, telefone, pergunta, resposta
 async function desenharRelato() {
   const p = relato.pedido && eu.pedidos.find((x) => x.id === relato.pedido); if (!p) relato.pedido = '';
   $('rl-sobre').hidden = $('rl-outro').hidden = !p; $('rl-sobre').textContent = p ? 'Sobre o pedido ' + p.servico.nome + ', ' + dia(p.criado) + '.' : '';
-  if (relato.aviso !== eu.triagem) { relato.aviso = eu.triagem; $('rl-aviso').textContent = (eu.triagem ? 'Antes de enviar: a Muse, uma inteligência artificial da empresa Meta, vai ler este relato para fazer a triagem. Quem atende também lê. O seu nome e os seus pedidos não vão para ela.' : 'Antes de enviar: só quem atende vai ler este relato.') + AVISO_COMUM; }
+  if (relato.aviso !== eu.triagem) { relato.aviso = eu.triagem; $('rl-aviso').textContent = (eu.triagem ? 'Antes de enviar: a Muse, uma inteligência artificial da empresa Meta, vai ler este relato para fazer a triagem. Quem atende também lê. Com o relato, o seu nome e os seus pedidos não vão para ela.' : 'Antes de enviar: só quem atende vai ler este relato.') + AVISO_COMUM; }
   for (const r of eu.relatos) await abrirUm('r' + r.id, r.copia);
   $('rl-meus').hidden = !eu.relatos.length;
   parte('relatos', eu.relatos, $('rl-lista'), () => eu.relatos.map((r) => el('li', {}, el('strong', {}, 'Relato ' + r.numero + ', ' + dia(r.quando) + ': ' + LJ_RELATO.estados[r.estado].cliente), el('span', { classe: 'solto' }, LJ_RELATO.areas[r.area].nome + '. ' + ((abertas.get('r' + r.id) || {}).texto || '')))));

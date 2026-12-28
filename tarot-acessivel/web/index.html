@@ -330,6 +330,7 @@
     <div id="lq-fotos-cx" hidden><label class="marca"><input type="checkbox" id="lq-fotos"> Levar as imagens: a foto das cartas e a roda do mapa</label></div>
     <h3>Texto</h3>
     <div id="lq-claude"></div>
+    <div id="lq-muse"></div>
     <label for="lq-texto" id="lq-texto-r">Resposta em texto</label>
     <textarea id="lq-texto" rows="5" maxlength="20000"></textarea>
     <button id="lq-publicar" class="principal" aria-describedby="lq-publicar-d">Conferir e publicar</button>
@@ -470,7 +471,7 @@
   <button id="la-bot">Ligar o bot de novo</button>
   <h3>Ponte com a Muse</h3>
   <button id="la-ponte" aria-describedby="la-ponte-d">Ponte com a Muse</button>
-  <p class="ajuda" id="la-ponte-d">Deixa a Muse, assistente de IA da Meta, ler os números da loja e, se você permitir, os relatos de problemas. Vem desligada.</p>
+  <p class="ajuda" id="la-ponte-d">Deixa a Muse, assistente de IA da Meta, ler os números da loja. Relatos, ajustes, pedidos, rascunhos e publicação são permissões à parte. Tudo vem desligado.</p>
   <h3>Férias e limite</h3>
   <label class="marca"><input type="checkbox" id="la-pausada"> Loja em pausa: ninguém compra nem pede</label>
   <label for="la-volta">Volta sozinha em, por exemplo 20/01/2027. Vazio: só quando você abrir</label>
@@ -513,8 +514,8 @@
 </section>
 <section class="tela" id="tela-loja-ponte" hidden>
   <h2 tabindex="-1">Ponte com a Muse</h2>
-  <p>A Muse é uma assistente de IA da Meta. Com a ponte ligada, ela lê só números da loja, somados. Os relatos de problemas são outra permissão, que também vem desligada.</p>
-  <h3>O que ela vê</h3>
+  <p>A Muse é uma assistente de IA da Meta. Com a ponte ligada, ela lê só números da loja, somados. Todo o resto é permissão à parte, que vem desligada, e você tira quando quiser.</p>
+  <h3>O que ela vê ao ligar</h3>
   <ul id="pn-ve">
     <li>Quantos pedidos há em cada situação e em cada serviço, com o nome dos serviços que estão à venda.</li>
     <li>Quantos vencem em 24 e em 72 horas, e quantos já venceram.</li>
@@ -522,9 +523,10 @@
     <li>Se a loja está aberta ou em pausa, e quantos pagamentos esperam a sua conferência.</li>
   </ul>
   <p>Se você permitir os relatos: o que a pessoa escreveu em Algo deu errado, onde foi, a data e um número. Contato, link, código, data e o nome de quem escreveu saem tapados, mas o app não reconhece tudo. Ela só pode marcar o relato como triado.</p>
+  <p>Nome, pergunta e cartas de um pedido, só com a permissão Pedidos, e só de quem aceitou o texto da página que fala da Muse. Quem está em Nunca mandar esta ficha fica de fora.</p>
   <h3>O que ela nunca vê</h3>
-  <p>Nome, contato, nascimento, pergunta, resposta, ficha, áudio, código de cliente ou de pedido e pagamento de cada pessoa.</p>
-  <p class="ajuda">Em mês de uma venda só, o total é o valor dela, sem dizer de quem. Os números que ela ler ficam também com a Meta.</p>
+  <p>Contato, nascimento, áudio, resposta já publicada, fichas e consultas do Ânima, chave Pix, saldo e pagamento de cada pessoa. Ela não aprova pagamento, não mexe em saldo e não devolve dinheiro.</p>
+  <p class="ajuda">Em mês de uma venda só, o total é o valor dela, sem dizer de quem. O que ela ler fica também com a Meta, e desligar depois não apaga lá.</p>
   <h3>Situação</h3>
   <p id="pn-estado"></p>
   <div id="pn-painel" hidden>
@@ -541,8 +543,16 @@
     <div id="pn-areas" role="group" aria-label="O que a chave pode" hidden>
       <h3>O que a chave pode</h3>
       <label class="marca"><input type="checkbox" id="pn-gestao"> Gestão: ler os números da loja</label>
-      <label class="marca"><input type="checkbox" id="pn-relatos" aria-describedby="pn-relatos-d"> Relatos: ler e marcar como triados os problemas que clientes relatam</label>
-      <p class="ajuda" id="pn-relatos-d" hidden></p>
+      <label class="marca"><input type="checkbox" id="pn-relatos" aria-describedby="pn-velha"> Relatos: ler e marcar como triados os problemas que clientes relatam</label>
+      <label class="marca"><input type="checkbox" id="pn-apresentacao" aria-describedby="pn-apresentacao-d"> Ajustes da loja: ler e propor mudanças</label>
+      <p class="ajuda" id="pn-apresentacao-d">Serviços, preços, textos, cores e pausa. A proposta só entra na loja quando você publicar, em Loja.</p>
+      <label class="marca"><input type="checkbox" id="pn-pedidos" aria-describedby="pn-pedidos-d pn-velha"> Pedidos: ler os que esperam resposta</label>
+      <p class="ajuda" id="pn-pedidos-d">Risco: a Meta fica com o nome e a pergunta de quem pediu.</p>
+      <label class="marca"><input type="checkbox" id="pn-rascunhos" aria-describedby="pn-rascunhos-d"> Rascunhos: sortear cartas e deixar a resposta para você revisar</label>
+      <p class="ajuda" id="pn-rascunhos-d">Precisa de Pedidos. Risco: a leitura pode vir errada. Nada sai sem você publicar.</p>
+      <label class="marca"><input type="checkbox" id="pn-publicar" aria-describedby="pn-publicar-d"> Publicar: mandar a resposta direto para a página da pessoa</label>
+      <p class="ajuda" id="pn-publicar-d">Precisa de Pedidos e do seu Telegram ligado ao bot. É a de maior risco: quem tiver a chave publica em seu nome, gasta os créditos do pedido, e não tem volta.</p>
+      <p class="ajuda" id="pn-velha" hidden></p>
     </div>
     <h3>Registro</h3>
     <p class="ajuda">Data, ação e resultado dos últimos 90 dias. Não guarda o que foi lido.</p>
@@ -816,7 +826,7 @@
   <p class="ajuda" id="cn-livro-d">Um PDF único com tudo da pessoa, da primeira consulta à última, também cada mapa e cálculo na sua data.</p>
   <details id="cn-mais-det"><summary>Mais opções</summary>
   <button id="cn-arquivo">Outras opções do arquivo</button>
-  <label class="marca" id="cn-sem-claude-caixa" hidden><input type="checkbox" id="cn-sem-claude"> Nunca mandar esta ficha para o Claude</label>
+  <label class="marca" id="cn-sem-claude-caixa" hidden><input type="checkbox" id="cn-sem-claude"> Nunca mandar esta ficha para o Claude nem para a Muse</label>
   <button id="cn-loja" hidden>Criar a página desta pessoa na loja</button>
   <button id="cn-juntar">Juntar com outra ficha da mesma pessoa</button>
   <button id="cn-apagar" class="perigo">Apagar este consulente e as consultas dele</button>
@@ -2272,6 +2282,11 @@
   <h3>Relatos de problemas da loja</h3>
   <p>Na página de cada cliente há o botão Algo deu errado?, para contar um problema. O relato chega fechado, e você lê em Loja, Relatos de problemas. Se for de pagamento, créditos, resposta ou acesso à página, o bot avisa você na hora, sem o texto. Cada pessoa manda até 5 por dia.</p>
   <p>A Muse pode fazer a triagem, mas nasce desligada: Loja, Ajustes da loja, Ponte com a Muse, Relatos. A página só diz que ela vai ler enquanto isso estiver ligado, e relato mandado com a permissão desligada não vai para ela.</p>
+  <h3>Muse na loja</h3>
+  <p>A Muse é a assistente de IA da Meta. Em Loja, Ajustes da loja, Ponte com a Muse, cada permissão se liga à parte, e todas vêm desligadas: números, relatos, ajustes da loja, pedidos, rascunhos e publicar.</p>
+  <p>Com Pedidos, ela lê o nome, a pergunta, o serviço, o prazo e as cartas que já saíram. Só vai pedido de quem aceitou, na página, o texto que fala da Muse, e quem está em Nunca mandar esta ficha fica de fora. Não vão áudio, contexto, nascimento, contato, cálculo de mapa nem pagamento. O que ela ler fica também com a Meta.</p>
+  <p>O rascunho dela aparece no pedido, em Revisar o rascunho da Muse. A mudança que ela propõe na loja aparece na primeira tela da Loja, e você publica ou recusa. As cartas são sorteadas pela loja: ela não escolhe nem inventa carta.</p>
+  <p>Publicar é a permissão de maior risco. Ela manda a resposta direto para a pessoa e gasta os créditos. A loja mostra tudo antes e pede um código, mas não tem como conferir se você disse sim na conversa. O bot avisa cada publicação, e o limite é de 20 por dia. Se a chave vazar, revogue na mesma tela.</p>
   <h3>Fotos das cartas na resposta da loja</h3>
   <p>Quando o pedido tem uma consulta do Ânima, ou o rascunho do Claude traz as cartas, as tiragens vão junto com a resposta. A pessoa vê a foto de cada tiragem com o nome escrito em cada carta, a lista das cartas em texto e a leitura. O texto do final vem depois, juntando tudo. O Livro de leituras em PDF leva as mesmas fotos.</p>
   <p>Vai só a foto, os nomes das cartas e o recado de cada tiragem. Anotações, o nome que está na sua ficha e o resto da consulta não vão. No pedido, em Tiragens que vão junto, você muda a leitura de cada uma, tira uma tiragem ou desmarca Levar as imagens. Tiragem que já foi não vai de novo. A foto não vence: fica na página como o texto. Para tirar, use Tirar item, no pedido.</p>
@@ -2658,6 +2673,7 @@
 <script src="loja-pedido.js"></script>
 <script src="loja-claude.js"></script>
 <script src="loja-ponte.js"></script>
+<script src="loja-muse.js"></script>
 <script src="loja-relatos.js"></script>
 <script src="conector-celular.js"></script>
 <script src="pdfbaralho.js"></script>

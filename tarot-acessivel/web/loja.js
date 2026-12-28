@@ -67,7 +67,7 @@ const ljLista = (l) => ljEl('ul', { classe: 'lista' }, l.map((x) => ljEl('li', {
 /** Traz tudo do servidor e redesenha a tela aberta. */
 async function ljAtualizar() {
   const d = await ljPedir('GET', '');
-  lj.dados = d; lj.quando = Date.now(); ljBotaoInicio(); lcQuieto();
+  lj.dados = d; lj.quando = Date.now(); ljBotaoInicio(); lcQuieto(); pmQuieto();
   if (LJ_TELAS[telaAtual]) await LJ_TELAS[telaAtual]();
 }
 async function ljFazer(o, antes) { const r = await ljAgir(o); if (antes) antes(); await ljAtualizar(); falar(r.texto); return r; }
@@ -78,7 +78,7 @@ function ljAbrir(nome) {
   if (window.__lojaParada) return;
   ljAtualizar().catch((e) => { if (telaAtual === nome) { $('lj-estado').textContent = e.message; falar(e.message, true); } });
 }
-const ljEsperando = () => (lj.dados ? lj.dados.compras.filter((c) => c.estado === 'avisou').length + lj.dados.pedidos.filter((p) => ['novo', 'aceito'].includes(p.estado)).length + lj.dados.depoimentos.filter((x) => x.estado === 'novo').length + lrEsperam().length : 0);
+const ljEsperando = () => (lj.dados ? lj.dados.compras.filter((c) => c.estado === 'avisou').length + lj.dados.pedidos.filter((p) => ['novo', 'aceito'].includes(p.estado)).length + lj.dados.depoimentos.filter((x) => x.estado === 'novo').length + lrEsperam().length + pmMudancas().length : 0);
 function ljBotaoInicio() {
   const n = ljEsperando(); // sempre à vista: desligada, leva a ligar
   $('b-inicio-loja').textContent = 'Loja' + (n ? ', ' + csPlural(n, 'coisa espera você', 'coisas esperam você') : '');
@@ -99,16 +99,17 @@ LJ_TELAS.loja = () => {
       ljBotao('Recebi ' + ljReais(o.valor) + ' de ' + ljNome(o.cid), () => ljFazer({ acao: 'aprovar', id: o.id }), 'principal'), ljBotao('Não recebi de ' + ljNome(o.cid), () => ljFazer({ acao: 'negar', id: o.id })))),
     ped.length && ljEl('h3', {}, 'Pedidos sem resposta'),
     ped.length && ljLista(ped.map(ljBotaoPedido)),
+    pmAviso(),
     lrAviso(),
     dep.length && ljEl('h3', {}, 'Depoimentos novos'),
     dep.map((x) => ljDepoimento(x)),
-    !compras.length && !ped.length && !dep.length && !lrEsperam().length && ljP('Nada esperando você.')
+    !compras.length && !ped.length && !dep.length && !lrEsperam().length && !pmMudancas().length && ljP('Nada esperando você.')
   ]);
   const f = d.resumo; $('lj-resumo').textContent = 'Neste mês entraram ' + ljReais(f.valorMes) + ', em ' + csPlural(f.vendasMes, 'venda', 'vendas') + '. ' + csPlural(f.entregues, 'pedido respondido', 'pedidos respondidos') + '. Ainda por entregar: ' + ljCred(f.livres + f.reservados) + '.';
   $('lj-claude').hidden = !lcVai('loja_ajustes');
   $('lj-pausar').textContent = c.pausada ? 'Abrir a loja de novo' : 'Pausar a loja';
 };
-const ljBotaoPedido = (p) => { const b = ljBotao(ljNome(p.cid) + ': ' + p.servico.nome + ', ' + ljSituacao(p) + (['novo', 'aceito'].includes(p.estado) ? ', prazo ' + ljQuando(p.prazo) + (lcRascunho(p) ? ', com rascunho do Claude' : '') : ', ' + csData(p.publicado || p.criado)), () => ljAbrirPedido(p.id)); return b; };
+const ljBotaoPedido = (p) => { const b = ljBotao(ljNome(p.cid) + ': ' + p.servico.nome + ', ' + ljSituacao(p) + (['novo', 'aceito'].includes(p.estado) ? ', prazo ' + ljQuando(p.prazo) + (lcRascunho(p) ? ', com rascunho ' + lcDe(lcRascunho(p)) : pmRascunho(p) ? ', com rascunho da Muse' : '') : ', ' + csData(p.publicado || p.criado)), () => ljAbrirPedido(p.id)); return b; };
 function ljDepoimento(x) {
   const nome = ljNome(x.cid);
   return ljEl('div', { classe: 'barra-consulta' }, ljEl('h4', {}, 'De ' + nome + ', ' + csData(x.quando)), ljP(x.texto, 'texto-loja'), ljP(!x.autoriza ? 'Só para você: a pessoa não autorizou publicar.' : (x.estado === 'publicado' ? 'Está na página da loja' : 'Pode publicar') + (x.assina ? ', com o primeiro nome.' : ', sem o nome.')),
@@ -623,6 +624,6 @@ const prepararInicioAntesLoja = PREPARAR.inicio;
 PREPARAR.inicio = () => {
   prepararInicioAntesLoja(); ljBotaoInicio(); if (LC_ENVIOS.some((e) => !lcVai(e.id))) lcQuieto(); // ainda por tirar do conector
   // na tela inicial confere sozinha, calada, no máximo a cada 5 minutos
-  if (ljEu() && Date.now() - lj.quando > 300000 && !window.__lojaParada) { lj.quando = Date.now(); ljPedir('GET', '').then((d) => { lj.dados = d; ljBotaoInicio(); lcQuieto(); }).catch(() => {}); }
+  if (ljEu() && Date.now() - lj.quando > 300000 && !window.__lojaParada) { lj.quando = Date.now(); ljPedir('GET', '').then((d) => { lj.dados = d; ljBotaoInicio(); lcQuieto(); pmQuieto(); }).catch(() => {}); }
 };
 ljBotaoInicio();

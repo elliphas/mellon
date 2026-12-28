@@ -36,7 +36,7 @@ const ok = (c, nome, extra) => { assert(c, nome + (extra === undefined ? '' : ':
     // ---- a loja ligada, com clientes
     await tela('loja'); await p.fill('#lj-token', t.TOKEN); await fala(/Loja ligada/, async () => { await p.click('#lj-ligar'); await sim(); });
     const dono = (await chamar('GET', '/api/loja')).dono || await em(() => lj.dados.pub);
-    const cliente = async (nome, ip) => { const c = await selo.seloCliente(nome, 'contato-secreto', dono), r = await chamar('POST', '/api/cadastro', Object.assign({ aceite: 4 }, c.corpo), null, { 'cf-connecting-ip': ip }), l = await selo.seloLink(c.segredo); assert(r.status === 200, JSON.stringify(r)); const id = [...t.guarda.m].find(([k, v]) => k.startsWith('c:') && v.nome === nome)[1].id; await em((x) => ljAgir({ acao: 'ajuste', cliente: x, creditos: 500, motivo: 'teste', ref: 'ref-' + x }), id); return { id, auth: l.auth, pub: c.corpo.pub }; };
+    const cliente = async (nome, ip) => { const c = await selo.seloCliente(nome, 'contato-secreto', dono), r = await chamar('POST', '/api/cadastro', Object.assign({ aceite: 5 }, c.corpo), null, { 'cf-connecting-ip': ip }), l = await selo.seloLink(c.segredo); assert(r.status === 200, JSON.stringify(r)); const id = [...t.guarda.m].find(([k, v]) => k.startsWith('c:') && v.nome === nome)[1].id; await em((x) => ljAgir({ acao: 'ajuste', cliente: x, creditos: 500, motivo: 'teste', ref: 'ref-' + x }), id); return { id, auth: l.auth, pub: c.corpo.pub }; };
     const pede = async (c, o, mais) => { const id = selo.seloSorte(6), r = await chamar('PUT', '/api/pedido/' + id, Object.assign({ dono, cif: await selo.seloFechar(dono, o), copia: await selo.seloFechar(c.pub, o) }, mais), c.auth); assert(r.status === 200, JSON.stringify(r)); return id; };
     const eu = (c) => chamar('GET', '/api/eu', null, c.auth);
     const iris = await cliente('Íris Inventada', '10.0.0.1'), noa = await cliente('Noa Inventade', '10.0.0.2'), rui = await cliente('Rui Reservado', '10.0.0.3');
@@ -68,7 +68,7 @@ const ok = (c, nome, extra) => { assert(c, nome + (extra === undefined ? '' : ':
     await tela('loja'); await b(/^Noa Inventade: Uma/).click(); await p.waitForTimeout(400); ok(/não vai para o Claude: a pessoa ainda não aceitou/.test(await corpo()), 'o pedido diz por que ficou de fora');
     await tela('loja'); await b(/^Rui Reservado: Uma/).click(); await p.waitForTimeout(400); ok(/Nunca mandar esta ficha/.test(await corpo()), 'quem está em Nunca mandar esta ficha não vai');
     ok((await chamar('PUT', '/api/compra/' + selo.seloSorte(6), { pacote: 'p20', valor: 2000, creditos: 20 }, noa.auth)).status === 403, 'com o texto novo, a página pede o aceite de novo');
-    const livro = () => [...t.guarda.m.keys()].filter((k) => k.startsWith('l:' + noa.id)).length, antes = livro(); await em(() => ljPedir('PUT', '/config', { boasVindas: { tipo: 'credito', valor: 10 } })); await chamar('POST', '/api/aceite', { versao: 4 }, noa.auth);
+    const livro = () => [...t.guarda.m.keys()].filter((k) => k.startsWith('l:' + noa.id)).length, antes = livro(); await em(() => ljPedir('PUT', '/config', { boasVindas: { tipo: 'credito', valor: 10 } })); await chamar('POST', '/api/aceite', { versao: 5 }, noa.auth);
     ok(livro() === antes, 'aceitar o texto novo não dá boas-vindas de novo'); await atualizar(); ok((await mcp('pedidos_loja', { acao: 'listar' })).pedidos.length === 2, 'depois do aceite, o pedido vai');
 
     // ---- o rascunho volta e nunca se publica sozinho

@@ -10,7 +10,7 @@
 //   POST /telegram                    o Telegram avisa aqui; só entra com o segredo combinado
 // Rotas do cliente (Authorization: Bearer <prova que sai do segredo do link>): /api/eu, /api/compra/<id>, /api/pedido/<id>, /api/arquivo/<pedido>/<item>, /api/relato/<id> (relatos.mjs), /api/telegram
 // Rotas de quem atende (Authorization: Bearer <chave do app>): /api/dono/...
-// Rotas da ponte com a Muse (Bearer <chave da ponte>): /api/ponte e as rotas de cada permissão: gestao (números somados) e relatos (problemas relatados, para triagem). ponte.mjs, relatos.mjs, PONTE.md.
+// Rotas da ponte com a Muse (Bearer <chave da ponte>): /api/ponte e as rotas de cada permissão: gestao (números somados), relatos (problemas relatados), apresentacao, pedidos, rascunhos e publicar. ponte.mjs, relatos.mjs, ponte-loja.mjs, PONTE.md.
 // Rota do conector do Claude (Bearer <credencial>): GET e POST /api/claude/pedido/<6 primeiros do código>. Só publica resposta em pedido sem resposta (doClaude).
 //
 // Regras:
@@ -26,6 +26,7 @@ import { ligarComandos } from './bot-comandos.mjs';
 import { emPausa, avisoDaPausa, cheia, contarPedido, devolverVaga, fecho, falarFecho, boasVindas, precoPara, cupomPara, comCupom, devolverCupom, falarCupom, premiar, escreverDepoimento, decidirDepoimento, depoimentosPublicos } from './mais.mjs';
 import { pedirDuas, decidirDuas, anotar } from './voz.mjs';
 import { triagem, mandarRelato, relatosDoCliente, relatosNaPagina, relatosDoDono, mudarRelato, apagarRelato } from './relatos.mjs';
+import { guardarPedidos, pontePainel, PRE_PEDIDO } from './ponte-loja.mjs';
 import { atenderPonte, verPonte, mudarPonte, largarPonte } from './ponte.mjs';
 
 const MAX_CLIENTES = 2000, MAX_COMPRAS = 3, MAX_PEDIDOS = 10, MAX_ITENS = 30, MAX_AVISOS = 3, COTA = 800 * 1048576, PARTE = 1000000;
@@ -95,7 +96,7 @@ export class Loja {
       let r;
       if (p.startsWith('/api/dono')) r = await this.doDono(req, u, chave);
       else if (p === '/api/ponte' || p.startsWith('/api/ponte/')) {
-        const corpo = m === 'POST' ? await lerJson(req, 4000).catch(() => null) : null; // lido fora da fila: corpo lento não para a loja
+        const corpo = m === 'POST' ? await lerJson(req, /^ponte_[a-f0-9]{64}$/.test(chave) ? 160000 : 4000).catch(() => null) : null; // lido fora da fila: corpo lento não para a loja
         r = await this.so(async () => json(await atenderPonte(this, { caminho: p, metodo: m, chave, corpo, busca: !!u.search, ip: this.ip(req) }, { resumoDe: resumo, igual })));
       } else if (p.startsWith('/api/claude/')) r = await this.doClaude(req, p, chave);
       else if (p === '/api/loja' && m === 'GET') { this.frear('ip:' + this.ip(req), 120, 60000); r = json(await this.publico()); } else if (p.startsWith('/api/imagem/') && m === 'GET') r = await this.imagem(req, p.slice(12)); else if (p === '/api/previa' && m === 'GET') {
@@ -150,7 +151,7 @@ export class Loja {
   async gravar(t, v, mais) {
     const m = Object.assign({ [t + ':' + v.cid + ':' + v.id]: v, ['x:' + v.id]: { cid: v.cid, t } }, mais);
     const aberta = this.aberta(v, t); if (aberta) m['i:' + v.id] = t;
-    await Promise.all([this.por(m), aberta ? null : this.st.delete('i:' + v.id)]); // sem espera no meio: grava tudo ou nada
+    await Promise.all([this.por(m), aberta ? null : this.st.delete(['i:', ...PRE_PEDIDO].map((x) => x + v.id))]); // sem espera no meio: grava tudo ou nada
   }
 
   // ---------------------------------------------------------------- o livro
@@ -467,7 +468,8 @@ export class Loja {
       return json(await this.publicarDoClaude(p, bytes));
     });
   }
-  async publicarDoClaude(p, bytes) {
+  /** de: quem publicou, para o item e para o aviso. A ponte com a Muse usa este mesmo caminho (ponte-loja.mjs). */
+  async publicarDoClaude(p, bytes, de = { via: 'claude', quem: 'O Claude' }) {
     const n = bytes.length > 4 ? new DataView(bytes.buffer, bytes.byteOffset).getUint32(0) : 0;
     let o; try { o = JSON.parse(new TextDecoder().decode(bytes.subarray(4, 4 + n))); } catch (e) { o = null; }
     if (!o || !Array.isArray(o.itens) || !o.itens.length || o.itens.length > MAX_ITENS || o.itens.some((i) => !i || typeof i !== 'object')) throw new Problema('Resposta mal formada.');
@@ -476,9 +478,9 @@ export class Loja {
     if (LJ_TIPOS[p.servico.tipo].direto) throw new Problema('Este pedido não recebe resposta.', 409);
     let onde = 4 + n, letras = 0; const t = this.agora(), fotos = new Set(), itens = o.itens.map((i) => {
       if (!idServe(i.id)) throw new Problema('Item mal formado.');
-      if (i.tipo === 'foto') { if (!Number.isInteger(i.tam) || i.tam < 78 || onde + i.tam > bytes.length) throw new Problema('Foto mal formada.'); fotos.add(i.id); onde += i.tam; return { id: i.id, tipo: 'arquivo', foto: true, selo: selo(i.selo, 20000, 'A tiragem'), tam: i.tam, quando: t, pub: false, via: 'claude' }; }
+      if (i.tipo === 'foto') { if (!Number.isInteger(i.tam) || i.tam < 78 || onde + i.tam > bytes.length) throw new Problema('Foto mal formada.'); fotos.add(i.id); onde += i.tam; return { id: i.id, tipo: 'arquivo', foto: true, selo: selo(i.selo, 20000, 'A tiragem'), tam: i.tam, quando: t, pub: false, via: de.via }; }
       if (i.tipo !== 'texto' || (i.de !== undefined && !fotos.has(i.de))) throw new Problema('Item mal formado.');
-      letras += String(i.selo).length; return Object.assign({ id: i.id, tipo: 'texto', selo: selo(i.selo, 120000, 'O texto'), quando: t, pub: false, via: 'claude' }, i.de ? { de: i.de } : {});
+      letras += String(i.selo).length; return Object.assign({ id: i.id, tipo: 'texto', selo: selo(i.selo, 120000, 'O texto'), quando: t, pub: false, via: de.via }, i.de ? { de: i.de } : {});
     });
     if (onde !== bytes.length || new Set(itens.map((i) => i.id)).size !== itens.length) throw new Problema('Resposta mal formada.');
     if (letras > 900000) throw new Problema('Texto demais para uma resposta.', 413);
@@ -488,7 +490,7 @@ export class Loja {
       p.itens = itens; await this.gravar('p', p);
     } catch (e) { for (const i of feitos) await this.tirarPartes(p, i); throw e; }
     const dito = await ACOES.publicar.call(this, { id: p.id });
-    await this.avisar('dono', 'O Claude publicou a sua resposta no pedido ' + p.id.slice(0, 6) + ': ' + p.servico.nome + ', de ' + await this.nomeDe(p.cid) + '.');
+    await this.avisar('dono', de.quem + ' publicou a sua resposta no pedido ' + p.id.slice(0, 6) + ': ' + p.servico.nome + ', de ' + await this.nomeDe(p.cid) + '.');
     return { texto: dito };
   }
 
@@ -525,6 +527,7 @@ export class Loja {
       if (partes[0] === 'pedido' && m === 'GET') { const v = await this.achar('p', partes[1]), r = this.pedidoDono(v); r.itens.forEach((i, k) => { i.selo = v.itens[k].selo; }); return json(r); }
       if (partes[0] === 'fecho' && m === 'GET') { const f = await fecho(this, partes[1]); return json(Object.assign(f, { texto: falarFecho(f) })); }
       if (partes[0] === 'ponte' && m === 'GET') return json(await verPonte(this));
+      if (partes[0] === 'ponte' && partes[1] === 'pedidos' && m === 'PUT') return json(await guardarPedidos(this, corpo));
       if (partes[0] === 'ponte' && m === 'POST') return json(await mudarPonte(this, corpo));
       if (partes[0] === 'acao' && m === 'POST') return json(await this.agir(corpo));
       throw new Problema('Não há nada aqui.', 404);
@@ -577,7 +580,7 @@ export class Loja {
       clientes: (await this.lista('c:')).map((c) => ({ id: c.id, nome: c.nome, criado: c.criado, pub: c.pub, paraDono: c.paraDono, minha: c.dono === d.pub, aceite: !!c.aceite, privacidade: c.aceite ? c.aceite.versao : 0, bloqueado: !!c.bloqueado, telegram: !!c.tg, link: !!c.a, saldo: saldo(livros.get(c.id) || []) })),
       depoimentos: (await this.lista('d:')).sort((a, b) => b.quando - a.quando).slice(0, 100), usos: Object.fromEntries(await Promise.all((await this.cfg()).cupons.map(async (k) => [k.id, (await this.st.list({ prefix: 'u:' + k.id + ':' })).size]))),
       compras: aberto('o', await this.lista('o:')).map((o) => ({ id: o.id, cid: o.cid, nome: o.pacote.nome, creditos: o.pacote.creditos, valor: o.pacote.valor, estado: o.estado, criado: o.criado, avisou: o.avisou })),
-      pedidos: aberto('p', await this.lista('p:')).map((p) => this.pedidoDono(p)), resumo: await fecho(this), relatos: await relatosDoDono(this, d.pub)
+      pedidos: aberto('p', await this.lista('p:')).map((p) => this.pedidoDono(p)), resumo: await fecho(this), relatos: await relatosDoDono(this, d.pub), ponte: await pontePainel(this)
     };
   }
 
@@ -644,7 +647,7 @@ export class Loja {
     for (const [k, v] of await this.st.list({ prefix: 'u:' })) if (k.endsWith(':' + c.id)) { chaves.push(k); await this.st.put(k.slice(0, -c.id.length) + 'x' + seloSorte(6), 'saiu'); } // o uso do cupom continua contado, sem a pessoa
     if (c.ind) chaves.push('n:' + c.ind);
     for (const pre of ['l:', 'o:', 'p:', 'f:', 'd:', 'r:']) chaves.push(...(await this.st.list({ prefix: pre + c.id + ':' })).keys());
-    chaves.slice().filter((k) => /^[op]:/.test(k)).forEach((k) => { const id = k.split(':')[2]; chaves.push('x:' + id, 'i:' + id); });
+    chaves.slice().filter((k) => /^[op]:/.test(k)).forEach((k) => { const id = k.split(':')[2]; chaves.push('x:' + id, 'i:' + id, ...PRE_PEDIDO.map((x) => x + id)); });
     for (const pre of ['cod:', 'vz:']) (await this.st.list({ prefix: pre })).forEach((v, k) => { if (v.cid === c.id) chaves.push(k); });
     (await this.st.list({ prefix: 'av:' })).forEach((v, k) => { if (v.para === c.id) chaves.push(k); });
     await this.apagar(chaves);

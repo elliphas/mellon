@@ -34,7 +34,7 @@ const DONO = 501, FOTOS = process.argv[2];
     await conf({ cupons: [{ id: 'LUA10', tipo: 'desconto', valor: 10, limite: 5, ativo: true }], validade: 180 });
 
     // ---- a página do cliente
-    const c0 = await selo.seloCliente('Íris Inventada', '', l.dono); ok((await chamar('POST', '/api/cadastro', Object.assign({ aceite: 4 }, c0.corpo))).status === 200, 'cadastro');
+    const c0 = await selo.seloCliente('Íris Inventada', '', l.dono); ok((await chamar('POST', '/api/cadastro', Object.assign({ aceite: 5 }, c0.corpo))).status === 200, 'cadastro');
     const auth = (await selo.seloLink(c0.segredo)).auth, eu = () => chamar('GET', '/api/eu', null, auth), compra = (o) => chamar('PUT', '/api/compra/' + selo.seloSorte(6), o, auth);
     for (const [o, nome] of [[{ quantidade: 1000, valor: 1, creditos: 1120 }, 'valor trocado'], [{ quantidade: 1000, valor: 100000, creditos: 9999 }, 'créditos trocados'], [{ quantidade: 19, valor: 1900, creditos: 19 }, 'abaixo do mínimo'], [{ quantidade: 5001, valor: 500100, creditos: 5121 }, 'acima do máximo'], [{ quantidade: 20.5, valor: 2050, creditos: 20.5 }, 'quebrado'], [{ quantidade: '100', valor: 10000, creditos: 100 }, 'texto no lugar do número'], [{ quantidade: -50, valor: -5000, creditos: -50 }, 'negativo'], [{ quantidade: null, valor: 0, creditos: 0 }, 'vazio']]) ok((await compra(o)).status >= 400, 'o servidor recusa: ' + nome);
     ok(!(await eu()).compras.length, 'nada disso abriu compra');

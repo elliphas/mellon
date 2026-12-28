@@ -8,6 +8,15 @@
 - **Planos e testes:** `PLANO.md` (fases dos oráculos); testes do motor do mapa: `node tarot-acessivel/ferramentas/testar_mapa.js` e `testar_sinastria.js`.
 
 ## Estado Atual
+**1.76 mandada compilar (28/12/2026):** ponte da Muse com as permissões de loja (privacidade 5). Próximo: ligar uma por vez e testar com página de teste; o servidor não confere o sim antes de ela publicar.
+**Muse na loja, com as permissões do conector (28/12/2026), em código, sem compilar nem publicar:**
+- Permissões novas da ponte, cada uma à parte e desligada: `apresentacao` (ler e propor), `pedidos`, `rascunhos` (sortear e guardar), `publicar`. Servidor: `loja/ponte-loja.mjs` (cifra e regras no topo); app: `web/loja-muse.js`; para ela: `loja/PONTE.md`.
+- O app abre a pergunta, tira o que não vai e fecha uma cópia para a chave da ponte (`mp:`). Fora: quem não aceitou a privacidade 5 e quem está em Nunca mandar esta ficha. Sorteio `ms:` e rascunho `mr:` também fechados; tudo sai quando o pedido é respondido. Proposta: `mm:`.
+- Propor, guardar e publicar pedem código (30 min, uma vez, preso ao conteúdo). O servidor não confere o sim da pessoa. Publicar exige o bot ligado, avisa a cada uma, 20 por dia, e passa por `publicarDoClaude`.
+- O sorteio é o do conector: `loja/preparar.js` corta de `conector/conector.js`. Fotos: endereço público do repositório, como a mesa.
+- Teste: `node tarot-acessivel/ferramentas/testar_loja_muse.js [pasta]`. Não testado: Cloudflare, Telegram, Muse, aparelho, TalkBack e NVDA.
+- **Próximo Passo:** com ordem, publicar a loja antes do app e subir para 1.76 com a linha em `novidades.txt` (a lista do diagnóstico já é a 1.76). Se a chave for de antes dos relatos, trocar.
+
 **1.75 mandada compilar (28/12/2026):** canal de relato de problemas (loja, app e ponte com permissão Relatos) e ajustes da mesa. Próximo: aceitar a privacidade 4 numa página de teste, mandar um relato, ligar Relatos na ponte e testar no aparelho.
 **Relato de problemas da loja (28/12/2026), em código, sem compilar nem publicar:**
 - Página de cliente: Algo deu errado? (e um botão em cada pedido), 5 por dia. App: `web/loja-relatos.js`, tela `loja-relatos`. Servidor: `loja/relatos.mjs` (`r:<cliente>:<id>`), que explica a cifra no topo.
@@ -129,5 +138,3 @@
 **Todos os oráculos no conector (27/12/2026), conector 1.1.0:** ferramenta `consultar_oraculo` (`conector/oraculos.js`; `preparar.js` junta os dados e sorteios de `web/`, e falha se mudarem de nome). Ficaram fora os cálculos sem sorteio, mapa e sinastria. Testado em Node; não testado pelo claude.ai.
 
 **Servidor novo (27/12/2026):** conectores na conta Cloudflare própria, `valfenda-sam.workers.dev`. Não testado no aparelho.
-
-**Trazido do repo antigo para o mellon (26/12/2026):** código da 1.58 e 1.59. No mellon a 1.58 publicada é só a 1.57 recompilada (teste de build); compilada aqui como 1.60, para passar a 1.59 do repo antigo.
