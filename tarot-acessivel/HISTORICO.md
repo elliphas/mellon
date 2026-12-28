@@ -449,3 +449,7 @@ Fases 1 (runas) e 6 (I Ching) de `PLANO.md` feitas no código (13/12/2026). Falt
 ## Arquivado do CONTEXTO.md em 2026-12-28
 
 **Todos os oráculos no conector (27/12/2026), conector 1.1.0:** ferramenta `consultar_oraculo` (`conector/oraculos.js`; `preparar.js` junta os dados e sorteios de `web/`, e falha se mudarem de nome). Ficaram fora os cálculos sem sorteio, mapa e sinastria. Testado em Node; não testado pelo claude.ai.
+
+## Arquivado do CONTEXTO.md em 2026-12-28
+
+**Fichas, consultas, mapa e padrão de jogo pelo Claude (27/12/2026), conector 1.2.0, 1.62:**

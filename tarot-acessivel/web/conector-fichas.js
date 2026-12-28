@@ -346,6 +346,7 @@ fcBotao('fc-senha', async () => {
   const s = await perguntar((antes ? 'Senha nova. A antiga deixa de valer. ' : '') + 'Use pelo menos ' + COFRE_MINIMO + ' letras ou números; três palavras soltas é uma boa. Maiúsculas, acentos e pontuação não contam. Não use senha de outro lugar: ela fica escrita na conversa com o Claude.', { campo: true, rotulo: 'Senha', sim: antes ? 'Trocar' : 'Criar' });
   if (s === null) return '';
   if (!cofreSenhaServe(s)) return 'Senha curta. Use pelo menos ' + COFRE_MINIMO + ' letras ou números. Nada mudou.';
+  if (await muIgualADela(s)) return 'Esta é a senha da Muse. A do Claude precisa ser outra. Nada mudou.';
   await fcEstado();
   const sal = cofreSal(), k = await cofreDerivar(s, sal), velho = fcCofre(), novo = { sal, prova: await cofreProva(k), k };
   // com a chave antiga, o servidor passa o que já está lá para a senha nova
@@ -410,7 +411,7 @@ $('cn-sem-claude').onchange = async () => {
   const c = csConsulente(csVendoC);
   if (!c) return;
   if ($('cn-sem-claude').checked) c.semClaude = true; else delete c.semClaude;
-  csSalvarC(); const muse = await pmFichaMudou();
+  csSalvarC(); const muse = await pmFichaMudou() + (c.semClaude ? await muDesautorizar(c.id) : ''); if (c.semClaude) $('cn-muse').checked = false;
   if (cnCel()) { falar('Guardado neste computador. Quem manda fichas é o celular: marque lá também, ou sincronize os perfis.' + muse); return; }
   const la = !!guardado(FC_FORAM, {})[c.id];
   if (!c.semClaude) { falar((fcOpc().mandar ? 'Esta ficha volta no próximo envio.' : 'Certo. O envio das fichas está desligado.') + muse); return; }

@@ -25,7 +25,7 @@ class Guarda {
   execFileSync('node', [path.join(CON, 'preparar.js')]);
   fs.copyFileSync(gerado, path.join(tmp, 'dados-gerados.mjs'));
   if (!jaHavia) fs.unlinkSync(gerado);
-  fs.copyFileSync(path.join(CON, 'gerir.mjs'), path.join(tmp, 'gerir.mjs'));
+  ['gerir.mjs', 'muse.mjs'].forEach((f) => fs.copyFileSync(path.join(CON, f), path.join(tmp, f)));
   fs.copyFileSync(path.join(CON, 'conector.js'), path.join(tmp, 'conector.mjs'));
   fs.copyFileSync(path.join(CON, 'conferir.mjs'), path.join(tmp, 'conferir.mjs'));
   const { default: worker, Caixa } = await import(path.join(tmp, 'conector.mjs'));

@@ -8,6 +8,13 @@
 - **Planos e testes:** `PLANO.md` (fases dos oráculos); testes do motor do mapa: `node tarot-acessivel/ferramentas/testar_mapa.js` e `testar_sinastria.js`.
 
 ## Estado Atual
+**1.78 mandada compilar (28/12/2026):** caixa própria da Muse no conector (chave, senha e funções dela; ficha só autorizada). Próximo: criar a caixa no app, ligar aos poucos e testar com ficha de teste.
+**Caixa da Muse no conector (28/12/2026), em código, sem compilar nem publicar:**
+- As mesmas ferramentas do Claude, noutra caixa: `conector/muse.mjs` (regras no topo), `web/conector-muse.js` (telas `muse` e `muse-funcoes`), `conector/MUSE.md` (para ela). Chave `muse_` tirada por mão única do segredo do app; senha, funções, envios e registro próprios, tudo desligado. MCP em `/muse/mcp`, HTTPS em `/muse/ferramentas`.
+- Só vai ficha marcada em Autorizada para a Muse (guardada em `anima.conectorMuse`, fora da cópia); o servidor também recusa sem a marca. Nome de quem não está autorizado sai tapado (`muFiltro`), só de quem tem ficha. Sinastria não vai. Loja: privacidade 5, texto tapado por `web/tapar.js`, sem cálculo.
+- Buscar da Muse é separado, lista e pergunta. Publicar usa a credencial `credencialMuse` da loja, com aviso do bot e o limite de 20 da ponte. A ponte não mudou.
+- Teste: `node tarot-acessivel/ferramentas/testar_conector_muse.js [pasta]`. Não testado: Cloudflare, Muse, aparelho, TalkBack e NVDA.
+- **Próximo Passo:** com ordem, publicar a loja e o conector antes do app, e subir para 1.78 com a linha em `novidades.txt` (a lista do diagnóstico já é a 1.78).
 **1.77 mandada compilar (28/12/2026):** app usa https://animaescuta.com.br (workers.dev segue valendo). Falta: no app, ligar o bot de novo para os links do Telegram irem pelo domínio novo.
 **Domínio animaescuta.com.br (28/12/2026):** DNS na Cloudflare; rota de domínio personalizado no `loja/wrangler.toml`, com o workers.dev mantido. Próximo: confirmar que responde, só então trocar `SERVIDOR_LOJA` no app e compilar.
 **1.76 mandada compilar (28/12/2026):** ponte da Muse com as permissões de loja (privacidade 5). Próximo: ligar uma por vez e testar com página de teste; o servidor não confere o sim antes de ela publicar.
@@ -131,7 +138,6 @@
 - Limites: lembrete não toca com o app fechado (faltaria alarme em Java); o áudio só sai no Android com o Kendra instalado, o conector não gera.
 - Teste: `node tarot-acessivel/ferramentas/testar_conector_funcoes.js`. Não testado na Cloudflare, no aparelho nem no claude.ai.
 
-**Fichas, consultas, mapa e padrão de jogo pelo Claude (27/12/2026), conector 1.2.0, 1.62:**
 - Cofre: senha criada no app, fichas e consultas cifradas (`web/cofre-cripto.js`, o mesmo código no servidor). Destravar por 30 minutos no app ou `destrancar` no chat; 3 erros bloqueiam; some com 30 dias sem uso; zerar pelo app ou `zerar_tudo`. Envio das fichas desligado de fábrica, por perfil. Com senha, a consulta mandada para revisar também vai cifrada.
 - `criar_consulta` (sorteia ou aceita cartas já tiradas, apoio, cálculos) e `calcular` (mapa, sinastria, numerologia; `conector/calculos.js`, com as contas do app). O app busca em Consulentes ou na tela Fichas e consultas no Claude (`web/conector-fichas.js`), sem repetir e sem passar por cima do que foi escrito aqui; a roda do mapa é redesenhada no aparelho.
 - Padrão de jogo no Claude: um só, em Perfil e ajustes; muda aqui ou por `mudar_padrao`. Skill `/anima` em `.claude/skills/anima`.

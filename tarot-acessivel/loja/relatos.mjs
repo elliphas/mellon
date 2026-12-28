@@ -8,8 +8,8 @@
 //   A página avisa antes de enviar que a Muse vai ler. Relato mandado sem esse aviso (triagem desligada) nunca vai para ela, nem depois.
 //   Para a Muse saem número, data, área, tipo de tela e texto. O que parece contato, link, código, data, valor ou o nome de quem escreveu sai tapado (tapar). Ajuda, mas não garante.
 //   Triado, encerrado ou com a chave revogada, paraIa é apagado. Relato urgente avisa quem atende pelo bot, sem nome e sem texto.
-import { seloAbrir, cofreDecifrar, cofreB64, seloResumo, LJ_RELATO } from './dados-gerados.mjs';
-import { DIA, Problema, selo, semAcento } from './contas.mjs';
+import { seloAbrir, cofreDecifrar, cofreB64, seloResumo, taparDados, LJ_RELATO } from './dados-gerados.mjs';
+import { DIA, Problema, selo } from './contas.mjs';
 
 const POR_DIA = 5, TODOS_DIA = 200, MAX_SELO = 20000, POR_VEZ = 20;
 const urgente = (v) => !!LJ_RELATO.areas[v.area].urgente;
@@ -59,19 +59,8 @@ export async function mudarRelato(loja, { numero, estado }) {
 export async function apagarRelato(loja, { numero }) { const v = await achar(loja, numero); await loja.st.delete('r:' + v.cid + ':' + v.id); return 'Relato ' + numero + ' apagado.'; }
 
 // ---------------------------------------------------------------- a Muse, pela ponte (ponte.mjs confere a chave, a permissão e os limites)
-const MESES = 'janeiro|fevereiro|março|marco|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro';
-const TAPAR = [
-  [/\b[a-z][a-z0-9+.-]*:\/\/\S+/gi, '[link]'], [/[^\s@]+@[^\s@]+\.[^\s@]+/g, '[contato]'], [/\b(?:www\.|t\.me\/|wa\.me\/)\S+/gi, '[link]'],
-  [/\b[\w-]+(?:\.[\w-]+)*\.(?:com|br|net|org|dev|app)\b\S*/gi, '[link]'], [/(^|\s)@\w{3,}/g, '$1[contato]'], [/\S{25,}/g, '[código]'],
-  [/R\$\s*\d[\d.,]*/gi, '[valor]'], [/\b\d[\d.,]*\s*(?:reais|real)\b/gi, '[valor]'],
-  [new RegExp('\\b\\d{1,2}[º°]?\\s+de\\s+(?:' + MESES + ')(?:\\s+(?:de\\s+)?\\d{2,4})?', 'gi'), '[data]'], [/\b\d{1,4}\s?[/.-]\s?\d{1,2}\s?[/.-]\s?\d{2,4}\b/g, '[data]'], [/\b\d{1,2}\/\d{1,2}\b/g, '[data]'],
-  [/\+?\(?\d[\d\s().-]{5,}\d/g, '[número]'], [/\b(?:loja)?(?=[a-f0-9]*\d)[a-f0-9]{6,}\b/gi, '[código]'], [/\d{5,}/g, '[número]']
-];
-/** Tapa o que tem cara de dado pessoal. Nome de outra pessoa e assunto íntimo não dá para reconhecer: por isso PONTE.md manda a Muse não copiar o texto. */
-export function tapar(t, nome, max = LJ_RELATO.max) {
-  const meu = new Set(semAcento(nome).split(/[^a-z]+/).filter((x) => x.length > 2 && !['dos', 'das'].includes(x)));
-  return TAPAR.reduce((s, [de, por]) => s.replace(de, por), String(t || '').slice(0, max)).replace(/[\p{L}\p{M}]+/gu, (w) => (meu.has(semAcento(w)) ? '[nome]' : w));
-}
+/** Tapa o que tem cara de dado pessoal (web/tapar.js). Nome de outra pessoa e assunto íntimo não dá para reconhecer: por isso PONTE.md manda a Muse não copiar o texto. */
+export const tapar = (t, nome, max = LJ_RELATO.max) => taparDados(t, nome, max);
 const daMuse = async (loja) => (await loja.lista('r:')).filter((v) => v.estado === 'novo' && v.paraIa).sort((a, b) => a.numero - b.numero);
 export async function lerNovos(loja, { p, chave }) {
   const l = await daMuse(loja); let priv = '';

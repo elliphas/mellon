@@ -216,7 +216,7 @@ async function lpTela(p, q, nota) {
   $('lq-cartas-t').textContent = x ? (x.qual === 'calculos' ? 'Cálculo' : 'Mapa') : 'Cartas';
   $('lq-fotos-cx').hidden = !(lj.tir.length || (x && !x.erro && !foi && x.desenhar)); $('lq-fotos').checked = !CFG.lojaSemFotos;
   // Claude
-  ljPor('lq-claude', lcNoPedido(p)); const daMuse = await pmNoPedido(p); if (telaAtual !== 'loja-pedido' || lj.pedido !== p.id) return; ljPor('lq-muse', daMuse);
+  ljPor('lq-claude', lcNoPedido(p)); const daMuse = (await pmNoPedido(p)).concat(muNoPedido(p)); if (telaAtual !== 'loja-pedido' || lj.pedido !== p.id) return; ljPor('lq-muse', daMuse);
   // o resto
   const semOutra = !(outro && aberto);
   ljPor('lq-mais', [p.estado === 'novo' && ljBotao('Aceitar o pedido', () => ljFazer({ id: p.id, acao: 'aceitar' })), pode && semOutra && consulta(),

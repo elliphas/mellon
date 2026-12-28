@@ -11,7 +11,7 @@
 // Rotas do cliente (Authorization: Bearer <prova que sai do segredo do link>): /api/eu, /api/compra/<id>, /api/pedido/<id>, /api/arquivo/<pedido>/<item>, /api/relato/<id> (relatos.mjs), /api/telegram
 // Rotas de quem atende (Authorization: Bearer <chave do app>): /api/dono/...
 // Rotas da ponte com a Muse (Bearer <chave da ponte>): /api/ponte e as rotas de cada permissão: gestao (números somados), relatos (problemas relatados), apresentacao, pedidos, rascunhos e publicar. ponte.mjs, relatos.mjs, ponte-loja.mjs, PONTE.md.
-// Rota do conector do Claude (Bearer <credencial>): GET e POST /api/claude/pedido/<6 primeiros do código>. Só publica resposta em pedido sem resposta (doClaude).
+// Rota do conector (Bearer <credencial do Claude ou da Muse>): GET e POST /api/claude/pedido/<6 primeiros do código>. Só publica resposta em pedido sem resposta (doClaude).
 //
 // Regras:
 //   Só uma loja por servidor. Para abrir, o app prova que conhece o token do bot, mandando só o resumo dele.
@@ -26,7 +26,7 @@ import { ligarComandos } from './bot-comandos.mjs';
 import { emPausa, avisoDaPausa, cheia, contarPedido, devolverVaga, fecho, falarFecho, boasVindas, precoPara, cupomPara, comCupom, devolverCupom, falarCupom, premiar, escreverDepoimento, decidirDepoimento, depoimentosPublicos } from './mais.mjs';
 import { pedirDuas, decidirDuas, anotar } from './voz.mjs';
 import { triagem, mandarRelato, relatosDoCliente, relatosNaPagina, relatosDoDono, mudarRelato, apagarRelato } from './relatos.mjs';
-import { guardarPedidos, pontePainel, PRE_PEDIDO } from './ponte-loja.mjs';
+import { aceitou, contarPublicacao, guardarPedidos, pontePainel, PRE_PEDIDO } from './ponte-loja.mjs';
 import { atenderPonte, verPonte, mudarPonte, largarPonte } from './ponte.mjs';
 
 const MAX_CLIENTES = 2000, MAX_COMPRAS = 3, MAX_PEDIDOS = 10, MAX_ITENS = 30, MAX_AVISOS = 3, COTA = 800 * 1048576, PARTE = 1000000;
@@ -455,18 +455,27 @@ export class Loja {
    *  Corpo do POST: 4 bytes com o tamanho do cabeçalho, o cabeçalho em JSON ({preco, itens: [{id, tipo, selo, de, tam}]}) e as fotos, já cifradas, uma depois da outra. */
   async doClaude(req, caminho, chave) {
     const d = await this.dono();
-    if (!provaServe(chave) || !d || !d.credencial || !igual(d.credencial, await resumo('loja-claude:' + chave))) { this.frear('cl:' + this.ip(req), 30, 60000); throw new Problema('A permissão de publicar não vale mais.', 401); }
+    const qual = !provaServe(chave) || !d ? '' : d.credencial && igual(d.credencial, await resumo('loja-claude:' + chave)) ? 'credencial' : d.credencialMuse && igual(d.credencialMuse, await resumo('loja-muse:' + chave)) ? 'credencialMuse' : '', muse = qual === 'credencialMuse';
+    if (!qual) { this.frear('cl:' + this.ip(req), 30, 60000); throw new Problema('A permissão de publicar não vale mais.', 401); }
     const r = caminho.match(/^\/api\/claude\/pedido\/([a-f0-9]{6})$/), publica = req.method === 'POST';
     if (!r || !(publica || req.method === 'GET')) throw new Problema('Esta permissão só publica respostas.', 404);
     const bytes = publica && await ler(req, LJ_MAX.publicar);
     return this.so(async () => {
-      if (((await this.dono()) || {}).credencial !== d.credencial) throw new Problema('A permissão de publicar não vale mais.', 401); // revogada enquanto o corpo chegava
+      if (((await this.dono()) || {})[qual] !== d[qual]) throw new Problema('A permissão de publicar não vale mais.', 401); // revogada enquanto o corpo chegava
       const ids = [...(await this.st.list({ prefix: 'i:' + r[1] }))].filter(([, t]) => t === 'p').map(([k]) => k.slice(2));
       if (ids.length !== 1) throw new Problema('Este pedido não está mais sem resposta.', 404);
       const p = await this.achar('p', ids[0]), c = await this.cliente(p.cid);
+      if (muse && !aceitou(c)) throw new Problema('Esta pessoa ainda não aceitou o texto que fala da Muse. Responda pelo Ânima.', 403);
+      if (muse && !d.tg) throw new Problema('Para a Muse publicar, o Telegram de quem atende precisa estar ligado ao bot.', 409);
       if (!publica) return json({ id: p.id, servico: p.servico.nome, preco: p.servico.preco, pub: c.pub, rascunho: p.itens.some((i) => !i.pub) });
-      return json(await this.publicarDoClaude(p, bytes));
+      if (muse) await contarPublicacao(this);
+      return json(await this.publicarDoClaude(p, bytes, muse ? { via: 'muse', quem: 'A Muse' } : undefined));
     });
+  }
+  async darCredencial(r, muse) {
+    const d = await this.dono(), onde = muse ? 'credencialMuse' : 'credencial';
+    if (r) { if (!provaServe(r)) throw new Problema('Credencial mal formada.'); d[onde] = r; } else delete d[onde];
+    await this.st.put('dono', d); return (muse ? 'A Muse' : 'O Claude') + (r ? ' pode publicar respostas.' : ' não pode mais publicar.');
   }
   /** de: quem publicou, para o item e para o aviso. A ponte com a Muse usa este mesmo caminho (ponte-loja.mjs). */
   async publicarDoClaude(p, bytes, de = { via: 'claude', quem: 'O Claude' }) {
@@ -539,7 +548,7 @@ export class Loja {
     if (!igual(corpo.prova, await resumo('anima-loja:' + this.token))) throw new Problema('Esse não é o token do bot desta loja. Copie de novo no BotFather.', 403);
     if (!(await seloPubServe(corpo.pub))) throw new Problema('Chave mal formada.');
     const antes = await this.dono(), d = Object.assign({}, antes, { chave: await resumo(chave), pub: corpo.pub, desde: this.agora() });
-    if (antes && antes.chave !== d.chave) { delete d.credencial; await largarPonte(this); } // outro aparelho: as permissões dadas ao Claude e à Muse acabam
+    if (antes && antes.chave !== d.chave) { delete d.credencial; delete d.credencialMuse; await largarPonte(this); } // outro aparelho: as permissões dadas ao Claude e à Muse acabam
     await this.st.put('dono', d);
     const aviso = await this.ligarBot(d, origem);
     if (antes && antes.tg && antes.chave !== d.chave) await this.avisar('dono', 'A loja foi ativada em outro aparelho. Se não foi você, troque o token no BotFather agora.');
@@ -576,7 +585,7 @@ export class Loja {
     const saldo = (l) => { const s = saldoDe(l); lotes(l).forEach((x) => { if (x.vence && x.vence <= t) s.disponivel -= x.resta; }); return s; };
     const aberto = (tipo, l) => { const o = l.sort((a, b) => b.criado - a.criado), ab = o.filter((x) => this.aberta(x, tipo)); return ab.concat(o.filter((x) => !this.aberta(x, tipo)).slice(0, 100)); };
     return {
-      config: await this.cfg(), telegram: !!d.tg, bot: d.bot || '', claude: !!d.credencial, pub: d.pub, cota: (await this.st.get('cota')) || 0,
+      config: await this.cfg(), telegram: !!d.tg, bot: d.bot || '', claude: !!d.credencial, museConector: !!d.credencialMuse, pub: d.pub, cota: (await this.st.get('cota')) || 0,
       clientes: (await this.lista('c:')).map((c) => ({ id: c.id, nome: c.nome, criado: c.criado, pub: c.pub, paraDono: c.paraDono, minha: c.dono === d.pub, aceite: !!c.aceite, privacidade: c.aceite ? c.aceite.versao : 0, bloqueado: !!c.bloqueado, telegram: !!c.tg, link: !!c.a, saldo: saldo(livros.get(c.id) || []) })),
       depoimentos: (await this.lista('d:')).sort((a, b) => b.quando - a.quando).slice(0, 100), usos: Object.fromEntries(await Promise.all((await this.cfg()).cupons.map(async (k) => [k.id, (await this.st.list({ prefix: 'u:' + k.id + ':' })).size]))),
       compras: aberto('o', await this.lista('o:')).map((o) => ({ id: o.id, cid: o.cid, nome: o.pacote.nome, creditos: o.pacote.creditos, valor: o.pacote.valor, estado: o.estado, criado: o.criado, avisou: o.avisou })),
@@ -830,12 +839,9 @@ const ACOES = {
     if (c.tg) await this.avisar(c.id, 'Um pedido seu não pôde ser atendido, e os créditos voltaram. Veja na sua página.');
     return 'Pedido recusado. ' + (p.servico.preco ? creditos(p.servico.preco) + ' de volta para ' + c.nome + '.' : 'Era sem custo.');
   },
-  /** A permissão de o conector do Claude publicar. resumo: o da credencial, que nasce no app. Sem ele, revoga. */
-  async credencial({ resumo: r }) {
-    const d = await this.dono();
-    if (r) { if (!provaServe(r)) throw new Problema('Credencial mal formada.'); d.credencial = r; } else delete d.credencial;
-    await this.st.put('dono', d); return r ? 'O Claude pode publicar respostas.' : 'O Claude não pode mais publicar.';
-  },
+  /** A permissão de o conector publicar, uma para o Claude e outra para a Muse. resumo: o da credencial, que nasce no app. Sem ele, revoga. */
+  credencial({ resumo: r }) { return this.darCredencial(r, false); },
+  credencialMuse({ resumo: r }) { return this.darCredencial(r, true); },
   responder({ id, item, selo: s, de }) { return this.guardarTexto(id, item, s, 'app', de); },
   duasPerguntas(a) { return pedirDuas(this, a); },
   anotar(a) { return anotar(this, a); },
