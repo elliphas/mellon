@@ -8,6 +8,7 @@
 - **Planos e testes:** `PLANO.md` (fases dos oráculos); testes do motor do mapa: `node tarot-acessivel/ferramentas/testar_mapa.js` e `testar_sinastria.js`.
 
 ## Estado Atual
+**1.76 mandada compilar (28/12/2026):** ponte da Muse com as permissões de loja (privacidade 5). Próximo: ligar uma por vez e testar com página de teste; o servidor não confere o sim antes de ela publicar.
 **Muse na loja, com as permissões do conector (28/12/2026), em código, sem compilar nem publicar:**
 - Permissões novas da ponte, cada uma à parte e desligada: `apresentacao` (ler e propor), `pedidos`, `rascunhos` (sortear e guardar), `publicar`. Servidor: `loja/ponte-loja.mjs` (cifra e regras no topo); app: `web/loja-muse.js`; para ela: `loja/PONTE.md`.
 - O app abre a pergunta, tira o que não vai e fecha uma cópia para a chave da ponte (`mp:`). Fora: quem não aceitou a privacidade 5 e quem está em Nunca mandar esta ficha. Sorteio `ms:` e rascunho `mr:` também fechados; tudo sai quando o pedido é respondido. Proposta: `mm:`.
@@ -137,5 +138,3 @@
 **Todos os oráculos no conector (27/12/2026), conector 1.1.0:** ferramenta `consultar_oraculo` (`conector/oraculos.js`; `preparar.js` junta os dados e sorteios de `web/`, e falha se mudarem de nome). Ficaram fora os cálculos sem sorteio, mapa e sinastria. Testado em Node; não testado pelo claude.ai.
 
 **Servidor novo (27/12/2026):** conectores na conta Cloudflare própria, `valfenda-sam.workers.dev`. Não testado no aparelho.
-
-**Trazido do repo antigo para o mellon (26/12/2026):** código da 1.58 e 1.59. No mellon a 1.58 publicada é só a 1.57 recompilada (teste de build); compilada aqui como 1.60, para passar a 1.59 do repo antigo.
