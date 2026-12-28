@@ -1,10 +1,10 @@
 // Teste da mesa radiônica (experimental): node tarot-acessivel/ferramentas/testar_mesa_rad.js [captura.jpg]
 // Parte 1, contas: calibração, filtro, classificação e teste comparativo, com as gravações SINTÉTICAS de mesa-rad-gravacoes.
 // Parte 2, tela: Chromium sem janela, com a ponte do sensor imitada, dez vezes mais rápida que o tempo real.
-// NÃO cobre: sensor de verdade, MesaRadionica.java, vibração, TalkBack no aparelho.
+// NÃO cobre: sensor e dedo de verdade, MesaRadionica.java, AreaDedo.java, vibração, TalkBack no aparelho.
 const fs = require('fs'), path = require('path'), assert = require('assert');
 const M = require('../web/mesa-rad-sensor.js');
-const { TODAS, gravar, PASTA } = require('./gerar_mesa_rad.js');
+const { TODAS, gravar, PASTA, DEDOS } = require('./gerar_mesa_rad.js');
 const WEB = path.join(__dirname, '..', 'web');
 let feitos = 0;
 const ok = async (nome, fn) => { try { await fn(); feitos++; } catch (e) { console.log('FALHOU: ' + nome + '\n  ' + (e && e.message)); process.exitCode = 1; } };
@@ -57,13 +57,37 @@ async function contas() {
     const t = M.textoDoTeste({ quando: 'hoje', caminho: 'A', base: calibrar('repouso').base, limite: 0.05, passos: [p.resultado(), f, e] }, M.FABRICA);
     assert(/estabilidade de 100 por cento/.test(t) && /1 de 2 direções certas/.test(t) && !/undefined|NaN|[*#|]/.test(t), t);
   });
-  await ok('caminhos B e C previstos e desligados', () => assert(M.FABRICA.caminhos.A.feito && !M.FABRICA.caminhos.B.feito && !M.FABRICA.caminhos.C.feito));
+  await ok('caminhos A e D feitos; B e C previstos e desligados', () => assert.deepStrictEqual(Object.values(M.FABRICA.caminhos).map((c) => c.feito), [true, false, false, true]));
+
+  // ---- caminho D, o dedo na tela
+  const cd = M.noCaminho(mudar((c) => { c.caminho = 'D'; })), doDedo = (pontos) => { const d = new M.Dedo(cd); return pontos.flatMap((p) => d.entrar(p)); };
+  const bd = calibrar(doDedo(DEDOS.parada()), cd), lerD = (n) => ler(doDedo(Array.isArray(n) ? n : DEDOS[n]()), { cfg: cd, base: bd.base });
+  await ok('dedo: os limiares mudam só no caminho D, e a fábrica fica como era', () => { assert(cd.classificar.piso < 0.02 && M.FABRICA.classificar.piso === 0.05); assert.strictEqual(M.noCaminho(M.FABRICA), M.FABRICA); });
+  await ok('dedo parado calibra o tremor; mexendo ou saindo da tela, recusa e diz por quê', () => {
+    assert(bd.ok && !bd.solto && bd.base.mov < 0.01, JSON.stringify(bd)); assert(/dedo se mexeu/.test(calibrar(doDedo(DEDOS.frente()), cd).motivo)); assert(/saiu da área/.test(calibrar(doDedo(DEDOS.solta()), cd).motivo));
+  });
+  await ok('dedo parado não responde; cada direção responde só ela, também com atrito e círculo cortado na borda', () => {
+    assert.deepStrictEqual(lerD('parada').respostas, []); M.RESPONDEM.forEach((n) => assert.deepStrictEqual(lerD(n).respostas, [n], n));
+    assert.deepStrictEqual(lerD('atrito').respostas, ['frente']); assert.deepStrictEqual(lerD('borda').respostas, ['horario']);
+  });
+  await ok('dedo: a velocidade sai em centímetros por segundo', () => { const v = lerD('frente').s.find((r) => r.resposta).resposta.velocidade * 180 / Math.PI; assert(v > 4 && v < 9, v); }); // 1,5 cm a 1 Hz: 6,7 na média quadrática
+  await ok('tirar o dedo, ou tocar aos poucos, não vira resposta', () => { ['solta', 'toques'].forEach((n) => { const r = lerD(n); assert.deepStrictEqual(r.respostas, [], n); assert(r.quais.has('semdedo'), n); }); });
+  await ok('dedo: ponto atrasado, repetido ou quebrado não muda nada, e buraco vira leitura irregular', () => {
+    const p = DEDOS.frente(), sujo = p.flatMap((q, i) => (i % 5 ? [q] : [q, [q[0] - 3, 99, 99, 1], q, [NaN, 0, 0, 1], null]));
+    assert.deepStrictEqual(doDedo(sujo), doDedo(p)); assert(lerD(p.filter((q) => q[0] < 3000 || q[0] > 3900)).quais.has('irregular'));
+  });
+  await ok('mesmas leituras, mesma resposta: não há sorteio', () => { assert.deepStrictEqual(lerD('lado').s, lerD('lado').s); ['mesa-rad.js', 'mesa-rad-sensor.js'].forEach((f) => assert(!/Math\.random|getRandomValues/.test(fs.readFileSync(path.join(WEB, f), 'utf8')), f)); });
+  await ok('comparação: só com os dois caminhos, com o último de cada um', () => {
+    const r = (certas) => ({ certas, total: 4, tempoMs: 2000, clareza: 90, estabilidade: 100, falsas: 0 }), t = M.textoDaComparacao([{ caminho: 'A', resumo: r(1) }, { caminho: 'D', resumo: r(4) }, { caminho: 'A', resumo: r(3) }, { caminho: 'A', texto: 'antigo, sem resumo' }], M.FABRICA);
+    assert.strictEqual(M.textoDaComparacao([{ caminho: 'A', resumo: r(1) }], M.FABRICA), ''); assert(/mão leve: 3 de 4/.test(t) && /Dedo na tela: 4 de 4/.test(t) && !/undefined|NaN|null/.test(t), t);
+    assert(!/undefined|NaN|null/.test(M.textoDaComparacao([{ caminho: 'A', resumo: M.resumoDoTeste([]) }, { caminho: 'D', resumo: M.resumoDoTeste([{ pede: 'lado', leu: '', certo: false }]) }], M.FABRICA)));
+  });
 }
 
 // Roda na página antes do app: a ponte do sensor, imitada. `__fita` diz qual gravação toca.
-function ponteDeMentira(fitas) {
-  let t = 0, i = 0, qual = '', r = 0; const guardado = window.__guardado || '';
-  window.__mr = { guardado, falta: '', fita: 'parada', ligado: false, mudo: false, copiado: '' };
+function ponteDeMentira({ fitas, dedos }) {
+  let t = 0, i = 0, qual = '', r = 0, rd = 0; const guardado = window.__guardado || '';
+  window.__mr = { guardado, falta: '', fita: 'parada', ligado: false, mudo: false, copiado: '', area: 0, dedo: '', naArea: [] };
   window.AndroidMesaRad = {
     falta: () => __mr.falta, ler: () => __mr.guardado, guardar: (j) => { __mr.guardado = j; return true; },
     ligar: () => { __mr.ligado = true; t = 0; clearInterval(r); r = setInterval(() => {
@@ -73,7 +97,17 @@ function ponteDeMentira(fitas) {
       for (let k = 0; k < 10; k++) { lote.push([t].concat(f[i].slice(1))); t += 20; i++; if (i >= f.length) i = 60; }
       if (window.mesaRadLeituras) window.mesaRadLeituras(lote);
     }, 20); return ''; },
-    desligar: () => { __mr.ligado = false; clearInterval(r); }
+    desligar: () => { __mr.ligado = false; clearInterval(r); },
+    // a área do dedo, imitada: pontos dez vezes mais rápidos. `dedo` diz o movimento, '' é sem dedo na tela
+    dedoAbrir: (ms) => { __mr.area = ms; let td = 0, j = 0, q = ''; clearInterval(rd); rd = setInterval(() => {
+      const lote = [], ate = td + 200; if (q !== __mr.dedo) { q = __mr.dedo; j = 0; }
+      if (!q) for (; td < ate; td += 20) lote.push([td, 0, 0, 0]);
+      else { const f = dedos[q]; while (td < ate) { const a = f[j], b = f[j + 1]; lote.push([td, a[1], a[2], a[3]]); if (b) { td += b[0] - a[0]; j++; } else { j = f.findIndex((x) => x[0] >= 2000); td += 8; } } }
+      if (window.mesaRadDedo) window.mesaRadDedo(lote);
+    }, 20); return ''; },
+    dedoFechar: () => { __mr.area = 0; clearInterval(rd); },
+    dedoDizer: (x) => { __mr.naArea.push(x); },
+    sairDaArea: (motivo) => { __mr.area = 0; clearInterval(rd); window.mesaRadDedoSaiu(motivo); }
   };
 }
 
@@ -95,7 +129,7 @@ async function tela() {
   const ate = (p, fn, arg) => p.waitForFunction(fn, arg, { timeout: 15000 });
   const auditoria = async (p, rotulo, t) => { const r = await p.evaluate((x) => { const a = auditar(x); return a.falhas.concat(a.avisos, auditarDocumento()); }, t); assert.deepStrictEqual(r, [], rotulo); };
 
-  const p = await abrir((x) => x.addInitScript(ponteDeMentira, fitas));
+  const p = await abrir((x) => x.addInitScript(ponteDeMentira, { fitas, dedos: Object.fromEntries(Object.keys(DEDOS).map((k) => [k, DEDOS[k](20)])) }));
   await ok('desligada de fábrica: sem tela, só a chave em Experimentos', async () => {
     assert(!(await p.$('#tela-mesa-rad'))); await p.evaluate(() => ir('aj-lab')); assert(!(await p.isVisible('#mr-abrir'))); await auditoria(p, 'experimentos', 'tela-aj-lab');
   });
@@ -133,6 +167,29 @@ async function tela() {
     await auditoria(p, 'mesa com resultado', 'tela-mesa-rad');
     if (process.argv[2]) await p.screenshot({ path: process.argv[2], type: 'jpeg', quality: 70, fullPage: true });
   });
+  await ok('escolher o dedo: explica o TalkBack e as saídas, e pede calibração própria', async () => {
+    await p.selectOption('#mr-caminho', 'D'); const t = await p.innerText('#tela-mesa-rad'); assert(/só então mexa/.test(t) && /segure no segundo toque/.test(t) && /Para sair: Voltar/.test(t) && !/Segure o celular baixo/.test(t), t);
+    assert.strictEqual(await texto(p, 'mr-calibrar'), 'Calibrar'); assert(/Área do dedo pronta/.test(await texto(p, 'mr-estado'))); assert.strictEqual(await p.evaluate(() => JSON.parse(__mr.guardado).caminho), 'D'); await auditoria(p, 'mesa, caminho do dedo', 'tela-mesa-rad');
+  });
+  await ok('dedo: sem dedo na área não calibra e chama; com o dedo, calibra e fecha a área', async () => {
+    await p.evaluate(() => { MesaRad.FABRICA.dedo.chamaMs = 400; }); await p.click('#mr-calibrar'); await ate(p, () => __mr.naArea.some((x) => /Ainda não sinto o dedo/.test(x))); assert.strictEqual(await p.evaluate(() => __mr.area), 180000);
+    await p.evaluate(() => { __mr.dedo = 'parada'; }); await ate(p, () => /Calibração pronta. Tremor do dedo/.test(document.getElementById('mr-estado').textContent)); assert.strictEqual(await p.evaluate(() => __mr.area), 0);
+    assert(await p.evaluate(() => __mr.naArea.some((x) => /Dedo parado/.test(x)) && !__ditos.some((x) => /Dedo parado/.test(x)))); // com a área aberta, a fala sai por ela
+    await ate(p, () => __ditos.some((x) => /Tremor do dedo/.test(x)));
+  });
+  await ok('dedo: lê direção com velocidade; Voltar, Parar e tempo limite saem com aviso e soltam tudo', async () => {
+    await p.click('#mr-ler'); await p.waitForTimeout(400); await p.evaluate(() => { __mr.dedo = 'lado'; }); await ate(p, () => /Não, de um lado para o outro.*centímetros por segundo/.test(document.getElementById('mr-resposta').textContent)); assert(await p.evaluate(() => __mr.naArea.some((x) => /^Não, de um lado/.test(x))));
+    for (const [m, re] of [['voltar', /fechada pelo Voltar/], ['botao', /Área do dedo fechada\./], ['tempo', /pelo tempo limite/], ['erro', /Use o outro caminho/]]) { if (m !== 'voltar') await p.click('#mr-ler'); await p.evaluate((x) => AndroidMesaRad.sairDaArea(x), m); assert(re.test(await texto(p, 'mr-estado')), m); assert.strictEqual(await texto(p, 'mr-ler'), 'Começar a leitura'); assert.strictEqual(await p.evaluate(() => typeof window.mesaRadDedo), 'object'); }
+  });
+  await ok('dedo: o teste comparativo inteiro, e os dois caminhos lado a lado', async () => {
+    await p.evaluate(() => { __mr.dedo = 'parada'; const e = document.getElementById('mr-estado'), F = { 'Deslize para cima': 'frente', 'Deslize de um lado': 'lado', 'no sentido do relógio': 'horario', 'contra o relógio': 'antihorario' };
+      new MutationObserver(() => { if (JSON.parse(__mr.guardado).caminho !== 'D') return; const t = e.textContent; __mr.dedo = 'parada'; if (/^Já/.test(t)) Object.keys(F).forEach((k) => { if (t.includes(k)) __mr.dedo = F[k]; }); }).observe(e, { childList: true, characterData: true, subtree: true }); });
+    await p.click('#mr-testar'); await ate(p, () => /Caminho: D|Dedo na tela/.test(document.getElementById('mr-texto').textContent)); const t = await p.innerText('#mr-texto'), l = await p.innerText('#mr-lado');
+    assert(/4 de 4 direções certas/.test(t) && /Dedo parado: estabilidade de 100/.test(t) && /cm por segundo/.test(t) && !/rad\/s/.test(t), t); assert(/mão leve: 4 de 4/.test(l) && /Dedo na tela: 4 de 4/.test(l), l);
+    await auditoria(p, 'mesa com os dois resultados', 'tela-mesa-rad'); if (process.argv[2]) await p.screenshot({ path: process.argv[2].replace(/(\.\w+)$/, '-dedo$1'), type: 'jpeg', quality: 70, fullPage: true });
+    await p.click('#mr-testar'); await p.waitForTimeout(300); await p.evaluate(() => AndroidMesaRad.sairDaArea('voltar')); assert(/teste foi cancelado, e nada foi guardado/.test(await texto(p, 'mr-estado'))); assert.strictEqual(await p.evaluate(() => JSON.parse(__mr.guardado).testes.length), 2);
+    await p.selectOption('#mr-caminho', 'A'); await p.evaluate(() => { __mr.fita = 'parada'; });
+  });
   await ok('ajuste fora do limite volta; dentro, guarda; fábrica desfaz', async () => {
     await p.fill('#mr-c0', '99'); await p.dispatchEvent('#mr-c0', 'change'); assert.strictEqual(await p.inputValue('#mr-c0'), '3');
     await p.fill('#mr-c0', '5'); await p.dispatchEvent('#mr-c0', 'change'); assert.strictEqual(await p.evaluate(() => JSON.parse(__mr.guardado).ajustes['classificar.vezesTremor']), 5);
@@ -149,7 +206,7 @@ async function tela() {
 
   const s = await abrir();
   await ok('sem sensor: aviso claro, sem botões de leitura', async () => {
-    await s.evaluate(() => ir('aj-lab')); await s.click('#mr-liga'); await s.click('#mr-abrir'); assert(/Não achei sensor/.test(await texto(s, 'mr-estado'))); assert(!(await s.isVisible('#mr-ler'))); await auditoria(s, 'sem sensor', 'tela-mesa-rad');
+    await s.evaluate(() => ir('aj-lab')); await s.click('#mr-liga'); await s.click('#mr-abrir'); assert(/Não achei sensor/.test(await texto(s, 'mr-estado'))); assert(!(await s.isVisible('#mr-ler'))); await s.selectOption('#mr-caminho', 'D'); assert(/só existe no aplicativo/.test(await texto(s, 'mr-estado'))); assert(!(await s.isVisible('#mr-ler'))); await auditoria(s, 'sem sensor', 'tela-mesa-rad');
   });
   const c = await abrir(async (x) => { await x.route('**/app.js', async (r) => { const f = await r.fetch(); await r.fulfill({ response: f, body: (await f.text()) + '\nA.pc = true;' }); }); });
   await ok('no computador não existe', async () => assert(!(await c.$('#mr-liga'))));

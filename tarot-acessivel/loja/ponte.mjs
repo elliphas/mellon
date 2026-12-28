@@ -10,11 +10,12 @@
 //   Em relatos, só o que relatos.mjs deixa sair, e só dos relatos cuja página avisou que a Muse leria. A única mudança possível é marcar como triado.
 //   A chave particular dos relatos (priv) chega do app trancada com a chave da ponte: sem ela, nem o servidor abre.
 //   Rascunhos e publicar só valem com pedidos ligada. Publicar exige também o bot do Telegram ligado, que avisa de cada publicação.
+//   A caixa da Muse no conector (caixaMuse) lê os mesmos números e relatos, com permissão própria: ver o fim do arquivo. Uma não depende da outra, e as duas podem ficar ligadas.
 //   Área nova: uma linha em AREAS, com as rotas dela. Chave que já existe não ganha área nova sozinha.
 import { seloPubServe } from './dados-gerados.mjs';
 import { DIA, HORA, Problema, selo, hoje } from './contas.mjs';
 import { lerAjustes, proporAjustes, listarPedidos, lerPedido, verBaralhos, sortearCartas, guardarRascunho, publicarResposta, largarAreas, PUBLICAR_DIA } from './ponte-loja.mjs';
-import { lerNovos, triarRelatos, largarRelatos } from './relatos.mjs';
+import { lerNovos, triarRelatos, largarRelatos, caixaLe } from './relatos.mjs';
 import { fecho } from './mais.mjs';
 
 export const PONTE_MINUTO = 30, PONTE_DIA = 500;
@@ -104,8 +105,9 @@ export async function mudarPonte(loja, { fazer, resumo, areas, pub, priv, id, fo
     if (!/^[a-f0-9]{64}$/.test(resumo || '')) throw new Problema('Chave mal formada.');
     feito = p.h ? 'trocar a chave' : 'criar a chave e ligar';
     if (!p.h) Object.assign(p, { ligada: true, areas: ['gestao'] }); // chave nova começa só com os números
-    const par = (await seloPubServe(pub)) && !!selo(priv, 2000, 'A chave dos relatos');
-    if (p.pub && (!par || pub !== p.pub)) { await largarRelatos(loja); await largarAreas(loja, p.areas.filter((a) => a !== 'pedidos')); }
+    const par = (await seloPubServe(pub)) && !!selo(priv, 2000, 'A chave dos relatos'), daCaixa = await caixaLe(loja);
+    if (par && daCaixa && daCaixa !== pub) throw new Problema('A caixa da Muse lê os relatos com outra chave. No Ânima, desligue Relatos de problemas na caixa, crie a chave da ponte e ligue de novo.', 409);
+    if (p.pub && (!par || pub !== p.pub)) { if (!daCaixa) await largarRelatos(loja); await largarAreas(loja, p.areas.filter((a) => a !== 'pedidos')); }
     if (!par) p.areas = p.areas.filter((a) => !PEDEM_PAR.concat(PEDEM_PEDIDOS).includes(a)); // app antigo: não sabe fazer a chave que abre textos
     Object.assign(p, { h: resumo, criada: loja.agora(), pub: par ? pub : '', priv: par ? priv : '' });
   } else if (fazer === 'ligar') { semChave(); p.ligada = true; feito = 'ligar a ponte'; } else if (fazer === 'desligar') { p.ligada = false; feito = 'desligar a ponte'; await largarAreas(loja, p.areas.filter((a) => a !== 'pedidos')); } else if (fazer === 'areas') {
@@ -115,14 +117,49 @@ export async function mudarPonte(loja, { fazer, resumo, areas, pub, priv, id, fo
     if (novas.some((a) => PEDEM_PEDIDOS.includes(a)) && !areas.includes('pedidos')) throw new Problema('Ligue antes a permissão Pedidos.', 409);
     if (novas.includes('publicar') && !((await loja.dono()) || {}).tg) throw new Problema('Ligue antes o seu Telegram ao bot, em Ajustes da loja: ele avisa você de cada publicação.', 409);
     p.areas = Object.keys(AREAS).filter((a) => quer.includes(a)); feito = 'mudar as permissões: ' + (p.areas.join(', ') || 'nenhuma'); await largarAreas(loja, p.areas);
-  } else if (fazer === 'revogar') { if (!p.h) return verPonte(loja); Object.assign(p, SEM_CHAVE); await largarRelatos(loja); await largarAreas(loja, []); feito = 'revogar a chave'; } else if (fazer === 'tirarMudanca' || fazer === 'tirarRascunho') { // a pessoa decidiu no app
+  } else if (fazer === 'revogar') { if (!p.h) return verPonte(loja); Object.assign(p, SEM_CHAVE); if (!(await caixaLe(loja))) await largarRelatos(loja); await largarAreas(loja, []); feito = 'revogar a chave'; } else if (fazer === 'tirarMudanca' || fazer === 'tirarRascunho') { // a pessoa decidiu no app
     if (!/^[a-f0-9]{12}$/.test(id || '')) throw new Problema('Código mal formado.');
     await loja.st.delete((fazer === 'tirarMudanca' ? 'mm:' : 'mr:') + id); feito = fazer === 'tirarRascunho' ? 'tirar um rascunho da Muse' : foi ? 'publicar uma mudança proposta' : 'recusar uma mudança proposta'; } else throw new Problema('Ação desconhecida.', 404);
   await registrar(loja, feito, 'feito no Ânima', { ponte: p });
   return verPonte(loja);
 }
-/** A loja mudou de aparelho: a chave dada no antigo para de valer. */
+/** A loja mudou de aparelho: as chaves dadas no antigo param de valer, a da ponte e a da caixa. */
 export async function largarPonte(loja) {
+  if (await loja.st.get('caixaMuse')) { await loja.st.delete('caixaMuse'); await largarRelatos(loja); }
   const p = await ler(loja); if (!p.h) return;
   await largarRelatos(loja); await largarAreas(loja, []); await registrar(loja, 'revogar a chave', 'loja ligada em outro aparelho', { ponte: Object.assign(p, SEM_CHAVE) });
+}
+
+// ---------------------------------------------------------------- a caixa da Muse no conector
+// O mesmo que a ponte dá em gestao e relatos, para a Muse usar uma chave só, a da caixa dela (conector/muse.mjs).
+//   Quem chama é o conector, com uma permissão que o app cria e a caixa guarda cifrada com a senha dela. Aqui fica só o resumo, com nome próprio: não serve na ponte, nem para publicar, nem no lugar da chave do app.
+//   As respostas saem das mesmas funções da ponte, com o mesmo tapado. O registro de uso fica na caixa, no conector.
+//   A chave particular dos relatos é a mesma da ponte, trancada à parte com esta permissão. A página fecha uma cópia só, e a triagem de uma vale para a outra.
+const CAIXA_AREAS = ['gestao', 'relatos'], CAIXA_MINUTO = 60;
+/** O que chega por /api/caixa. Roda dentro da fila da loja. */
+export async function atenderCaixa(loja, { caminho, metodo, chave, corpo, ip }, { resumoDe, igual }) {
+  const c = await loja.st.get('caixaMuse');
+  if (!igual((c && c.h) || '0'.repeat(64), await resumoDe('loja-caixa:' + chave)) || !c || !(await loja.dono())) { loja.frear('caixa:' + ip, PONTE_MINUTO, 60000); throw new Problema(RECUSA, 401); }
+  loja.frear('caixa:chave', CAIXA_MINUTO, 60000);
+  const na = caminho.replace(/^\/api\/caixa\//, '/api/ponte/'), area = CAIXA_AREAS.find((a) => Object.prototype.hasOwnProperty.call(AREAS[a], na)); if (!area) throw new Problema('Esta rota não existe.', 404);
+  const rota = AREAS[area][na]; if (metodo !== (rota.metodo || 'GET')) throw new Problema('Método errado.', 405);
+  if (!c.areas.includes(area)) throw new Problema('Esta área não está liberada.', 403);
+  return rota.fazer(loja, { p: c, chave, corpo, tranca: 'loja-caixa-selo:' });
+}
+/** Pelo app: a permissão da caixa, com as áreas que valem agora. Sem resumo ou sem área, revoga. */
+export async function mudarCaixa(loja, { resumo, areas, pub, priv }) {
+  const lia = await caixaLe(loja), quer = CAIXA_AREAS.filter((a) => Array.isArray(areas) && areas.includes(a)), p = await ler(loja);
+  if (!resumo || !quer.length) await loja.st.delete('caixaMuse');
+  else {
+    if (!/^[a-f0-9]{64}$/.test(resumo)) throw new Problema('Permissão mal formada.');
+    const c = { h: resumo, areas: quer, desde: loja.agora(), pub: '', priv: '' };
+    if (quer.includes('relatos')) {
+      if (!(await seloPubServe(pub))) throw new Problema('Falta a chave dos relatos.');
+      if (p.pub && p.pub !== pub) throw new Problema('A ponte da loja lê os relatos com outra chave. Revogue ou troque a chave da ponte, em Ajustes da loja, e tente de novo.', 409);
+      Object.assign(c, { pub, priv: selo(priv, 2000, 'A chave dos relatos') });
+    }
+    await loja.st.put('caixaMuse', c);
+  }
+  const le = await caixaLe(loja); if (lia && lia !== le && !(p.pub && p.areas.includes('relatos'))) await largarRelatos(loja);
+  return 'A caixa da Muse ' + (quer.length && resumo ? 'pode ler na loja: ' + quer.map((a) => (a === 'gestao' ? 'números' : 'relatos')).join(' e ') + '.' : 'não lê mais números nem relatos na loja.');
 }

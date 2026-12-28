@@ -109,7 +109,7 @@ const R = '/api/ponte';
     r = await muse('/rascunhos/guardar', r4); await muse('/rascunhos/guardar', Object.assign({ confirmar: r.codigo }, r4)); ok(guarda.m.has('mr:' + p4), 'outro rascunho');
     await fala(/não pode mais ler pedidos/, () => p.click('#pn-pedidos')); ok(!mp().length && !guarda.m.has('mr:' + p4) && !(await p.isChecked('#pn-rascunhos')) && !(await p.isChecked('#pn-publicar')) && (await muse('/publicar/resposta', r4)).status === 403, 'desligar Pedidos apaga as cópias e desliga o que depende');
     await fala(/pode ler os pedidos/, async () => { await p.click('#pn-pedidos'); await sim(); }); ok(mp().length === 1, 'ligar de novo manda de novo'); await fala(/Ponte desligada/, () => p.click('#pn-ligar')); ok(!mp().length && (await muse('/pedidos/abertos')).status === 401, 'ponte desligada: cópias apagadas e tudo recusado'); await fala(/Ponte ligada/, () => p.click('#pn-ligar')); await em(() => pmSincronizar()); ok(mp().length === 1, 'ligada, voltam');
-    await fala(/Chave revogada/, async () => { await p.click('#pn-revogar'); await sim(); }); ok(!mp().length && (await muse('/pedidos/abertos')).status === 401, 'revogada: nada fica');
+    await fala(/Chave da ponte revogada/, async () => { await p.click('#pn-revogar'); await sim(); }); ok(!mp().length && (await muse('/pedidos/abertos')).status === 401, 'revogada: nada fica');
     ok((await chamar('DELETE', '/api/eu', {}, noa.auth)).ok && ![...guarda.m.keys()].some((k) => k.includes(p4)), 'quem apaga os dados some da ponte também');
     ok(!erros.length && !t.falhas.length, 'nenhum erro', [erros, t.falhas]);
     console.log('\n' + feitos + ' conferências, todas certas.');

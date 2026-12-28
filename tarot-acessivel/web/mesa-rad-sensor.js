@@ -2,9 +2,15 @@
 // então a mesma gravação dá sempre a mesma resposta. Roda na página e no Node (ferramentas/testar_mesa_rad.js).
 // Como tirar tudo: no começo de mesa-rad.js.
 //
-// ENTRADA (a mesma para qualquer caminho, A, B ou C): leituras [t, gx, gy, gz, ax, ay, az]
+// ENTRADA (a mesma para qualquer caminho, A, B, C ou D): leituras [t, gx, gy, gz, ax, ay, az, contato]
 //   t em milissegundos; g do giroscópio, em rad/s; a do acelerômetro com a gravidade, em m/s². Eixos do Android:
-//   X para a direita da tela, Y para o alto da tela, Z saindo da tela.
+//   X para a direita da tela, Y para o alto da tela, Z saindo da tela. contato só vem do dedo: 0 quer dizer dedo fora da tela.
+//
+// CAMINHO D, O DEDO NA TELA: a classe Dedo transforma posições [t, x, y, contato], em centímetros, nas mesmas leituras. Deslizar
+//   1 cm por segundo vale como inclinar 1 grau por segundo: para cima é para a frente, para a direita é para a direita. Daí em
+//   diante filtro, calibração, classificação e teste são os mesmos, só com outros limiares (FABRICA.dedo). O dedo que para não
+//   manda nada, então o tempo é preenchido de 10 em 10 ms. Tirar o dedo apaga o movimento em curso e não responde nada.
+//   O atrito prende o movimento fino: por isso o limite do dedo é menor, e a comparação com o caminho A é que diz qual serve.
 //
 // FILTRAGEM, nesta ordem (todos os filtros usam o intervalo real entre as leituras):
 //   1. Gravidade: passa-baixa de 0,4 Hz no acelerômetro. Diz onde é "para cima".
@@ -35,8 +41,12 @@
       // B provavelmente é fraco: movimento lento e constante quase não aparece no acelerômetro (que só sente arrancar e parar),
       // e o celular deitado que não gira também não mexe no giroscópio. Medir antes de investir.
       B: { nome: 'Celular deslizando na mesa', feito: false },
-      C: { nome: 'Sensor leve separado', feito: false }
+      C: { nome: 'Sensor leve separado', feito: false },
+      D: { nome: 'Dedo na tela', feito: true }
     },
+    // o que muda quando a leitura vem do dedo (noCaminho)
+    dedo: { radPorCm: Math.PI / 180, passoMs: 10, contatoMs: 300, limiteMs: 180000, chamaMs: 12000, piso: 1 * Math.PI / 180,
+      troca: { 'calibrar.maxMovimento': 1.2 * Math.PI / 180, 'calibrar.soltoTremor': 0, 'qualidade.forte': 60 * Math.PI / 180, 'qualidade.cansaPiso': 2 * Math.PI / 180, 'qualidade.cansaVaza': 0.3 } },
     calibrar: { duracaoMs: 6000, descartaMs: 1000, maxMovimento: 0.12, minLeituras: 100, soltoTremor: 0.006 },
     filtro: { gravidadeHz: 0.4, altaHz: 0.15, baixaHz: 3.5, tremorHz: 6 },
     classificar: { janelaMs: 3000, curtoMs: 900, passoMs: 200, piso: 0.05, vezesTremor: 3, circuloHorario: 0.75, circuloAnti: 0.75, reta: 0.5, graus: 30, torcao: 0.6, clareza: 55, trocas: 3, firmeMs: 800 },
@@ -68,8 +78,25 @@
     solavanco: 'Solavanco: esta parte não conta.',
     cansada: 'Mão cansada: o tremor aumentou. Descanse e recalibre.',
     posicao: 'O celular mudou de posição. Volte à posição da calibração ou recalibre.',
-    irregular: 'Leitura irregular: o sensor está falhando ou lento.'
+    irregular: 'Leitura irregular: o sensor está falhando ou lento.',
+    semdedo: 'Sem o dedo na área. Apoie de novo e espere um instante antes de mexer.'
   };
+  // com o dedo na tela, o mesmo movimento tem outro nome
+  const NO_DEDO = {
+    direcoes: { parada: 'dedo parado', frente: 'para cima e para baixo' },
+    qualidade: { parada: 'Sinal estável, dedo parado.', fraco: 'Sinal fraco: o movimento quase não passa do tremor. Deslize um pouco mais.', forte: 'Rápido demais. Deslize mais devagar.', cansada: 'O tremor do dedo aumentou. Descanse e recalibre.', irregular: 'Leitura irregular: a tela está falhando ou lenta.' }
+  };
+  const nomeDirecao = (d, caminho) => (caminho === 'D' && NO_DEDO.direcoes[d]) || DIRECOES[d];
+  const textoQualidade = (q, caminho) => (caminho === 'D' && NO_DEDO.qualidade[q]) || QUALIDADE[q];
+  const RAD = Math.PI / 180, virgula = (n, casas) => n.toFixed(casas).replace('.', ',');
+
+  /** A configuração com os limiares do caminho escolhido. */
+  function noCaminho(cfg) {
+    if (cfg.caminho !== 'D') return cfg;
+    const c = JSON.parse(JSON.stringify(cfg)); c.classificar.piso = c.dedo.piso;
+    Object.entries(c.dedo.troca).forEach(([k, v]) => { const [a, b] = k.split('.'); c[a][b] = v; });
+    return c;
+  }
 
   const copia = (o) => JSON.parse(JSON.stringify(o));
   const ponto = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
@@ -119,6 +146,28 @@
     }
   }
 
+  /** O dedo na tela: entrar([t, x, y, contato]) devolve as leituras que cabem até ali, no formato da entrada. x para a direita, y para cima, em cm. */
+  class Dedo {
+    constructor(cfg) { this.cfg = cfg; this.ult = null; this.p = null; this.tg = 0; }
+    entrar(ponto) {
+      if (!Array.isArray(ponto) || ponto.length < 4 || !ponto.every(Number.isFinite)) return [];
+      const [t, x, y, c] = ponto, u = this.ult, passo = this.cfg.dedo.passoMs, K = this.cfg.dedo.radPorCm, r = [];
+      if (u && t <= u[0]) return [];
+      const sai = (tempo, vx, vy, toca) => r.push([tempo, -K * vy + 0, K * vx + 0, 0, 0, 0, 9.81, toca]);
+      this.ult = ponto;
+      if (!u || t - u[0] > this.cfg.qualidade.buracoMs) { this.tg = t; this.p = [x, y]; sai(t, 0, 0, c ? 1 : 0); return r; } // o buraco aparece no filtro
+      const junto = u[3] && c; // apoiar e tirar não são movimento
+      while (this.tg + passo <= t) {
+        this.tg += passo;
+        const k = Math.max(0, (this.tg - u[0]) / (t - u[0])), agora = junto ? [u[1] + (x - u[1]) * k, u[2] + (y - u[2]) * k] : [x, y];
+        if (junto) sai(this.tg, (agora[0] - this.p[0]) * 1000 / passo, (agora[1] - this.p[1]) * 1000 / passo, 1); else sai(this.tg, 0, 0, c ? 1 : 0);
+        this.p = agora;
+      }
+      if (!junto) this.p = [x, y];
+      return r;
+    }
+  }
+
   /** Eixos da mão, a partir da gravidade: em volta de `direita` tomba para a frente e para trás; em volta de `frente`, de lado. */
   function eixos(grav) {
     const cima = unitario(grav);
@@ -135,6 +184,7 @@
       if (this.pronto) return this.resultado;
       const x = this.f.passar(l);
       if (!x) return null;
+      if (l[7] === 0) { this.pronto = true; return (this.resultado = { ok: false, motivo: 'O dedo saiu da área durante a calibração. Apoie, deixe parado e calibre de novo.' }); }
       if (this.t0 === null) this.t0 = x.t;
       const passou = x.t - this.t0, c = this.cfg.calibrar;
       if (passou >= c.descartaMs) {
@@ -148,9 +198,9 @@
     fechar() {
       const c = this.cfg.calibrar;
       this.pronto = true;
-      if (this.n < c.minLeituras || this.buracos > 2) return (this.resultado = { ok: false, motivo: 'O sensor mandou poucas leituras. Feche outros aplicativos e calibre de novo.' });
+      if (this.n < c.minLeituras || this.buracos > 2) return (this.resultado = { ok: false, motivo: (this.cfg.caminho === 'D' ? 'A tela' : 'O sensor') + ' mandou poucas leituras. Feche outros aplicativos e calibre de novo.' });
       const grav = vezes(this.grav, 1 / this.n), mov = Math.sqrt(this.mov / this.n), tremor = Math.sqrt(this.tre / this.n);
-      if (mov > c.maxMovimento) return (this.resultado = { ok: false, motivo: 'A mão se mexeu durante a calibração. Apoie o antebraço, espere a mão assentar e calibre de novo.' });
+      if (mov > c.maxMovimento) return (this.resultado = { ok: false, motivo: this.cfg.caminho === 'D' ? 'O dedo se mexeu durante a calibração. Apoie a mão, deixe o dedo parado e calibre de novo.' : 'A mão se mexeu durante a calibração. Apoie o antebraço, espere a mão assentar e calibre de novo.' });
       return (this.resultado = { ok: true, base: { mov, tremor, grav }, solto: tremor < c.soltoTremor });
     }
   }
@@ -190,14 +240,14 @@
   /**
    * A interface única de leitura: new Leitor(cfg, base).entrar(leitura) devolve null ou, a cada `passoMs`,
    * { t, estado, direcao, clareza, qualidade, movimento, limite, resposta }. `resposta` só vem quando a direção se firma,
-   * uma vez por movimento: { direcao, clareza }. Para responder de novo, pare a mão ou mude a direção.
+   * uma vez por movimento: { direcao, clareza, velocidade }, com a velocidade na mesma medida de `movimento`. Para responder de novo, pare a mão ou mude a direção.
    */
   class Leitor {
     constructor(cfg, base) {
       this.cfg = cfg; this.base = base; this.f = new Filtro(cfg); this.e = eixos(base.grav);
       this.limite = Math.max(cfg.classificar.piso, cfg.classificar.vezesTremor * base.mov);
       this.j = []; this.tr = []; this.t0 = null; this.ultimo = null; this.ignorarAte = -Infinity; this.solavancoAte = -Infinity;
-      this.cansaDesde = null; this.firme = ''; this.firmeDesde = 0; this.dada = ''; this.buracoEm = -Infinity;
+      this.cansaDesde = null; this.firme = ''; this.firmeDesde = 0; this.dada = ''; this.buracoEm = -Infinity; this.semDedo = false;
     }
     /** Despreza as leituras pelos próximos ms (o aparelho vibrou, ou alguém tocou na tela). */
     ignorar(ms) { this.pedidoIgnorar = ms; }
@@ -210,8 +260,9 @@
       if (this.pedidoIgnorar) { this.ignorarAte = x.t + this.pedidoIgnorar; this.pedidoIgnorar = 0; }
       if (x.buraco) { this.buracoEm = x.t; this.recomecar(); }
       if (x.linear > q.solavanco && x.t - this.t0 > 1000) { this.solavancoAte = x.t + q.solavancoMs; this.j = []; this.firme = ''; }
+      if (l[7] === 0) { this.semDedo = true; this.tr = []; this.recomecar(); } else if (this.semDedo) { this.semDedo = false; this.ignorarAte = Math.max(this.ignorarAte, x.t + this.cfg.dedo.contatoMs); } // ao apoiar, a ponta do dedo ainda se espalha
       // o primeiro meio segundo é o filtro assentando
-      if (x.t >= this.ignorarAte && x.t >= this.solavancoAte && x.t - this.t0 > 500) {
+      if (!this.semDedo && x.t >= this.ignorarAte && x.t >= this.solavancoAte && x.t - this.t0 > 500) {
         const f = ponto(x.mov, this.e.direita), lado = ponto(x.mov, this.e.frente), cima = ponto(x.mov, this.e.cima);
         this.j.push({ t: x.t, dt: x.dt, f, l: lado, c: cima, q: f * f + lado * lado + cima * cima });
         this.tr.push({ t: x.t, q: ponto(x.tremor, x.tremor) });
@@ -234,7 +285,7 @@
         const vale = RESPONDEM.includes(r.direcao) && r.clareza >= c.clareza && r.trocas >= c.trocas;
         const agora = vale ? r.direcao : '';
         if (agora !== this.firme) { this.firme = agora; this.firmeDesde = x.t; }
-        if (agora && agora !== this.dada && x.t - this.firmeDesde >= c.firmeMs && movimento <= q.forte) { this.dada = agora; r.resposta = { direcao: agora, clareza: r.clareza }; }
+        if (agora && agora !== this.dada && x.t - this.firmeDesde >= c.firmeMs && movimento <= q.forte) { this.dada = agora; r.resposta = { direcao: agora, clareza: r.clareza, velocidade: movimento }; }
         r.qualidade = movimento > q.forte ? 'forte' : vale ? 'bom' : r.trocas < c.trocas ? 'comecou' : 'confuso';
       } else {
         this.firme = ''; this.firmeDesde = x.t;
@@ -247,17 +298,18 @@
       if (x.t < this.solavancoAte) r.qualidade = 'solavanco';
       if (angulo(x.grav, this.base.grav) > q.graus) { r.qualidade = 'posicao'; r.resposta = null; this.dada = ''; this.firme = ''; }
       if (x.t - this.buracoEm < 2000 || (this.tr.length && x.t - this.t0 > 2000 && x.t >= this.ignorarAte + 1000 && x.t >= this.solavancoAte + 1000 && this.tr.length < q.minHz)) r.qualidade = 'irregular';
+      if (this.semDedo) { r.qualidade = 'semdedo'; r.valido = false; }
       return r;
     }
   }
 
   // ------------------------------------------------------------ teste comparativo
   const PASSOS = [
-    { pede: 'parada', texto: 'Mão parada.' },
-    { pede: 'frente', texto: 'Balance para a frente e para trás.' },
-    { pede: 'lado', texto: 'Balance de um lado para o outro.' },
-    { pede: 'horario', texto: 'Gire em círculo, no sentido do relógio.' },
-    { pede: 'antihorario', texto: 'Gire em círculo, contra o relógio.' }
+    { pede: 'parada', texto: 'Mão parada.', dedo: 'Dedo parado, sem levantar.' },
+    { pede: 'frente', texto: 'Balance para a frente e para trás.', dedo: 'Deslize para cima e para baixo.' },
+    { pede: 'lado', texto: 'Balance de um lado para o outro.', dedo: 'Deslize de um lado para o outro.' },
+    { pede: 'horario', texto: 'Gire em círculo, no sentido do relógio.', dedo: 'Faça círculos no sentido do relógio.' },
+    { pede: 'antihorario', texto: 'Gire em círculo, contra o relógio.', dedo: 'Faça círculos contra o relógio.' }
   ];
 
   /** Um passo do teste. entrar(r) recebe o que o Leitor devolve; tempo contado da primeira leitura do passo. */
@@ -268,10 +320,10 @@
       if (this.t0 === null) this.t0 = r.t;
       const passou = r.t - this.t0;
       if (r.valido) { this.n++; if (r.movimento <= r.limite) this.quietas++; this.maior = Math.max(this.maior, r.movimento / r.limite); }
-      if (['fraco', 'confuso', 'forte', 'solavanco', 'cansada', 'posicao', 'irregular'].includes(r.qualidade)) this.pior[r.qualidade] = (this.pior[r.qualidade] || 0) + 1;
+      if (['fraco', 'confuso', 'forte', 'solavanco', 'cansada', 'posicao', 'irregular', 'semdedo'].includes(r.qualidade)) this.pior[r.qualidade] = (this.pior[r.qualidade] || 0) + 1;
       if (r.resposta) {
         if (this.passo.pede === 'parada') this.falsas++;
-        else this.resposta = { direcao: r.resposta.direcao, clareza: r.resposta.clareza, tempoMs: passou };
+        else this.resposta = { direcao: r.resposta.direcao, clareza: r.resposta.clareza, velocidade: r.resposta.velocidade, tempoMs: passou };
       }
       if (this.resposta || passou >= (this.passo.pede === 'parada' ? this.cfg.teste.paradaMs : this.cfg.teste.passoMs)) this.pronto = true;
     }
@@ -280,29 +332,42 @@
       const aviso = Object.keys(this.pior).filter((k) => this.pior[k] >= 5).sort((a, b) => this.pior[b] - this.pior[a] || (a < b ? -1 : 1))[0] || '';
       if (this.passo.pede === 'parada') return { pede: 'parada', estabilidade: this.n ? Math.round(100 * this.quietas / this.n) : null, maior: Math.round(this.maior * 100), falsas: this.falsas, aviso };
       const d = this.resposta;
-      return { pede: this.passo.pede, leu: d ? d.direcao : '', certo: !!d && d.direcao === this.passo.pede, tempoMs: d ? Math.round(d.tempoMs) : null, clareza: d ? d.clareza : null, aviso };
+      return { pede: this.passo.pede, leu: d ? d.direcao : '', certo: !!d && d.direcao === this.passo.pede, tempoMs: d ? Math.round(d.tempoMs) : null, clareza: d ? d.clareza : null, velocidade: d ? d.velocidade : null, aviso };
     }
   }
 
   const segundos = (ms) => (ms / 1000).toFixed(1).replace('.', ',') + ' segundos';
   /** Resultado do teste em texto simples. teste = { quando, caminho, base, limite, passos: [resultado()] }. */
   function textoDoTeste(teste, cfg) {
-    const l = ['Mesa radiônica, teste do sensor', 'Data: ' + teste.quando, 'Caminho ' + teste.caminho + ': ' + cfg.caminhos[teste.caminho].nome];
-    l.push('Repouso: ' + teste.base.mov.toFixed(3).replace('.', ',') + ' rad/s. Tremor: ' + teste.base.tremor.toFixed(3).replace('.', ',') + ' rad/s. Limite do movimento: ' + teste.limite.toFixed(3).replace('.', ',') + ' rad/s.');
+    const l = ['Mesa radiônica, teste da leitura', 'Data: ' + teste.quando, 'Caminho ' + teste.caminho + ': ' + cfg.caminhos[teste.caminho].nome];
+    const dedo = teste.caminho === 'D', med = dedo ? (v) => virgula(v / RAD, 2) + ' cm por segundo' : (v) => virgula(v, 3) + ' rad/s';
+    l.push('Repouso: ' + med(teste.base.mov) + '. Tremor: ' + med(teste.base.tremor) + '. Limite do movimento: ' + med(teste.limite) + '.');
     teste.passos.forEach((p) => {
       if (p.pede === 'parada') {
-        l.push(p.estabilidade === null ? 'Mão parada: sem leitura que servisse.' : 'Mão parada: estabilidade de ' + p.estabilidade + ' por cento. Respostas falsas: ' + p.falsas + '. Pico: ' + p.maior + ' por cento do limite.');
+        l.push(p.estabilidade === null ? (dedo ? 'Dedo parado' : 'Mão parada') + ': sem leitura que servisse.' : (dedo ? 'Dedo parado' : 'Mão parada') + ': estabilidade de ' + p.estabilidade + ' por cento. Respostas falsas: ' + p.falsas + '. Pico: ' + p.maior + ' por cento do limite.');
       } else {
-        const nome = DIRECOES[p.pede];
-        l.push(nome.charAt(0).toUpperCase() + nome.slice(1) + ': ' + (p.leu ? (p.certo ? 'leitura certa' : 'leitura errada, saiu ' + DIRECOES[p.leu]) + ' em ' + segundos(p.tempoMs) + ', clareza de ' + p.clareza + ' por cento.' : 'sem resposta.'));
+        const nome = nomeDirecao(p.pede, teste.caminho);
+        l.push(nome.charAt(0).toUpperCase() + nome.slice(1) + ': ' + (p.leu ? (p.certo ? 'leitura certa' : 'leitura errada, saiu ' + nomeDirecao(p.leu, teste.caminho)) + ' em ' + segundos(p.tempoMs) + ', clareza de ' + p.clareza + ' por cento' + (dedo ? ', velocidade média de ' + virgula(p.velocidade / RAD, 1) + ' cm por segundo.' : '.') : 'sem resposta.'));
       }
-      if (p.aviso) l.push('Aviso mais comum: ' + QUALIDADE[p.aviso]);
+      if (p.aviso) l.push('Aviso mais comum: ' + textoQualidade(p.aviso, teste.caminho));
     });
     const mov = teste.passos.filter((p) => p.pede !== 'parada'), lidos = mov.filter((p) => p.leu);
     if (mov.length) l.push('Resumo: ' + mov.filter((p) => p.certo).length + ' de ' + mov.length + ' direções certas.' + (lidos.length ? ' Tempo médio: ' + segundos(lidos.reduce((s, p) => s + p.tempoMs, 0) / lidos.length) + '. Clareza média: ' + Math.round(lidos.reduce((s, p) => s + p.clareza, 0) / lidos.length) + ' por cento.' : ''));
     return l.join('\n');
   }
 
-  const API = { FABRICA, DIRECOES, RESPONDEM, QUALIDADE, PASSOS, Filtro, Calibrador, Leitor, Medidor, classificar, eixos, copia, textoDoTeste };
+  /** O que se compara entre os caminhos, tirado dos passos de um teste. */
+  function resumoDoTeste(passos) {
+    const mov = passos.filter((p) => p.pede !== 'parada'), lidos = mov.filter((p) => p.leu), par = passos.find((p) => p.pede === 'parada') || {}, media = (k) => (lidos.length ? lidos.reduce((s, p) => s + p[k], 0) / lidos.length : null);
+    return { certas: mov.filter((p) => p.certo).length, total: mov.length, tempoMs: media('tempoMs'), clareza: media('clareza'), estabilidade: par.estabilidade === undefined ? null : par.estabilidade, falsas: par.falsas || 0 };
+  }
+  /** O último teste de cada caminho, lado a lado e em texto. Vazio com um caminho só. testes: [{ caminho, resumo }]. */
+  function textoDaComparacao(testes, cfg) {
+    const ult = {}; testes.forEach((t) => { if (t.resumo && cfg.caminhos[t.caminho]) ult[t.caminho] = t.resumo; });
+    const quais = Object.keys(ult).sort(); if (quais.length < 2) return '';
+    return quais.map((k) => { const r = ult[k]; return cfg.caminhos[k].nome + ': ' + r.certas + ' de ' + r.total + ' direções certas' + (r.tempoMs === null ? '' : ', tempo médio de ' + segundos(r.tempoMs) + ', clareza média de ' + Math.round(r.clareza) + ' por cento') + (r.estabilidade === null ? '' : '. Parado: estabilidade de ' + r.estabilidade + ' por cento, respostas falsas: ' + r.falsas) + '.'; }).join('\n');
+  }
+
+  const API = { FABRICA, DIRECOES, RESPONDEM, QUALIDADE, PASSOS, NO_DEDO, nomeDirecao, textoQualidade, noCaminho, resumoDoTeste, textoDaComparacao, Dedo, Filtro, Calibrador, Leitor, Medidor, classificar, eixos, copia, textoDoTeste };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else raiz.MesaRad = API;
 })(this);

@@ -11,6 +11,7 @@
 // Rotas do cliente (Authorization: Bearer <prova que sai do segredo do link>): /api/eu, /api/compra/<id>, /api/pedido/<id>, /api/arquivo/<pedido>/<item>, /api/relato/<id> (relatos.mjs), /api/telegram
 // Rotas de quem atende (Authorization: Bearer <chave do app>): /api/dono/...
 // Rotas da ponte com a Muse (Bearer <chave da ponte>): /api/ponte e as rotas de cada permissão: gestao (números somados), relatos (problemas relatados), apresentacao, pedidos, rascunhos e publicar. ponte.mjs, relatos.mjs, ponte-loja.mjs, PONTE.md.
+// Rotas da caixa da Muse, chamadas pelo conector (Bearer <permissão que o app cria>): /api/caixa/gestao/resumo, /api/caixa/relatos/novos e /api/caixa/relatos/triar. ponte.mjs.
 // Rota do conector (Bearer <credencial do Claude ou da Muse>): GET e POST /api/claude/pedido/<6 primeiros do código>. Só publica resposta em pedido sem resposta (doClaude).
 //
 // Regras:
@@ -27,7 +28,7 @@ import { emPausa, avisoDaPausa, cheia, contarPedido, devolverVaga, fecho, falarF
 import { pedirDuas, decidirDuas, anotar } from './voz.mjs';
 import { triagem, mandarRelato, relatosDoCliente, relatosNaPagina, relatosDoDono, mudarRelato, apagarRelato } from './relatos.mjs';
 import { aceitou, contarPublicacao, guardarPedidos, pontePainel, PRE_PEDIDO } from './ponte-loja.mjs';
-import { atenderPonte, verPonte, mudarPonte, largarPonte } from './ponte.mjs';
+import { atenderPonte, verPonte, mudarPonte, largarPonte, atenderCaixa, mudarCaixa } from './ponte.mjs';
 
 const MAX_CLIENTES = 2000, MAX_COMPRAS = 3, MAX_PEDIDOS = 10, MAX_ITENS = 30, MAX_AVISOS = 3, COTA = 800 * 1048576, PARTE = 1000000;
 const TIPOS_ARQUIVO = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8' };
@@ -98,6 +99,9 @@ export class Loja {
       else if (p === '/api/ponte' || p.startsWith('/api/ponte/')) {
         const corpo = m === 'POST' ? await lerJson(req, /^ponte_[a-f0-9]{64}$/.test(chave) ? 160000 : 4000).catch(() => null) : null; // lido fora da fila: corpo lento não para a loja
         r = await this.so(async () => json(await atenderPonte(this, { caminho: p, metodo: m, chave, corpo, busca: !!u.search, ip: this.ip(req) }, { resumoDe: resumo, igual })));
+      } else if (p.startsWith('/api/caixa/')) {
+        const corpo = m === 'POST' ? await lerJson(req, 4000).catch(() => null) : null;
+        r = await this.so(async () => json(await atenderCaixa(this, { caminho: p, metodo: m, chave, corpo, ip: this.ip(req) }, { resumoDe: resumo, igual })));
       } else if (p.startsWith('/api/claude/')) r = await this.doClaude(req, p, chave);
       else if (p === '/api/loja' && m === 'GET') { this.frear('ip:' + this.ip(req), 120, 60000); r = json(await this.publico()); } else if (p.startsWith('/api/imagem/') && m === 'GET') r = await this.imagem(req, p.slice(12)); else if (p === '/api/previa' && m === 'GET') {
         this.frear('pv:' + this.ip(req), 60, 60000);
@@ -585,7 +589,7 @@ export class Loja {
     const saldo = (l) => { const s = saldoDe(l); lotes(l).forEach((x) => { if (x.vence && x.vence <= t) s.disponivel -= x.resta; }); return s; };
     const aberto = (tipo, l) => { const o = l.sort((a, b) => b.criado - a.criado), ab = o.filter((x) => this.aberta(x, tipo)); return ab.concat(o.filter((x) => !this.aberta(x, tipo)).slice(0, 100)); };
     return {
-      config: await this.cfg(), telegram: !!d.tg, bot: d.bot || '', claude: !!d.credencial, museConector: !!d.credencialMuse, pub: d.pub, cota: (await this.st.get('cota')) || 0,
+      config: await this.cfg(), telegram: !!d.tg, bot: d.bot || '', claude: !!d.credencial, museConector: !!d.credencialMuse, museCaixa: ((await this.st.get('caixaMuse')) || {}).areas || [], pub: d.pub, cota: (await this.st.get('cota')) || 0,
       clientes: (await this.lista('c:')).map((c) => ({ id: c.id, nome: c.nome, criado: c.criado, pub: c.pub, paraDono: c.paraDono, minha: c.dono === d.pub, aceite: !!c.aceite, privacidade: c.aceite ? c.aceite.versao : 0, bloqueado: !!c.bloqueado, telegram: !!c.tg, link: !!c.a, saldo: saldo(livros.get(c.id) || []) })),
       depoimentos: (await this.lista('d:')).sort((a, b) => b.quando - a.quando).slice(0, 100), usos: Object.fromEntries(await Promise.all((await this.cfg()).cupons.map(async (k) => [k.id, (await this.st.list({ prefix: 'u:' + k.id + ':' })).size]))),
       compras: aberto('o', await this.lista('o:')).map((o) => ({ id: o.id, cid: o.cid, nome: o.pacote.nome, creditos: o.pacote.creditos, valor: o.pacote.valor, estado: o.estado, criado: o.criado, avisou: o.avisou })),
@@ -842,6 +846,8 @@ const ACOES = {
   /** A permissão de o conector publicar, uma para o Claude e outra para a Muse. resumo: o da credencial, que nasce no app. Sem ele, revoga. */
   credencial({ resumo: r }) { return this.darCredencial(r, false); },
   credencialMuse({ resumo: r }) { return this.darCredencial(r, true); },
+  /** A permissão de a caixa da Muse, no conector, ler números e relatos (ponte.mjs). */
+  caixaMuse(a) { return mudarCaixa(this, a); },
   responder({ id, item, selo: s, de }) { return this.guardarTexto(id, item, s, 'app', de); },
   duasPerguntas(a) { return pedirDuas(this, a); },
   anotar(a) { return anotar(this, a); },

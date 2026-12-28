@@ -15,8 +15,10 @@ const POR_DIA = 5, TODOS_DIA = 200, MAX_SELO = 20000, POR_VEZ = 20;
 const urgente = (v) => !!LJ_RELATO.areas[v.area].urgente;
 const tem = (o, k) => typeof k === 'string' && Object.prototype.hasOwnProperty.call(o, k);
 
-/** A chave pública para onde a página fecha o texto da triagem, ou vazio com ela desligada. */
-export async function triagem(loja) { const p = await loja.st.get('ponte'); return p && p.h && p.ligada && p.pub && p.areas.includes('relatos') ? p.pub : ''; }
+/** A chave pública da caixa da Muse no conector, se ela lê relatos. */
+export async function caixaLe(loja) { const c = await loja.st.get('caixaMuse'); return c && c.areas.includes('relatos') ? c.pub : ''; }
+/** A chave pública para onde a página fecha o texto da triagem, ou vazio com ela desligada. A ponte e a caixa usam o mesmo par: quem estiver ligada abre. */
+export async function triagem(loja) { const p = await loja.st.get('ponte'); return p && p.h && p.ligada && p.pub && p.areas.includes('relatos') ? p.pub : caixaLe(loja); }
 
 // ---------------------------------------------------------------- quem é cliente
 const paraCliente = (v) => ({ id: v.id, numero: v.numero, area: v.area, pedido: v.pedido, quando: v.quando, estado: v.estado, copia: v.copia });
@@ -58,13 +60,14 @@ export async function mudarRelato(loja, { numero, estado }) {
 }
 export async function apagarRelato(loja, { numero }) { const v = await achar(loja, numero); await loja.st.delete('r:' + v.cid + ':' + v.id); return 'Relato ' + numero + ' apagado.'; }
 
-// ---------------------------------------------------------------- a Muse, pela ponte (ponte.mjs confere a chave, a permissão e os limites)
+// ---------------------------------------------------------------- a Muse, pela ponte da loja ou pela caixa dela no conector (ponte.mjs confere a chave, a permissão e os limites)
 /** Tapa o que tem cara de dado pessoal (web/tapar.js). Nome de outra pessoa e assunto íntimo não dá para reconhecer: por isso PONTE.md manda a Muse não copiar o texto. */
 export const tapar = (t, nome, max = LJ_RELATO.max) => taparDados(t, nome, max);
 const daMuse = async (loja) => (await loja.lista('r:')).filter((v) => v.estado === 'novo' && v.paraIa).sort((a, b) => a.numero - b.numero);
-export async function lerNovos(loja, { p, chave }) {
+/** p: quem guarda a chave particular trancada (a ponte ou a caixa). tranca: o que vai antes da chave de acesso no resumo que a abre. */
+export async function lerNovos(loja, { p, chave, tranca = 'loja-ponte-selo:' }) {
   const l = await daMuse(loja); let priv = '';
-  if (l.length) { try { priv = await cofreDecifrar(cofreB64(await seloResumo('loja-ponte-selo:' + chave)), p.priv); } catch (e) { priv = ''; } }
+  if (l.length) { try { priv = await cofreDecifrar(cofreB64(await seloResumo(tranca + chave)), p.priv); } catch (e) { priv = ''; } }
   const relatos = [];
   for (const v of l.slice(0, POR_VEZ)) {
     let texto = null; try { texto = tapar((await seloAbrir(priv, v.paraIa)).texto, await loja.nomeDe(v.cid)); } catch (e) { /* não abriu: vai sem o texto */ }
@@ -80,7 +83,7 @@ export async function triarRelatos(loja, { corpo }) {
   await loja.por(m);
   const triados = l.map((v) => v.numero); return { area: 'relatos', triados, sem_mudanca: [...new Set(ns)].filter((n) => !triados.includes(n)) };
 }
-/** A chave da ponte caiu ou trocou de par: o que estava fechado para ela sai daqui. Quem atende continua lendo o seu. */
+/** Ninguém mais lê, ou o par trocou: o que estava fechado para ela sai daqui. Quem atende continua lendo o seu. */
 export async function largarRelatos(loja) {
   const m = {}; (await loja.lista('r:')).filter((v) => v.paraIa).forEach((v) => { delete v.paraIa; m['r:' + v.cid + ':' + v.id] = v; });
   await loja.por(m);

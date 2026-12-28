@@ -1,3 +1,4 @@
+Novo: a Caixa da Muse ganhou números da loja e relatos de problemas, com uma chave só. Na mesa experimental há o caminho do dedo na tela.
 Novo: em Claude, Muse, dá para criar uma caixa só dela, com as mesmas ferramentas. Tudo vem desligado, e ficha só vai se for marcada como autorizada.
 A loja agora tem endereço próprio: animaescuta.com.br. Os links antigos continuam funcionando.
 Novo: a Ponte com a Muse ganhou permissões para a loja: ajustes, pedidos, rascunho e publicar. Todas vêm desligadas. O aviso de privacidade mudou de novo, e cada pessoa aceita outra vez ao abrir a página.

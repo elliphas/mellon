@@ -250,7 +250,7 @@
   <button id="b-claude-funcoes" data-icone="engrenagem">O que o Claude pode fazer</button>
   <button id="b-padrao-jogo" data-icone="cartas">Padrão de jogo</button>
   <button id="b-modelos" data-icone="cartas">Modelos de leitura</button>
-  <button id="b-muse" data-icone="link" aria-describedby="b-muse-d">Muse</button>
+  <button id="b-muse" data-icone="link" aria-describedby="b-muse-d">Caixa da Muse</button>
   <p class="ajuda" id="b-muse-d">Uma caixa só da assistente da Meta, com chave e senha próprias, separada da do Claude. Vem desligada.</p>
   <button id="b-claude-celular" data-icone="link" data-so-pc hidden>Usar o conector do celular</button>
   <p class="ajuda" data-cel-com hidden>Este computador está usando o conector do celular. O endereço se copia e se troca no celular.</p>
@@ -311,7 +311,7 @@
 </section>
 <section class="tela" id="tela-loja-relatos" hidden>
   <h2 tabindex="-1">Relatos de problemas</h2>
-  <p class="ajuda">Chegam pelo botão Algo deu errado, na página de cada cliente. A situação que você marcar aparece lá. O texto só abre neste aparelho, e para a Muse, se você permitir.</p>
+  <p class="ajuda">Chegam pelo botão Algo deu errado, na página de cada cliente. A situação que você marcar aparece lá. O texto só abre neste aparelho, e para a Muse, se você permitir na caixa dela ou na ponte da loja.</p>
   <button id="lr-atualizar">Atualizar</button>
   <button id="lr-muse">O que a Muse pode ler</button>
   <div id="lr-lista"></div>
@@ -471,9 +471,9 @@
   </div>
   <button id="la-tg-desligar" hidden>Desligar o meu Telegram</button>
   <button id="la-bot">Ligar o bot de novo</button>
-  <h3>Ponte com a Muse</h3>
-  <button id="la-ponte" aria-describedby="la-ponte-d">Ponte com a Muse</button>
-  <p class="ajuda" id="la-ponte-d">Deixa a Muse, assistente de IA da Meta, ler os números da loja. Relatos, ajustes, pedidos, rascunhos e publicação são permissões à parte. Tudo vem desligado.</p>
+  <h3>Ponte da loja</h3>
+  <button id="la-ponte" aria-describedby="la-ponte-d">Ponte da loja</button>
+  <p class="ajuda" id="la-ponte-d">Uma chave só da loja, para a Muse, assistente de IA da Meta. Tudo vem desligado. Se você usa a caixa da Muse, em Claude, não precisa da ponte.</p>
   <h3>Férias e limite</h3>
   <label class="marca"><input type="checkbox" id="la-pausada"> Loja em pausa: ninguém compra nem pede</label>
   <label for="la-volta">Volta sozinha em, por exemplo 20/01/2027. Vazio: só quando você abrir</label>
@@ -515,8 +515,14 @@
   <button class="voltar">Voltar</button>
 </section>
 <section class="tela" id="tela-loja-ponte" hidden>
-  <h2 tabindex="-1">Ponte com a Muse</h2>
-  <p>A Muse é uma assistente de IA da Meta. Com a ponte ligada, ela lê só números da loja, somados. Todo o resto é permissão à parte, que vem desligada, e você tira quando quiser.</p>
+  <h2 tabindex="-1">Ponte da loja</h2>
+  <p>A Muse é uma assistente de IA da Meta. Ela tem dois caminhos, cada um com a sua chave, e um não abre o outro:</p>
+  <ul>
+    <li>Chave da ponte, desta tela: começa com ponte_ e só serve para a loja.</li>
+    <li>Chave da caixa, em Claude, Caixa da Muse: começa com muse_ e serve para tudo, a loja também. Com ela, dá para desligar a ponte.</li>
+  </ul>
+  <p id="pn-caixa"></p>
+  <p>Com a ponte ligada, ela lê só números da loja, somados. Todo o resto é permissão à parte, que vem desligada, e você tira quando quiser.</p>
   <h3>O que ela vê ao ligar</h3>
   <ul id="pn-ve">
     <li>Quantos pedidos há em cada situação e em cada serviço, com o nome dos serviços que estão à venda.</li>
@@ -532,18 +538,18 @@
   <h3>Situação</h3>
   <p id="pn-estado"></p>
   <div id="pn-painel" hidden>
-    <button id="pn-criar" class="principal">Criar a chave e ligar a ponte</button>
-    <div id="pn-chave-caixa" role="group" aria-label="Chave nova" hidden>
+    <button id="pn-criar" class="principal">Criar a chave da ponte e ligar</button>
+    <div id="pn-chave-caixa" role="group" aria-label="Chave da ponte, nova" hidden>
       <p id="pn-chave-d">Copie agora: a chave só aparece esta vez e some ao sair desta tela. Cole apenas na tela segura da Muse, a que pede chaves e senhas. Nunca na conversa, com ela ou com qualquer pessoa.</p>
-      <label for="pn-chave">Chave da ponte</label>
+      <label for="pn-chave">Chave da ponte da loja, começa com ponte_</label>
       <input type="text" id="pn-chave" readonly autocomplete="off" spellcheck="false">
-      <button id="pn-copiar" class="principal" aria-describedby="pn-chave-d">Copiar a chave</button>
+      <button id="pn-copiar" class="principal" aria-describedby="pn-chave-d">Copiar a chave da ponte</button>
       <button id="pn-pronto">Já colei, tirar da tela</button>
     </div>
     <button id="pn-ligar" hidden>Desligar a ponte</button>
-    <button id="pn-revogar" class="perigo" hidden>Revogar a chave</button>
-    <div id="pn-areas" role="group" aria-label="O que a chave pode" hidden>
-      <h3>O que a chave pode</h3>
+    <button id="pn-revogar" class="perigo" hidden>Revogar a chave da ponte</button>
+    <div id="pn-areas" role="group" aria-label="O que a chave da ponte pode" hidden>
+      <h3>O que a chave da ponte pode</h3>
       <label class="marca"><input type="checkbox" id="pn-gestao"> Gestão: ler os números da loja</label>
       <label class="marca"><input type="checkbox" id="pn-relatos" aria-describedby="pn-velha"> Relatos: ler e marcar como triados os problemas que clientes relatam</label>
       <label class="marca"><input type="checkbox" id="pn-apresentacao" aria-describedby="pn-apresentacao-d"> Ajustes da loja: ler e propor mudanças</label>
@@ -623,11 +629,12 @@
 
 <!-- ===================== A caixa da Muse (conector-muse.js) ===================== -->
 <section class="tela" id="tela-muse" hidden>
-  <h2 tabindex="-1" id="mu-titulo">Muse</h2>
+  <h2 tabindex="-1" id="mu-titulo">Caixa da Muse</h2>
   <p>A Muse é a assistente de inteligência artificial da Meta. Aqui ela ganha uma caixa no conector só dela, com chave, senha e funções próprias. A do Claude não muda, e uma não lê a outra.</p>
   <p class="ajuda">O risco: a Meta é outra empresa. O que a Muse ler fica também com ela, e desligar depois não apaga lá. Por isso tudo vem desligado, e só vai a ficha que você marcar como autorizada.</p>
   <h3>Situação</h3>
   <p id="mu-estado"></p>
+  <p id="mu-ponte"></p>
   <button id="mu-criar" class="principal">Criar a caixa e a chave</button>
   <div id="mu-corpo" hidden>
     <button id="mu-buscar" class="principal" aria-describedby="mu-buscar-d">Buscar da Muse</button>
@@ -635,15 +642,16 @@
     <p id="mu-resultado"></p>
     <button id="mu-descartar">Descartar o que a Muse pediu</button>
     <button id="mu-funcoes" data-icone="engrenagem">O que a Muse pode fazer</button>
-    <h3>Chave</h3>
-    <div id="mu-chave-caixa" role="group" aria-label="Chave da Muse" hidden>
+    <h3>Chave da caixa</h3>
+    <p class="ajuda">Começa com muse_ e serve para tudo daqui, a loja também: pedidos, ajustes, publicação, números e relatos. Não é a chave da ponte da loja, que começa com ponte_ e só serve para a loja. Com a chave da caixa, a Muse não precisa da outra.</p>
+    <div id="mu-chave-caixa" role="group" aria-label="Chave da caixa" hidden>
       <p id="mu-chave-d">Cole só na tela segura da Muse, a que pede chaves e senhas. Nunca na conversa. A chave some ao sair desta tela.</p>
-      <label for="mu-chave">Chave da caixa da Muse</label>
+      <label for="mu-chave">Chave da caixa da Muse, começa com muse_</label>
       <input type="text" id="mu-chave" readonly autocomplete="off" spellcheck="false">
-      <button id="mu-copiar" class="principal" aria-describedby="mu-chave-d">Copiar a chave</button>
+      <button id="mu-copiar" class="principal" aria-describedby="mu-chave-d">Copiar a chave da caixa</button>
       <button id="mu-pronto">Já colei, tirar da tela</button>
     </div>
-    <button id="mu-ver">Mostrar a chave</button>
+    <button id="mu-ver">Mostrar a chave da caixa</button>
     <button id="mu-copiar-mcp">Copiar o endereço do conector, sem a chave</button>
     <details id="mu-mais-det"><summary>Se a Muse não tiver onde pôr a chave</summary>
     <label class="marca"><input type="checkbox" id="mu-endereco" aria-describedby="mu-endereco-d"> Aceitar a chave dentro do endereço</label>
@@ -677,7 +685,7 @@
     <div id="mu-registro"></div>
     <h3>Apagar</h3>
     <button id="mu-zerar" class="perigo">Zerar a caixa da Muse</button>
-    <button id="mu-revogar" class="perigo">Revogar a chave da Muse</button>
+    <button id="mu-revogar" class="perigo">Revogar a chave da caixa</button>
   </div>
   <button class="voltar">Voltar</button>
 </section>
@@ -2366,16 +2374,19 @@
   <p>O risco: quem estiver na sua conversa com o Claude, com as fichas destravadas, consegue publicar em seu nome. O que foi publicado aparece na hora para a pessoa, e os créditos são gastos. O Claude mostra o texto inteiro, o pedido e o que será gasto, e só publica com o seu sim. O bot avisa você de cada publicação. Desligar a caixa revoga a permissão na hora.</p>
   <h3>Relatos de problemas da loja</h3>
   <p>Na página de cada cliente há o botão Algo deu errado?, para contar um problema. O relato chega fechado, e você lê em Loja, Relatos de problemas. Se for de pagamento, créditos, resposta ou acesso à página, o bot avisa você na hora, sem o texto. Cada pessoa manda até 5 por dia.</p>
-  <p>A Muse pode fazer a triagem, mas nasce desligada: Loja, Ajustes da loja, Ponte com a Muse, Relatos. A página só diz que ela vai ler enquanto isso estiver ligado, e relato mandado com a permissão desligada não vai para ela.</p>
-  <h3>Muse na loja</h3>
-  <p>A Muse é a assistente de IA da Meta. Em Loja, Ajustes da loja, Ponte com a Muse, cada permissão se liga à parte, e todas vêm desligadas: números, relatos, ajustes da loja, pedidos, rascunhos e publicar.</p>
+  <p>A Muse pode fazer a triagem, mas nasce desligada: em Claude, Caixa da Muse, O que a Muse pode fazer, Relatos de problemas; ou, pelo outro caminho, em Loja, Ajustes da loja, Ponte da loja. A página só diz que ela vai ler enquanto isso estiver ligado, e relato mandado com a permissão desligada não vai para ela.</p>
+  <h3>As duas chaves da Muse</h3>
+  <p>A Muse é a assistente de IA da Meta, e tem dois caminhos. A caixa da Muse fica em Claude, Caixa da Muse. A chave da caixa começa com muse_ e serve para tudo: jogar, fichas, consultas e a loja inteira, com números e relatos. A ponte da loja fica em Loja, Ajustes da loja. A chave da ponte começa com ponte_ e só serve para a loja. Uma chave não vale no lugar da outra.</p>
+  <p>Uma basta. Com a caixa, ligue as funções da loja em O que a Muse pode fazer, veja se a Muse consegue ler e desligue a ponte. A caixa não perde nada. As duas ligadas também funcionam: o relato que uma marcar como triado some para a outra.</p>
+  <h3>Ponte da loja</h3>
+  <p>Em Loja, Ajustes da loja, Ponte da loja, cada permissão se liga à parte, e todas vêm desligadas: números, relatos, ajustes da loja, pedidos, rascunhos e publicar.</p>
   <p>Com Pedidos, ela lê o nome, a pergunta, o serviço, o prazo e as cartas que já saíram. Só vai pedido de quem aceitou, na página, o texto que fala da Muse, e quem está em Nunca mandar esta ficha fica de fora. Não vão áudio, contexto, nascimento, contato, cálculo de mapa nem pagamento. O que ela ler fica também com a Meta.</p>
   <p>O rascunho dela aparece no pedido, em Revisar o rascunho da Muse. A mudança que ela propõe na loja aparece na primeira tela da Loja, e você publica ou recusa. As cartas são sorteadas pela loja: ela não escolhe nem inventa carta.</p>
   <p>Publicar é a permissão de maior risco. Ela manda a resposta direto para a pessoa e gasta os créditos. A loja mostra tudo antes e pede um código, mas não tem como conferir se você disse sim na conversa. O bot avisa cada publicação, e o limite é de 20 por dia. Se a chave vazar, revogue na mesma tela.</p>
   <h3>A caixa da Muse</h3>
-  <p>Além da ponte da loja, a Muse pode ter uma caixa no conector com as mesmas funções do Claude: jogar, calcular, fichas, consultas, agenda, gerir o app e a loja. Fica em Claude, Muse. A chave, a senha e as funções são só dela, tudo vem desligado, e nada passa para a caixa do Claude.</p>
+  <p>A Muse pode ter uma caixa no conector com as mesmas funções do Claude: jogar, calcular, fichas, consultas, agenda, gerir o app e a loja, e mais duas: Números da loja e Relatos de problemas. Fica em Claude, Caixa da Muse. A chave, a senha e as funções são só dela, tudo vem desligado, e nada passa para a caixa do Claude.</p>
   <p>Ficha só vai se você marcar Autorizada para a Muse, na ficha, em Mais opções. Marque só depois de a pessoa autorizar: a Muse é da Meta, e o que ela ler fica lá. Quem veio da loja só pode ser marcado se aceitou na página o texto que fala da Muse. Desmarcar tira da caixa na hora.</p>
-  <p>O que ela pedir só entra em Buscar da Muse. O app diz a lista e pergunta antes. Descartar o que a Muse pediu joga fora. Se a chave vazar, toque em Revogar a chave da Muse: a caixa é apagada, e a do Claude continua.</p>
+  <p>O que ela pedir só entra em Buscar da Muse. O app diz a lista e pergunta antes. Descartar o que a Muse pediu joga fora. Se a chave vazar, toque em Revogar a chave da caixa: a caixa é apagada, e a do Claude continua.</p>
   <h3>Fotos das cartas na resposta da loja</h3>
   <p>Quando o pedido tem uma consulta do Ânima, ou o rascunho do Claude traz as cartas, as tiragens vão junto com a resposta. A pessoa vê a foto de cada tiragem com o nome escrito em cada carta, a lista das cartas em texto e a leitura. O texto do final vem depois, juntando tudo. O Livro de leituras em PDF leva as mesmas fotos.</p>
   <p>Vai só a foto, os nomes das cartas e o recado de cada tiragem. Anotações, o nome que está na sua ficha e o resto da consulta não vão. No pedido, em Tiragens que vão junto, você muda a leitura de cada uma, tira uma tiragem ou desmarca Levar as imagens. Tiragem que já foi não vai de novo. A foto não vence: fica na página como o texto. Para tirar, use Tirar item, no pedido.</p>

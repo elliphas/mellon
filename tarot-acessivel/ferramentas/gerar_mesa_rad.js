@@ -50,5 +50,27 @@ const TODAS = [
   ['mudou-posicao', 8, 15, { vira: 3 }],
   ['mexeu-na-calibracao', 8, 16, { tilt: (t) => [vai(t, 0.06, 1, 0), 0] }]
 ];
-module.exports = { TODAS, gravar, PASTA };
+
+/** Dedo na tela, também sintético: pontos [t, x, y, contato] como os de AreaDedo.java, em cm, a cada 8 ms com o dedo andando e a cada 40 com ele parado. onde(t): [x, y]; toca(t): 1 ou 0. */
+function dedo(s, semente, onde, toca) {
+  const n = acaso(semente), L = []; let ant = null, ultimo = -99;
+  for (let t = 0; t < s * 1000; t += 8) {
+    const c = toca ? toca(t / 1000) : 1, [x, y] = onde(t / 1000), p = [Math.round((5 + x + 0.0015 * n()) * 200) / 200, Math.round((-7 + y + 0.0015 * n()) * 200) / 200]; // a tela só vê passos de 0,05 mm
+    if (ant && ant[0] === p[0] && ant[1] === p[1] && ant[2] === c && t - ultimo < 40) continue;
+    L.push([t, p[0], p[1], c]); ant = [p[0], p[1], c]; ultimo = t;
+  }
+  return L;
+}
+const DEDOS = {
+  parada: (s) => dedo(s || 8, 21, () => [0, 0]),
+  frente: (s) => dedo(s || 8, 22, (t) => [0.1 * Math.sin(3 * t), vai(t, 1.5, 1, 1)]),
+  lado: (s) => dedo(s || 8, 23, (t) => [vai(t, 1.5, 1.2, 1), 0.1 * Math.sin(3 * t)]),
+  horario: (s) => dedo(s || 8, 24, roda(-1, 1.5, 0.9)),
+  antihorario: (s) => dedo(s || 8, 25, roda(1, 1.5, 0.9)),
+  borda: (s) => dedo(s || 8, 26, (t) => { const [x, y] = roda(-1, 2.5, 0.8)(t); return [Math.min(2, x), y]; }), // círculo grande que encosta na borda
+  atrito: (s) => dedo(s || 8, 29, (t) => [0, Math.round(vai(t, 1.5, 1, 1) / 0.15) * 0.15]), // prende e solta, de 1,5 em 1,5 mm
+  solta: (s) => dedo(s || 8, 27, (t) => [vai(t, 1.5, 1, 1), 0], (t) => (t < 1.4 ? 1 : 0)),
+  toques: (s) => dedo(s || 8, 28, (t) => [2 * Math.floor(t), 0], (t) => (t % 1 < 0.3 ? 1 : 0))
+};
+module.exports = { TODAS, gravar, PASTA, DEDOS };
 if (require.main === module) TODAS.forEach(([nome, s, sem, op]) => fs.writeFileSync(path.join(PASTA, nome + '.json'), JSON.stringify(gravar(nome, s, sem, op)).replace(/\],\[/g, '],\n[') + '\n'));

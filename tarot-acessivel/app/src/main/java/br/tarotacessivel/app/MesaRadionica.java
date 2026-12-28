@@ -20,6 +20,7 @@ import java.nio.charset.StandardCharsets;
  * Aqui só se lê; filtro, calibração e classificação ficam em web/mesa-rad-sensor.js. Para tirar: ver web/mesa-rad.js.
  * Chamadas para a página:
  *   window.mesaRadLeituras([[t,gx,gy,gz,ax,ay,az],...])  a cada 50 ms ou mais; t em ms, g em rad/s, a em m/s²
+ *   window.mesaRadDedo(...), window.mesaRadDedoSaiu(...) do dedo na tela: ver AreaDedo.java
  *   window.mesaRadParou()                                o app voltou para a frente e a leitura tinha sido cortada
  */
 class MesaRadionica implements SensorEventListener {
@@ -32,6 +33,8 @@ class MesaRadionica implements SensorEventListener {
     private final Sensor giro, acel;
     private HandlerThread fio;
     private boolean cortada = false;
+    /** Caminho D, o dedo na tela. Só na thread da interface. */
+    private final AreaDedo dedo;
     // só o fio do sensor mexe daqui para baixo, depois de ligado
     private final float[] a = new float[3];
     private boolean temA;
@@ -40,14 +43,15 @@ class MesaRadionica implements SensorEventListener {
 
     MesaRadionica(MainActivity tela) {
         this.tela = tela;
+        dedo = new AreaDedo(tela);
         sm = (SensorManager) tela.getSystemService(Context.SENSOR_SERVICE);
         giro = sm == null ? null : sm.getDefaultSensor(Sensor.TYPE_GYROSCOPE);
         acel = sm == null ? null : sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
         // o app saiu da frente: solta o sensor sozinho, sem precisar de nada na MainActivity
         tela.getLifecycle().addObserver((LifecycleEventObserver) (dono, ev) -> {
-            if (ev == Lifecycle.Event.ON_PAUSE) { if (parar()) cortada = true; }
+            if (ev == Lifecycle.Event.ON_PAUSE) { if (parar() | dedo.aberta()) cortada = true; dedo.fechar(null); }
             else if (ev == Lifecycle.Event.ON_RESUME && cortada) { cortada = false; tela.js("window.mesaRadParou && window.mesaRadParou()"); }
-            else if (ev == Lifecycle.Event.ON_DESTROY) parar();
+            else if (ev == Lifecycle.Event.ON_DESTROY) { parar(); dedo.fechar(null); }
         });
     }
 
@@ -77,6 +81,13 @@ class MesaRadionica implements SensorEventListener {
     }
 
     @JavascriptInterface public void desligar() { parar(); }
+
+    // ---------- Caminho D: o dedo na tela (AreaDedo.java) ----------
+    /** Abre a área. O limite, em ms, fecha sozinho, mesmo que a página trave. */
+    @JavascriptInterface public String dedoAbrir(int limiteMs) { tela.runOnUiThread(() -> dedo.abrir(limiteMs)); return ""; }
+    @JavascriptInterface public void dedoFechar() { tela.runOnUiThread(() -> dedo.fechar(null)); }
+    /** Com a área aberta, a página fica fora do alcance do leitor de tela: a fala sai por ela. */
+    @JavascriptInterface public void dedoDizer(String texto, boolean urgente) { tela.runOnUiThread(() -> dedo.dizer(texto, urgente)); }
 
     /** Devolve se estava ligado. */
     private synchronized boolean parar() {
