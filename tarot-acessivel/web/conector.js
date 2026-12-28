@@ -73,9 +73,8 @@ function cnCampos(q) {
   return c;
 }
 
-/** Aplica uma revisão pronta. O que foi mudado nos dois lados só troca se a pessoa confirmar. */
-async function cnAplicar(q, revisao) {
-  const envio = cnEnviadas()[q.id];
+/** Aplica uma revisão pronta. O que foi mudado nos dois lados só troca se a pessoa confirmar. envio e guardarEnvio: da caixa de onde ela veio. */
+async function cnAplicar(q, revisao, envio = cnEnviadas()[q.id], guardarEnvio = cnGuardarEnvio) {
   const agora = cnCampos(q), mudancas = [];
   Object.entries(revisao.campos || {}).forEach(([k, v]) => mudancas.push({ chave: k, campo: k, valor: v }));
   Object.entries(revisao.itens || {}).forEach(([id, campos]) => Object.entries(campos).forEach(([k, v]) => mudancas.push({ chave: id + '|' + k, id, campo: k, valor: v })));
@@ -101,7 +100,7 @@ async function cnAplicar(q, revisao) {
   csSalvarQ();
   const aplicadas = Object.assign({}, antes);
   mudancas.forEach((m) => { aplicadas[m.chave] = m.valor; });
-  cnGuardarEnvio(q.id, { campos: cnCampos(q), vista: revisao.quando, aplicadas });
+  guardarEnvio(q.id, { campos: cnCampos(q), vista: revisao.quando, aplicadas });
   return feitas;
 }
 
@@ -203,16 +202,16 @@ async function cnTirarBaralho(id) { await cnPedir('DELETE', '/api/baralho/' + id
 
 const CN_BD_AJUDA = $('bd-claude-exp').textContent;
 let cnMandandoBaralho = false;
-/** Manda nomes, descrições e só as fotos novas ou mudadas. Se cair no meio, mandar de novo continua de onde parou. */
-async function cnMandarBaralho(b) {
+/** Manda nomes, descrições e só as fotos novas ou mudadas. Se cair no meio, mandar de novo continua de onde parou. pedir e anotar: da caixa para onde vai. */
+async function cnMandarBaralho(b, pedir = cnPedir, anotar = cnAnotarBaralho) {
   const cartas = cartasDoMonte(b), versao = (c) => String(b.fotos[c.id].v || 1);
-  const r = await cnPedir('PUT', '/api/baralho/' + b.id, { nome: b.nome, prop: b.proporcao, cartas: cartas.map((c) => ({ id: c.id, nome: c.nome, descricao: c.descricao || '', grupo: grupoDaCarta(b, c), foto: temFoto(b, c) })) });
-  cnAnotarBaralho(b.id, Date.now());
+  const r = await pedir('PUT', '/api/baralho/' + b.id, { nome: b.nome, prop: b.proporcao, cartas: cartas.map((c) => ({ id: c.id, nome: c.nome, descricao: c.descricao || '', grupo: grupoDaCarta(b, c), foto: temFoto(b, c) })) });
+  anotar(b.id, Date.now());
   const faltam = cartas.filter((c) => temFoto(b, c) && r.fotos[c.id] !== versao(c));
   let ruins = 0;
   for (const [i, c] of faltam.entries()) {
     const foto = await blobDaImagem(urlCarta(b, c), 700);
-    if (foto) await cnPedir('PUT', '/api/baralho/' + b.id + '/foto/' + c.id + '?v=' + encodeURIComponent(versao(c)), foto);
+    if (foto) await pedir('PUT', '/api/baralho/' + b.id + '/foto/' + c.id + '?v=' + encodeURIComponent(versao(c)), foto);
     else ruins++;
     if ((i + 1) % 10 === 0 && i + 1 < faltam.length) falar('Foto ' + (i + 1) + ' de ' + faltam.length + '.');
   }

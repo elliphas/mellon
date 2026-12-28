@@ -86,7 +86,9 @@ export async function proporAjustes(loja, { p, corpo }) {
 }
 
 // ---------------------------------------------------------------- pedidos sem resposta
-const aceitou = (c) => !!(c && c.aceite && c.aceite.versao >= LJ_PRIVACIDADE_MUSE);
+export const aceitou = (c) => !!(c && c.aceite && c.aceite.versao >= LJ_PRIVACIDADE_MUSE);
+/** As publicações da Muse, pela ponte ou pela caixa dela no conector, somam num limite só. */
+export const contarPublicacao = (loja) => loja.frearGuardado('ponte:publicar', PUBLICAR_DIA, DIA, 'O limite é de ' + PUBLICAR_DIA + ' publicações por dia pela Muse. As outras, a pessoa publica no Ânima.');
 /** Os pedidos que a Muse pode ver: o app mandou, a pessoa aceitou o texto que fala dela e ainda não há resposta. */
 async function visiveis(loja) {
   const r = [], fora = [];
@@ -192,7 +194,7 @@ export async function publicarResposta(loja, ctx) {
   ctx.nota('mostrar a resposta do pedido ' + curto(x.p.id) + ', antes de publicar');
   const falta = await duasEtapas(loja, ctx.p, ctx.corpo, 'publicar', conteudo(x), Object.assign({}, x.previa, { sera_gasto }), 'Mostre à pessoa o pedido, o que será gasto e a resposta inteira, sem resumir. Diga que vai para a página do cliente na hora e que não tem volta.'); if (falta) return falta;
   ctx.nota('publicar a resposta do pedido ' + curto(x.p.id));
-  await loja.frearGuardado('ponte:publicar', PUBLICAR_DIA, DIA, 'O limite é de ' + PUBLICAR_DIA + ' publicações por dia pela ponte. As outras, a pessoa publica no Ânima.');
+  await contarPublicacao(loja);
   const { bytes, faltaram } = await montarResposta(loja, x); await loja.publicarDoClaude(x.p, bytes, { via: 'muse', quem: 'A Muse' });
   return { area: 'publicar', publicado: true, pedido: curto(x.p.id), para: x.c.nome, gasto: sera_gasto, cartas_sem_foto: faltaram, aviso: 'Já está na página do cliente. O bot avisou quem atende.' };
 }

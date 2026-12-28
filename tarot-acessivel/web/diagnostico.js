@@ -5,6 +5,19 @@
 // ou, se não houver, a mais nova que existir.
 // Cada item: [texto, aviso]. O aviso diz o que já foi conferido e onde.
 const DIAG_LISTAS = {
+  '1.78': [
+    ['Caixa da Muse no conector (novo)', [
+      ['Claude, Muse: a tela diz que está desligada e explica o risco. Criar a caixa e a chave pergunta antes, e a chave some ao sair da tela.', 'testado no navegador, com servidor local; aparelho, TalkBack e NVDA não testados'],
+      ['Criar a senha da Muse com a mesma senha do Claude: o app recusa.', 'testado no navegador, com servidor local; aparelho, TalkBack e NVDA não testados'],
+      ['O que a Muse pode fazer: todas desligadas. Ligar todas não liga as da loja.', 'testado no navegador, com servidor local; aparelho, TalkBack e NVDA não testados'],
+      ['Na ficha, Mais opções, Autorizada para a Muse: vem desmarcada, explica o risco e pergunta. Com Nunca mandar esta ficha, não deixa marcar.', 'testado no navegador, com servidor local; aparelho, TalkBack e NVDA não testados'],
+      ['Com Mandar as fichas autorizadas ligado, só a ficha marcada chega à Muse. O nome de outra pessoa com ficha sai tapado.', 'testado com servidor de mentira; Cloudflare e Muse não testados'],
+      ['A Muse pede uma correção: ela não aparece em Buscar do Claude. Buscar da Muse lista o pedido e pergunta; Agora não deixa tudo esperando.', 'testado com servidor de mentira; Cloudflare e Muse não testados'],
+      ['Desmarcar a ficha: a Muse para de ler na hora. O Claude continua com a dele.', 'testado com servidor de mentira; Cloudflare e Muse não testados'],
+      ['Pedidos da loja para a Muse: só o de quem aceitou o texto. Publicar pede o Telegram ligado ao bot, e o bot diz que foi a Muse.', 'testado com servidor de mentira; Cloudflare e Muse não testados'],
+      ['Zerar a caixa da Muse e Revogar a chave: a do Claude não muda.', 'testado com servidor de mentira; Cloudflare e Muse não testados']
+    ]]
+  ],
   '1.76': [
     ['Muse na loja: ajustes, pedidos, rascunhos e publicar (novo)', [
       ['Página de cliente, depois de publicar a loja: ela pede de novo o aceite do uso dos dados. O texto diz que a Muse, da Meta, pode ler o nome e a pergunta.', 'testado no navegador, com servidor local; aparelho, TalkBack e NVDA não testados'],

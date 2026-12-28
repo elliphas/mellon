@@ -194,6 +194,7 @@ function ir(nome, semPilha) {
   if (dialogoAberto) dialogoAberto.close();
   if (telaAtual === 'sozinha' && nome !== 'sozinha') soloSair();
   if (telaAtual === 'loja-ponte' && nome !== 'loja-ponte') pnEsquecer(); // a chave da ponte não fica na tela (loja-ponte.js)
+  if (telaAtual === 'muse' && nome !== 'muse') muEsquecer(); // nem a chave da Muse (conector-muse.js)
   if (telaAtual === 'claude-celular' && nome !== 'claude-celular') cxEsquecer(); // nem o endereço nem a senha digitados (conector-celular.js)
   if (telaAtual === 'iching' && nome !== 'iching') pararSensor();
   if (telaAtual === 'oraculos' && nome !== 'oraculos') pararSensor();

@@ -40,8 +40,8 @@ function gaOculto() {
   return (o, id) => ids.has(id) || (nomes.length > 0 && ((t) => nomes.some((n) => t.includes(n)))(csSemAcento(JSON.stringify(o))));
 }
 const gaCobrancaVer = (l, c) => ({ id: c.id, tiragem_id: l.id, tiragem: l.tiragem.nome, cliente: l.cliente || '', criada: fcDataHora(c.criada), tipo: c.tipo, valor: c.valor, jeito: c.jeito, situacao: c.status, paga_em: c.paga ? fcDataHora(c.paga) : undefined, descricao: c.desc || undefined });
-function gaRetrato() {
-  const oculto = gaOculto(), notas = fcOpc().notas, ajustes = {}, vistas = new Set();
+function gaRetrato(oculto = gaOculto(), notas = fcOpc().notas) {
+  const ajustes = {}, vistas = new Set();
   CF_AJUSTES.forEach((a) => { const v = gaLer(a.id); if (v !== undefined) ajustes[a.id] = v; });
   const tiragens = [leitura].concat(historico).filter((h) => h && h.id && h.tiragem && (h.cartas || []).some(Boolean) && !vistas.has(h.id) && vistas.add(h.id) && !oculto(h, h.consulenteId));
   const pagina = (p, i) => Object.assign({ pagina: i + 1, tipo: p.tipo, titulo: p.titulo || '' }, p.tipo === 'capa' ? { subtitulo: p.subtitulo || '', cliente: p.cliente || '' } : { texto: p.texto || '' }, p.tipo === 'carta' ? { carta: p.carta.nome + (p.carta.inv ? ' (invertida)' : '') } : p.tipo === 'tiragem' && p.leitura ? { tiragem: p.leitura.tiragem.nome } : {});
@@ -87,6 +87,7 @@ function gaJuntar(fica, some) {
   if (difere.length) partes.push('Na ficha juntada: ' + difere.join(', ') + '.');
   fica.notas = partes.filter(Boolean).join('\n\n');
   if (some.semClaude) fica.semClaude = true; // quem não podia ir continua sem ir
+  muJuntou(fica, some); // autorizada para a Muse, só se as duas estavam
   fica.criado = Math.min(fica.criado || Date.now(), some.criado || Date.now());
   consultas.forEach((q) => { if (q.consulenteId === some.id) q.consulenteId = fica.id; });
   const passar = (h) => { if (h && h.consulenteId === some.id) { h.consulenteId = fica.id; if (h.cliente === some.nome) h.cliente = fica.nome; if (h.nomeCompleto === some.nome) h.nomeCompleto = fica.nome; } };
@@ -122,9 +123,9 @@ function gaApagarLa(ids) {
   if (fcCofre()) ids.filter((i) => i !== CS_EU).forEach((i) => cnPedir('DELETE', '/api/consulta/' + i).catch(() => {}));
 }
 const apagarConsulenteAntesGerir = csApagarConsulente;
-csApagarConsulente = function (c) { const ids = csConsultasDe(c.id).map((q) => q.id); apagarConsulenteAntesGerir(c); gaApagarLa(ids); };
+csApagarConsulente = function (c) { const ids = csConsultasDe(c.id).map((q) => q.id); apagarConsulenteAntesGerir(c); gaApagarLa(ids); muSaiu(c.id, ids); };
 const apagarConsultaAntesGerir = csApagarConsulta;
-csApagarConsulta = function (q) { apagarConsultaAntesGerir(q); gaApagarLa([q.id]); };
+csApagarConsulta = function (q) { apagarConsultaAntesGerir(q); gaApagarLa([q.id]); muSaiu('', [q.id]); };
 
 // ---------------------------------------------------------------- aplicar os pedidos
 const gaMesmo = (a, b) => JSON.stringify(a === undefined || a === null ? '' : a) === JSON.stringify(b === undefined || b === null ? '' : b);
@@ -174,7 +175,7 @@ function gaEstilo(m, e) {
   Object.assign(m.estilo, e, t ? { fundo: t.fundo, texto: t.texto, destaque: t.destaque } : {});
 }
 /** Baralho que o Claude já usa: vai de novo, com os nomes certos. */
-async function gaReenviar(id) { const b = acharBaralho(id); if (!b || !cnBaralhos()[id] || cnMandandoBaralho) return; cnMandandoBaralho = true; try { await cnMandarBaralho(b); } catch (e) { /* o botão Atualizar no Claude continua lá */ } finally { cnMandandoBaralho = false; } }
+async function gaReenviar(id) { await muReenviar(id); const b = acharBaralho(id); if (!b || !cnBaralhos()[id] || cnMandandoBaralho) return; cnMandandoBaralho = true; try { await cnMandarBaralho(b); } catch (e) { /* o botão Atualizar no Claude continua lá */ } finally { cnMandandoBaralho = false; } }
 const gaPerguntar = (p, sim, extra) => perguntar((p.deMuse ? 'A Muse propôs: ' : 'O Claude pediu: ') + p.frase + (extra ? ' ' + extra : ''), { sim, nao: 'Não fazer' });
 function gaCobranca(p) {
   const l = [leituraNaMesa, leitura].concat(historico).find((h) => h && (h.cobrancas || []).some((c) => c.id === p.alvo));
@@ -212,7 +213,7 @@ const GA_OPS = {
     if (antes.data) { const t = gaTempo(antes.data); antes.data = Math.floor(t / 60000) === Math.floor(q.data / 60000) ? q.data : t; } // o Claude conhece até o minuto
     antes.consulenteId = antes.consulenteId ? gaFicha(antes.consulenteId) : q.consulenteId;
     antes.encerrada = !!q.encerrada;
-    const r = await gaCampos({ valores: v, antes }, 'a consulta de ' + csNomeDe(q) + ', ' + csData(q.data), (k) => (k === 'encerrada' ? !!q.encerrada : q[k]), (k, x) => {
+    const r = await gaCampos({ valores: v, antes, deMuse: p.deMuse }, 'a consulta de ' + csNomeDe(q) + ', ' + csData(q.data), (k) => (k === 'encerrada' ? !!q.encerrada : q[k]), (k, x) => {
       if (k === 'encerrada') { q.encerrada = x ? Date.now() : 0; if (x && consultaAtivaId === q.id) csDefinirAtiva(null); return; }
       if (k === 'data') { const d = x - q.data; historico.forEach((h) => { if (h.consultaId === q.id) h.data += d; }); q.itens.forEach((i) => { i.data += d; }); }
       if (k === 'consulenteId') { const de = csConsulente(q.consulenteId), para = csConsulente(x); historico.forEach((h) => { if (h.consultaId !== q.id) return; h.consulenteId = x; if (!h.cliente || (de && h.cliente === de.nome)) h.cliente = para.nome; if (!h.nomeCompleto || (de && h.nomeCompleto === de.nome)) h.nomeCompleto = para.nome; }); }
@@ -255,7 +256,7 @@ const GA_OPS = {
   'baralho.cartas': async (p) => {
     const b = gaBaralho(p.alvo), carta = (ch) => acharCarta(b, ch.split('|')[0]), v = Object.fromEntries(Object.entries(p.valores).filter(([ch]) => carta(ch)));
     if (!Object.keys(v).length) gaFalta('essas cartas não estão mais no baralho');
-    const r = await gaCampos({ valores: v, antes: p.antes }, b.nome, (ch) => carta(ch)[ch.split('|')[1]], (ch, x) => { const [id, campo] = ch.split('|'); carta(ch)[campo] = x; if (b.embutido) (nomesEmbutidos[b.id] = nomesEmbutidos[b.id] || {})[id] = x; }, (ch) => carta(ch).nome + ', ' + (ch.endsWith('|nome') ? 'nome' : 'descrição'));
+    const r = await gaCampos({ valores: v, antes: p.antes, deMuse: p.deMuse }, b.nome, (ch) => carta(ch)[ch.split('|')[1]], (ch, x) => { const [id, campo] = ch.split('|'); carta(ch)[campo] = x; if (b.embutido) (nomesEmbutidos[b.id] = nomesEmbutidos[b.id] || {})[id] = x; }, (ch) => carta(ch).nome + ', ' + (ch.endsWith('|nome') ? 'nome' : 'descrição'));
     if (b.embutido) guardar('tarot.nomesEmbutidos', nomesEmbutidos); else salvarBaralho(b);
     carregarBaralhos(); if (!b.embutido) await gaReenviar(p.alvo); return r;
   },
@@ -368,35 +369,38 @@ const GA_OPS = {
 };
 /** De que consulta fala um pedido, ou vazio se não é de consulta. */
 const gaDaConsulta = (p) => (/^consulta\./.test(p.op) ? p.alvo : /^item\./.test(p.op) ? p.consulta : '');
+/** De onde vêm os pedidos. A caixa da Muse tem a sua (conector-muse.js): pode(p) devolve o motivo se o pedido não pode entrar. */
+const GA_CLAUDE = { k: () => fcCofre().k, ligada: (id) => fnLigada(id), pedir: (...a) => cnPedir(...a), sincronizar: () => fnSincronizar(), pode: () => '', onde: 'Claude, O que o Claude pode fazer' };
 /** Aplica os pedidos, um a um. Devolve as frases do que aconteceu. */
-async function gaReceberPedidos(l) {
-  if (l.length) await fnSincronizar().catch(() => {}); // a função pode ter sido ligada ou desligada na conversa
+async function gaReceberPedidos(l, caixa = GA_CLAUDE) {
+  if (l.length) await caixa.sincronizar().catch(() => {}); // a função pode ter sido ligada ou desligada na conversa
   const f = [], fizemos = [], conta = { recusado: 0, outro: 0, desligada: 0, ruim: 0, deLa: 0 }, parados = new Set(), cel = !!cnCel();
   for (const x of l.sort((a, b) => a.quando - b.quando)) {
-    let p; try { p = await cofreDecifrar(fcCofre().k, x.cif); } catch (e) { conta.ruim++; continue; }
+    let p; try { p = await cofreDecifrar(caixa.k(), x.cif); } catch (e) { conta.ruim++; continue; }
+    if (caixa.muse) p.deMuse = true; else delete p.deMuse;
     // no conector do celular, este computador só aplica o que é das consultas que ele mandou; e o celular deixa essas para cá
     const de = gaDaConsulta(p), minha = cel && cnMinha(de);
     if (cel ? !minha : cnDeComputador(de)) { conta.deLa++; continue; }
     if (minha) { if (p.op.startsWith('consulta.')) p.alvo = minha; else p.consulta = minha; cnCelMeus.add('/api/pedido/' + x.id); }
     if (p.perfil && p.perfil !== perfilId && perfis.some((y) => y.id === p.perfil)) { conta.outro++; continue; }
     if (!GA_OPS[p.op]) { f.push('Um pedido precisa de uma versão mais nova do Ânima: ' + p.frase); continue; }
-    if (!fnLigada(p.funcao)) { conta.desligada++; continue; }
+    if (!caixa.ligada(p.funcao)) { conta.desligada++; continue; }
     if (parados.has(p.op)) continue; // na ordem: o seguinte espera o que não entrou
     const feitos = guardado(GA_FEITOS, {});
     if (!feitos[x.id]) {
       let r;
-      try { r = await GA_OPS[p.op](p); } catch (e) { if (e instanceof GaDepois) { parados.add(p.op); f.push('Ainda não entrou: ' + p.frase + ' ' + e.message + ' Continua esperando. Busque de novo depois.'); continue; } r = 'erro'; f.push('Não fiz: ' + p.frase + ' Motivo: ' + (e instanceof GaErro ? '' : 'erro do app, ') + e.message + '.'); }
+      try { const nao = caixa.pode(p); if (nao) gaFalta(nao); r = await GA_OPS[p.op](p); } catch (e) { if (e instanceof GaDepois) { parados.add(p.op); f.push('Ainda não entrou: ' + p.frase + ' ' + e.message + ' Continua esperando. Busque de novo depois.'); continue; } r = 'erro'; f.push('Não fiz: ' + p.frase + ' Motivo: ' + (e instanceof GaErro ? '' : 'erro do app, ') + e.message + '.'); }
       if (r === 'feito') fizemos.push(p.frase); else if (r === 'recusado') conta.recusado++;
       feitos[x.id] = Date.now();
       guardar(GA_FEITOS, Object.fromEntries(Object.entries(feitos).sort((a, b) => b[1] - a[1]).slice(0, 300)));
     }
-    await cnPedir('DELETE', '/api/pedido/' + x.id);
+    await caixa.pedir('DELETE', '/api/pedido/' + x.id);
   }
   if (fizemos.length) f.unshift(csPlural(fizemos.length, 'mudança feita', 'mudanças feitas') + ': ' + fizemos.slice(0, 3).join(' ') + (fizemos.length > 3 ? ' E mais ' + (fizemos.length - 3) + '.' : ''));
   if (conta.recusado) f.push(csPlural(conta.recusado, 'mudança não feita', 'mudanças não feitas') + ', como você escolheu');
   if (conta.outro) f.push(csPlural(conta.outro, 'mudança é', 'mudanças são') + ' de outro perfil. Abra o outro perfil e busque lá');
   if (conta.deLa) f.push(csPlural(conta.deLa, 'mudança pedida espera', 'mudanças pedidas esperam') + (cel ? ' o celular. Busque lá' : ' o computador que mandou a consulta. Busque lá'));
-  if (conta.desligada) f.push(csPlural(conta.desligada, 'mudança espera', 'mudanças esperam') + ' uma função desligada em Claude, O que o Claude pode fazer');
+  if (conta.desligada) f.push(csPlural(conta.desligada, 'mudança espera', 'mudanças esperam') + ' uma função desligada em ' + caixa.onde);
   if (conta.ruim) f.push(csPlural(conta.ruim, 'mudança não abriu', 'mudanças não abriram') + ' com a sua senha');
   return f.map((t) => t.replace(/\.$/, ''));
 }

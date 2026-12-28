@@ -86,7 +86,7 @@ async function montar() {
 async function montarConector(Guarda, atenderLoja) {
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'conector-')), gerado = path.join(CON, 'dados-gerados.mjs'), havia = fs.existsSync(gerado);
   execFileSync('node', [path.join(CON, 'preparar.js')]);
-  ['dados-gerados.mjs', 'gerir.mjs'].forEach((f) => fs.copyFileSync(path.join(CON, f), path.join(tmp, f)));
+  ['dados-gerados.mjs', 'gerir.mjs', 'muse.mjs'].forEach((f) => fs.copyFileSync(path.join(CON, f), path.join(tmp, f)));
   if (!havia) fs.unlinkSync(gerado);
   fs.copyFileSync(path.join(CON, 'conector.js'), path.join(tmp, 'conector.mjs'));
   const { default: worker, Caixa } = await import(path.join(tmp, 'conector.mjs')), caixas = {}, env = {}, estado = { fora: false };

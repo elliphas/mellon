@@ -68,7 +68,7 @@ const ljLista = (l) => ljEl('ul', { classe: 'lista' }, l.map((x) => ljEl('li', {
 /** Traz tudo do servidor e redesenha a tela aberta. */
 async function ljAtualizar() {
   const d = await ljPedir('GET', '');
-  lj.dados = d; lj.quando = Date.now(); ljBotaoInicio(); lcQuieto(); pmQuieto();
+  lj.dados = d; lj.quando = Date.now(); ljBotaoInicio(); lcQuieto(); pmQuieto(); muQuieto(true);
   if (LJ_TELAS[telaAtual]) await LJ_TELAS[telaAtual]();
 }
 async function ljFazer(o, antes) { const r = await ljAgir(o); if (antes) antes(); await ljAtualizar(); falar(r.texto); return r; }
@@ -611,13 +611,13 @@ ljTravar('la-tg-ligar', async () => { const r = await ljPedir('POST', '/codigo')
 $('la-tg-copiar').onclick = async () => { try { await navigator.clipboard.writeText($('la-tg-comando').value); falar('Copiado. Cole na conversa com o bot.'); } catch (e) { A.mandarTexto($('la-tg-comando').value); } };
 ljTravar('la-tg-desligar', async () => { if (!(await perguntar('Desligar o seu Telegram? O bot para de avisar e de obedecer.', { sim: 'Desligar' }))) return; await ljPedir('DELETE', '/telegram'); $('la-tg-caixa').hidden = true; await ljAtualizar(); falar('Telegram desligado.'); });
 ljTravar('la-bot', async () => { const r = await ljPedir('POST', '/bot'); await ljAtualizar(); falar(r.aviso || 'Bot ligado: ' + r.bot + '.'); });
-const ljEsquecer = () => { [LJ_CHAVE, LJ_FICHAS, LC_RASC, LP_PEDIU, PN_HA, PN_PAR].forEach((k) => localStorage.removeItem(k)); fnLojaDesligar(); lcQuieto(); $('lq-texto').value = ''; Object.assign(lj, { dados: null, abertos: new Map(), refs: {}, textos: {}, textoDe: '', doClaude: '', postos: {}, calc: new Map(), lugares: {}, semCalc: {}, item: null, link: null, mes: '' }); ljAjustesDe = ljAparenciaDe = ljAvulsoDe = ''; ljBotaoInicio(); pilha.length = 0; pilha.push('inicio'); ir('loja', true); };
+const ljEsquecer = () => { [LJ_CHAVE, LJ_FICHAS, LC_RASC, LP_PEDIU, PN_HA, PN_PAR].forEach((k) => localStorage.removeItem(k)); fnLojaDesligar(); muLojaDesligar(); lcQuieto(); $('lq-texto').value = ''; Object.assign(lj, { dados: null, abertos: new Map(), refs: {}, textos: {}, textoDe: '', doClaude: '', postos: {}, calc: new Map(), lugares: {}, semCalc: {}, item: null, link: null, mes: '' }); ljAjustesDe = ljAparenciaDe = ljAvulsoDe = ''; ljBotaoInicio(); pilha.length = 0; pilha.push('inicio'); ir('loja', true); };
 ljTravar('la-encerrar', async () => {
   const t = await perguntar('Encerrar a loja e apagar tudo do servidor: clientes, saldos, pedidos, respostas e vendas. Os links dos clientes param de abrir. Não dá para desfazer. Se só quer descansar, use Pausar.', { campo: true, rotulo: 'Para confirmar, escreva encerrar', sim: 'Encerrar' });
   if (t === null) return; if (semAcento(t) !== 'encerrar') throw new Error('Não encerrei. Escreva encerrar para confirmar.');
   await ljPedir('DELETE', ''); ljEsquecer(); falar('Loja encerrada. Nada mais está no servidor.');
 });
-ljTravar('la-esquecer', async () => { if (!(await perguntar('Tirar a loja só deste aparelho? Ela continua no ar. Para voltar a cuidar dela, ligue de novo com o token do bot.', { sim: 'Tirar daqui' }))) return; if (guardado(LC_CRED, null)) await lcRevogar(); await pnLargar(); ljEsquecer(); falar('Tirei deste aparelho. A loja continua no ar.'); });
+ljTravar('la-esquecer', async () => { if (!(await perguntar('Tirar a loja só deste aparelho? Ela continua no ar. Para voltar a cuidar dela, ligue de novo com o token do bot.', { sim: 'Tirar daqui' }))) return; if (guardado(LC_CRED, null)) await lcRevogar(); await muLojaSair(); await pnLargar(); ljEsquecer(); falar('Tirei deste aparelho. A loja continua no ar.'); });
 
 Object.keys(LJ_TELAS).forEach((t) => { PREPARAR[t] = () => ljAbrir(t); });
 $('b-inicio-loja').onclick = () => ir('loja');
@@ -625,6 +625,6 @@ const prepararInicioAntesLoja = PREPARAR.inicio;
 PREPARAR.inicio = () => {
   prepararInicioAntesLoja(); ljBotaoInicio(); if (LC_ENVIOS.some((e) => !lcVai(e.id))) lcQuieto(); // ainda por tirar do conector
   // na tela inicial confere sozinha, calada, no máximo a cada 5 minutos
-  if (ljEu() && Date.now() - lj.quando > 300000 && !window.__lojaParada) { lj.quando = Date.now(); ljPedir('GET', '').then((d) => { lj.dados = d; ljBotaoInicio(); lcQuieto(); pmQuieto(); }).catch(() => {}); }
+  if (ljEu() && Date.now() - lj.quando > 300000 && !window.__lojaParada) { lj.quando = Date.now(); ljPedir('GET', '').then((d) => { lj.dados = d; ljBotaoInicio(); lcQuieto(); pmQuieto(); muQuieto(true); }).catch(() => {}); }
 };
 ljBotaoInicio();
