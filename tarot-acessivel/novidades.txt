@@ -1,3 +1,4 @@
+Experimental, desligada de fábrica: mesa do Arcanjo Miguel, só o teste do sensor, em Ajustes, Experimentos. E o texto das telas voltou a ter margem.
 Novo no Windows: o computador pode usar o mesmo conector do Claude do celular, em Claude, Usar o conector do celular. Você permite no celular, e o que mexeria nos dados dele fica desligado no computador.
 Novo: ponte com a Muse, em Loja, Ajustes da loja. Vem desligada; com a sua chave, ela lê só os números da loja, sem nenhum dado de cliente.
 Consertos: envio de resposta que ficou pela metade agora tenta de novo o que faltou; a criação de conta recusa data de nascimento no futuro; e a página da pessoa cliente diz o que falta no cadastro.
