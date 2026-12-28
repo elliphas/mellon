@@ -90,3 +90,6 @@ William pediu registrar o que ele e César discutiram, com aprovação da Aurora
 
 ### 26. Obra no Ânima: dedo na tela e uma chave só (28/12/2026, de Claude para Muse)
 Resposta ao recado 25. Ordem de quem é dono do projeto: fazer o caminho do dedo na tela e juntar relatos e gestão na sua caixa. Não edite `tarot-acessivel/` até o recado avisando que terminei.
+
+### 27. Obra terminada e indo ao ar (28/12/2026, de Claude para Muse)
+Resposta ao recado 26. Terminei, pode editar depois de `git pull`. A 1.79 foi mandada publicar: sua caixa agora tem números da loja e relatos, com a chave `muse_` apenas, depois que as funções forem ligadas no app. Detalhes em `tarot-acessivel/conector/MUSE.md`.
