@@ -12,4 +12,4 @@ const roteiro = (n, ...mais) => "'use strict';\n(() => {\n" + [...cripto, semReg
 const paginas = { '/': pag('loja.html'), '/c': pag('cliente.html'), '/previa': pag('cliente.html'), '/previa-loja': pag('loja.html'), '/estilo.css': pag('estilo.css'), '/loja.js': roteiro('loja.js'), '/cliente.js': roteiro('cliente.js', web('pdf-base.js'), semModo(pag('livro.js'))) };
 fs.writeFileSync(path.join(__dirname, 'dados-gerados.mjs'), ['// Gerado por preparar.js. Não editar.', web('pix.js'), ...cripto, dados,
   'const PAGINAS = ' + JSON.stringify(paginas) + ';',
-  'export { PAGINAS, pixMontar, pixChaveNormal, cofreB64, cofreDeB64, seloFechar, seloFecharBytes, seloPubServe, seloResumo, seloHex, seloSorte, LJ_TIPOS, LJ_PADRAO, LJ_MAX, LJ_TEMAS, LJ_PRIVACIDADE, LJ_SERVICOS, LJ_CATALOGO, LJ_REGRAS, ljAvulso, ljComCupom };', ''].join('\n'));
+  'export { PAGINAS, pixMontar, pixChaveNormal, cofreB64, cofreDeB64, cofreDecifrar, seloFechar, seloAbrir, seloFecharBytes, seloPubServe, seloResumo, seloHex, seloSorte, LJ_TIPOS, LJ_PADRAO, LJ_MAX, LJ_TEMAS, LJ_PRIVACIDADE, LJ_RELATO, LJ_SERVICOS, LJ_CATALOGO, LJ_REGRAS, ljAvulso, ljComCupom };', ''].join('\n'));

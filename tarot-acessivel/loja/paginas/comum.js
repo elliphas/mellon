@@ -100,6 +100,7 @@ function mostrarPrivacidade(caixa, l) {
     'Você não precisa de Telegram. Se escolher mandar a pergunta em áudio pelo bot, o áudio passa pelo Telegram, e quem atende ouve por lá ou no Ânima.',
     'Depoimento é opcional e só vai para a página da loja se você autorizar. Diferente das perguntas, ele fica guardado sem cifra.',
     'O Livro de leituras é montado no seu aparelho, só com as suas perguntas e o que foi publicado como resposta para você. Ele nunca leva anotações de quem atende.',
+    'Em Algo deu errado?, o seu relato é fechado no seu aparelho, e quem atende lê. Se a triagem por inteligência artificial estiver ligada, a página avisa antes de você enviar: a Muse, da empresa Meta, lê também, para separar os problemas. Ela recebe o que você escreveu, onde foi, o tipo de tela, a data e um número. O seu nome, o contato e os seus pedidos não vão, e o que parece contato, link, código ou data é tapado antes. O servidor só abre o texto na hora de entregar a ela. O problema, com outras palavras e sem dizer de quem veio, pode entrar na lista pública de defeitos do aplicativo.',
     'O servidor fica na Cloudflare. Nada é vendido nem usado para propaganda.',
     'Quem atende pode copiar o seu cadastro e o seu pedido para uma ficha de atendimento, no aplicativo Ânima.',
     'Você pode corrigir, baixar ou apagar os seus dados quando quiser, na sua página, em Minha conta. Fica só o registro da venda, com data e valor, sem o seu nome.'

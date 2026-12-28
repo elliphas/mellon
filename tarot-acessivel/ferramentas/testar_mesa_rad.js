@@ -87,7 +87,7 @@ async function tela() {
     p.erros = []; p.on('pageerror', (e) => p.erros.push(String(e).split('\n')[0]));
     if (antes) await antes(p);
     await p.goto(url); await p.waitForTimeout(1000);
-    await p.evaluate(() => { const f = MesaRad.FABRICA; f.falaMs = 0; f.vibraMs = 50; f.calibrar.esperaMs = 50; f.teste.esperaMs = 300; window.__ditos = []; const a = window.falar; window.falar = (t, u) => { __ditos.push(t); return a(t, u); }; });
+    await p.evaluate(() => { const f = MesaRad.FABRICA; f.espera.letraMs = 0; f.espera.antesMs = 300; f.vibraMs = 50; window.__ditos = []; const a = window.falar; window.falar = (t, u) => { __ditos.push(t); return a(t, u); }; });
     await p.addScriptTag({ content: auditar.toString() + '\n' + auditarDocumento.toString() });
     return p;
   };

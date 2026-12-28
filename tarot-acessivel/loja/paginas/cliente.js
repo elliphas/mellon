@@ -10,12 +10,12 @@ const TIPO_LIVRO = { compra: 'Compra', reserva: 'Reservado para o pedido', devol
 
 function fechar(msg) { $('nome').textContent = 'Não abriu'; $('corpo').hidden = true; $('aceite').hidden = true; $('fechada-texto').textContent = msg; $('fechada').hidden = false; $('nome').focus(); }
 const receber = () => { vestir(eu.loja); document.title = 'Minha página, ' + eu.loja.nome; $('nome').textContent = 'Olá, ' + eu.nome; };
-const mostrar = () => { $('corpo').hidden = false; mostrarFaq(eu.loja); mostrarRegras(eu.loja); mostrarPrivacidade($('privacidade2'), eu.loja); };
+const mostrar = () => { $('corpo').hidden = false; opcoes($('rl-area'), Object.entries(LJ_RELATO.areas).map(([a, x]) => [a, x.nome])); mostrarFaq(eu.loja); mostrarRegras(eu.loja); mostrarPrivacidade($('privacidade2'), eu.loja); };
 /** A página de alguém que não existe, para quem atende ver como ficou. */
 async function entrarPrevia() {
   let l; try { l = await buscarPrevia(); } catch (e) { $('fechada-de-novo').hidden = true; return fechar(e.message); }
   const t = Date.now(), s = l.servicos.filter((x) => !LJ_TIPOS[x.tipo].sobre && !LJ_TIPOS[x.tipo].direto), ped = (id, x, mais) => Object.assign({ id, servico: x, criado: t - 2 * 864e5, prazo: t + 864e5, itens: [] }, mais);
-  eu = { loja: l, dono: l.dono, nome: 'Pessoa de Exemplo', aceite: LJ_PRIVACIDADE, telegram: false, precos: {}, falas: {}, saldo: { disponivel: 80, reservado: 20 }, vencem: [], extrato: [], compras: [], refazer: [], livro: null,
+  eu = { loja: l, dono: l.dono, nome: 'Pessoa de Exemplo', aceite: LJ_PRIVACIDADE, telegram: false, precos: {}, falas: {}, saldo: { disponivel: 80, reservado: 20 }, vencem: [], extrato: [], compras: [], refazer: [], relatos: [], triagem: '', refazerRelatos: [], livro: null,
     pedidos: s.length ? [ped('e1', s[0], { estado: 'publicado', publicado: t - 864e5, itens: [{ id: 'e1i', tipo: 'texto', quando: t - 864e5 }] }), ped('e2', s[s.length - 1], { estado: 'aceito' })] : [] };
   abertas.set('qe1', { pergunta: 'Uma pergunta de exemplo?' }); abertas.set('e1i', { texto: 'Aqui aparece a resposta que você publicar.' }); abertas.set('qe2', { pergunta: 'Outra pergunta de exemplo?' });
   segredo = ''; receber(); mostrar(); await desenhar();
@@ -67,11 +67,12 @@ $('m-form').addEventListener('submit', (ev) => {
 });
 /** O aplicativo de quem atende mudou de chave: fecha de novo, para a chave nova. */
 async function refazerSelos() {
-  if (!eu.loja.dono || (eu.dono === eu.loja.dono && !eu.refazer.length)) return;
+  if (!eu.loja.dono || (eu.dono === eu.loja.dono && !eu.refazer.length && !eu.refazerRelatos.length)) return;
   try {
-    const pedidos = {}, meu = await seloAbrir(priv, eu.meu);
+    const pedidos = {}, relatos = {}, meu = await seloAbrir(priv, eu.meu);
     for (const id of eu.refazer) pedidos[id] = await seloFechar(eu.loja.dono, await seloAbrir(priv, eu.pedidos.find((p) => p.id === id).copia));
-    await pedir('POST', '/api/selo', { dono: eu.loja.dono, paraDono: await seloFechar(eu.loja.dono, Object.assign({}, meu, { priv })), pedidos });
+    for (const id of eu.refazerRelatos) relatos[id] = await seloFechar(eu.loja.dono, await seloAbrir(priv, eu.relatos.find((r) => r.id === id).copia));
+    await pedir('POST', '/api/selo', { dono: eu.loja.dono, paraDono: await seloFechar(eu.loja.dono, Object.assign({}, meu, { priv })), pedidos, relatos });
   } catch (e) { /* fica para a próxima vez */ }
 }
 /** Redesenha uma parte só se ela mudou, e devolve o foco ao mesmo botão. */
@@ -129,7 +130,7 @@ async function desenhar() {
   $('sem-pedidos').hidden = eu.pedidos.length > 0;
   for (const p of eu.pedidos) await abrirPedido(p);
   parte('pedidos', [eu.pedidos, l.servicos, eu.falas, l.depoe], $('pedidos'), () => eu.pedidos.map(cartaoPedido));
-  desenharLivro();
+  desenharLivro(); await desenharRelato();
   $('tg-caixa').hidden = !l.bot; $('tg-texto').textContent = eu.telegram ? 'Ligados. Para perguntar em áudio, mande ao bot uma mensagem de voz com até 2 minutos.' : 'O bot avisa quando a sua resposta chegar, sem mostrar o que ela diz. É opcional.';
   $('tg-ligar').hidden = eu.telegram || !$('tg-link').hidden; $('tg-parar').hidden = !eu.telegram; if (eu.telegram) $('tg-link').hidden = true;
 }
@@ -281,6 +282,7 @@ function cartaoPedido(p) {
   }
   if (p.estado === 'novo') a.append(botao('dp-' + p.id, 'Desistir deste pedido', async () => { await pedir('POST', '/api/pedido/' + p.id + '/cancelar', {}); await atualizar(); falar('Pedido desfeito. Os créditos voltaram.'); }));
   extrasDe(p).forEach((s) => a.append(botao('so-' + s.id + p.id, 'Pedir ' + s.nome + ', ' + custo(precoDe(s)), async () => pedirSobre(s, p))));
+  a.append(botao('rl-' + p.id, 'Algo deu errado neste pedido?', async () => relatarSobre(p)));
   if (p.estado === 'publicado' && (eu.loja.depoe || eu.falas[p.id])) a.append(...depoimento(p));
   return a;
 }
@@ -418,6 +420,41 @@ $('lv-baixar').onclick = () => trabalhar($('lv-baixar'), async () => {
   falar('Livro pronto, com ' + quantas(l.length) + '. O PDF foi para os seus downloads.' + (faltou ? ' ' + (faltou === 1 ? 'Uma foto não veio' : faltou + ' fotos não vieram') + ': baixe de novo mais tarde.' : ''));
 });
 
+// ---------------------------------------------------------------- algo deu errado?
+const relato = { pedido: '', chave: '', id: '', aviso: null, lido: false }; // lido: se a Muse lia, quando a pessoa abriu o formulário e pôde ler o aviso
+const AVISO_COMUM = ' Não escreva aqui o seu nome, telefone, pergunta, resposta nem dados de pagamento. O problema, com outras palavras e sem dizer de quem veio, pode entrar na lista pública de defeitos do aplicativo.';
+async function desenharRelato() {
+  const p = relato.pedido && eu.pedidos.find((x) => x.id === relato.pedido); if (!p) relato.pedido = '';
+  $('rl-sobre').hidden = $('rl-outro').hidden = !p; $('rl-sobre').textContent = p ? 'Sobre o pedido ' + p.servico.nome + ', ' + dia(p.criado) + '.' : '';
+  if (relato.aviso !== eu.triagem) { relato.aviso = eu.triagem; $('rl-aviso').textContent = (eu.triagem ? 'Antes de enviar: a Muse, uma inteligência artificial da empresa Meta, vai ler este relato para fazer a triagem. Quem atende também lê. O seu nome e os seus pedidos não vão para ela.' : 'Antes de enviar: só quem atende vai ler este relato.') + AVISO_COMUM; }
+  for (const r of eu.relatos) await abrirUm('r' + r.id, r.copia);
+  $('rl-meus').hidden = !eu.relatos.length;
+  parte('relatos', eu.relatos, $('rl-lista'), () => eu.relatos.map((r) => el('li', {}, el('strong', {}, 'Relato ' + r.numero + ', ' + dia(r.quando) + ': ' + LJ_RELATO.estados[r.estado].cliente), el('span', { classe: 'solto' }, LJ_RELATO.areas[r.area].nome + '. ' + ((abertas.get('r' + r.id) || {}).texto || '')))));
+}
+async function relatarSobre(p) {
+  relato.pedido = p.id; $('rl-area').value = 'pedido'; await desenharRelato();
+  if ($('rl-caixa').hidden) $('rl-abrir').click();
+  $('rl-texto').focus(); falar('Relato. ' + $('rl-sobre').textContent);
+}
+$('rl-abrir').addEventListener('click', () => { relato.lido = !!eu.triagem; });
+$('rl-outro').onclick = async () => { relato.pedido = ''; await desenharRelato(); $('rl-texto').focus(); falar('Relato sem pedido.'); };
+$('rl-form').addEventListener('submit', (ev) => {
+  ev.preventDefault();
+  trabalhar($('rl-mandar'), async () => {
+    const texto = $('rl-texto').value.trim(), area = $('rl-area').value; $('rl-erro').textContent = ''; $('rl-texto').removeAttribute('aria-invalid');
+    if (!texto) { $('rl-erro').textContent = 'Escreva o que aconteceu.'; $('rl-texto').setAttribute('aria-invalid', 'true'); $('rl-texto').focus(); return falar('Escreva o que aconteceu.', true); }
+    try {
+      if (PREVIA) await pedir();
+      await atualizar();
+      if (relato.lido !== !!eu.triagem) { relato.lido = !!eu.triagem; $('rl-mandar').focus(); return falar('Não enviei ainda, porque mudou quem lê o relato. ' + $('rl-aviso').textContent + ' Se concordar, toque de novo em Enviar relato.', true); }
+      const chave = JSON.stringify([texto, area, relato.pedido]); if (relato.chave !== chave) { relato.chave = chave; relato.id = seloSorte(6); } // o mesmo relato, tentado de novo, entra uma vez só
+      const o = { texto }, r = await pedir('PUT', '/api/relato/' + relato.id, { area, pedido: relato.pedido || undefined, dono: eu.loja.dono, triagem: eu.triagem || undefined, cif: await seloFechar(eu.loja.dono, o), copia: await seloFechar(eu.pub, o), paraIa: eu.triagem ? await seloFechar(eu.triagem, o) : undefined });
+      Object.assign(relato, { pedido: '', chave: '', id: '' }); $('rl-form').reset(); await atualizar().catch(() => {});
+      $('rl-abrir').focus(); falar('Relato enviado, número ' + r.numero + '. Agradeço o aviso.');
+    } catch (e) { const m = e.message + (/texto continua/.test(e.message) ? '' : ' O seu texto continua aqui.'); $('rl-erro').textContent = m; throw new Error(m); }
+  });
+});
+
 // ---------------------------------------------------------------- minha conta
 $('fechada-de-novo').onclick = () => { segredo = location.hash.slice(1) || segredo; entrar(); };
 $('aceitar').onclick = () => trabalhar($('aceitar'), async () => { await pedir('POST', '/api/aceite', { versao: LJ_PRIVACIDADE }); await entrar(); $('nome').focus(); });
@@ -439,7 +476,7 @@ $('tg-ligar').onclick = () => trabalhar($('tg-ligar'), async () => { const r = a
 $('tg-parar').onclick = () => trabalhar($('tg-parar'), async () => { await pedir('DELETE', '/api/telegram'); await atualizar(); $('tg-ligar').focus(); falar('Avisos parados.'); });
 $('d-baixar').onclick = () => trabalhar($('d-baixar'), async () => {
   await atualizar();
-  const m = await seloAbrir(priv, eu.meu), o = { nome: eu.nome, contato: m.contato, nascimento: m.nascimento, desde: new Date(eu.desde).toISOString(), saldo: eu.saldo, extrato: eu.extrato, compras: eu.compras.map(({ pix, ...c }) => c), pedidos: eu.pedidos.map((p) => ({ servico: p.servico.nome, estado: p.estado, criado: new Date(p.criado).toISOString(), enviado: abertas.get('q' + p.id), motivo: (abertas.get('m' + p.id) || {}).texto, resposta: p.itens.map((i) => abertas.get(i.id)), depoimento: eu.falas[p.id] })) };
+  const m = await seloAbrir(priv, eu.meu), o = { nome: eu.nome, contato: m.contato, nascimento: m.nascimento, desde: new Date(eu.desde).toISOString(), saldo: eu.saldo, extrato: eu.extrato, compras: eu.compras.map(({ pix, ...c }) => c), pedidos: eu.pedidos.map((p) => ({ servico: p.servico.nome, estado: p.estado, criado: new Date(p.criado).toISOString(), enviado: abertas.get('q' + p.id), motivo: (abertas.get('m' + p.id) || {}).texto, resposta: p.itens.map((i) => abertas.get(i.id)), depoimento: eu.falas[p.id] })), relatos: eu.relatos.map((r) => ({ numero: r.numero, area: LJ_RELATO.areas[r.area].nome, estado: LJ_RELATO.estados[r.estado].cliente, criado: new Date(r.quando).toISOString(), texto: (abertas.get('r' + r.id) || {}).texto })) };
   const a = el('a', { href: URL.createObjectURL(new Blob([JSON.stringify(o, null, 2)], { type: 'application/json' })), download: 'meus-dados.json' });
   document.body.append(a); a.click(); a.remove(); falar('Arquivo com os seus dados pronto.');
 });

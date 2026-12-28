@@ -37,7 +37,7 @@ const ok = (c, nome, extra) => { assert(c, nome + (extra === undefined ? '' : ':
     // ---- a loja com gente
     await tela('loja'); await p.fill('#lj-token', t.TOKEN); await fala(/Loja ligada/, async () => { await p.click('#lj-ligar'); await sim(); });
     const dono = (await chamar('GET', '/api/loja')).dono || await em(() => lj.dados.pub), cl = await selo.seloCliente('Íris Inventada', 'contato-secreto', dono);
-    assert((await chamar('POST', '/api/cadastro', Object.assign({ aceite: 3 }, cl.corpo), null, { 'cf-connecting-ip': '10.0.0.1' })).status === 200);
+    assert((await chamar('POST', '/api/cadastro', Object.assign({ aceite: 4 }, cl.corpo), null, { 'cf-connecting-ip': '10.0.0.1' })).status === 200);
 
     // ---- desligada de fábrica, só se liga no app
     await em(() => ljAtualizar()); await em(() => lcSincronizar());

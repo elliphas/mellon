@@ -19,7 +19,7 @@ const DONO = 501, DIA = 864e5;
     const a = await novo('Noa Inventade'), b = await novo('Lu Exemplo');
     const pedir = async (c, servico, mais) => { const id = selo.seloSorte(6), s = (await dono('GET', '')).config.servicos.find((x) => x.id === servico), cif = await selo.seloFechar(par.pub, { pergunta: 'x' }); return Object.assign(await chamar('PUT', '/api/pedido/' + id, Object.assign({ servico, preco: s.preco, dono: par.pub, cif, copia: await selo.seloFechar(c.corpo.pub, { pergunta: 'x' }) }, mais), c.auth), { pid: id }); };
     ok((await pedir(a, 'esclarecimento')).status === 403, 'quem foi cadastrado pelo app precisa aceitar o uso dos dados antes');
-    await chamar('POST', '/api/aceite', { versao: 3 }, b.auth);
+    await chamar('POST', '/api/aceite', { versao: 4 }, b.auth);
     const r0 = selo.seloSorte(6); await Promise.all([1, 2, 3].map(() => agir({ acao: 'ajuste', cliente: a.id, creditos: 500, motivo: 'presente', ref: 'ref-' + r0 })));
     ok((await a.eu()).saldo.disponivel === 500, 'cortesia repetida entra uma vez');
     ok((await agir({ acao: 'ajuste', cliente: a.id, creditos: -501, ref: 'ref-outra1' })).status === 409, 'ajuste não deixa o saldo negativo');

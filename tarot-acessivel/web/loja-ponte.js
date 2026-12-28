@@ -1,13 +1,14 @@
 // Ânima: a ponte com a Muse, outra assistente de IA, dentro da loja. Carregado depois de loja.js. No servidor: loja/ponte.mjs; para ela ler: loja/PONTE.md.
 //
 // Regras:
-//   Desligada de fábrica. A Muse só lê números somados da loja, nada de cliente.
+//   Desligada de fábrica. Ao ligar, a Muse só lê números somados da loja. Ler os relatos de problemas é outra permissão, também desligada de fábrica.
+//   O par de chaves dos relatos nasce aqui (PN_PAR, fora da cópia). A particular vai para a loja trancada com a chave da ponte: só com ela o servidor abre um relato. Trocar a chave mantém o par, e os relatos à espera continuam legíveis; revogar o apaga.
 //   A chave nasce aqui, aparece uma vez e não fica guardada: some ao sair da tela. Para a loja vai só o resumo dela.
 //   Não tem nada a ver com o conector do Claude: outra chave, outro endereço, outra permissão.
 'use strict';
 
 const pn = { dados: null, tudo: false };
-const PN_MOSTRA = 20, PN_HA = 'anima.lojaPonte'; // só a marca de que há uma chave na loja, nunca a chave
+const PN_MOSTRA = 20, PN_PAR = 'anima.lojaPontePar', PN_HA = 'anima.lojaPonte'; // só a marca de que há uma chave na loja, nunca a chave
 const pnPedir = async (metodo, corpo) => { try { return await ljPedir(metodo, '/ponte', corpo); } catch (e) { throw e.status === 404 ? Object.assign(new Error('A loja que está no ar ainda não tem a ponte. É preciso publicar a loja nova antes.'), { status: 404 }) : e; } };
 /** A chave some da tela. Chamada também por ir (app.js), ao sair daqui. */
 function pnEsquecer() { $('pn-chave').value = ''; $('pn-chave-caixa').hidden = true; }
@@ -19,7 +20,8 @@ function pnMostrar() {
   $('pn-estado').textContent = !d.chave ? 'A ponte está desligada e não há chave.' : (d.ligada ? 'A ponte está ligada.' : 'A ponte está desligada. A chave continua guardada, mas não abre nada.') + ' Chave criada em ' + ljQuando(d.criada) + '.';
   $('pn-criar').textContent = d.chave ? 'Trocar a chave' : 'Criar a chave e ligar a ponte';
   $('pn-ligar').hidden = $('pn-revogar').hidden = $('pn-areas').hidden = !d.chave; $('pn-ligar').textContent = d.ligada ? 'Desligar a ponte' : 'Ligar a ponte';
-  $('pn-gestao').checked = d.areas.includes('gestao');
+  $('pn-gestao').checked = d.areas.includes('gestao'); $('pn-relatos').checked = d.areas.includes('relatos');
+  $('pn-relatos-d').textContent = d.relatos ? '' : 'Para ligar os relatos, antes toque em Trocar a chave: a que está valendo é de antes deles.'; $('pn-relatos-d').hidden = d.relatos;
   const r = pn.tudo ? d.registro : d.registro.slice(0, PN_MOSTRA);
   ljPor('pn-registro', [
     r.length ? ljLista(r.map((x) => ljQuando(x.quando) + ': ' + x.acao + ', ' + x.resultado + (x.n > 1 ? ', ' + (x.n >= 100 ? '100 vezes ou mais' : x.n + ' vezes') + ' em uma hora' : '') + '.')) : ljP('Nada ainda.'),
@@ -41,7 +43,8 @@ ljTravar('pn-criar', async () => {
   const troca = pn.dados.chave;
   if (!(await perguntar(troca ? 'Trocar a chave? A antiga para de valer na hora, e a Muse só volta a ler com a nova.' : 'Criar a chave e ligar a ponte? A Muse, que é da Meta, passa a ler os números da loja. Nada de cliente vai.', { sim: troca ? 'Trocar' : 'Criar e ligar' }))) return;
   const chave = 'ponte_' + seloSorte(32);
-  pnEsquecer(); await pnMudar({ fazer: 'chave', resumo: seloHex(await seloResumo('loja-ponte:' + chave)) });
+  const par = guardado(PN_PAR, null) || await seloPar(); guardar(PN_PAR, par);
+  pnEsquecer(); await pnMudar({ fazer: 'chave', resumo: seloHex(await seloResumo('loja-ponte:' + chave)), pub: par.pub, priv: await cofreCifrar(cofreB64(await seloResumo('loja-ponte-selo:' + chave)), par.priv) });
   if (telaAtual !== 'loja-ponte') { falar('A chave foi criada, mas você saiu da tela antes de ela aparecer. Volte e toque em Trocar a chave.', true); return; }
   $('pn-chave').value = chave; $('pn-chave-caixa').hidden = false; $('pn-copiar').focus();
   falar((troca ? 'Chave trocada.' : 'Chave criada, ponte ligada.') + ' Copie agora: ela só aparece esta vez.');
@@ -56,13 +59,22 @@ $('pn-pronto').onclick = () => { pnEsquecer(); pnTitulo(); falar('A chave saiu d
 ljTravar('pn-ligar', async () => { const l = !pn.dados.ligada; await pnMudar({ fazer: l ? 'ligar' : 'desligar' }); falar(l ? 'Ponte ligada.' : 'Ponte desligada. A Muse não lê mais nada.'); });
 ljTravar('pn-revogar', async () => {
   if (!(await perguntar('Revogar a chave? Ela para de valer para sempre, e a ponte desliga. Para voltar, crie outra.', { sim: 'Revogar' }))) return;
-  pnEsquecer(); await pnMudar({ fazer: 'revogar' }); pnTitulo(); falar('Chave revogada. A Muse não lê mais nada.');
+  pnEsquecer(); await pnMudar({ fazer: 'revogar' }); localStorage.removeItem(PN_PAR); pnTitulo(); falar('Chave revogada. A Muse não lê mais nada.');
 });
-$('pn-gestao').onchange = async () => {
-  const c = $('pn-gestao'), quer = c.checked;
-  if (lj.indo) { c.checked = !quer; falar('Espere terminar o que está em andamento.', true); return; }
-  lj.indo = true;
-  try { await pnMudar({ fazer: 'areas', areas: quer ? ['gestao'] : [] }); falar(quer ? 'A Muse pode ler os números da loja.' : 'A Muse não pode ler os números da loja.'); } catch (e) { c.checked = !quer; falar(e.message, true); } finally { lj.indo = false; }
-};
+/** Uma permissão da chave. antes: o que perguntar ao ligar. */
+function pnPermissao(area, antes, ligou, desligou) {
+  const c = $('pn-' + area);
+  c.onchange = async () => {
+    const quer = c.checked;
+    if (lj.indo) { c.checked = !quer; falar('Espere terminar o que está em andamento.', true); return; }
+    lj.indo = true;
+    try {
+      if (quer && antes && !(await perguntar(antes, { sim: 'Permitir' }))) { c.checked = false; c.focus(); return; }
+      await pnMudar({ fazer: 'areas', areas: pn.dados.areas.filter((a) => a !== area).concat(quer ? [area] : []) }); falar(quer ? ligou : desligou);
+    } catch (e) { c.checked = !quer; falar(e.message, true); } finally { lj.indo = false; }
+  };
+}
+pnPermissao('gestao', '', 'A Muse pode ler os números da loja.', 'A Muse não pode ler os números da loja.');
+pnPermissao('relatos', 'Deixar a Muse, que é da Meta, ler os relatos novos de problemas? Vai o que a pessoa escreveu, com contato, link, código e data tapados. A página avisa a pessoa antes de enviar. Os relatos que já chegaram não vão.', 'A Muse pode ler os relatos novos.', 'A Muse não pode mais ler os relatos.');
 /** Ao tirar a loja deste aparelho: sem ele, ninguém poderia desligar a ponte. Loja antiga, sem ponte (404), e loja que já é de outro aparelho (401, a chave caiu lá) não atrapalham; sem internet, só se há chave. */
-async function pnLargar() { try { await pnPedir('POST', { fazer: 'revogar' }); } catch (e) { if (![401, 404].includes(e.status) && guardado(PN_HA, false)) throw e; } localStorage.removeItem(PN_HA); pn.dados = null; pnEsquecer(); }
+async function pnLargar() { try { await pnPedir('POST', { fazer: 'revogar' }); } catch (e) { if (![401, 404].includes(e.status) && guardado(PN_HA, false)) throw e; } localStorage.removeItem(PN_HA); localStorage.removeItem(PN_PAR); pn.dados = null; pnEsquecer(); }

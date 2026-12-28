@@ -8,6 +8,16 @@
 - **Planos e testes:** `PLANO.md` (fases dos oráculos); testes do motor do mapa: `node tarot-acessivel/ferramentas/testar_mapa.js` e `testar_sinastria.js`.
 
 ## Estado Atual
+**1.75 mandada compilar (28/12/2026):** canal de relato de problemas (loja, app e ponte com permissão Relatos) e ajustes da mesa. Próximo: aceitar a privacidade 4 numa página de teste, mandar um relato, ligar Relatos na ponte e testar no aparelho.
+**Relato de problemas da loja (28/12/2026), em código, sem compilar nem publicar:**
+- Página de cliente: Algo deu errado? (e um botão em cada pedido), 5 por dia. App: `web/loja-relatos.js`, tela `loja-relatos`. Servidor: `loja/relatos.mjs` (`r:<cliente>:<id>`), que explica a cifra no topo.
+- Ponte: permissão `relatos`, desligada de fábrica, `GET /api/ponte/relatos/novos` e `POST /api/ponte/relatos/triar` (`loja/PONTE.md`). A página fecha uma cópia para a chave da ponte (`paraIa`); a particular fica no servidor trancada com a chave da Muse. Chave antiga precisa ser trocada para ligar.
+- Áreas `urgente` de `LJ_RELATO` avisam pelo bot, sem texto nem nome. Privacidade 4: todo cliente aceita de novo.
+- Quem não consegue abrir a página não relata por ela: não há como saber quem é.
+- Teste: `node tarot-acessivel/ferramentas/testar_loja_relatos.js [pasta]`. Não testado: Cloudflare, Telegram, Muse, aparelho, TalkBack e NVDA.
+- **Próximo Passo:** com ordem, publicar a loja antes do app e subir o app para 1.75 com a linha em `novidades.txt` (a lista do diagnóstico já é a 1.75).
+
+**Mesa: ajustes do retorno de testes (28/12/2026), em código, sem compilar:** duração da vibração, espera antes de vibrar (antes + por letra falada, padrão menor), limite de redondeza separado para horário e anti-horário (35 a 95) e janela de leitura. Próximo: compilar (1.75) quando houver ordem e testar no aparelho.
 **1.74 mandada compilar (28/12/2026):** mesa do Arcanjo Miguel etapa 1 (experimental) e margem das telas consertada (o estilo de `main` passou para `section.tela`). Próximo: testar o sensor no aparelho antes das cartas.
 **Mesa do Arcanjo Miguel, EXPERIMENTAL, etapa 1 (28/12/2026), não compilada:**
 - Só o sensor (caminho A: celular apoiado, giroscópio e acelerômetro) e o teste comparativo. Desligada de fábrica; liga em Ajustes, Experimentos. No computador não existe. Fora da cópia, da loja, do conector e da ponte: guarda em `mesa-rad.json` (Java, `getNoBackupFilesDir`).
@@ -121,5 +131,3 @@
 **Servidor novo (27/12/2026):** conectores na conta Cloudflare própria, `valfenda-sam.workers.dev`. Não testado no aparelho.
 
 **Trazido do repo antigo para o mellon (26/12/2026):** código da 1.58 e 1.59. No mellon a 1.58 publicada é só a 1.57 recompilada (teste de build); compilada aqui como 1.60, para passar a 1.59 do repo antigo.
-
-**1.59 (26/12/2026), compilada e publicada no repo antigo; aqui saiu como 1.60:** Baralhos na tela inicial (`b-inicio-baralhos`), lista separada em Meus baralhos e Vêm com o app, e Deixar disponível no Claude direto na tela do baralho. Motivo: na 1.58, no aparelho, o botão não foi achado dentro do popup Ações do baralho; no Chromium com a página do APK ele aparece, causa não encontrada.

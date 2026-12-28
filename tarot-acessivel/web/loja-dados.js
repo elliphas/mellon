@@ -102,7 +102,13 @@ const LJ_PADRAO = {
   servicos: LJ_SERVICOS, catalogo: LJ_CATALOGO
 };
 const LJ_MAX = { nome: 60, texto: 4000, pergunta: 3000, creditos: 100000, valor: 10000000, pacotes: 20, servicos: 60, arquivo: 20 * 1048576, imagem: 300 * 1024, foto: 300 * 1024, publicar: 9 * 1048576, faq: 40, faixas: 10 };
-const LJ_PRIVACIDADE = 3; // sobe quando o texto de privacidade da página mudar: a página pede o aceite de novo
+const LJ_PRIVACIDADE = 4; // sobe quando o texto de privacidade da página mudar: a página pede o aceite de novo
+// "Algo deu errado?", na página de quem é cliente. urgente: quem atende é avisado na hora pelo bot, sem o texto. fim: relato encerrado
+const LJ_RELATO = {
+  max: 2000,
+  areas: { outro: { nome: 'Não sei ou outro lugar' }, pagina: { nome: 'Minha página' }, acesso: { nome: 'Entrar na minha página', urgente: true }, pedido: { nome: 'Fazer ou ver um pedido' }, pagamento: { nome: 'Pagamento', urgente: true }, creditos: { nome: 'Créditos', urgente: true }, resposta: { nome: 'Resposta que não chegou ou não abre', urgente: true }, imagens: { nome: 'Imagens' }, telegram: { nome: 'Avisos no Telegram' } },
+  estados: { novo: { nome: 'novo', cliente: 'Recebido' }, triado: { nome: 'triado pela Muse', cliente: 'Recebido' }, analise: { nome: 'em análise', cliente: 'Em análise' }, resolvido: { nome: 'resolvido', cliente: 'Resolvido', fim: true }, naoebug: { nome: 'não é bug', cliente: 'Encerrado', fim: true } }
+};
 const LJ_PRIVACIDADE_CLAUDE = 2; // o primeiro texto que fala do Claude: pedido de quem aceitou um mais antigo não vai para o conector
 const LJ_PRIVACIDADE_CALCULO = 3; // o primeiro que diz que signos, casas e aspectos calculados podem ir
 
