@@ -2,6 +2,8 @@ name = "anima-loja"
 main = "loja.js"
 compatibility_date = "2024-11-01"
 workers_dev = true
+# domínio próprio, além do workers.dev (que continua: há links antigos apontando para ele)
+routes = [{ pattern = "animaescuta.com.br", custom_domain = true }]
 
 # a loja inteira num Durable Object com SQLite (plano grátis). Nada daqui alcança o conector nem a mesa.
 # O token do bot não fica neste arquivo: é o segredo TELEGRAM_BOT_TOKEN, posto pelo fluxo.
