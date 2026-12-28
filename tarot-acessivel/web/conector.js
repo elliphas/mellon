@@ -6,7 +6,8 @@
 const SERVIDOR_CONECTOR = window.__servidorConector || 'https://anima-conector.valfenda-sam.workers.dev';
 const CN_CHAVE = 'anima.conector', CN_ENVIADAS = 'tarot.conectorEnviadas';
 
-function cnChave() {
+/** O endereço que este aparelho sorteou. Só muda em Trocar o endereço. */
+function cnMinhaChave() {
   let c = localStorage.getItem(CN_CHAVE);
   if (!/^[a-f0-9]{64}$/.test(c || '')) {
     c = Array.from(crypto.getRandomValues(new Uint8Array(32)), (b) => b.toString(16).padStart(2, '0')).join('');
@@ -14,15 +15,41 @@ function cnChave() {
   }
   return c;
 }
-const cnEnviadas = () => guardado(CN_ENVIADAS, {});
-function cnGuardarEnvio(qid, dados) { const t = cnEnviadas(); if (dados) t[qid] = dados; else delete t[qid]; guardar(CN_ENVIADAS, t); }
+const cnChave = () => { const c = cnCel(); return c ? c.chave : cnMinhaChave(); };
+const cnEnviadas = () => guardado(cnCel() ? CN_CEL_ENV : CN_ENVIADAS, {});
+function cnGuardarEnvio(qid, dados) { const t = cnEnviadas(); if (dados) t[qid] = dados; else delete t[qid]; guardar(cnCel() ? CN_CEL_ENV : CN_ENVIADAS, t); }
 
-const cnChamar = (metodo, qid, corpo) => cnPedir(metodo, '/api/consulta/' + qid, corpo);
+// ---------------------------------------------------------------- o computador usando o conector do celular
+// A caixa do servidor é do celular: nela, o computador só põe e tira o que é seu. A tela e a ligação ficam em conector-celular.js.
+//   A consulta mandada daqui leva um id só dela ('pc' + marca deste computador + '-' + id), então nunca troca, revisa nem apaga a do celular,
+//   mesmo quando a sincronia dos perfis deixou a mesma consulta nos dois.
+//   Consulta criada pelo Claude é lida e fica lá: o celular também a recebe. Anotação e mudança pedida só saem da fila pelo aparelho dono delas.
+//   O resto (fichas, baralhos, agenda, padrão, funções, retrato, loja, senha, zerar) é recusado aqui, em cnPedir, antes de ir para a rede.
+const CN_CEL = 'anima.conectorCelular', CN_CEL_ENV = 'anima.conectorCelularEnviadas'; // {chave, marca, sal, k, zerado}; fora da cópia, como tudo de anima.conector
+const cnCel = () => (A.pc ? guardado(CN_CEL, null) : null);
+const cnIdLa = (qid) => { const c = cnCel(); return c ? 'pc' + c.marca + '-' + qid : qid; };
+const cnDeComputador = (id) => /^pc[a-f0-9]{4}-/.test(id || '');
+/** O id daqui, se a consulta do servidor foi mandada por este computador; '' se não foi. */
+const cnMinha = (id) => { const pre = cnIdLa(''); return pre && String(id || '').startsWith(pre) ? id.slice(pre.length) : ''; };
+const CN_CEL_SO_LA = 'isso só se faz no celular, porque este computador usa o conector dele';
+const cnCelMeus = new Set(); // caminhos da fila que já se sabe que são deste computador
+function cnCelPode(metodo, caminho, corpo) {
+  if (metodo === 'GET' && ['/api/cofre', '/api/novas'].includes(caminho)) return true;
+  if (metodo === 'POST' && ['/api/cofre/destravar', '/api/cofre/trancar', '/api/cofre/tempo'].includes(caminho)) return !(corpo && 'minutos' in corpo); // o tempo é o do celular
+  return caminho.startsWith('/api/consulta/' + cnIdLa('')) || (metodo === 'DELETE' && cnCelMeus.has(caminho));
+}
+
+const cnChamar = (metodo, qid, corpo) => cnPedir(metodo, '/api/consulta/' + cnIdLa(qid), corpo);
 async function cnPedir(metodo, caminho, corpo) {
-  const cab = { Authorization: 'Bearer ' + cnChave() }, foto = corpo instanceof Blob;
+  const cel = cnCel();
+  if (cel && !cnCelPode(metodo, caminho, corpo)) throw new Error(CN_CEL_SO_LA);
+  return cnPedirCom(cel ? cel.chave : cnChave(), metodo, caminho, corpo);
+}
+async function cnPedirCom(chave, metodo, caminho, corpo) {
+  const cab = { Authorization: 'Bearer ' + chave }, foto = corpo instanceof Blob;
   if (corpo) cab['Content-Type'] = foto ? 'image/jpeg' : 'application/json';
   const r = await fetch(SERVIDOR_CONECTOR + caminho, { method: metodo, headers: cab, body: corpo ? (foto ? corpo : JSON.stringify(corpo)) : undefined });
-  if (!r.ok) throw new Error('o servidor respondeu ' + r.status);
+  if (!r.ok) throw Object.assign(new Error('o servidor respondeu ' + r.status), { status: r.status });
   return r.json();
 }
 
@@ -91,6 +118,7 @@ async function cnBuscar(calado) {
       if (!calado) falar(r.existe ? 'Ainda não há revisão pronta.' : 'Essa consulta não está mais no servidor. Mande de novo.', true);
       return 0;
     }
+    if (r.revisao.cif && cnCel()) await fcGarantir(); // a senha pode ter mudado no celular
     if (telaAtual !== 'consulta' || csVendoQ !== q.id) return 0;
     csGravarCamposConsulta();
     const n = await cnAplicar(q, await fcAbrirSelo(r.revisao));
@@ -110,7 +138,7 @@ async function cnMandar() {
   await cnBuscar(true); // uma revisão pronta e não aplicada não se perde
   cnOcupado = true;
   try {
-    if (fcCofre()) await fcGarantir(); // com senha criada, a consulta também vai cifrada
+    if (cnCel() || fcCofre()) await fcGarantir(); // com senha criada, a consulta também vai cifrada
     await cnChamar('PUT', q.id, await fcSelar(cnPacote(q)));
     cnGuardarEnvio(q.id, { campos: cnCampos(q), vista: 0 });
     cnMostrar(q);
@@ -139,7 +167,7 @@ document.addEventListener('visibilitychange', () => { if (!document.hidden && te
 
 $('cc-claude').onclick = cnMandar;
 // o mesmo botão das outras telas: a revisão desta consulta e tudo o mais que espera
-$('cc-claude-buscar').onclick = async () => { if (!fcCofre()) { await cnBuscar(false); return; } const n = await cnBuscar(true); await fcBuscar(n ? 'A revisão do Claude entrou: ' + csPlural(n, 'campo mudado', 'campos mudados') + '. Confira e toque em Mandar o arquivo' : ''); };
+$('cc-claude-buscar').onclick = async () => { if (!fcCofre() && !cnCel()) { await cnBuscar(false); return; } const n = await cnBuscar(true); await fcBuscar(n ? 'A revisão do Claude entrou: ' + csPlural(n, 'campo mudado', 'campos mudados') + '. Confira e toque em Mandar o arquivo' : ''); };
 $('cc-claude-tirar').onclick = async () => {
   const q = consultas.find((x) => x.id === csVendoQ);
   if (!q || !(await perguntar('Apagar esta consulta do servidor? Aqui no aparelho ela continua.', { sim: 'Apagar do servidor' }))) return;
@@ -148,9 +176,11 @@ $('cc-claude-tirar').onclick = async () => {
 };
 
 $('cf-claude-copiar').onclick = () => {
+  if (cnCel()) { falar('O endereço em uso é o do celular. Copie no celular.', true); return; }
   falar(A.copiarTexto(SERVIDOR_CONECTOR + '/mcp/' + cnChave()) ? 'Endereço do conector copiado. É secreto: cole só nos conectores do claude.ai.' : 'Não consegui copiar.', true);
 };
 $('cf-claude-trocar').onclick = async () => {
+  if (cnCel()) { falar('O endereço em uso é o do celular. Troque no celular.', true); return; }
   if (!(await perguntar('Trocar o endereço? O antigo para de receber consultas deste aparelho, as fichas, as consultas feitas no Claude e os baralhos que você mandou saem de lá, e você terá de colar o novo no claude.ai.', { sim: 'Trocar' }))) return;
   // os baralhos não vencem sozinhos: sem apagar com a chave antiga, ficariam lá para sempre
   try {
@@ -171,6 +201,7 @@ const cnBaralhos = () => guardado(CN_BARALHOS, {});
 function cnAnotarBaralho(id, quando) { const t = cnBaralhos(); if (quando) t[id] = quando; else delete t[id]; guardar(CN_BARALHOS, t); }
 async function cnTirarBaralho(id) { await cnPedir('DELETE', '/api/baralho/' + id); cnAnotarBaralho(id, 0); }
 
+const CN_BD_AJUDA = $('bd-claude-exp').textContent;
 let cnMandandoBaralho = false;
 /** Manda nomes, descrições e só as fotos novas ou mudadas. Se cair no meio, mandar de novo continua de onde parou. */
 async function cnMandarBaralho(b) {
@@ -189,7 +220,9 @@ async function cnMandarBaralho(b) {
 }
 
 function cnMostrarBaralho() {
-  const la = !!cnBaralhos()[baralhoAberto];
+  const la = !!cnBaralhos()[baralhoAberto] && !cnCel();
+  $('bd-claude').hidden = !!cnCel();
+  $('bd-claude-exp').textContent = cnCel() ? 'Este computador usa o conector do celular, e só o celular manda baralhos, para um não trocar o do outro. Deixe este baralho disponível no Claude pelo celular.' : CN_BD_AJUDA;
   $('bd-claude').textContent = la ? 'Atualizar no Claude' : 'Deixar disponível no Claude';
   $('bd-claude-tirar').hidden = !la;
 }
@@ -198,6 +231,7 @@ PREPARAR.baralho = () => { prepararBaralhoAntesConector(); cnMostrarBaralho(); }
 
 /** Tira do servidor os baralhos que já foram apagados daqui. Sem internet, tenta de novo quando a lista de baralhos abrir. */
 async function cnLimparBaralhos() {
+  if (cnCel()) return;
   for (const id of Object.keys(cnBaralhos())) if (!acharBaralho(id)) { try { await cnTirarBaralho(id); } catch (e) { return; } }
 }
 const prepararBaralhosAntesConector = PREPARAR.baralhos;

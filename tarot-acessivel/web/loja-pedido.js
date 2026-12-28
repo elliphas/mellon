@@ -153,7 +153,7 @@ async function lpParaClaude(p, q) {
 }
 /** Manda tudo de uma vez e deixa a frase pronta. Não abre consulta nem pede resultado. */
 async function lpPedir(p) {
-  if (!fcCofre()) { ir('claude-fichas'); falar('Falta a senha do Claude. Crie aqui, uma vez só, e volte ao pedido.', true); return; }
+  if (!cnCel() && !fcCofre()) { ir('claude-fichas'); falar('Falta a senha do Claude. Crie aqui, uma vez só, e volte ao pedido.', true); return; }
   const motivo = lcMotivo(p); if (motivo) throw new Error('Este pedido não vai para o Claude: ' + motivo + '.');
   if (!fnLigada('loja')) {
     if (!(await lcPermitir('loja'))) return;

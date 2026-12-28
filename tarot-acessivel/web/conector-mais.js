@@ -22,6 +22,7 @@ let fnFila = Promise.resolve();
 /** Um pedido por vez, na ordem dos toques. Devolve 'veio' se mudou na conversa. */
 function fnSincronizar() { const r = fnFila.then(fnTrocar); fnFila = r.catch(() => {}); return r; }
 async function fnTrocar() {
+  if (cnCel()) return ''; // o que está ligado no conector é o celular que diz
   const p = fnLer(), mandar = async () => {
     const f = (await cnPedir('PUT', '/api/funcoes', { ligadas: p.ligadas })).funcoes, agora = fnLer();
     // se mudou de novo enquanto mandava, continua por mandar
@@ -45,6 +46,7 @@ function fnLojaDesligar(fica) {
 
 function fnEstado() {
   const p = fnLer(), n = CF_FUNCOES.filter((f) => !cfLigada(p.ligadas, f.id)).length;
+  if (cnCel()) { $('fn-estado').textContent = 'Este computador usa o conector do celular. No Claude, vale o que está ligado no celular; o que você mudar aqui vale só para as telas daqui.'; return; }
   $('fn-estado').textContent = (n ? csPlural(CF_FUNCOES.length - n, 'ligada', 'ligadas') + ' e ' + csPlural(n, 'desligada', 'desligadas') + '.' : 'Todas as ' + CF_FUNCOES.length + ' estão ligadas.') + (p.sujo ? ' A última mudança ainda não chegou ao conector.' : '');
 }
 function fnDesenhar() {
@@ -93,7 +95,7 @@ const MM_CHAVE = 'tarot.memoria'; // {coleção: {id: {quando, v} ou {quando, ap
 const MM_MANDAR = 'anima.conectorMemoria';
 const MM_COLECOES = { agenda: true, diario: true, significados: false, modelos: false }; // true: vai cifrada
 const mmTudo = () => { const t = guardado(MM_CHAVE, {}); Object.keys(MM_COLECOES).forEach((c) => { t[c] = t[c] || {}; }); return t; };
-const mmVai = () => !!(fcCofre() && guardado(MM_MANDAR, false));
+const mmVai = () => !!(!cnCel() && fcCofre() && guardado(MM_MANDAR, false));
 const mmVaiOuPadrao = (feito) => feito.startsWith('Padrão') || mmVai();
 /** Agenda e diário são do perfil que os escreveu; os que vieram do Claude sem dono aparecem em todos. */
 const mmDaqui = (r) => !r.v || !r.v.perfil || r.v.perfil === perfilId;
@@ -128,6 +130,7 @@ let mmFila = Promise.resolve();
 /** Troca com o conector. Devolve quantos registros mudaram aqui. */
 function mmSincronizar() { const r = mmFila.then(mmTrocar); mmFila = r.catch(() => {}); return r; }
 async function mmTrocar() {
+  if (cnCel()) return 0;
   if (fcCofre() && !(await fcGarantir())) return 0;
   const k = fcCofre() && fcCofre().k, la = new Map(), novos = [], antes = mmTudo();
   for (const x of (await cnPedir('GET', '/api/memoria')).itens) {
@@ -161,7 +164,7 @@ async function mmAbrir(tela, desenhar) {
   try { if (await mmSincronizar() && telaAtual === tela && !mmEscrevendo()) { desenhar(); falar('Chegaram mudanças da conversa com o Claude.'); } } catch (e) { /* sem internet: fica o daqui */ }
 }
 const mmEscrevendo = () => { const e = document.activeElement; return !!(e && /^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName)); };
-const mmOnde = () => (mmVai() ? 'O Claude também vê, quando estiver destravado.' : 'Fica só neste aparelho. Para o Claude ver, marque o envio em Claude, Fichas e consultas.');
+const mmOnde = () => (cnCel() ? 'Fica só neste computador. Ele usa o conector do celular, e no Claude vale o que está no celular.' : mmVai() ? 'O Claude também vê, quando estiver destravado.' : 'Fica só neste aparelho. Para o Claude ver, marque o envio em Claude, Fichas e consultas.');
 
 const mostrarFichasAntesMais = PREPARAR['claude-fichas'];
 PREPARAR['claude-fichas'] = () => { mostrarFichasAntesMais(); $('fc-memoria').checked = mmVai(); };
@@ -380,7 +383,7 @@ const prepararBaralhosAntesMais = PREPARAR.baralhos, prepararBaralhoAntesMais = 
 PREPARAR.baralhos = () => { prepararBaralhosAntesMais(); $('bar-significados').hidden = !fnLigada('significados'); };
 PREPARAR.baralho = () => { prepararBaralhoAntesMais(); $('bd-significados').hidden = !fnLigada('significados'); };
 // a tela Claude: tudo da conversa num lugar só
-PREPARAR.claude = () => { $('b-modelos').hidden = !fnLigada('modelos'); $('cl-buscar').hidden = !fcCofre(); };
+PREPARAR.claude = () => { $('b-modelos').hidden = !fnLigada('modelos'); $('cl-buscar').hidden = !fcCofre() && !cnCel(); };
 $('b-claude').onclick = () => ir('claude'); $('b-claude-funcoes').onclick = () => ir('aj-conector');
 $('cl-buscar').onclick = () => fcBuscar(); $('cl-abrir').onclick = () => lpAbrirClaude();
 
@@ -388,6 +391,7 @@ $('cl-buscar').onclick = () => fcBuscar(); $('cl-abrir').onclick = () => lpAbrir
 let maisVez = 0;
 function maisQuieto() {
   agNoInicio();
+  if (cnCel()) return;
   if (fnLer().sujo) fnSincronizar().catch(() => {});
   if (!fcCofre() || Date.now() - maisVez < 300000) return;
   maisVez = Date.now();

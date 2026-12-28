@@ -15,7 +15,7 @@ const FC_ZERADO = 'anima.conectorZerado', FC_QUANDO = 'anima.conectorFichasQuand
 const FC_VINDAS = 'tarot.conectorVindas'; // {consulta: {quando, campos}}: vai na cópia, junto com as consultas
 const FC_MAX = 250000;
 
-const fcCofre = () => guardado(FC_COFRE, null);
+const fcCofre = () => { const c = cnCel(); return c ? (c.k ? { sal: c.sal, k: c.k } : null) : guardado(FC_COFRE, null); };
 const fcOpc = (p) => Object.assign({ mandar: false, nasc: true, notas: true, historico: true }, guardado(FC_OPC, {})[p || perfilId]);
 function fcGuardarOpc(o) { const t = guardado(FC_OPC, {}); t[perfilId] = Object.assign(fcOpc(), o); guardar(FC_OPC, t); }
 /** O nome de todo botão que traz do conector o que foi feito na conversa. Um só, em todas as telas. */
@@ -28,6 +28,7 @@ const fcAbrirSelo = async (o) => (o && o.cif ? Object.assign(await cofreDecifrar
 
 /** Esquece o que este aparelho sabia do servidor. Fichas, consultas e baralhos daqui não mudam. */
 function fcEsquecer() {
+  if (cnCel()) return; // usando o conector do celular, o que é do conector deste computador fica parado e inteiro
   [FC_COFRE, FC_FORAM, FC_QUANDO, CN_ENVIADAS, CN_BARALHOS, MM_MANDAR, GA_MANDAR, GA_FORAM].concat(LC_ENVIOS.map((e) => e.foi)).forEach((k) => localStorage.removeItem(k));
   const t = guardado(FC_OPC, {});
   Object.keys(t).forEach((p) => { t[p].mandar = false; });
@@ -39,15 +40,30 @@ function fcEsquecer() {
 const FC_TEMPOS = { 30: '30 minutos', 120: '2 horas', 480: '8 horas', 1440: '24 horas' };
 const FC_TEMPO = 'anima.claude.tempo'; // um só para o aparelho: a senha e o cofre valem para todos os perfis
 const fcTempo = () => FC_TEMPOS[guardado(FC_TEMPO, 30)] ? Number(guardado(FC_TEMPO, 30)) : 30;
-const fcTempoFala = () => FC_TEMPOS[fcTempo()];
+const fcTempoFala = () => FC_TEMPOS[cnCel() ? (fcUltimo && FC_TEMPOS[fcUltimo.minutos] ? fcUltimo.minutos : 30) : fcTempo()];
 async function fcEstado() {
-  const e = await cnPedir('GET', '/api/cofre'), sabia = guardado(FC_ZERADO, 0);
+  const cel = cnCel(), e = await cnPedir('GET', '/api/cofre'), sabia = guardado(FC_ZERADO, 0);
+  if (cel) {
+    // zerado no celular ou na conversa: a senha e o que foi mandado daqui não valem mais
+    if (e.zerado !== cel.zerado && cnCel()) { localStorage.removeItem(CN_CEL_ENV); guardar(CN_CEL, { chave: cel.chave, marca: cel.marca, zerado: e.zerado }); }
+    return e;
+  }
   if (e.zerado !== sabia) { fcEsquecer(); guardar(FC_ZERADO, e.zerado); }
   return e;
 }
 /** Garante que a senha está no servidor (ele a apaga depois de 30 dias sem uso). Devolve false se não há senha aqui. */
 async function fcGarantir() {
   const e = await fcEstado(), c = fcCofre();
+  if (cnCel()) {
+    if (!e.existe) { if (c) guardar(CN_CEL, Object.assign(cnCel(), { sal: undefined, k: undefined })); return false; }
+    // a senha é do celular: aqui ela só se confere, nunca se cria nem se troca
+    const vale = c && (e.sal ? e.sal === c.sal : await cnPedir('POST', '/api/cofre/tempo', { k: c.k }).then(() => true, (x) => { if (x.status === 403) return false; throw x; }));
+    if (!vale) {
+      if (c && cnCel()) guardar(CN_CEL, Object.assign(cnCel(), { sal: undefined, k: undefined })); // a tela passa a pedir a nova
+      throw new Error(c ? 'a senha das fichas mudou no celular. Escreva a nova em Claude, Usar o conector do celular' : 'falta a senha das fichas, a que foi criada no celular. Escreva em Claude, Usar o conector do celular');
+    }
+    return true;
+  }
   if (!c) return false;
   if (!e.existe) { [FC_FORAM, LC_FOI].forEach((x) => localStorage.removeItem(x)); await cnPedir('PUT', '/api/cofre', Object.assign({ minutos: fcTempo() }, c)); }
   return true;
@@ -94,6 +110,7 @@ async function fcSincronizar() {
 }
 /** calado: na tela inicial, sem falar nada. */
 async function fcMandar(calado) {
+  if (cnCel()) { if (!calado) falar('As fichas só vão pelo celular: ' + CN_CEL_SO_LA + '.', true); return false; }
   if (fcOcupado) { if (!calado) falar('Ainda estou mandando ou buscando. Espere terminar.', true); return false; }
   if (!fcCofre()) { if (!calado) falar('Crie a senha primeiro.', true); return false; }
   fcOcupado = true;
@@ -189,6 +206,13 @@ function fcGravarCampo(q, chave, valor) {
   if (it) it[campo] = valor; else csGravarLeitura(id, { [campo === 'nota' ? 'notas' : campo]: valor });
 }
 /** 'nova', 'mudou', 'conflito', 'outro' (de outro perfil) ou '' (nada a fazer). */
+/** A ficha de quem ainda não tem ficha aqui. O id sai do que veio, para celular e computador criarem a mesma e a sincronia dos perfis não repetir. */
+function fcFichaNova(id, n) {
+  const c = csPorNome(n.consulente, true), certo = n.consulente_id && !guardado(GA_JUNTADAS, {})[n.consulente_id] ? n.consulente_id : 'c-' + id;
+  if (idDeFicha(certo) && !csConsulente(certo)) { c.id = certo; csSalvarC(); }
+  return c;
+}
+const idDeFicha = (id) => /^[A-Za-z0-9_-]{1,40}$/.test(id);
 function fcReceber(id, quando, n) {
   if (n.perfil && n.perfil !== perfilId && perfis.some((p) => p.id === n.perfil)) return 'outro';
   const vindas = guardado(FC_VINDAS, {}), v = vindas[id], campos = fcCampos(n);
@@ -211,7 +235,7 @@ function fcReceber(id, quando, n) {
     anotar();
     return meus ? 'conflito' : mudou ? 'mudou' : '';
   }
-  const c = csConsulente(gaFicha(n.consulente_id)) || csPorNome(n.consulente, true);
+  const c = csConsulente(gaFicha(n.consulente_id)) || csPorNome(n.consulente) || fcFichaNova(id, n);
   if (n.nascimento && !c.nasc) { c.nasc = n.nascimento; csSalvarC(); }
   let data = n.criada;
   if (n.data) { const [a, m, d, h, min] = n.data.split(/[- :]/).map(Number); data = new Date(a, m - 1, d, h || 0, min || 0).getTime(); }
@@ -233,15 +257,16 @@ function fcReceber(id, quando, n) {
 /** antes: o que já entrou nesta mesma busca, para dizer junto. */
 async function fcBuscar(antes) {
   if (fcOcupado) { falar('Ainda estou mandando ou buscando. Espere terminar.', true); return; }
-  if (!fcCofre()) { falar('Crie a senha primeiro, em Claude, Fichas e consultas.', true); return; }
+  const cel = !!cnCel();
+  if (!cel && !fcCofre()) { falar('Crie a senha primeiro, em Claude, Fichas e consultas.', true); return; }
   fcOcupado = true;
   falar('Buscando.');
   try {
-    if (!(await fcGarantir())) { falar('O conector foi zerado. Não há consultas para buscar.', true); return; }
+    if (!(await fcGarantir())) { falar(cel ? 'O conector do celular está sem senha. Crie a senha no celular, em Claude, Fichas e consultas, e depois escreva aqui.' : 'O conector foi zerado. Não há consultas para buscar.', true); return; }
     const { novas, caixa, pedidos } = await cnPedir('GET', '/api/novas');
     if (telaAtual === 'consulta') csGravarCamposConsulta();
     if (telaAtual === 'consulente') csGravarFicha(false);
-    const conta = { resultado: 0, nova: 0, mudou: 0, conflito: 0, outro: 0, ruim: 0, nota: 0, carta: 0 }, nomes = new Set();
+    const conta = { resultado: 0, nova: 0, mudou: 0, conflito: 0, outro: 0, ruim: 0, nota: 0, carta: 0, deLa: 0 }, nomes = new Set();
     for (const x of novas.sort((a, b) => a.quando - b.quando)) {
       let n; try { n = await cofreDecifrar(fcCofre().k, x.cif); } catch (e) { conta.ruim++; continue; }
       const r = fcReceber(x.id, x.quando, n);
@@ -250,6 +275,10 @@ async function fcBuscar(antes) {
     }
     for (const x of (caixa || []).sort((a, b) => a.quando - b.quando)) {
       let n; try { n = await cofreDecifrar(fcCofre().k, x.cif); } catch (e) { conta.ruim++; continue; }
+      // o que é de uma consulta mandada por um computador espera aquele computador; o resto espera o celular
+      const minha = cel && cnMinha(n.consulta_id);
+      if (cel ? !minha : cnDeComputador(n.consulta_id)) { conta.deLa++; continue; }
+      if (minha) { n.consulta_id = minha; cnCelMeus.add('/api/caixa/' + x.id); }
       const r = fcReceberCaixa(x.id, n);
       if (r) conta[r]++;
       if (r !== 'outro') await cnPedir('DELETE', '/api/caixa/' + x.id);
@@ -266,10 +295,11 @@ async function fcBuscar(antes) {
     if (lembretes) f.push('Agenda, diário, significados ou modelos: ' + csPlural(lembretes, 'mudança', 'mudanças'));
     if (conta.conflito) f.push('Em ' + csPlural(conta.conflito, 'consulta', 'consultas') + ', o que você escreveu aqui ficou no lugar do que mudou no Claude');
     if (conta.outro) f.push(csPlural(conta.outro, 'consulta é', 'consultas são') + ' de outro perfil. Abra o outro perfil e busque lá');
+    if (conta.deLa) f.push(csPlural(conta.deLa, 'anotação ou carta espera', 'anotações ou cartas esperam') + (cel ? ' o celular. Busque lá' : ' o computador que mandou a consulta. Busque lá'));
     if (conta.ruim) f.push(csPlural(conta.ruim, 'consulta não abriu', 'consultas não abriram') + ' com a sua senha');
-    falar(f.length ? f.join('. ') + '.' : 'Nada novo.', true);
+    falar((f.length ? f.join('. ') + '.' : 'Nada novo.') + (cel && conta.nova ? ' No celular, elas também entram quando você buscar lá.' : ''), true);
     // o que mudou aqui volta para lá, em silêncio
-    if (mudancas.length) { if (fcOpc().mandar || Object.keys(guardado(FC_FORAM, {})).length) await fcSincronizar().catch(() => {}); await gaSincronizar().catch(() => {}); }
+    if (mudancas.length && !cel) { if (fcOpc().mandar || Object.keys(guardado(FC_FORAM, {})).length) await fcSincronizar().catch(() => {}); await gaSincronizar().catch(() => {}); }
   } catch (e) {
     falar('Não consegui buscar: ' + fcErro(e) + '.', true);
   } finally { fcOcupado = false; }
@@ -280,7 +310,7 @@ let fcUltimo = null, fcRelogio = 0;
 function fcDesenhar(e) {
   fcUltimo = e || fcUltimo;
   const c = fcCofre(), o = fcOpc(), s = fcUltimo, aberto = !!(c && s && s.aberto_ate > Date.now());
-  $('fc-estado').textContent = !c ? 'Ainda não há senha. Sem ela, nenhuma ficha vai para o Claude.' : !s ? 'Senha criada. Não consegui falar com o servidor agora.'
+  $('fc-estado').textContent = cnCel() && !c ? (s && !s.existe ? 'O celular ainda não criou a senha das fichas.' : 'Falta a senha criada no celular. Escreva em Claude, Usar o conector do celular.') : !c ? 'Ainda não há senha. Sem ela, nenhuma ficha vai para o Claude.' : !s ? 'Senha criada. Não consegui falar com o servidor agora.'
     : s.bloqueado ? 'Bloqueado por 3 senhas erradas. Toque em Liberar e destravar.' : aberto ? 'Destravado até ' + fcHora(s.aberto_ate) + '.' : 'Trancado.';
   $('fc-senha').textContent = c ? 'Trocar a senha' : 'Criar a senha';
   $('fc-tempo').value = String(fcTempo());
@@ -291,7 +321,7 @@ function fcDesenhar(e) {
   ['nasc', 'notas', 'historico'].forEach((k) => { $('fc-' + k).checked = o[k]; });
   const t = guardado(FC_QUANDO, 0), n = Object.keys(guardado(FC_FORAM, {})).length;
   $('fc-foram').textContent = n ? csPlural(n, 'ficha', 'fichas') + ' no servidor. Último envio em ' + csData(t) + ', ' + fcHora(t) + '.' : 'Nenhuma ficha no servidor.';
-  $('fc-buscar').hidden = !c;
+  $('fc-buscar').hidden = !c && !cnCel();
   clearTimeout(fcRelogio);
   if (aberto) fcRelogio = setTimeout(() => fcDesenhar(), s.aberto_ate - Date.now() + 500);
 }
@@ -307,7 +337,7 @@ const fcBotao = (id, fazer) => {
     let depois = null;
     try { depois = await fazer(); } catch (e) { falar('Não consegui: ' + fcErro(e) + '.', true); } finally { fcOcupado = false; }
     await fcMostrar();
-    if ($(id).hidden && telaAtual === 'claude-fichas') $('fc-senha').focus();
+    if ($(id).hidden && telaAtual === 'claude-fichas') $(cnCel() ? 'fc-destravar' : 'fc-senha').focus();
     if (depois) falar(depois, true);
   };
 };
@@ -324,8 +354,8 @@ fcBotao('fc-senha', async () => {
   return (velho ? 'Senha trocada.' : 'Senha criada.') + ' No Claude, escreva: destranque com a senha, e a senha. Anote: o app não mostra de novo.';
 });
 fcBotao('fc-destravar', async () => {
-  if (!(await fcGarantir())) return 'O conector foi zerado. Crie a senha de novo.';
-  const r = await cnPedir('POST', '/api/cofre/destravar', { k: fcCofre().k, minutos: fcTempo() });
+  if (!(await fcGarantir())) return cnCel() ? 'O conector do celular está sem senha. Crie no celular.' : 'O conector foi zerado. Crie a senha de novo.';
+  const r = await cnPedir('POST', '/api/cofre/destravar', Object.assign({ k: fcCofre().k }, cnCel() ? {} : { minutos: fcTempo() }));
   return 'Destravado até ' + fcHora(r.aberto_ate) + '. Depois tranca sozinho.';
 });
 $('fc-tempo').onchange = async () => {
@@ -368,7 +398,7 @@ $('fc-mandar').onchange = async () => {
 
 // ---------------------------------------------------------------- nas outras telas
 const prepararConsulentesAntesFichas = PREPARAR.consulentes;
-PREPARAR.consulentes = () => { prepararConsulentesAntesFichas(); $('cs-claude-buscar').hidden = !fcCofre(); };
+PREPARAR.consulentes = () => { prepararConsulentesAntesFichas(); $('cs-claude-buscar').hidden = !fcCofre() && !cnCel(); };
 const prepararConsulenteAntesFichas = PREPARAR.consulente;
 PREPARAR.consulente = () => {
   prepararConsulenteAntesFichas();
@@ -381,6 +411,7 @@ $('cn-sem-claude').onchange = async () => {
   if (!c) return;
   if ($('cn-sem-claude').checked) c.semClaude = true; else delete c.semClaude;
   csSalvarC();
+  if (cnCel()) { falar('Guardado neste computador. Quem manda fichas é o celular: marque lá também, ou sincronize os perfis.'); return; }
   const la = !!guardado(FC_FORAM, {})[c.id];
   if (!c.semClaude) { falar(fcOpc().mandar ? 'Esta ficha volta no próximo envio.' : 'Certo. O envio das fichas está desligado.'); return; }
   if (!la) { falar('Esta ficha não vai para o Claude.'); return; }
@@ -392,6 +423,7 @@ const PJ_CHAVE = 'tarot.padraoJogo';
 const pjLer = () => guardado(PJ_CHAVE, null) || { principal: { baralho: 'rws', tiragem: 'tres', quantidade: 0, invertidas: false }, apoio: null, estilo: '', quando: 0 };
 /** Troca com o conector: o que mudou aqui vai; senão, o que mudou na conversa vem. Devolve 'foi', 'veio' ou ''. */
 async function pjSincronizar() {
+  if (cnCel()) return '';
   const p = pjLer();
   if (p.sujo) { guardar(PJ_CHAVE, (await cnPedir('PUT', '/api/padrao', p)).padrao); return 'foi'; }
   const la = (await cnPedir('GET', '/api/padrao')).padrao;
@@ -423,7 +455,7 @@ function pjMostrar() {
   pjListas('pj', p.principal); pjListas('pja', p.apoio || { baralho: 'rws', tiragem: '', quantidade: 3 });
   $('pj-apoio').checked = !!p.apoio; $('pj-apoio-caixa').hidden = !p.apoio;
   $('pj-estilo').value = p.estilo || '';
-  $('pj-estado').textContent = pjModelo !== null ? 'Na conversa, peça a leitura com o nome do modelo.' : p.sujo ? 'Mudou aqui e ainda não foi para o conector.' : p.quando ? 'O conector está com este padrão.' : 'O conector ainda não tem um padrão seu. Sem ele, valem três cartas do tarot, sem apoio.';
+  $('pj-estado').textContent = cnCel() ? 'Este computador usa o conector do celular. No Claude, vale o que está no celular; o que mudar aqui fica só aqui.' : pjModelo !== null ? 'Na conversa, peça a leitura com o nome do modelo.' : p.sujo ? 'Mudou aqui e ainda não foi para o conector.' : p.quando ? 'O conector está com este padrão.' : 'O conector ainda não tem um padrão seu. Sem ele, valem três cartas do tarot, sem apoio.';
 }
 PREPARAR['padrao-jogo'] = async () => {
   pjMostrar();
@@ -457,6 +489,7 @@ $('pj-salvar').onclick = async () => {
 };
 /** Baralho próprio só joga no Claude se já tiver sido mandado: oferece mandar. */
 async function pjFaltam(principal, apoio, feito) {
+  if (cnCel()) { falar(feito + ' neste computador. No Claude, vale o que está no celular.', true); return; }
   const faltam = Array.from(new Set([principal, apoio].filter(Boolean).map((j) => j.baralho))).map(acharBaralho).filter((b) => b && !b.embutido && !cnBaralhos()[b.id]);
   if (!faltam.length) { falar(feito + (mmVaiOuPadrao(feito) ? ', aqui e no conector.' : ' neste aparelho. Para o Claude ver, ligue o envio em Claude, Fichas e consultas.'), true); return; }
   if (!(await perguntar(feito + '. ' + faltam.map((b) => b.nome).join(' e ') + ' ainda não está no Claude, e sem isso não dá para jogar com ele lá. Mandar nomes, descrições e fotos das cartas agora?', { sim: 'Mandar' }))) return;
@@ -470,7 +503,7 @@ async function pjFaltam(principal, apoio, feito) {
 // com o envio ligado (ou algo por tirar), a tela inicial atualiza em silêncio, no máximo a cada 2 minutos
 let fcVez = 0;
 function fcQuieto() {
-  if (!fcCofre() || Date.now() - fcVez < 120000) return;
+  if (cnCel() || !fcCofre() || Date.now() - fcVez < 120000) return;
   if (!fcOpc().mandar && !Object.keys(guardado(FC_FORAM, {})).length) return;
   fcVez = Date.now();
   setTimeout(() => fcMandar(true), 1500);
