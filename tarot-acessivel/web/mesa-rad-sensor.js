@@ -21,7 +21,7 @@
 // CLASSIFICAÇÃO, a cada `passoMs`, sobre os últimos `janelaMs`:
 //   parada       o movimento do último trecho não passa do limite
 //   torcao       mais que `torcao` da energia está em volta da vertical
-//   giro         a área que a inclinação varre: 1 num círculo, 0 numa reta. Passou de `circulo`, é giro, e o sinal diz o lado
+//   giro         a área que a inclinação varre: 1 num círculo, 0 numa reta. Passou de `circuloHorario` ou `circuloAnti`, é giro, e o sinal diz o lado
 //   frente, lado a direção com mais energia, com até `graus` de folga em volta de cada eixo; no meio é diagonal
 //   Um empurrão só não vale: é preciso ir e voltar `trocas` vezes, e a direção se manter por `firmeMs`.
 (function (raiz) {
@@ -37,12 +37,14 @@
       B: { nome: 'Celular deslizando na mesa', feito: false },
       C: { nome: 'Sensor leve separado', feito: false }
     },
-    calibrar: { esperaMs: 3500, duracaoMs: 6000, descartaMs: 1000, maxMovimento: 0.12, minLeituras: 100, soltoTremor: 0.006 },
+    calibrar: { duracaoMs: 6000, descartaMs: 1000, maxMovimento: 0.12, minLeituras: 100, soltoTremor: 0.006 },
     filtro: { gravidadeHz: 0.4, altaHz: 0.15, baixaHz: 3.5, tremorHz: 6 },
-    classificar: { janelaMs: 3000, curtoMs: 900, passoMs: 200, piso: 0.05, vezesTremor: 3, circulo: 0.75, reta: 0.5, graus: 30, torcao: 0.6, clareza: 55, trocas: 3, firmeMs: 800 },
+    classificar: { janelaMs: 3000, curtoMs: 900, passoMs: 200, piso: 0.05, vezesTremor: 3, circuloHorario: 0.75, circuloAnti: 0.75, reta: 0.5, graus: 30, torcao: 0.6, clareza: 55, trocas: 3, firmeMs: 800 },
     qualidade: { buracoMs: 300, minHz: 25, graus: 35, solavanco: 4, solavancoMs: 700, forte: 4, cansaVezes: 2.2, cansaPiso: 0.05, cansaVaza: 0.15, cansaMs: 3000 },
-    teste: { paradaMs: 8000, passoMs: 12000, esperaMs: 5000 },
-    falaMs: 55, // espera extra por letra falada, para o leitor de tela terminar antes de começar a medir
+    teste: { paradaMs: 8000, passoMs: 12000 },
+    // antes de vibrar: antesMs fixos mais letraMs por letra falada, para o leitor de tela terminar
+    espera: { antesMs: 2000, letraMs: 55 },
+    vibracao: { duracao: 1 }, // multiplica os toques da vibração
     vibraMs: 600, // leituras desprezadas depois de cada vibração do próprio aparelho
     // PROVISÓRIO: o que cada movimento quer dizer ainda será decidido. Vazio = diz só o movimento.
     respostas: { frente: 'sim', lado: 'não', horario: '', antihorario: '' }
@@ -176,7 +178,7 @@
     let area = 0, quad = 0;
     j.forEach((x, i) => { const a = ang[i][0] - mf, b = ang[i][1] - ml; area += x.l * a - x.f * b; quad += a * a + b * b; });
     const giro = area / Math.sqrt((ff + ll) * quad || 1); // positivo: contra o relógio, visto de cima
-    if (Math.abs(giro) >= c.circulo) return { direcao: giro > 0 ? 'antihorario' : 'horario', clareza: Math.round(100 * Math.min(1, Math.abs(giro)) * plano), trocas };
+    if (Math.abs(giro) >= (giro > 0 ? c.circuloAnti : c.circuloHorario)) return { direcao: giro > 0 ? 'antihorario' : 'horario', clareza: Math.round(100 * Math.min(1, Math.abs(giro)) * plano), trocas };
     if (Math.abs(giro) > c.reta) return { direcao: 'solto', clareza: Math.round(100 * (1 - Math.abs(giro)) * plano), trocas };
     const graus = Math.abs(rumo) * 180 / Math.PI; // 0 = para a frente e para trás; 90 = de lado
     const direcao = graus <= c.graus ? 'frente' : graus >= 90 - c.graus ? 'lado' : 'diagonal';

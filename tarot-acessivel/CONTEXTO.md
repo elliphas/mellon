@@ -8,6 +8,7 @@
 - **Planos e testes:** `PLANO.md` (fases dos oráculos); testes do motor do mapa: `node tarot-acessivel/ferramentas/testar_mapa.js` e `testar_sinastria.js`.
 
 ## Estado Atual
+**Mesa: ajustes do retorno de testes (28/12/2026), em código, sem compilar:** duração da vibração, espera antes de vibrar (antes + por letra falada, padrão menor), limite de redondeza separado para horário e anti-horário (35 a 95) e janela de leitura. Próximo: compilar (1.75) quando houver ordem e testar no aparelho.
 **1.74 mandada compilar (28/12/2026):** mesa do Arcanjo Miguel etapa 1 (experimental) e margem das telas consertada (o estilo de `main` passou para `section.tela`). Próximo: testar o sensor no aparelho antes das cartas.
 **Mesa do Arcanjo Miguel, EXPERIMENTAL, etapa 1 (28/12/2026), não compilada:**
 - Só o sensor (caminho A: celular apoiado, giroscópio e acelerômetro) e o teste comparativo. Desligada de fábrica; liga em Ajustes, Experimentos. No computador não existe. Fora da cópia, da loja, do conector e da ponte: guarda em `mesa-rad.json` (Java, `getNoBackupFilesDir`).

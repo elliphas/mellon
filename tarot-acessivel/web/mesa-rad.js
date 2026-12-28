@@ -28,10 +28,15 @@
     { k: 'classificar.piso', nome: 'Menor movimento que conta, em graus por segundo', de: 1, ate: 30, fator: 180 / Math.PI },
     { k: 'classificar.clareza', nome: 'Clareza mínima para responder, em por cento', de: 30, ate: 95 },
     { k: 'classificar.graus', nome: 'Folga da direção, em graus', de: 10, ate: 44 },
-    { k: 'classificar.circulo', nome: 'Quanto o giro precisa ser redondo, em por cento', de: 55, ate: 95, fator: 100 },
     { k: 'classificar.firmeMs', nome: 'Tempo mantendo a direção antes de responder, em segundos', de: 0.2, ate: 4, fator: 0.001 },
     { k: 'calibrar.duracaoMs', nome: 'Duração da calibração, em segundos', de: 4, ate: 20, fator: 0.001 },
-    { k: 'teste.passoMs', nome: 'Tempo máximo de cada movimento do teste, em segundos', de: 5, ate: 30, fator: 0.001 }
+    { k: 'teste.passoMs', nome: 'Tempo máximo de cada movimento do teste, em segundos', de: 5, ate: 30, fator: 0.001 },
+    { k: 'vibracao.duracao', nome: 'Duração da vibração, em por cento', de: 30, ate: 200, fator: 100 },
+    { k: 'espera.antesMs', nome: 'Espera depois da instrução, antes de vibrar, em segundos', de: 0, ate: 8, fator: 0.001 },
+    { k: 'espera.letraMs', nome: 'Tempo para o leitor de tela falar, por letra, em milissegundos', de: 0, ate: 90 },
+    { k: 'classificar.circuloHorario', nome: 'Quanto o giro no sentido do relógio precisa ser redondo, em por cento', de: 35, ate: 95, fator: 100 },
+    { k: 'classificar.circuloAnti', nome: 'Quanto o giro contra o relógio precisa ser redondo, em por cento', de: 35, ate: 95, fator: 100 },
+    { k: 'classificar.janelaMs', nome: 'Tempo de movimento que entra na leitura, em segundos', de: 2, ate: 8, fator: 0.001 }
   ];
   const SIGNIFICADOS = ['', 'sim', 'não', 'talvez'];
   const ler = (o, k) => k.split('.').reduce((a, p) => a[p], o);
@@ -70,9 +75,9 @@
   const mudarEstado = (t, urgente) => { dizer('mr-estado', t); falar(t, urgente); };
   // cada vibração sai junto de um texto falado, e as leituras logo depois dela não contam
   const RITMO = { comeco: '0,60', fim: '0,60,120,60', resposta: '0,120', erro: '0,40,80,40,80,40' };
-  function vibrar(qual) { if (CFG.vibrar) { try { if (A.vibrarRitmo) A.vibrarRitmo(RITMO[qual]); else A.vibrar(80); } catch (e) { /* sem vibrador */ } } if (leitor) leitor.ignorar(cfg.vibraMs); }
+  function vibrar(qual) { if (CFG.vibrar) { try { if (A.vibrarRitmo) A.vibrarRitmo(RITMO[qual].split(',').map((n) => Math.round(n * cfg.vibracao.duracao)).join(',')); else A.vibrar(Math.round(80 * cfg.vibracao.duracao)); } catch (e) { /* sem vibrador */ } } if (leitor) leitor.ignorar(cfg.vibraMs); }
   const depois = (ms, fn) => { clearTimeout(relogio); relogio = setTimeout(fn, ms); };
-  const tempoDaFala = (t, ms) => ms + t.length * cfg.falaMs;
+  const tempoDaFala = (t, ms) => ms + t.length * cfg.espera.letraMs;
 
   function ligarFonte() {
     if (fonte) return true;
@@ -105,7 +110,7 @@
     dizer('mr-quali', 'Calibrando.');
     const t = 'Apoie o cotovelo e o antebraço, deixe o celular baixo e a mão solta e parada. A calibração começa com uma vibração e leva ' + naTela(CAMPOS[6], cfg.calibrar.duracaoMs) + ' segundos.';
     mudarEstado(t);
-    depois(tempoDaFala(t, cfg.calibrar.esperaMs), () => {
+    depois(tempoDaFala(t, cfg.espera.antesMs), () => {
       vibrar('comeco'); mudarEstado('Calibrando. Mão parada.');
       depois(cfg.vibraMs, () => {
         const c = new M.Calibrador(cfg);
@@ -169,7 +174,7 @@
     tratar = (l) => leitor.entrar(l);
     const t = 'Movimento ' + (teste.i + 1) + ' de ' + M.PASSOS.length + '. ' + p.texto + (p.pede === 'parada' ? ' Conta a partir da vibração.' : ' Comece quando vibrar e siga até a próxima instrução.');
     mudarEstado(t);
-    depois(tempoDaFala(t, cfg.teste.esperaMs), () => {
+    depois(tempoDaFala(t, cfg.espera.antesMs), () => {
       vibrar('comeco'); mudarEstado('Já. ' + p.texto);
       leitor.recomecar();
       const m = new M.Medidor(cfg, p);
