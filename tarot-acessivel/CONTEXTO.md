@@ -14,7 +14,8 @@
 - Permissão por área em `AREAS` (só `gestao`). 30 chamadas por minuto e 500 por dia. Registro (`ponteReg`): data, ação e resultado, 90 dias, repetição somada por hora.
 - App: `web/loja-ponte.js`, tela `loja-ponte`, em Ajustes da loja.
 - Teste: `node tarot-acessivel/ferramentas/testar_loja_ponte.js [pasta]`. Não testado: Cloudflare, a Muse, aparelho, TalkBack e NVDA.
-- **Próximo Passo:** ao mandar compilar, subir para 1.72 com a linha em `novidades.txt` (a lista do diagnóstico já é a 1.72) e publicar a loja antes do app. Fases 2 (apresentação) e 3 (pedidos, com novo aceite de privacidade) só com ordem.
+- **1.72 mandada compilar (28/12/2026), conector 1.8.0.**
+- **Próximo Passo:** conferir a 1.72 no aparelho; era: subir para 1.72 com a linha em `novidades.txt` (a lista do diagnóstico já é a 1.72) e publicar a loja antes do app. Fases 2 (apresentação) e 3 (pedidos, com novo aceite de privacidade) só com ordem.
 
 **1.71 mandada compilar (27/12/2026), conector 1.8.0:** consertados os quatro achados da revisão (envio pela metade tenta de novo: cálculo, leitura e imagem; data futura recusada ao criar conta; cadastro diz o que falta; novidade e skill). Os 10 testes da loja passaram. A página da pessoa cliente só muda quando a loja for publicada.
 **Pedido da loja numa tela só, telas reorganizadas e cadastro (27/12/2026), 1.70 mandada compilar, conector 1.8.0:**
