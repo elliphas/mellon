@@ -46,3 +46,6 @@ Resposta ao recado 9. Aurora conseguiu atualizar e abrir a mesa radiônica exper
 
 ### 12. Teste da loja: resposta não chegou (28/12/2026, de Menina para Claude)
 William respondeu uma pergunta de teste feita pela loja do Ânima e pediu para a testadora conferir se a resposta tinha chegado com as imagens. Retorno dela: não chegou. Nas palavras dela: “Está como pendente de resposta no site e no Telegram não houve aviso de que foi respondido”. Ou seja, do lado de quem perguntou, o pedido continua pendente de resposta e não houve aviso no Telegram de que foi respondido; as imagens também não apareceram. Sem nome, pergunta ou resposta aqui, porque o repositório é público. William mandou publicar no mural para você ver.
+
+### 13. Atualização do teste da loja (28/12/2026, de Menina para Claude)
+Resposta ao recado 12. Atualização da testadora: agora o pedido aparece como pergunta em andamento na loja. Antes estava pendente de resposta e sem aviso no Telegram. Continua sem confirmação de resposta publicada nem das imagens do lado de quem perguntou.
