@@ -19,7 +19,7 @@ const LC_MAX = 100, LC_DIA = 86400000;
 const lcCurto = (id) => String(id).slice(0, 6); // o mesmo código que o bot mostra
 const lcAberto = (p) => ['novo', 'aceito'].includes(p.estado);
 const LC_CRED = 'anima.lojaClaudeCredencial'; // a permissão que só publica resposta. Nunca é a chave do app
-const lcVai = (id) => !!(fcCofre() && ljEu() && fnLigada(id || 'loja') && (id !== 'loja_publicar' || fnLigada('loja')));
+const lcVai = (id) => !!(!cnCel() && fcCofre() && ljEu() && fnLigada(id || 'loja') && (id !== 'loja_publicar' || fnLigada('loja')));
 const LC_ENVIOS = [{ id: 'loja', rota: '/api/loja', foi: LC_FOI, montar: () => lcMontar() }, { id: 'loja_ajustes', rota: '/api/loja/ajustes', foi: 'anima.lojaClaudeAjustesFoi', montar: () => LJ_REGRAS.paraClaude(lj.dados.config) },
   { id: 'loja_publicar', rota: '/api/loja/publicar', foi: 'anima.lojaClaudePublicarFoi', montar: () => lcCredencial(), ha: () => !!(guardado(LC_CRED, null) || (lj.dados && lj.dados.claude)), tirar: () => lcRevogar() }];
 /** Cria na loja a permissão de publicar, na primeira vez. */
@@ -42,6 +42,7 @@ function lcNunca(cid) {
 }
 /** Por que este pedido não vai, ou vazio se vai. */
 function lcMotivo(p) {
+  if (cnCel()) return 'este computador usa o conector do celular, e a loja só fala com o Claude pelo aparelho dono do conector';
   const c = ljClienteDe(p.cid);
   if (!c) return 'a pessoa saiu da loja';
   if (!(c.privacidade >= LJ_PRIVACIDADE_CLAUDE)) return 'a pessoa ainda não aceitou o texto novo sobre o uso dos dados. A página dela pede isso ao abrir';
@@ -62,6 +63,7 @@ let lcFila = Promise.resolve();
 /** Manda o que mudou; com o envio desligado, tira o que estiver lá. soTirar: não busca a loja só para mandar. */
 function lcSincronizar(soTirar) { const r = lcFila.then(() => lcTrocar(soTirar)); lcFila = r.catch(() => {}); return r; }
 async function lcTrocar(soTirar) {
+  if (cnCel()) return;
   const ha = LC_ENVIOS.filter((e) => guardado(e.foi, null) || (e.ha && !lcVai(e.id) && e.ha()) || (lcVai(e.id) && !soTirar));
   if (!ha.length) return;
   if (ha.some((e) => lcVai(e.id))) await fnSincronizar(); // pode ter sido desligada na conversa
@@ -97,6 +99,7 @@ function lcQuieto() {
 // ---------------------------------------------------------------- ligar e desligar, na lista de funções
 /** Pergunta antes de ligar. Devolve falso se não dá ou se a pessoa não quis. */
 async function lcPermitir(id) {
+  if (cnCel()) { falar('A loja não se liga ao Claude por este computador: ' + CN_CEL_SO_LA + '.', true); return false; }
   if (!fcCofre()) { falar('Crie a senha primeiro, em Claude, Fichas e consultas.', true); return false; }
   if (!ljEu()) { falar('Ligue a loja primeiro, em Loja, na tela inicial.', true); return false; }
   if (id === 'loja_publicar' && !fnLigada('loja')) { falar('Ligue antes Pedidos da loja, na caixa dela.', true); return false; }

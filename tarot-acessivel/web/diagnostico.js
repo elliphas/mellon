@@ -5,6 +5,17 @@
 // ou, se não houver, a mais nova que existir.
 // Cada item: [texto, aviso]. O aviso diz o que já foi conferido e onde.
 const DIAG_LISTAS = {
+  '1.73': [
+    ['O computador com o conector do celular (novo)', [
+      ['No computador e no celular, com os dois ligados em Celular como baralho: no computador, Claude, Usar o conector do celular, Pedir ao celular. O mesmo número de 6 algarismos aparece nos dois.', 'testado no navegador; aparelho, TalkBack e NVDA não testados'],
+      ['Permitir no celular: o computador diz que está pronto, e nem o endereço nem a senha são falados.', 'testado no navegador; aparelho, TalkBack e NVDA não testados'],
+      ['No computador, abrir uma consulta e usar Revisar com o Claude. Na conversa, ela aparece como mandada do computador. Pronta, a revisão entra no computador.', 'testado com servidor local; Cloudflare, claude.ai, aparelho e NVDA não testados'],
+      ['Pedir ao Claude para criar uma consulta e usar Buscar do Claude no computador e depois no celular: ela entra nos dois, uma vez em cada.', 'testado com servidor local; Cloudflare, claude.ai, aparelho e NVDA não testados'],
+      ['No computador, Fichas e consultas: ficam só destravar, trancar e buscar, com o motivo escrito.', 'testado no navegador; aparelho, TalkBack e NVDA não testados'],
+      ['Trocar a senha das fichas no celular: o computador diz que ela mudou e pede a nova na tela Usar o conector do celular.', 'testado com servidor local; Cloudflare, claude.ai, aparelho e NVDA não testados'],
+      ['Voltar ao conector deste computador: o que ele já tinha volta, e as fichas do celular continuam no Claude.', 'testado com servidor local; Cloudflare, claude.ai, aparelho e NVDA não testados']
+    ]]
+  ],
   '1.72': [
     ['Ponte com a Muse (novo)', [
       ['Loja, Ajustes da loja, Ponte com a Muse: a tela diz o que a Muse vê, o que nunca vê, e que a ponte está desligada.', 'testado no navegador; aparelho, TalkBack e NVDA não testados'],

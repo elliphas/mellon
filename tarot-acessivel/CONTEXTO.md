@@ -8,6 +8,15 @@
 - **Planos e testes:** `PLANO.md` (fases dos oráculos); testes do motor do mapa: `node tarot-acessivel/ferramentas/testar_mapa.js` e `testar_sinastria.js`.
 
 ## Estado Atual
+**Computador usando o conector do celular (28/12/2026), não compilado nem publicado:**
+- No Ânima para Windows: Claude, Usar o conector do celular (`web/conector-celular.js`). Dois jeitos: Pedir ao celular (pelo vínculo de `remoto.js`, com chaves novas por ECDH, número de 6 algarismos conferido nos dois e sim no celular) ou colar o endereço com a senha das fichas. O vínculo sozinho não serve para segredo: no Wi-Fi vai sem cifra.
+- Guardado em `anima.conectorCelular*` (fora da cópia). `cnChave()` devolve a do celular; a própria (`cnMinhaChave`) e tudo o que é do conector do computador ficam parados e voltam em Voltar ao conector deste computador.
+- A trava fica em `cnPedir` (`cnCelPode`): o computador só lê `/cofre` e `/novas`, destrava, tranca e mexe em consulta com id `pc<marca>-<id>` (`cnIdLa`). Fichas, baralhos, agenda, padrão, funções, retrato, loja, senha e zerar são recusados antes da rede. Envio novo ao conector precisa respeitar `cnCel()`.
+- Fila: `n:` entra nos dois e não sai; `x:` e `p:` só saem pelo aparelho dono da consulta. O celular precisa da mesma versão, senão tira da fila o que é do computador. Ficha criada ao buscar ganha id igual nos dois (`fcFichaNova`).
+- Conector: `GET /api/cofre` devolve o `sal` (só para a senha digitada) e `listar_consultas` diz `mandada_de`. Versão não mudou.
+- Teste: `node tarot-acessivel/ferramentas/testar_conector_celular.js [pasta]`. Não testado: Cloudflare, claude.ai, Ânima para Windows de verdade, vínculo real, aparelho, TalkBack e NVDA.
+- **Próximo Passo:** publicar o conector antes do app; subir para 1.73 com a linha em `novidades.txt` (a lista do diagnóstico já é a 1.73); atualizar celular e computador.
+
 **Ponte com a Muse, fase 1 (27/12/2026), não compilada nem publicada:**
 - API só de leitura no Worker da loja: `GET /api/ponte` e `/api/ponte/gestao/resumo` (`loja/ponte.mjs`; para a Muse: `loja/PONTE.md`). Só contagens e somas; de texto, só o nome dos serviços à venda. Desligada de fábrica.
 - Chave própria (`ponte_…`): nasce no app, aparece uma vez, e a loja guarda só o resumo (`ponte`). Sem relação com cofre, conector do Claude nem chave do app. Cai ao revogar, ao tirar a loja do aparelho e ao ativar em outro.

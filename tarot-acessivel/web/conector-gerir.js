@@ -33,7 +33,7 @@ function gaPor(id, v) {
 }
 
 // ---------------------------------------------------------------- o retrato do app
-const gaVai = () => !!(fcCofre() && guardado(GA_MANDAR, {})[perfilId]);
+const gaVai = () => !!(!cnCel() && fcCofre() && guardado(GA_MANDAR, {})[perfilId]);
 /** Se algo fala de quem não pode ir para o Claude, pelo vínculo ou pelo nome escrito. */
 function gaOculto() {
   const fora = consulentes.filter((c) => c.semClaude), ids = new Set(fora.map((c) => c.id)), nomes = fora.map((c) => csSemAcento(c.nome)).filter((n) => n.length > 1);
@@ -62,6 +62,7 @@ let gaFila = Promise.resolve();
 /** Manda o retrato se mudou; com o envio desligado, tira o que estiver lá. */
 function gaSincronizar() { const r = gaFila.then(gaTrocar); gaFila = r.catch(() => {}); return r; }
 async function gaTrocar() {
+  if (cnCel()) return false;
   const anotar = (p, v) => { const t = guardado(GA_FORAM, {}); if (v) t[p] = v; else delete t[p]; guardar(GA_FORAM, t); };
   const sobram = Object.keys(guardado(GA_FORAM, {})).filter((p) => (p === perfilId ? !gaVai() : !perfis.some((x) => x.id === p)));
   if (!sobram.length && !gaVai()) return false;
@@ -115,7 +116,11 @@ $('jn-juntar').onclick = async () => {
 
 // ---------------------------------------------------------------- o que se apaga aqui também sai do conector
 /** Sem internet, fica para o prazo de 30 dias do servidor. */
-function gaApagarLa(ids) { if (fcCofre()) ids.filter((i) => i !== CS_EU).forEach((i) => cnPedir('DELETE', '/api/consulta/' + i).catch(() => {})); }
+function gaApagarLa(ids) {
+  // no conector do celular, sai só o que este computador mandou: a consulta de lá continua
+  if (cnCel()) { ids.filter((i) => cnEnviadas()[i]).forEach((i) => cnChamar('DELETE', i).then(() => cnGuardarEnvio(i, null)).catch(() => {})); return; }
+  if (fcCofre()) ids.filter((i) => i !== CS_EU).forEach((i) => cnPedir('DELETE', '/api/consulta/' + i).catch(() => {}));
+}
 const apagarConsulenteAntesGerir = csApagarConsulente;
 csApagarConsulente = function (c) { const ids = csConsultasDe(c.id).map((q) => q.id); apagarConsulenteAntesGerir(c); gaApagarLa(ids); };
 const apagarConsultaAntesGerir = csApagarConsulta;
@@ -361,12 +366,18 @@ const GA_OPS = {
     salvarCfg(); aplicarAparencia(); aplicarExplicacoes(); aplicarEconomia(); aplicarMesaEsconde(); return r;
   }
 };
+/** De que consulta fala um pedido, ou vazio se não é de consulta. */
+const gaDaConsulta = (p) => (/^consulta\./.test(p.op) ? p.alvo : /^item\./.test(p.op) ? p.consulta : '');
 /** Aplica os pedidos, um a um. Devolve as frases do que aconteceu. */
 async function gaReceberPedidos(l) {
   if (l.length) await fnSincronizar().catch(() => {}); // a função pode ter sido ligada ou desligada na conversa
-  const f = [], fizemos = [], conta = { recusado: 0, outro: 0, desligada: 0, ruim: 0 }, parados = new Set();
+  const f = [], fizemos = [], conta = { recusado: 0, outro: 0, desligada: 0, ruim: 0, deLa: 0 }, parados = new Set(), cel = !!cnCel();
   for (const x of l.sort((a, b) => a.quando - b.quando)) {
     let p; try { p = await cofreDecifrar(fcCofre().k, x.cif); } catch (e) { conta.ruim++; continue; }
+    // no conector do celular, este computador só aplica o que é das consultas que ele mandou; e o celular deixa essas para cá
+    const de = gaDaConsulta(p), minha = cel && cnMinha(de);
+    if (cel ? !minha : cnDeComputador(de)) { conta.deLa++; continue; }
+    if (minha) { if (p.op.startsWith('consulta.')) p.alvo = minha; else p.consulta = minha; cnCelMeus.add('/api/pedido/' + x.id); }
     if (p.perfil && p.perfil !== perfilId && perfis.some((y) => y.id === p.perfil)) { conta.outro++; continue; }
     if (!GA_OPS[p.op]) { f.push('Um pedido precisa de uma versão mais nova do Ânima: ' + p.frase); continue; }
     if (!fnLigada(p.funcao)) { conta.desligada++; continue; }
@@ -384,6 +395,7 @@ async function gaReceberPedidos(l) {
   if (fizemos.length) f.unshift(csPlural(fizemos.length, 'mudança feita', 'mudanças feitas') + ': ' + fizemos.slice(0, 3).join(' ') + (fizemos.length > 3 ? ' E mais ' + (fizemos.length - 3) + '.' : ''));
   if (conta.recusado) f.push(csPlural(conta.recusado, 'mudança não feita', 'mudanças não feitas') + ', como você escolheu');
   if (conta.outro) f.push(csPlural(conta.outro, 'mudança é', 'mudanças são') + ' de outro perfil. Abra o outro perfil e busque lá');
+  if (conta.deLa) f.push(csPlural(conta.deLa, 'mudança pedida espera', 'mudanças pedidas esperam') + (cel ? ' o celular. Busque lá' : ' o computador que mandou a consulta. Busque lá'));
   if (conta.desligada) f.push(csPlural(conta.desligada, 'mudança espera', 'mudanças esperam') + ' uma função desligada em Claude, O que o Claude pode fazer');
   if (conta.ruim) f.push(csPlural(conta.ruim, 'mudança não abriu', 'mudanças não abriram') + ' com a sua senha');
   return f.map((t) => t.replace(/\.$/, ''));
@@ -403,7 +415,7 @@ $('fc-retrato').onchange = async () => {
 };
 let gaVez = 0;
 function gaQuieto() {
-  if (!fcCofre() || Date.now() - gaVez < 120000 || (!gaVai() && !Object.keys(guardado(GA_FORAM, {})).length)) return;
+  if (cnCel() || !fcCofre() || Date.now() - gaVez < 120000 || (!gaVai() && !Object.keys(guardado(GA_FORAM, {})).length)) return;
   gaVez = Date.now();
   setTimeout(() => gaSincronizar().catch(() => {}), 3500);
 }

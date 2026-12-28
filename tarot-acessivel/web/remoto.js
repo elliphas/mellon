@@ -33,6 +33,9 @@
   const nomeDoAparelho = () => (PC ? 'computador' : 'celular') + (CFG.nomeAparelho ? ' ' + CFG.nomeAparelho : '');
   const codigoBonito = (c) => so(c).replace(/(\d{3})(?=\d)/g, '$1 ');
 
+  /** Para conector-celular.js: se os dois estão ligados, e mandar uma mensagem. */
+  window.PAR = { ligado: () => R.ligado, mandar: (o) => { if (R.ligado) mandar(o); } };
+
   // ------------------------------------------------------------ transporte
   async function prepararCodigo() {
     const c = so(CFG.parCodigo);
@@ -178,6 +181,7 @@
       return;
     }
     if (o.t === 'ping') return;
+    if (o.t === 'conector') { if (window.cxChegou) window.cxChegou(o); return; } // o computador pede o conector do celular (conector-celular.js)
     if (o.t === 'tchau') { caiu(PC ? 'O celular desligou.' : 'O computador desligou.'); return; }
     if (o.t === 'chamar' && !PC) {
       let r;

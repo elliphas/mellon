@@ -250,11 +250,15 @@
   <button id="b-claude-funcoes" data-icone="engrenagem">O que o Claude pode fazer</button>
   <button id="b-padrao-jogo" data-icone="cartas">Padrão de jogo</button>
   <button id="b-modelos" data-icone="cartas">Modelos de leitura</button>
+  <button id="b-claude-celular" data-icone="link" data-so-pc hidden>Usar o conector do celular</button>
+  <p class="ajuda" data-cel-com hidden>Este computador está usando o conector do celular. O endereço se copia e se troca no celular.</p>
+  <div data-cel-sem>
   <details id="cf-claude-det"><summary>Ligar o Claude ao Ânima: endereço do conector</summary>
   <p class="ajuda">Para revisar consultas e sortear cartas numa conversa com o Claude. Copie o endereço e cole em claude.ai, nos conectores, como conector personalizado. O endereço é secreto: quem tiver lê as consultas e os baralhos que você mandar. A consulta vai com nomes, perguntas, recados e anotações, e fica no servidor por 30 dias. Para sortear de um baralho seu, abra Baralhos na tela inicial, escolha o seu e toque em Deixar disponível no Claude.</p>
   <button id="cf-claude-copiar">Copiar o endereço do conector</button>
   <button id="cf-claude-trocar">Trocar o endereço</button>
   </details>
+  </div>
   <button class="voltar">Voltar</button>
 </section>
 
@@ -557,10 +561,14 @@
   <p class="ajuda">Fichas são dados de outras pessoas. Elas vão cifradas e ficam trancadas com a sua senha. O que o Claude ler fica escrito no histórico da conversa, mesmo depois de trancar ou zerar.</p>
   <h3>Senha</h3>
   <p id="fc-estado"></p>
+  <p class="ajuda" data-cel-com hidden>Este computador usa o conector do celular. A senha, o tempo destravado, o que vai para o Claude e zerar ficam só no celular: feitos daqui, trocariam ou apagariam o que ele mandou.</p>
+  <div data-cel-sem>
   <label for="fc-tempo">Tempo destravado</label>
   <select id="fc-tempo"><option value="30">30 minutos</option><option value="120">2 horas</option><option value="480">8 horas</option><option value="1440">24 horas</option></select>
+  </div>
   <button id="fc-destravar" class="principal" hidden>Destravar por 30 minutos</button>
   <button id="fc-trancar" hidden>Trancar agora</button>
+  <div data-cel-sem>
   <button id="fc-senha">Criar a senha</button>
   <p class="ajuda">Destravar aqui evita escrever a senha na conversa. Passado o tempo escolhido, tranca sozinho. O tempo vale também quando a senha é escrita no Claude. Quanto maior, mais tempo as fichas ficam abertas. Três senhas erradas bloqueiam, e só esta tela libera.</p>
   <h3>O que vai para o Claude</h3>
@@ -577,12 +585,60 @@
   <p class="ajuda" id="fc-memoria-d">A agenda e o diário vão cifrados. Os significados e os modelos vão sem cifra: não escreva nome de ninguém neles. O que o Claude criar vem para cá mesmo com isto desligado.</p>
   <label class="marca"><input type="checkbox" id="fc-retrato" aria-describedby="fc-retrato-d"> Mandar também os ajustes, os baralhos, os materiais e as tiragens guardadas</label>
   <p class="ajuda" id="fc-retrato-d">Para o Claude ver o que já existe e pedir mudanças. Vai cifrado, com as suas tiragens, os combos e as cobranças. Não vão fotos, chave Pix, código de pagamento, senhas, nem quem está em Nunca mandar esta ficha.</p>
+  </div>
   <h3>O que foi feito no Claude</h3>
   <p class="ajuda">As consultas entram na ficha da pessoa, com as tiragens na mesa e as fotos no PDF. As mudanças pedidas na conversa também só valem depois de buscar. Antes de apagar, juntar ou mexer em cobrança, eu pergunto. Buscar de novo não repete.</p>
   <button id="fc-buscar" hidden>Buscar do Claude</button>
+  <div data-cel-sem>
   <h3>Apagar</h3>
   <p class="ajuda">Zerar apaga tudo o que está no servidor do conector. Neste aparelho nada é apagado. Fichas e consultas também somem do servidor depois de 30 dias sem uso.</p>
   <button id="fc-zerar" class="perigo">Zerar tudo no conector</button>
+  </div>
+  <button class="voltar">Voltar</button>
+</section>
+
+<!-- ===================== O computador usa o conector do celular (conector-celular.js) ===================== -->
+<section class="tela" id="tela-claude-celular" hidden>
+  <h2 tabindex="-1">Usar o conector do celular</h2>
+  <p id="cx-estado"></p>
+  <div id="cx-sem">
+    <p class="ajuda">Cada aparelho tem o seu conector, e o Claude só enxerga o que você colou no claude.ai. Se foi o do celular, ligue este computador a ele: a consulta aberta aqui pode ir para revisão e voltar, e as consultas criadas pelo Claude entram aqui e no celular.</p>
+    <p class="ajuda">Continua só no celular, para um aparelho não trocar nem apagar o que é do outro: fichas, baralhos, agenda, diário, padrão, modelos, funções, ajustes, loja, criar ou trocar a senha e zerar.</p>
+    <h3>Pelo celular ligado</h3>
+    <p class="ajuda" id="cx-pedir-d">O caminho mais seguro: nada para copiar nem colar. O endereço e a senha das fichas vêm cifrados, depois do seu sim no celular. Os dois precisam estar ligados, em Celular como baralho, com o Ânima atualizado.</p>
+    <button id="cx-pedir" class="principal" aria-describedby="cx-pedir-d">Pedir ao celular</button>
+    <p id="cx-numero"></p>
+    <h3>Colando o endereço</h3>
+    <p class="ajuda" id="cx-endereco-d">No celular: Claude, Ligar o Claude ao Ânima, Copiar o endereço do conector. É secreto: não deixe numa conversa. Aqui, ele não aparece na tela nem é falado.</p>
+    <label for="cx-endereco">Endereço do conector do celular</label>
+    <input type="password" id="cx-endereco" autocomplete="off" spellcheck="false" aria-describedby="cx-endereco-d">
+    <label for="cx-senha">Senha das fichas, a criada no celular. Deixe vazio se ele não tem senha</label>
+    <input type="password" id="cx-senha" autocomplete="off" spellcheck="false">
+    <button id="cx-ligar">Usar este endereço</button>
+  </div>
+  <div id="cx-com" hidden>
+    <h3>O que funciona aqui</h3>
+    <ul>
+      <li>Revisar com o Claude: manda a consulta aberta aqui e busca a revisão dela. No Claude, ela aparece como mandada do computador.</li>
+      <li>Buscar do Claude: traz as consultas criadas na conversa, sem tirar nada do celular.</li>
+      <li>Destravar e trancar as fichas.</li>
+    </ul>
+    <h3>O que fica só no celular</h3>
+    <ul>
+      <li>Fichas, baralhos, agenda, diário, significados, modelos, padrão e ajustes: o servidor guarda um de cada, e o daqui tomaria o lugar do de lá.</li>
+      <li>Funções ligadas e loja: valem para o conector inteiro.</li>
+      <li>Criar ou trocar a senha, trocar o endereço e zerar: apagariam o que o celular mandou.</li>
+      <li>Anotações e mudanças pedidas na conversa sobre o que é do celular: esperam o celular buscar.</li>
+    </ul>
+    <p class="ajuda">A mesma consulta mudada nos dois lados só fica igual com a sincronia dos perfis.</p>
+    <div id="cx-falta">
+      <h3>Senha das fichas</h3>
+      <label for="cx-senha2">Senha criada no celular</label>
+      <input type="password" id="cx-senha2" autocomplete="off" spellcheck="false">
+      <button id="cx-guardar" class="principal">Conferir e guardar a senha</button>
+    </div>
+    <button id="cx-voltar">Voltar ao conector deste computador</button>
+  </div>
   <button class="voltar">Voltar</button>
 </section>
 
@@ -2587,6 +2643,7 @@
 <script src="loja-pedido.js"></script>
 <script src="loja-claude.js"></script>
 <script src="loja-ponte.js"></script>
+<script src="conector-celular.js"></script>
 <script src="pdfbaralho.js"></script>
 <script src="remoto.js"></script>
 <script src="mesa-ajustes.js"></script>

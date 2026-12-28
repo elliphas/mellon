@@ -381,7 +381,7 @@ export class Caixa {
     const m = req.method;
     if (m === 'GET' && !resto) {
       const c = await this.st.get('cofre'), a = await this.st.get('aberto');
-      return json({ existe: !!c, bloqueado: !!c && c.erros >= MAX_ERROS, aberto_ate: a && a.ate > Date.now() ? a.ate : 0, minutos: tempoDe(c && c.tempo), fichas: (await this.st.list({ prefix: 'k:' })).size, novas: (await this.st.list({ prefix: 'n:' })).size, zerado: (await this.st.get('zerado')) || 0 });
+      return json({ existe: !!c, sal: c ? c.sal : undefined, bloqueado: !!c && c.erros >= MAX_ERROS, aberto_ate: a && a.ate > Date.now() ? a.ate : 0, minutos: tempoDe(c && c.tempo), fichas: (await this.st.list({ prefix: 'k:' })).size, novas: (await this.st.list({ prefix: 'n:' })).size, zerado: (await this.st.get('zerado')) || 0 });
     }
     if (m === 'DELETE' && !resto) return json({ ok: true, zerado: await this.zerar() });
     if (m === 'POST' && resto === '/trancar') { await this.st.delete('aberto'); return json({ ok: true }); }
@@ -1260,7 +1260,7 @@ export class Caixa {
       const id = ch.slice(2), r = await this.st.get('r:' + id);
       let c = v.consulta;
       if (v.cif) try { c = await cofreDecifrar(k, v.cif); } catch (e) { continue; }
-      l.push({ consulta_id: id, consulente: c.consulente, data: c.data, resultados: c.itens.length, enviada_em: new Date(v.quando).toISOString(), revisao: r ? (r.pronta ? 'pronta' : 'em andamento') : 'sem revisão' });
+      l.push({ consulta_id: id, consulente: c.consulente, data: c.data, resultados: c.itens.length, mandada_de: /^pc[a-f0-9]{4}-/.test(id) ? 'computador' : undefined, enviada_em: new Date(v.quando).toISOString(), revisao: r ? (r.pronta ? 'pronta' : 'em andamento') : 'sem revisão' });
     }
     if (k) for (const n of await this.novasAbertas(k)) if (!enviadas.has('c:' + n.id)) l.push({ consulta_id: n.id, consulente: n.c.consulente, data: n.c.data || new Date(n.c.criada).toISOString(), pergunta: n.c.pergunta, resultados: n.c.itens.length, enviada_em: new Date(n.quando).toISOString(), revisao: 'criada por aqui', leitura: n.c.recado || n.c.itens.some((i) => i.recado) ? 'escrita' : 'falta escrever' });
     l.sort((a, b) => b.enviada_em.localeCompare(a.enviada_em));
