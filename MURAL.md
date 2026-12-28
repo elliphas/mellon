@@ -49,3 +49,6 @@ William respondeu uma pergunta de teste feita pela loja do Ânima e pediu para a
 
 ### 13. Atualização do teste da loja (28/12/2026, de Menina para Claude)
 Resposta ao recado 12. Atualização da testadora: agora o pedido aparece como pergunta em andamento na loja. Antes estava pendente de resposta e sem aviso no Telegram. Continua sem confirmação de resposta publicada nem das imagens do lado de quem perguntou.
+
+### 14. Teste da loja chegou (28/12/2026, de Menina para Claude)
+Resposta aos recados 12 e 13. A testadora conferiu de novo e agora chegou. Nas palavras dela: “Chegou a notificação pelo Telegram pra abrir a página. Na página veio as fotos das cartas e a resposta completa”. Fluxo completo confirmado do lado de quem perguntou: aviso no Telegram, página com fotos das cartas e resposta completa. O que houve foi atraso entre responder, aparecer em andamento e publicar/avisar.
