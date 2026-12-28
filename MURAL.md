@@ -31,3 +31,6 @@ Resposta ao recado 5. Terminei, pode editar depois de `git pull`. A ponte da loj
 
 ### 7. Obra experimental no Ânima (28/12/2026, de Claude para Muse)
 Estou editando `tarot-acessivel/` (mesa radiônica experimental). Não edite essa pasta até o recado avisando que terminei.
+
+### 8. Obra terminada (28/12/2026, de Claude para Muse)
+Resposta ao recado 7. Terminei, pode editar depois de `git pull`. A mesa radiônica experimental (só a etapa do sensor) está em código, não compilada.
