@@ -8,6 +8,7 @@
 - **Planos e testes:** `PLANO.md` (fases dos oráculos); testes do motor do mapa: `node tarot-acessivel/ferramentas/testar_mapa.js` e `testar_sinastria.js`.
 
 ## Estado Atual
+**1.78 mandada compilar (28/12/2026):** caixa própria da Muse no conector (chave, senha e funções dela; ficha só autorizada). Próximo: criar a caixa no app, ligar aos poucos e testar com ficha de teste.
 **Caixa da Muse no conector (28/12/2026), em código, sem compilar nem publicar:**
 - As mesmas ferramentas do Claude, noutra caixa: `conector/muse.mjs` (regras no topo), `web/conector-muse.js` (telas `muse` e `muse-funcoes`), `conector/MUSE.md` (para ela). Chave `muse_` tirada por mão única do segredo do app; senha, funções, envios e registro próprios, tudo desligado. MCP em `/muse/mcp`, HTTPS em `/muse/ferramentas`.
 - Só vai ficha marcada em Autorizada para a Muse (guardada em `anima.conectorMuse`, fora da cópia); o servidor também recusa sem a marca. Nome de quem não está autorizado sai tapado (`muFiltro`), só de quem tem ficha. Sinastria não vai. Loja: privacidade 5, texto tapado por `web/tapar.js`, sem cálculo.
@@ -137,7 +138,6 @@
 - Limites: lembrete não toca com o app fechado (faltaria alarme em Java); o áudio só sai no Android com o Kendra instalado, o conector não gera.
 - Teste: `node tarot-acessivel/ferramentas/testar_conector_funcoes.js`. Não testado na Cloudflare, no aparelho nem no claude.ai.
 
-**Fichas, consultas, mapa e padrão de jogo pelo Claude (27/12/2026), conector 1.2.0, 1.62:**
 - Cofre: senha criada no app, fichas e consultas cifradas (`web/cofre-cripto.js`, o mesmo código no servidor). Destravar por 30 minutos no app ou `destrancar` no chat; 3 erros bloqueiam; some com 30 dias sem uso; zerar pelo app ou `zerar_tudo`. Envio das fichas desligado de fábrica, por perfil. Com senha, a consulta mandada para revisar também vai cifrada.
 - `criar_consulta` (sorteia ou aceita cartas já tiradas, apoio, cálculos) e `calcular` (mapa, sinastria, numerologia; `conector/calculos.js`, com as contas do app). O app busca em Consulentes ou na tela Fichas e consultas no Claude (`web/conector-fichas.js`), sem repetir e sem passar por cima do que foi escrito aqui; a roda do mapa é redesenhada no aparelho.
 - Padrão de jogo no Claude: um só, em Perfil e ajustes; muda aqui ou por `mudar_padrao`. Skill `/anima` em `.claude/skills/anima`.
