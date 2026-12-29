@@ -114,3 +114,13 @@ const CF_FALA_MUSE = [
   ['Deixar disponível no Claude', 'Deixar disponível na Muse'], ['deixado disponível no Claude', 'deixado disponível na Muse'], ['criadas pelo Claude', 'criadas pela Muse']
 ];
 const cfFalaMuse = (t) => CF_FALA_MUSE.reduce((s, [de, por]) => s.split(de).join(por), String(t));
+
+// ---------------------------------------------------------------- e para o ChatGPT
+// É a caixa da Muse, sem a loja: na página da loja, quem compra aceitou um texto que fala do Claude e da Muse, e não do ChatGPT.
+const CF_DO_GPT = CF_DA_MUSE.filter((f) => !/^loja/.test(f.id));
+/** Só para texto do próprio Ânima, nunca para o que alguém escreveu. */
+const cfComoGpt = (t) => [[/(^|[^\p{L}])([Pp])ela Muse/gu, '$1$2elo ChatGPT'], [/(^|[^\p{L}])([DdNn])a Muse/gu, '$1$2o ChatGPT'], [/(^|[^\p{L}])à Muse/gu, '$1ao ChatGPT'], [/(^|[^\p{L}])a Muse/gu, '$1o ChatGPT'], [/(^|[^\p{L}])A Muse/gu, '$1O ChatGPT'], [/\bMuse\b/g, 'ChatGPT'], [/\bda Meta\b/g, 'da OpenAI'], [/\ba Meta\b/g, 'a OpenAI'], [/\bMeta\b/g, 'OpenAI'],
+  [/\bcaixa dela\b/g, 'caixa dele'], [/\bsenha dela\b/g, 'senha dele']].reduce((s, [de, por]) => s.replace(de, por), String(t));
+const cfDoGpt = (id) => { const { nome, ajuda } = cfDaMuse(id); return { nome: cfComoGpt(nome), ajuda: cfComoGpt(ajuda) }; };
+const CF_FALA_GPT = CF_FALA_MUSE.map(([de, por]) => [de, cfComoGpt(por)]);
+const cfFalaGpt = (t) => CF_FALA_GPT.reduce((s, [de, por]) => s.split(de).join(por), String(t));

@@ -259,7 +259,7 @@
   <ul class="lista" id="ba-lista"></ul>
   <div id="cfg-grupos">
     <button data-ir="aj-perfil" data-icone="perfil">Perfil e assinatura: nome, contatos e marca d'água</button>
-    <button data-ir="cfg-assistentes" data-icone="link" id="cfg-b-assistentes">Assistentes: Claude e Muse</button>
+    <button data-ir="cfg-assistentes" data-icone="link" id="cfg-b-assistentes">Assistentes: Claude, Muse e ChatGPT</button>
     <button data-ir="cfg-aparencia" data-icone="pincel">Aparência e sons: cores, abertura, imagens e sons</button>
     <button data-ir="cfg-mesa" data-icone="mesa">Mesa de cartas e gestos: o que aparece, gestos e leitura por foto</button>
     <button data-ir="cfg-pagamentos" data-icone="livro">Pagamentos e arquivo: Pix, Mercado Pago e o que a pessoa recebe</button>
@@ -274,6 +274,7 @@
   <h2 tabindex="-1">Assistentes</h2>
   <button id="b-claude" data-icone="link">Claude</button>
   <button id="b-muse" data-icone="link">Muse</button>
+  <button id="b-gpt" data-icone="link">ChatGPT</button>
   <button class="voltar">Voltar</button>
 </section>
 <section class="tela" id="tela-cfg-aparencia" hidden>
@@ -847,6 +848,80 @@
   <button class="voltar">Voltar</button>
 </section>
 
+<!-- ===================== A caixa do ChatGPT (conector-gpt.js) ===================== -->
+<section class="tela" id="tela-gpt" hidden>
+  <h2 tabindex="-1" id="gp-titulo">ChatGPT</h2>
+  <p id="gp-estado"></p>
+  <p class="ajuda">O ChatGPT é o assistente de inteligência artificial da OpenAI. Aqui ele tem uma caixa no conector só dele, com chave, senha e funções próprias. As outras caixas não mudam, e uma não lê a outra. A loja não entra nesta: o texto que os clientes aceitaram não fala do ChatGPT. O risco: a OpenAI é outra empresa. O que o ChatGPT ler fica também com a OpenAI, e desligar depois não apaga lá. Por isso tudo vem desligado, e só vai a ficha que você marcar como autorizada.</p>
+  <button id="gp-criar" class="principal">Criar a caixa e o endereço</button>
+  <div id="gp-corpo" hidden>
+    <h3>Buscar</h3>
+    <button id="gp-buscar" class="principal" aria-describedby="gp-buscar-d">Buscar do ChatGPT</button>
+    <p class="ajuda" id="gp-buscar-d">Diz o que ele pediu e pergunta antes de mudar qualquer coisa. Não mistura com o que veio dos outros.</p>
+    <p id="gp-resultado"></p>
+    <button id="gp-descartar">Descartar o que o ChatGPT pediu</button>
+    <h3>O que pode ler</h3>
+    <label class="marca"><input type="checkbox" id="gp-mandar" aria-describedby="gp-mandar-d"> Mandar as fichas autorizadas</label>
+    <p class="ajuda" id="gp-mandar-d">Só as que você marcar, uma a uma: abra a ficha, Mais opções, Autorizada para o ChatGPT. Nome de quem não está autorizado sai tapado dos textos, mas só reconheço quem tem ficha. Sinastria não vai.</p>
+    <div id="gp-partes" role="group" aria-label="O que vai de cada ficha" hidden>
+      <label class="marca"><input type="checkbox" id="gp-nasc"> Com data, hora e lugar de nascimento</label>
+      <label class="marca"><input type="checkbox" id="gp-notas"> Com as minhas anotações</label>
+      <label class="marca"><input type="checkbox" id="gp-historico"> Com o histórico: perguntas, resultados e recados</label>
+    </div>
+    <p id="gp-foram" class="ajuda"></p>
+    <label class="marca"><input type="checkbox" id="gp-memoria" aria-describedby="gp-memoria-d"> Mandar a agenda, o diário pessoal, os significados e os modelos</label>
+    <p class="ajuda" id="gp-memoria-d">O que cita quem não está autorizado fica de fora. Os significados e os modelos vão sem cifra: não escreva nome de ninguém neles.</p>
+    <label class="marca"><input type="checkbox" id="gp-retrato" aria-describedby="gp-retrato-d"> Mandar os ajustes, os baralhos, os materiais e as tiragens guardadas</label>
+    <p class="ajuda" id="gp-retrato-d">Também os combos e as cobranças. Tiragem e cobrança, só as suas e as de ficha autorizada. Não vão fotos, chave Pix nem senhas.</p>
+    <h3>O que pode fazer</h3>
+    <button id="gp-funcoes" data-icone="engrenagem">O que o ChatGPT pode fazer</button>
+    <h3>Senha</h3>
+    <p id="gp-senha-estado"></p>
+    <label for="gp-tempo">Tempo destravado para o ChatGPT</label>
+    <select id="gp-tempo"><option value="30">30 minutos</option><option value="120">2 horas</option><option value="480">8 horas</option><option value="1440">24 horas</option></select>
+    <button id="gp-destravar" class="principal" hidden>Destravar por 30 minutos</button>
+    <button id="gp-trancar" hidden>Trancar agora</button>
+    <button id="gp-senha">Criar a senha do ChatGPT</button>
+    <p class="ajuda">É outra senha, diferente das outras duas. Prefira destravar por aqui: senha escrita na conversa fica com a OpenAI. Três senhas erradas bloqueiam, e só esta tela libera.</p>
+    <h3>Ligação</h3>
+    <p class="ajuda">No ChatGPT, isto se faz no site, pelo navegador, e só em alguns planos: a OpenAI fala em Business, Enterprise e Edu. Confira o seu antes. Depois de ligado lá, veja se ele aparece no aplicativo.</p>
+    <ol>
+      <li>Aqui, copie o endereço secreto.</li>
+      <li>No site do ChatGPT, abra Plugins, toque no mais e em Add custom MCP server.</li>
+      <li>Cole o endereço em Server URL e, em Authentication, escolha No authentication.</li>
+      <li>Aceite o aviso, toque em Create as a plugin e instale.</li>
+      <li>Em uma conversa nova, escreva arroba e escolha o Ânima.</li>
+    </ol>
+    <div id="gp-chave-caixa" role="group" aria-label="Endereço secreto" hidden>
+      <p id="gp-chave-d">A chave vai dentro do endereço, porque o ChatGPT não tem onde pôr à parte. Quem tiver o endereço entra na caixa: cole só ali, nunca na conversa. Se vazar, toque em Revogar a chave da caixa. Ele some ao sair desta tela.</p>
+      <label for="gp-chave">Endereço secreto da caixa do ChatGPT</label>
+      <input type="text" id="gp-chave" readonly autocomplete="off" spellcheck="false">
+      <button id="gp-copiar" class="principal" aria-describedby="gp-chave-d">Copiar o endereço secreto</button>
+      <button id="gp-pronto">Já colei, tirar da tela</button>
+    </div>
+    <button id="gp-ver">Mostrar o endereço secreto</button>
+    <button id="gp-abrir" data-icone="link">Abrir os plugins do ChatGPT</button>
+    <h4>Registro de uso</h4>
+    <p class="ajuda">O que ele usou nos últimos 90 dias: data, ferramenta e resultado. Não guarda o que foi lido.</p>
+    <button id="gp-atualizar">Atualizar</button>
+    <div id="gp-registro"></div>
+    <h3>Apagar</h3>
+    <button id="gp-zerar" class="perigo">Zerar a caixa do ChatGPT</button>
+    <button id="gp-revogar" class="perigo">Revogar a chave da caixa</button>
+  </div>
+  <button class="voltar">Voltar</button>
+</section>
+<section class="tela" id="tela-gpt-funcoes" hidden>
+  <h2 tabindex="-1">O que o ChatGPT pode fazer</h2>
+  <p class="ajuda">Todas vêm desligadas. O que estiver desligado, o conector recusa. Na conversa, ele só consegue desligar, e com a senha. Isto não muda o que o Claude e a Muse podem fazer.</p>
+  <p id="gf-estado"></p>
+  <div id="gf-lista"></div>
+  <h3>Todas</h3>
+  <button id="gf-ligar">Ligar todas</button>
+  <button id="gf-desligar">Desligar todas</button>
+  <button class="voltar">Voltar</button>
+</section>
+
 <!-- ===================== O computador usa o conector do celular (conector-celular.js) ===================== -->
 <section class="tela" id="tela-claude-celular" hidden>
   <h2 tabindex="-1">Usar o conector do celular</h2>
@@ -1055,10 +1130,14 @@
   <p class="ajuda" id="cn-livro-d">Um PDF único com tudo da pessoa, da primeira consulta à última, também cada mapa e cálculo na sua data.</p>
   <details id="cn-mais-det"><summary>Mais opções</summary>
   <button id="cn-arquivo">Outras opções do arquivo</button>
-  <label class="marca" id="cn-sem-claude-caixa" hidden><input type="checkbox" id="cn-sem-claude"> Nunca mandar esta ficha para o Claude nem para a Muse</label>
+  <label class="marca" id="cn-sem-claude-caixa" hidden><input type="checkbox" id="cn-sem-claude"> Nunca mandar esta ficha para o Claude, a Muse nem o ChatGPT</label>
   <div id="cn-muse-caixa" hidden>
   <label class="marca"><input type="checkbox" id="cn-muse" aria-describedby="cn-muse-d"> Autorizada para a Muse</label>
   <p class="ajuda" id="cn-muse-d">Marque só depois de a pessoa autorizar. O que a Muse ler fica também com a Meta, e desmarcar não apaga lá. Nunca mandar esta ficha vale mais que esta marca.</p>
+  </div>
+  <div id="cn-gpt-caixa" hidden>
+  <label class="marca"><input type="checkbox" id="cn-gpt" aria-describedby="cn-gpt-d"> Autorizada para o ChatGPT</label>
+  <p class="ajuda" id="cn-gpt-d">Marque só depois de a pessoa autorizar. O que o ChatGPT ler fica também com a OpenAI, e desmarcar não apaga lá. Nunca mandar esta ficha vale mais que esta marca.</p>
   </div>
   <button id="cn-loja" hidden>Criar a página desta pessoa na loja</button>
   <button id="cn-juntar">Juntar com outra ficha da mesma pessoa</button>
@@ -1137,10 +1216,12 @@
   <button id="cc-ajuda" data-icone="link">Ajuda para escrever</button>
   <button id="cc-claude-buscar" hidden>Buscar do Claude</button>
   <button id="cc-muse-buscar" hidden>Buscar da Muse</button>
+  <button id="cc-gpt-buscar" hidden>Buscar do ChatGPT</button>
   <button id="cc-encerrar" class="principal">Encerrar a consulta</button>
   <details id="cc-mais-det"><summary>Mais ações</summary>
   <button id="cc-claude-tirar" hidden>Apagar do servidor do Claude</button>
   <button id="cc-muse-tirar" hidden>Tirar da caixa da Muse</button>
+  <button id="cc-gpt-tirar" hidden>Tirar da caixa do ChatGPT</button>
   <button id="cc-arquivo">Outras opções do arquivo</button>
   <button id="cc-apagar" class="perigo">Apagar</button>
   </details>
@@ -1757,6 +1838,11 @@
     <button id="bd-muse" aria-describedby="bd-muse-exp">Deixar disponível na Muse</button>
     <p class="ajuda" id="bd-muse-exp">Manda nomes, descrições e fotos das cartas para a caixa da Muse. Não escreva nome de ninguém nas descrições.</p>
     <button id="bd-muse-tirar" hidden>Tirar da Muse</button>
+    </div>
+    <div id="bd-gpt-caixa" hidden>
+    <button id="bd-gpt" aria-describedby="bd-gpt-exp">Deixar disponível no ChatGPT</button>
+    <p class="ajuda" id="bd-gpt-exp">Manda nomes, descrições e fotos das cartas para a caixa do ChatGPT. Não escreva nome de ninguém nas descrições.</p>
+    <button id="bd-gpt-tirar" hidden>Tirar do ChatGPT</button>
     </div>
     <h3>Este baralho</h3>
     <button type="button" id="bd-acoes-abrir">Ações do baralho</button>
@@ -2516,6 +2602,14 @@
   <p>Antes havia uma chave só da loja, a da ponte. A tela dela saiu. Se a sua ainda valer, a tela Muse avisa e mostra um botão: Apagar a chave antiga da ponte.</p>
   <p>O rascunho dela aparece no pedido, em Revisar o rascunho da Muse. Pode vir com um áudio de voz gerada, que você ouve ali e leva, troca ou apaga. A mudança que ela propõe na loja também espera: toque em Buscar da Muse, e o Ânima diz cada uma antes de publicar. As cartas são sorteadas pela loja: ela não escolhe nem inventa carta.</p>
   <p>Publicar é a permissão de maior risco. Ela manda a resposta direto para a pessoa e gasta os créditos. A loja mostra tudo antes e pede um código, mas não tem como conferir se você disse sim na conversa. O bot avisa cada publicação, e o limite é de 20 por dia. Se a chave vazar, revogue em Perfil e ajustes, Assistentes, Muse.</p>
+  <h3>A loja e os seus servidores</h3>
+  <p>O link da mesa, a loja e os assistentes moram em servidores. Os endereços ficam em Perfil e ajustes, Meus serviços, com um botão que confere se estão no ar. Eles não vão na cópia de segurança.</p>
+  <p>Criar meu servidor, passo a passo, faz tudo na sua conta da Cloudflare, no plano grátis: você cria a conta, cola um token, e o Ânima monta os servidores e preenche os endereços. Pode parar e voltar depois. Servidor seu não se atualiza sozinho: quando o Ânima mudar de versão, abra de novo o passo Criar os servidores.</p>
+  <p>Na Loja, Uso do servidor diz quanto falta para o limite grátis, e o bot avisa antes. Cópia da loja guarda tudo num arquivo com senha, também sozinha, uma vez por semana, e serve para levar a loja a outro servidor.</p>
+  <p>Para conhecer sem mexer no que é seu, abra a demonstração em Perfil e ajustes, Computador, atualização e ajuda.</p>
+  <h3>A caixa do ChatGPT</h3>
+  <p>O ChatGPT, da OpenAI, também pode ter uma caixa no conector, com chave, senha e funções próprias, diferentes das do Claude e das da Muse. Fica em Perfil e ajustes, Assistentes, ChatGPT, e nasce toda desligada. As regras são as da Muse: só vai a ficha que você marcar como autorizada para ele, e o que ele pedir só entra em Buscar do ChatGPT, depois do seu sim.</p>
+  <p>A loja não entra: o texto que os clientes aceitaram não fala do ChatGPT. Para ligar, é preciso um plano do ChatGPT que aceite conector próprio, e isso se faz no site dele. O endereço é secreto: quem tiver entra na caixa.</p>
   <h3>A caixa da Muse</h3>
   <p>A Muse pode ter uma caixa no conector com as mesmas funções do Claude: tirar cartas, calcular, fichas, consultas, agenda, gerir o app e a loja, e mais duas: Números da loja e Relatos de problemas. Fica em Perfil e ajustes, Assistentes, Muse. A chave, a senha e as funções são só dela, tudo vem desligado, e nada passa para a caixa do Claude.</p>
   <p>Ficha só vai se você marcar Autorizada para a Muse, na ficha, em Mais opções. Marque só depois de a pessoa autorizar: a Muse é da Meta, e o que ela ler fica lá. Quem veio da loja só pode ser marcado se aceitou na página o texto que fala da Muse. Desmarcar tira da caixa na hora.</p>
@@ -2917,6 +3011,7 @@
 <script src="loja-uso.js"></script>
 <script src="conector-celular.js"></script>
 <script src="conector-muse.js"></script>
+<script src="conector-gpt.js"></script>
 <script src="pdfbaralho.js"></script>
 <script src="remoto.js"></script>
 <script src="mesa-ajustes.js"></script>

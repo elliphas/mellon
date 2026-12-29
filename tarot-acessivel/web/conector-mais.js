@@ -395,8 +395,8 @@ PREPARAR.claude = () => { prepararClaudeAntesMais(); $('cl-estado').textContent 
 const prepararConfigAntesMais = PREPARAR.config;
 PREPARAR.config = PREPARAR['cfg-assistentes'] = () => {
   if (telaAtual === 'config' && prepararConfigAntesMais) prepararConfigAntesMais();
-  const c = 'Claude: ' + (clLigado() ? 'ligado' : 'desligado'), m = 'Muse: ' + (muAtiva() ? 'ligada' : 'desligada');
-  $('b-claude').textContent = c; $('b-muse').textContent = m; $('cfg-b-assistentes').textContent = 'Assistentes: ' + (c + ', ' + m).replace(/: /g, ' ');
+  const c = 'Claude: ' + (clLigado() ? 'ligado' : 'desligado'), m = 'Muse: ' + (muAtiva() ? 'ligada' : 'desligada'), g = 'ChatGPT: ' + (gpAtiva() ? 'ligado' : 'desligado');
+  $('b-claude').textContent = c; $('b-muse').textContent = m; $('b-gpt').textContent = g; $('cfg-b-assistentes').textContent = 'Assistentes: ' + (c + ', ' + m + ', ' + g).replace(/: /g, ' ');
 };
 $('b-claude').onclick = () => ir('claude'); $('b-claude-funcoes').onclick = () => ir('aj-conector');
 $('cl-abrir').onclick = () => lpAbrirClaude();

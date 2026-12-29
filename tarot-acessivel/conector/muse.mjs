@@ -11,11 +11,13 @@
 //   Apagar pede duas etapas também na agenda, no diário, nos significados, nos modelos e na mesa.
 //   Três ferramentas são só dela. numeros_loja e relatos_loja dão o que antes só a ponte da loja dava. O conector pede à loja na hora, com uma permissão que o app cria, a loja confere e esta caixa guarda cifrada. A chave da ponte não entra nisto.
 //   Só ela manda áudio para uma resposta da loja: audio_loja leva o arquivo na hora, a loja confere e guarda fechado, e aqui não fica nada. O código que volta vai em audio, no rascunho ou na publicação. Precisa da função Pedidos da loja.
+//   O ChatGPT, da OpenAI, usa este mesmo código noutra caixa, só dele (this.gpt): chave gpt_, prefixo gpt:, rotas /api/gpt/... e /gpt/mcp/<chave>. No app: web/conector-gpt.js.
+//     O ChatGPT não tem onde pôr uma chave no cabeçalho, só o endereço ou o OAuth: por isso lá a chave vai no endereço. Nada da loja existe nessa caixa.
 //   Limite por minuto e por dia, e um registro sem conteúdo: data, ferramenta e resultado.
-import { CF_DA_MUSE, cfFuncaoMuse, cfDaMuse, cfFalaMuse, cofreDecifrar } from './dados-gerados.mjs';
+import { CF_DA_MUSE, CF_DO_GPT, cfComoGpt, cfFalaGpt, cfFuncaoMuse, cfDaMuse, cfFalaMuse, cofreDecifrar } from './dados-gerados.mjs';
 
 const POR_MINUTO = 60, POR_DIA = 1500, REG_DIAS = 90, REG_MAX = 300;
-export const chaveMuse = (c) => /^muse_[a-f0-9]{64}$/.test(c || '');
+export const chaveMuse = (c, tipo = 'muse') => (tipo === 'gpt' ? /^gpt_[a-f0-9]{64}$/ : /^muse_[a-f0-9]{64}$/).test(c || '');
 const APAGA = { agenda: 'o lembrete', diario: 'a entrada do diário', modelos: 'o modelo de leitura', significados: 'o significado da carta', apagar_mesa: 'o link da mesa' };
 const MAIS = ' Esta é a caixa da Muse. Só estão aqui as fichas que quem atende marcou como autorizadas para você: ficha que falta não é erro, não pergunte de quem é nem procure outro caminho. O trecho [fora: ...] foi tirado de propósito: não tente adivinhar. O que você lê fica também com a Meta: leia só o que o pedido precisa e não copie para outra conversa, arquivo ou memória. Ligar função só no Ânima.';
 
@@ -31,8 +33,12 @@ const FERRAMENTAS_DELA = [
 ];
 
 export default function muse({ json, erro, texto, falhou, hash, idValido }) {
-  const dizer = (r) => ({ ...r, content: r.content.map((c) => (c.type === 'text' ? { ...c, text: cfFalaMuse(c.text) } : c)) });
+  const dizer = (r, gpt) => ({ ...r, content: r.content.map((c) => (c.type === 'text' ? { ...c, text: (gpt ? cfFalaGpt : cfFalaMuse)(c.text) } : c)) });
   const metodos = {
+    /** Um texto do Ânima, com o nome de quem usa a caixa. */
+    museDiz(t) { return this.gpt ? cfComoGpt(t) : t; },
+    /** Nada da loja existe na caixa do ChatGPT. */
+    museTem(nome) { return !this.gpt || !/^loja/.test(this.funcaoDe(nome) || ''); },
     /** Antes de tudo, na caixa da Muse. Devolve a resposta, ou null para o caminho comum. */
     async museEntrada(req, p, url) {
       const conf = await this.st.get('muse'), m = req.method;
@@ -47,7 +53,7 @@ export default function muse({ json, erro, texto, falhou, hash, idValido }) {
       }
       if (p === '/estado' && m === 'GET') return json({ ativa: !!conf, desde: conf ? conf.desde : 0, noEndereco: !!(conf && conf.noEndereco), limites: { por_minuto: POR_MINUTO, por_dia: POR_DIA }, registro: ((await this.st.get('museReg')) || []).filter((x) => x.quando > Date.now() - REG_DIAS * 86400000).reverse() });
       if (p === '/revogar' && m === 'DELETE') { await this.zerar(); await this.st.deleteAll(); return json({ ok: true }); }
-      if (!conf) return erro('a chave da Muse não está ativa', 409);
+      if (!conf) return erro(this.museDiz('a chave da Muse não está ativa'), 409);
       return null;
     },
     /** As mesmas ferramentas sem MCP: GET lista, POST /ferramentas/<nome> chama. */
@@ -70,15 +76,16 @@ export default function muse({ json, erro, texto, falhou, hash, idValido }) {
     },
     /** A lista, com as palavras certas e o campo confirmar onde a Muse precisa dele. */
     museFerramentas() {
-      return this.ferramentas().concat(FERRAMENTAS_DELA).map((f) => {
-        const s = JSON.parse(cfFalaMuse(JSON.stringify(f)));
+      return this.ferramentas().concat(FERRAMENTAS_DELA).filter((f) => this.museTem(f.name)).map((f) => {
+        const s = JSON.parse(this.gpt ? cfFalaGpt(cfComoGpt(JSON.stringify(f))) : cfFalaMuse(JSON.stringify(f)));
         if (APAGA[s.name]) { s.description += ' Apagar também vai em duas etapas: a primeira chamada só mostra, e a segunda leva confirmar.'; s.inputSchema.properties.confirmar = { type: 'string', description: 'o código da primeira chamada, só depois do sim da pessoa' }; }
         if (LEVAM_AUDIO.includes(s.name)) s.inputSchema.properties.audio = { type: 'string', description: 'o id que audio_loja devolveu, para o áudio ir junto do texto' };
         if (s.name === 'mudar_funcoes') { s.title = 'Desligar funções'; s.description = 'Desliga funções, só quando a pessoa pedir e escrever a senha. Ligar só se faz no Ânima.'; delete s.inputSchema.properties.ligar; }
+        if (this.gpt) s.annotations = Object.assign({ readOnlyHint: false, openWorldHint: false }, s.annotations); // o ChatGPT pergunta antes de usar a que não diz que só lê
         return s;
       });
     },
-    museMais: () => MAIS,
+    museMais() { return this.museDiz(MAIS); },
     museSoDela: (nome) => SO_DELA.get(nome),
     /** Pede à loja com a permissão que o app criou. A loja confere a chave e a área a cada vez, e é ela que tapa os textos. */
     async museNaLoja(funcao, metodo, caminho, corpo) {
@@ -112,7 +119,7 @@ export default function muse({ json, erro, texto, falhou, hash, idValido }) {
       let r, como = 'feito';
       try { r = (await this.museApagar(nome, a)) || await fazer(); if (/^\{\s*"(nada_mudou_ainda|nada_foi_publicado_ainda)": true/.test((r.content[0] || {}).text || '')) como = 'mostrou antes'; } catch (e) { r = falhou(String((e && e.message) || e)); como = 'recusado'; }
       await this.museAnotar(nome === 'relatos_loja' && a.acao === 'triar' ? 'triar relatos_loja' : nome === 'audio_loja' && ['mandar', 'apagar'].includes(a.acao) ? a.acao + ' audio_loja' : nome, como, agora);
-      return dizer(r);
+      return dizer(r, this.gpt);
     },
     async museApagar(nome, a) {
       if (!APAGA[nome] || (nome !== 'apagar_mesa' && a.acao !== 'apagar')) return null;
@@ -130,16 +137,17 @@ export default function muse({ json, erro, texto, falhou, hash, idValido }) {
       await this.st.put('museReg', l.slice(-REG_MAX));
     },
     async museListarFuncoes() {
-      const l = [[], []]; for (const x of CF_DA_MUSE) { const d = cfDaMuse(x.id); l[(await this.ligada(x.id)) ? 0 : 1].push({ id: x.id, nome: d.nome, grupo: x.grupo, o_que_faz: d.ajuda }); }
-      return texto({ ligadas: l[0], desligadas: l[1], para_mudar: 'Ligar, só no Ânima, em Perfil e ajustes, Assistentes, Muse, O que a Muse pode fazer. Desligar também dá por mudar_funcoes, com a senha.' });
+      const l = [[], []]; for (const x of this.gpt ? CF_DO_GPT : CF_DA_MUSE) { const d = cfDaMuse(x.id); l[(await this.ligada(x.id)) ? 0 : 1].push({ id: x.id, nome: this.museDiz(d.nome), grupo: x.grupo, o_que_faz: this.museDiz(d.ajuda) }); }
+      return texto({ ligadas: l[0], desligadas: l[1], para_mudar: this.museDiz('Ligar, só no Ânima, em Perfil e ajustes, Assistentes, Muse, O que a Muse pode fazer. Desligar também dá por mudar_funcoes, com a senha.') });
     },
-    museDesligada: (id) => 'A função ' + cfDaMuse(id).nome + ' está desligada. Só se liga no Ânima, em Perfil e ajustes, Assistentes, Muse, O que a Muse pode fazer. Não faça o mesmo por outro caminho.',
-    museLigar(ligar) { const id = (ligar || []).find(cfFuncaoMuse); if (id) throw new Error('Pela conversa, a Muse só desliga. Para ligar ' + cfDaMuse(id).nome + ': no Ânima, em Perfil e ajustes, Assistentes, Muse, O que a Muse pode fazer. Nada mudou.'); }
+    museDesligada(id) { return this.museDiz('A função ' + cfDaMuse(id).nome + ' está desligada. Só se liga no Ânima, em Perfil e ajustes, Assistentes, Muse, O que a Muse pode fazer. Não faça o mesmo por outro caminho.'); },
+    museLigar(ligar) { const id = (ligar || []).find(cfFuncaoMuse); if (id) throw new Error(this.museDiz('Pela conversa, a Muse só desliga. Para ligar ' + cfDaMuse(id).nome + ': no Ânima, em Perfil e ajustes, Assistentes, Muse, O que a Muse pode fazer. Nada mudou.')); }
   };
   return { metodos };
 }
 /** A rota pública da Muse: a chave vem no cabeçalho, ou no endereço se a pessoa deixou. Devolve {chave, via, caminho} ou null. */
 export function rotaMuse(p, cab) {
+  const g = p.match(/^\/gpt\/mcp\/([A-Za-z0-9_]{1,80})\/?$/); if (g) return { tipo: 'gpt', chave: g[1], via: 'endereco', caminho: '/mcp' };
   const m = p.match(/^\/muse\/(mcp|ferramentas)(?:\/([A-Za-z0-9_]{1,80}))?\/?$/); if (!m) return null;
   const doCab = /^Bearer /.test(cab || '') ? cab.slice(7).trim() : '';
   if (m[1] === 'mcp') return m[2] ? { chave: m[2], via: 'endereco', caminho: '/mcp' } : { chave: doCab, via: 'cabecalho', caminho: '/mcp' };

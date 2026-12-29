@@ -202,6 +202,7 @@ function ir(nome, semPilha) {
   if (telaAtual === 'sozinha' && nome !== 'sozinha') soloSair();
   if (telaAtual === 'loja-pedido') lsSair(); // a gravação do áudio da resposta para e fica guardada (loja-audio.js)
   if (telaAtual === 'muse' && nome !== 'muse') muEsquecer(); // nem a chave da Muse (conector-muse.js)
+  if (telaAtual === 'gpt' && nome !== 'gpt') gpEsquecer(); // nem o endereço do ChatGPT
   if (telaAtual === 'claude-celular' && nome !== 'claude-celular') cxEsquecer(); // nem o endereço nem a senha digitados (conector-celular.js)
   if (telaAtual === 'iching' && nome !== 'iching') pararSensor();
   if (telaAtual === 'oraculos' && nome !== 'oraculos') pararSensor();

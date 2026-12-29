@@ -19,10 +19,10 @@ const svTopico = (re) => document.querySelectorAll('#tela-como > h3').forEach((h
 const svSemTela = (re) => { for (let i = BA_TELAS.length; i--;) if (re.test(BA_TELAS[i])) BA_TELAS.splice(i, 1); }; // a busca também não acha
 
 if (!SERVIDOR_CONECTOR) {
-  svTirar('cfg-b-assistentes', 'b-claude', 'b-muse', 'fc-buscar', 'cs-claude-buscar', 'cc-claude-buscar', 'cc-muse-buscar', 'cc-claude-tirar', 'cc-muse-tirar', 'cn-sem-claude-caixa', 'cc-ajuda', 'bd-claude', 'bd-claude-tirar', 'bd-muse-caixa'); svTituloFora('baralho', /^Claude$/); svTopico(/Claude|Muse/); svSemTela(/^(claude|muse|aj-conector|cfg-assistentes)/);
+  svTirar('cfg-b-assistentes', 'b-claude', 'b-muse', 'b-gpt', 'fc-buscar', 'cs-claude-buscar', 'cc-claude-buscar', 'cc-muse-buscar', 'cc-gpt-buscar', 'cc-claude-tirar', 'cc-muse-tirar', 'cc-gpt-tirar', 'cn-sem-claude-caixa', 'cc-ajuda', 'bd-claude', 'bd-claude-tirar', 'bd-muse-caixa', 'bd-gpt-caixa'); svTituloFora('baralho', /^Claude$/); svTopico(/Claude|Muse|ChatGPT/); svSemTela(/^(claude|muse|gpt|aj-conector|cfg-assistentes)/);
   // nas explicações, sai a frase que fala dos assistentes; o que a pessoa escreveu não é mexido
   $('pj-ajuda').textContent = 'O baralho, a tiragem e o tom que você mais usa.';
-  const limpar = (r) => r.querySelectorAll('p.ajuda, #tela-como p, #tela-consultar p').forEach((p) => { if (p.children.length || !/Claude|Muse/.test(p.textContent) || p.closest('#tela-servicos, #tela-instalar')) return; p.textContent = p.textContent.split(/(?<=[.!?])\s+/).filter((f) => !/Claude|Muse/.test(f)).join(' '); });
+  const limpar = (r) => r.querySelectorAll('p.ajuda, #tela-como p, #tela-consultar p').forEach((p) => { if (p.children.length || !/Claude|Muse|ChatGPT/.test(p.textContent) || p.closest('#tela-servicos, #tela-instalar')) return; p.textContent = p.textContent.split(/(?<=[.!?])\s+/).filter((f) => !/Claude|Muse|ChatGPT/.test(f)).join(' '); });
   limpar(document); const irAntes = ir; ir = function (...a) { const r = irAntes.apply(this, a); limpar($('tela-' + telaAtual)); return r; };
 }
 if (!SERVIDOR_MESA) {

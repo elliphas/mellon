@@ -2,7 +2,7 @@
 // A lista sai das próprias telas: botão, caixa ou campo novo entra na busca sozinho. Escolher um resultado abre a tela dele com o foco nele.
 'use strict';
 
-const BA_TELAS = ['cfg-assistentes', 'cfg-aparencia', 'cfg-mesa', 'cfg-pagamentos', 'cfg-seguranca', 'cfg-ajuda', 'aj-perfil', 'aparencia', 'aj-aparencia', 'aj-imagem', 'aj-sons', 'aj-sons-oraculos', 'ajustes-mesa', 'aj-gestos', 'aj-ia', 'aj-pagamentos', 'aj-arquivo', 'aj-copia', 'aj-diario', 'aj-sistema', 'aj-lab', 'claude', 'muse', 'aj-conector'];
+const BA_TELAS = ['cfg-assistentes', 'cfg-aparencia', 'cfg-mesa', 'cfg-pagamentos', 'cfg-seguranca', 'cfg-ajuda', 'aj-perfil', 'aparencia', 'aj-aparencia', 'aj-imagem', 'aj-sons', 'aj-sons-oraculos', 'ajustes-mesa', 'aj-gestos', 'aj-ia', 'aj-pagamentos', 'aj-arquivo', 'aj-copia', 'aj-diario', 'aj-sistema', 'aj-lab', 'claude', 'muse', 'gpt', 'aj-conector'];
 const BA_MONTAR = ['aj-perfil', 'aparencia', 'aj-arquivo', 'ajustes-mesa', 'aj-gestos', 'aj-lab']; // telas com campos que só aparecem depois de preparadas
 const baNormal = (t) => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
 const baEscondido = (e, secao) => { for (let x = e; x && x !== secao; x = x.parentElement) if (x.hidden) return true; return false; };
