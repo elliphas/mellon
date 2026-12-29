@@ -8,6 +8,7 @@
 - **Planos e testes:** `PLANO.md` (fases dos oráculos); testes do motor do mapa: `node tarot-acessivel/ferramentas/testar_mapa.js` e `testar_sinastria.js`.
 
 ## Estado Atual
+**Ânima web mandado publicar (29/12/2026)** em app.animaescuta.com.br, com mesa e conector da pessoa dona como padrão de teste (sem loja). Antes de passar o endereço a mais gente: tirar esse padrão (iphone/iniciar.js).
 **Ânima web (iPhone) preparado para app.animaescuta.com.br (29/12/2026), não publicado:** endereço escolhido para teste; publicar só com ordem (levar anima-iphone.yml à main e rodar com "publicar").
 **Plano da próxima versão (29/12/2026), não implementado:** separar os servidores, para quem instalar de novo no Android começar sem os endereços da loja, do conector e da mesa, com adicionar e editar os endereços (inclusive os atuais); instalação atual não muda. Também: tela de uso do servidor (ocupação, contagens, pedidos do dia) e aviso perto do limite, com segundo token só de leitura, opcional, para o consumo oficial da Cloudflare (guardado no servidor, para valer também no iPhone). Prioridade da pessoa para essa versão: cópia da loja para o aparelho ou PC e restauração em outro servidor. Também aprovadas: cópia semanal automática com teste de restauração, botão de conferir se os servidores estão no ar, aviso no Telegram perto do limite ou do prazo, modo demonstração e assistente de instalação da loja (passo a passo na tela, retoma de onde parou, botões para os sites de criar conta). Para essa pessoa ter loja falta ainda o botão de criar o próprio servidor.
 **Ânima para iPhone (29/12/2026), pronto em código, sem publicar:**
@@ -61,8 +62,6 @@
 - **Próximo Passo:** com ordem, publicar a loja e o conector antes do app, e subir para 1.78 com a linha em `novidades.txt` (a lista do diagnóstico já é a 1.78).
 **1.77 mandada compilar (28/12/2026):** app usa https://animaescuta.com.br (workers.dev segue valendo). Falta: no app, ligar o bot de novo para os links do Telegram irem pelo domínio novo.
 **Domínio animaescuta.com.br (28/12/2026):** DNS na Cloudflare; rota de domínio personalizado no `loja/wrangler.toml`, com o workers.dev mantido. Próximo: confirmar que responde, só então trocar `SERVIDOR_LOJA` no app e compilar.
-**1.76 mandada compilar (28/12/2026):** ponte da Muse com as permissões de loja (privacidade 5). Próximo: ligar uma por vez e testar com página de teste; o servidor não confere o sim antes de ela publicar.
-**Muse na loja, com as permissões do conector (28/12/2026), em código, sem compilar nem publicar:**
 - Permissões novas da ponte, cada uma à parte e desligada: `apresentacao` (ler e propor), `pedidos`, `rascunhos` (sortear e guardar), `publicar`. Servidor: `loja/ponte-loja.mjs` (cifra e regras no topo); app: `web/loja-muse.js`; para ela: `loja/PONTE.md`.
 - O app abre a pergunta, tira o que não vai e fecha uma cópia para a chave da ponte (`mp:`). Fora: quem não aceitou a privacidade 5 e quem está em Nunca mandar esta ficha. Sorteio `ms:` e rascunho `mr:` também fechados; tudo sai quando o pedido é respondido. Proposta: `mm:`.
 - Propor, guardar e publicar pedem código (30 min, uma vez, preso ao conteúdo). O servidor não confere o sim da pessoa. Publicar exige o bot ligado, avisa a cada uma, 20 por dia, e passa por `publicarDoClaude`.

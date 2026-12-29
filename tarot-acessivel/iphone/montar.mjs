@@ -68,7 +68,8 @@ const lista = {}; for (const n of andar(SITE).sort()) lista[n] = [createHash('sh
 por('sw.js', ler(AQUI, 'sw.js').replace('/*LISTA*/{}', () => JSON.stringify(lista)).replace("/*CSP*/''", () => JSON.stringify(CSP)));
 por('versao.json', JSON.stringify({ versao, numero, montagem }));
 por('_headers', `/*\n  Content-Security-Policy: ${CSP}\n  X-Content-Type-Options: nosniff\n  Referrer-Policy: no-referrer\n  Permissions-Policy: camera=(self), microphone=(self), accelerometer=(self), gyroscope=(self), geolocation=()\n  Cache-Control: no-cache\n`);
-const DONO = /valfenda|animaescuta|vozinteira|elliphas/i, achou = andar(SITE).filter((n) => /\.(js|mjs|html|css|json|webmanifest)$/.test(n) && DONO.test(fs.readFileSync(path.join(SITE, n), 'utf8')));
+// a única exceção, na fase de teste: a linha dos servidores padrão em iniciar.js
+const TESTE = /window\.SERVICOS_PADRAO = \{[^}\n]*\};/, DONO = /valfenda|animaescuta|vozinteira|elliphas/i, achou = andar(SITE).filter((n) => /\.(js|mjs|html|css|json|webmanifest)$/.test(n) && DONO.test(fs.readFileSync(path.join(SITE, n), 'utf8').replace(n === 'ip/iniciar.js' ? TESTE : '', '')));
 if (achou.length) throw new Error('o site levaria endereço ou nome de quem publica: ' + achou.join(', '));
 const ess = Object.entries(lista).filter(([, v]) => v[1]).reduce((s, [n]) => s + fs.statSync(path.join(SITE, n)).size, 0), tudo = Object.keys(lista).reduce((s, n) => s + fs.statSync(path.join(SITE, n)).size, 0);
 console.log(`iphone/site pronto: versão ${versao}, ${Object.keys(lista).length} arquivos, ${(tudo / 1e6).toFixed(1)} MB (${(ess / 1e6).toFixed(1)} MB para abrir sem internet${temPdf ? '' : '; sem o leitor de PDF'})`);

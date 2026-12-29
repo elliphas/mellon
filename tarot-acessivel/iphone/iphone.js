@@ -117,7 +117,7 @@
   $('ip-instalar-2').onclick = () => instalar();
 
   const SERVICOS = ['mesa', 'loja', 'conector', 'turn'];
-  PREPARAR['ip-servicos'] = () => { const s = ap('servicos') || {}; SERVICOS.forEach((k) => { $('ip-s-' + k).value = s[k] || ''; }); };
+  PREPARAR['ip-servicos'] = () => { const s = ap('servicos') || window.SERVICOS_PADRAO; SERVICOS.forEach((k) => { $('ip-s-' + k).value = s[k] || ''; }); };
   $('ip-s-guardar').onclick = async () => {
     const s = {};
     for (const k of SERVICOS) { const c = $('ip-s-' + k), v = c.value.trim(); if (!v) continue; let u = null; try { u = new URL(v); } catch (e) { /* abaixo */ } if (!u || u.protocol !== 'https:' || u.search || u.hash || u.username) { falar('Este endereço não serve: ' + v + '. Ele precisa começar com https e não ter nada depois do caminho.', true); c.focus(); return; } s[k] = u.href.replace(/\/+$/, ''); }

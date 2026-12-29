@@ -511,3 +511,9 @@ Fases 1 (runas) e 6 (I Ching) de `PLANO.md` feitas no código (13/12/2026). Falt
 **1.75 mandada compilar (28/12/2026):** canal de relato de problemas (loja, app e ponte com permissão Relatos) e ajustes da mesa. Próximo: aceitar a privacidade 4 numa página de teste, mandar um relato, ligar Relatos na ponte e testar no aparelho.
 
 **Relato de problemas da loja (28/12/2026), em código, sem compilar nem publicar:**
+
+## Arquivado do CONTEXTO.md em 2026-12-29
+
+**1.76 mandada compilar (28/12/2026):** ponte da Muse com as permissões de loja (privacidade 5). Próximo: ligar uma por vez e testar com página de teste; o servidor não confere o sim antes de ela publicar.
+
+**Muse na loja, com as permissões do conector (28/12/2026), em código, sem compilar nem publicar:**
