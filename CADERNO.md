@@ -310,6 +310,7 @@ Carem é gerente de projeto na BIP e usa o Jira no projeto da reforma tributári
   - Parte 2: avisos (pedido, pagamento, resposta pronta, lembrete) por uma fila na loja, para quem aceitar; preços e pausa lidos da loja; "meu pedido" com número vinculado por código; consentimento da loja atualizado.
   - Fica entre Atendente e Ânima; o Lançador está parado.
   - Ideias: posição na fila; carta do dia de graça quando a pessoa pede; resposta também em áudio; avaliação depois da consulta; vale-presente; aviso de que a loja voltou da pausa. Primeiro: fila e aviso de vaga. Conferir o que já existe.
+  - Mais ideias: ajuda para perguntar (exemplos antes do pedido); "como foi?" 30 dias depois, para quem aceitar; indicação com crédito; imagem da carta do dia para o status, com descrição; mensagem de fora do horário; resumo falado de manhã para quem atende. Primeiro: ajuda para perguntar e resumo da manhã.
 
 ## Desenvolvimento
 
