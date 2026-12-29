@@ -78,7 +78,7 @@
     rot.hidden = true;
     const ex = rot.nextElementSibling;
     if (ex && ex.classList.contains('explica')) ex.remove();
-    const bSis = document.querySelector('#aj-menu [data-ir="aj-sistema"]');
+    const bSis = document.querySelector('[data-ir="aj-sistema"]');
     if (bSis) bSis.textContent = 'Atualização';
     const tSis = document.getElementById('aj-sistema-titulo');
     if (tSis) tSis.textContent = 'Atualização';

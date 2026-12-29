@@ -241,7 +241,7 @@ ipcMain.on('pc:instalar', (e, exe) => {
     ps.on('error', (x) => avisar('Não consegui abrir o instalador: ' + x.message + '. Ele ficou em ' + exe + '; abra esse arquivo para instalar.'));
     ps.on('exit', (cod) => {
       if (cod === 0) setTimeout(() => app.quit(), 800);
-      else avisar('A instalação não começou: o Windows não recebeu a permissão de administrador. Para tentar de novo: Ajustes, Atualização do app, Baixar e instalar, e responda Sim na pergunta do Windows.');
+      else avisar('A instalação não começou: o Windows não recebeu a permissão de administrador. Para tentar de novo: Perfil e ajustes, Computador, atualização e ajuda, Atualização, Baixar e instalar, e responda Sim na pergunta do Windows.');
     });
   } catch (x) { avisar('Não consegui abrir o instalador: ' + x.message); }
 });

@@ -4,11 +4,11 @@
 //   O que vai no arquivo vem só dos Ajustes, em "Arquivo do consulente". Nada de perguntar em cada oráculo.
 //   Pergunta e título aparecem uma vez só: o texto guardado de cada resultado já traz esses dados, então csCorpo tira a repetição na hora de mostrar (os dados guardados não mudam).
 //   Oráculos únicos (mapa astral, sinastria, numerologia) entram uma vez no arquivo, sem data, antes do caderno de consultas.
-//   O aviso "jogo de reflexão" nunca fica dentro de um oráculo: só no fecho de um arquivo, se estiver ligado.
+//   O aviso "consulta de reflexão" nunca fica dentro de um oráculo: só no fecho de um arquivo, se estiver ligado.
 //   Nome, frase e contatos ficam no perfil (CFG é por perfil). Sem nome, o arquivo sai sem assinatura nenhuma.
 'use strict';
 
-const ARQ_AVISO = 'É um jogo de reflexão, não uma previsão.';
+const ARQ_AVISO = 'É uma consulta de reflexão, não uma previsão.';
 const ARQ_GRUPOS = [
   { id: 'conteudo', nome: 'Conteúdo', itens: [
     ['capa', 'Capa com o nome da pessoa'], ['indice', 'Índice'],
@@ -17,7 +17,7 @@ const ARQ_GRUPOS = [
     ['recadoItem', 'Recado de cada resultado'], ['recadoConsulta', 'Recado da consulta'], ['dataConsulta', 'Data de cada consulta']
   ] },
   { id: 'fechamento', nome: 'Fechamento', itens: [
-    ['aviso', 'Aviso: é um jogo de reflexão, não uma previsão'], ['frase', 'Levar a frase de despedida'], ['contatos', 'Levar os contatos'], ['pagina', 'Nome e número da página no rodapé']
+    ['aviso', 'Aviso: é uma consulta de reflexão, não uma previsão'], ['frase', 'Levar a frase de despedida'], ['contatos', 'Levar os contatos'], ['pagina', 'Nome e número da página no rodapé']
   ] }
 ];
 const ARQ_CHAVES = [].concat(...ARQ_GRUPOS.map((g) => g.itens.map((i) => i[0])));
@@ -276,12 +276,15 @@ function arqResumoGeral() {
     on + ' de ' + ARQ_CHAVES.length + ' itens marcados. Consultas ' + (a.ordem === 'antiga' ? 'da mais antiga para a mais recente' : 'da mais recente para a mais antiga') + '. ' +
     (id.nome ? 'Assinado como ' + id.nome + '.' : 'Sem nome de atendimento: o arquivo sai sem assinatura.');
 }
-PREPARAR['aj-arquivo'] = () => {
+PREPARAR['aj-arquivo'] = () => arqAtualizar(true);
+// o nome, a frase e os contatos do arquivo ficam em Perfil e assinatura (1.82)
+const arqPrepararPerfil = PREPARAR['aj-perfil'];
+PREPARAR['aj-perfil'] = () => {
+  arqPrepararPerfil();
   const a = arq();
   $('arq-nome').value = a.nome || ''; $('arq-nome').placeholder = CFG.oraculista || 'Seu nome ou o do seu atendimento';
   $('arq-frase').value = a.frase || '';
   ARQ_CONTATOS.forEach(([k]) => { $('arq-c-' + k).value = a.contatos[k] || ''; $('arq-v-' + k).checked = a.vai[k] !== false; });
-  arqAtualizar(true);
 };
 const arqMarcar = (grupo, v) => { const it = arq().itens; ARQ_GRUPOS.find((g) => g.id === grupo).itens.forEach(([k]) => { it[k] = v; }); salvarCfg(); arqAtualizar(true); };
 $('arq-marcar-conteudo').onclick = () => { arqMarcar('conteudo', true); falar('Marquei tudo em Conteúdo.'); };

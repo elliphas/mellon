@@ -99,7 +99,7 @@ function icAtualizar() {
   const linhas = icSoLeitura ? icSoLeitura.linhas : icLinhas, completa = linhas.length >= 6;
   icMostrarLinhas(linhas);
   $('ic-jogar').hidden = completa || !!icSoLeitura;
-  $('ic-jogar').textContent = 'Jogar as moedas: linha ' + (linhas.length + 1) + ' de 6';
+  $('ic-jogar').textContent = 'Lançar as moedas: linha ' + (linhas.length + 1) + ' de 6';
   $('ic-pergunta-caixa').hidden = completa || !!icSoLeitura;
   $('ic-resultado').hidden = !completa;
   $('ic-nova').hidden = !(completa || linhas.length || icSoLeitura);
@@ -163,7 +163,7 @@ $('b-iching').onclick = () => ir('iching');
 $('ic-jogar').onclick = icJogar;
 $('ic-sacudir').onchange = () => {
   CFG.icSacudir = $('ic-sacudir').checked; salvarCfg();
-  if ($('ic-sacudir').checked) { icLigarSensor(); falar('Sacudir o celular joga as moedas.'); } else { pararSensor(); falar('Sacudir desligado: use o botão.'); }
+  if ($('ic-sacudir').checked) { icLigarSensor(); falar('Sacudir o celular lança as moedas.'); } else { pararSensor(); falar('Sacudir desligado: use o botão.'); }
 };
 $('ic-modo-partes').onchange = () => {
   CFG.icPartes = $('ic-modo-partes').checked; salvarCfg();
@@ -177,7 +177,7 @@ $('ic-p-tudo').onclick = () => icParte('tudo');
 $('ic-nova').onclick = () => {
   icLinhas = []; icSoLeitura = null; $('ic-pergunta').value = '';
   icAtualizar(); icLigarSensor();
-  falar('Nova consulta. Pense na pergunta e jogue as moedas.');
+  falar('Nova consulta. Pense na pergunta e lance as moedas.');
   setTimeout(() => ($('ic-pergunta').offsetParent ? $('ic-pergunta') : $('ic-jogar')).focus(), 100);
 };
 $('ic-anteriores').onclick = () => {

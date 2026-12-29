@@ -29,7 +29,7 @@ const IC_LINHAS = [
   // 4 A Inexperiência
   ["Quem começa precisa de regras. Elas ajudam, mas só até certo ponto: depois pesam.",
    "Acolha quem ainda não sabe, com paciência. Quem cuida bem de todos sustenta a casa inteira.",
-   "Quem se joga aos pés de uma figura forte perde a si mesmo. Não imite, e não aceite servilismo de ninguém: nada de bom sai disso.",
+   "Quem se atira aos pés de uma figura forte perde a si mesmo. Não imite, e não aceite servilismo de ninguém: nada de bom sai disso.",
    "Uma ilusão prende você e ninguém a corrige. Só a realidade ensina, e dói um pouco.",
    "Pergunte com a humildade de uma criança. Aprender assim acerta.",
    "Se for preciso corrigir, faça sem excesso. A disciplina deve servir, não machucar."],

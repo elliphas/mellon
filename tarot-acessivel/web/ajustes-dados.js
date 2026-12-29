@@ -9,7 +9,7 @@ const CF_SN = 'sim ou não';
 // [grupo, [[chave no app, nome, tipo]]]; tipo: CF_SN, [mínimo, máximo], número (tamanho do texto) ou {valor: nome}
 const CF_AJUSTES_GRUPOS = [
   ['Imagem da tiragem', [
-    ['fundo', 'Cor do fundo', { escuro: 'roxo escuro', preto: 'preto', verde: 'verde de mesa de jogo', vinho: 'vinho', azul: 'azul noite', claro: 'creme claro', branco: 'branco' }],
+    ['fundo', 'Cor do fundo', { escuro: 'roxo escuro', preto: 'preto', verde: 'verde de mesa de cartas', vinho: 'vinho', azul: 'azul noite', claro: 'creme claro', branco: 'branco' }],
     ['tamanho', 'Tamanho das cartas', { 240: 'pequenas', 320: 'médias', 420: 'grandes' }],
     ['nomes', 'Nome embaixo de cada carta', CF_SN], ['numeros', 'Número de cada carta', CF_SN], ['titulo', 'Título da tiragem', CF_SN], ['data', 'Data', CF_SN],
     ['assinatura', 'Assinatura', 120], ['marcaDagua', "Marca d'água", { nenhuma: 'nenhuma', discreta: 'discreta', forte: 'forte' }],
@@ -41,7 +41,7 @@ const CF_AJUSTES_GRUPOS = [
     ['pausaDigitando', 'Segundos sem gesto depois de digitar', { '2.5': '2,5 segundos', 5: '5 segundos', 0: 'não param' }],
     ['teclasVolume', 'Teclas de volume na mesa', { nada: 'mudam o volume', 'tirar-trocar': 'para cima tira, para baixo troca o baralho', tirar: 'as duas tiram' }]
   ]],
-  ['Jogo', [['invertidas', 'Cartas invertidas na nova tiragem', CF_SN], ['cobrancaJeito', 'Jeito de cobrar', { pix: 'Pix manual', mp: 'Mercado Pago' }], ['economia', 'Economizar bateria', CF_SN]]],
+  ['Consulta', [['invertidas', 'Cartas invertidas na nova tiragem', CF_SN], ['cobrancaJeito', 'Jeito de cobrar', { pix: 'Pix manual', mp: 'Mercado Pago' }], ['economia', 'Economizar bateria', CF_SN]]],
   ['Arquivo do consulente', [['arq.nome', 'Nome do atendimento no arquivo', 120], ['arq.frase', 'Frase do fecho', 400], ['arq.ordem', 'Ordem das consultas', { recente: 'da mais recente para a mais antiga', antiga: 'da mais antiga para a mais recente' }]]],
   ['Botões da mesa', [['mesa.trocar', 'Trocar o baralho do gesto', CF_SN], ['mesa.numero', 'Tirar pelo número', CF_SN], ['mesa.todas', 'Tirar todas as que faltam', CF_SN], ['mesa.extra', 'Tirar mais uma carta', CF_SN], ['mesa.desfazer', 'Devolver a última carta', CF_SN], ['mesa.clar', 'Clarificação', CF_SN], ['mesa.imagem', 'Mandar e guardar a imagem', CF_SN], ['mesa.ver', 'Mostrar a imagem', CF_SN],
     ['mesa.cliente', 'Nome de quem recebe', CF_SN], ['mesa.consulta', 'Dados da consulta', CF_SN], ['mesa.notas', 'Anotações da leitura', CF_SN], ['mesa.pdf', 'Inserir em material', CF_SN], ['mesa.aba-consulente', 'Aba Consulente', CF_SN], ['mesa.aba-cobranca', 'Aba Cobrança', CF_SN]]],

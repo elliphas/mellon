@@ -253,9 +253,16 @@ async function abertura() {
     aberturaFeita = true;
     if (!visual) return;
     ab.classList.add('saindo');
-    setTimeout(() => { ab.hidden = true; ab.classList.remove('saindo', 'tocando'); focarInicio(); }, 700);
+    setTimeout(() => { ab.hidden = true; ab.classList.remove('saindo', 'tocando'); if (!leitor) focarInicio(); }, 700);
   };
-  ab.onpointerdown = terminar;
+  // a abertura não pega o dedo: com leitor de tela, o que está por baixo já vale, e o foco vai para o título agora, não no fim, quando a pessoa pode já estar em um botão.
+  // sem leitor, o primeiro toque só pula a abertura
+  const leitor = A.leitorDeTela ? A.leitorDeTela() : true;
+  if (visual) {
+    if (leitor) setTimeout(focarInicio, 80);
+    const pular = (e) => { if (ab.hidden) { ['pointerdown', 'click'].forEach((t) => document.removeEventListener(t, pular, true)); return; } if (!leitor && e.type === 'click' && e.detail) { e.preventDefault(); e.stopPropagation(); } terminar(); };
+    ['pointerdown', 'click'].forEach((t) => document.addEventListener(t, pular, true));
+  }
   // a animação começa junto com o toque do sino
   requestAnimationFrame(() => ab.classList.add('tocando'));
   const dur = await tocarSomAbertura();
@@ -270,16 +277,14 @@ const prepararInicioOriginal = PREPARAR.inicio;
 PREPARAR.inicio = () => {
   prepararInicioOriginal();
   $('inicio-boas-vindas').textContent = fraseBoasVindas().replace(/\.$/, '');
-  const p = perfilAtual();
-  $('b-perfil').textContent = 'Perfil: ' + (nomeDoPerfil(p)) + '. Trocar ou criar';
-  $('b-perfil').hidden = false;
 };
+const mostrarPerfil = () => { $('b-perfil').textContent = 'Perfil: ' + nomeDoPerfil(perfilAtual()) + '. Trocar, criar ou mudar o nome'; };
 $('b-perfil').onclick = () => ir('perfis');
-$('b-ajustes').onclick = () => ir('ajustes');
 
 // ---------------------------------------------------------------- Ajustes (as partes novas)
 const prepararAjustesOriginal = PREPARAR.ajustes;
 PREPARAR.ajustes = () => {
+  mostrarPerfil();
   prepararAjustesOriginal();
   $('cf-oraculista-nome').textContent = 'Nome do(a) oraculista: ' + (CFG.oraculista || nomeDoPerfil(perfilAtual())) + '. Ele vai nos PDFs e, se quiser, na imagem da tiragem.';
   $('cf-oraculista-imagem').checked = CFG.oraculistaImagem !== false;
@@ -307,7 +312,6 @@ $('cf-volume-abertura').oninput = () => valorFalado('cf-volume-abertura', porCen
 $('cf-volume-abertura').onchange = () => { CFG.volumeAbertura = Number($('cf-volume-abertura').value); salvarCfg(); tocarSomAbertura(); };
 $('cf-falar-boas-vindas').onchange = () => { CFG.falarBoasVindas = $('cf-falar-boas-vindas').checked; salvarCfg(); };
 $('cf-gestos').onchange = () => { CFG.gestos = $('cf-gestos').checked; salvarCfg(); };
-$('cf-perfis').onclick = () => ir('perfis');
 $('cf-aparencia').onclick = () => ir('aparencia');
 
 function estadoMeuSom() {

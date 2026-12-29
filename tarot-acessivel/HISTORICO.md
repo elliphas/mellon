@@ -485,3 +485,7 @@ Fases 1 (runas) e 6 (I Ching) de `PLANO.md` feitas no código (13/12/2026). Falt
 **Fotos das cartas na resposta da loja e publicar pelo Claude (27/12/2026), 1.69 mandada compilar, conector 1.7.0:**
 
 **Editar a loja pelo Claude (27/12/2026), 1.68 mandada compilar, conector 1.6.0:**
+
+## Arquivado do CONTEXTO.md em 2026-12-29
+
+**1.71 mandada compilar (27/12/2026), conector 1.8.0:** consertados os quatro achados da revisão (envio pela metade tenta de novo: cálculo, leitura e imagem; data futura recusada ao criar conta; cadastro diz o que falta; novidade e skill). Os 10 testes da loja passaram. A página da pessoa cliente só muda quando a loja for publicada.

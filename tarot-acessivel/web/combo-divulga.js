@@ -38,25 +38,25 @@
     const sai = assinatura();
     const individual = [
       enf(t.oi(nomeCliente || '')), '',
-      t.chamada + ' ' + nc + '. Você me manda até 5 perguntas e eu jogo em todos os oráculos do Ânima, com ' + inc + '. Tudo volta organizado num arquivo só.',
+      t.chamada + ' ' + nc + '. Você me manda até 5 perguntas e eu consulto todos os oráculos do Ânima, com ' + inc + '. Tudo volta organizado num arquivo só.',
       ...(dados.length ? [dados.join(' ')] : []), t.fecho,
       'Se não quiser receber mensagens de divulgação, é só me avisar que eu paro.', sai
     ].filter((x, i, a) => x !== '' || (a[i - 1] !== '' && i > 0)).join('\n').replace(/\n{3,}/g, '\n\n').trim();
     const status = [
       enf(limpa(nc.charAt(0).toUpperCase() + nc.slice(1)) + ' está aberto.'),
-      'Até 5 perguntas, jogadas em todos os oráculos do Ânima, num arquivo só.', dados.join(' '),
+      'Até 5 perguntas, levadas a todos os oráculos do Ânima, num arquivo só.', dados.join(' '),
       'Chame no privado.', AVISO
     ].filter(Boolean).join('\n');
     const legenda = [
       enf(limpa(nc.charAt(0).toUpperCase() + nc.slice(1)) + ': uma consulta completa.'), '',
-      'Você traz até 5 perguntas. Eu jogo em todos os oráculos do Ânima e entrego tudo organizado:',
+      'Você traz até 5 perguntas. Eu consulto todos os oráculos do Ânima e entrego tudo organizado:',
       ...COMBO_INCLUI.map((x) => '- ' + x.txt), '',
       dados.join(' '), 'Para pedir, chame no privado ou comente aqui.', '', AVISO, '', HASHTAGS
     ].filter((x, i, a) => x !== '' || (a[i - 1] !== '' && i > 0)).join('\n').trim();
     const roteiro = [
       'Roteiro de 30 segundos (fale em voz natural, sem pressa)', '',
       'Abertura, 5 segundos: ' + t.video,
-      'Apresentação, 10 segundos: Eu montei ' + nc + '. Você manda até 5 perguntas, e eu jogo em todos os oráculos do Ânima: ' + inc + '.',
+      'Apresentação, 10 segundos: Eu montei ' + nc + '. Você manda até 5 perguntas, e eu consulto todos os oráculos do Ânima: ' + inc + '.',
       'Como funciona, 8 segundos: Tudo volta para você organizado num arquivo só, para ler com calma.',
       'Chamada, 7 segundos: ' + (dados.length ? dados.join(' ') + ' ' : '') + 'Chame no privado.',
       'Na legenda: ' + AVISO

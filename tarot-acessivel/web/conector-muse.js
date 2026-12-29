@@ -251,11 +251,19 @@ async function muMandarLoja(k) {
 function muLojaDesligar() { if (!guardado(MU_CFG, null) || !MU_LOJA.some(muLigada)) return; muMudar((c) => { MU_LOJA.forEach((id) => { c.ligadas[id] = false; }); c.fnSujo = true; }); muQuieto(true); }
 /** A loja vai sair deste aparelho: as permissões da caixa na loja são revogadas antes. */
 async function muLojaSair() { await muRevogarNaLoja(); muLojaDesligar(); }
-function muNoPedido(p) {
-  if (!muLojaVai('loja') || !lcAberto(p)) return [];
-  const m = pmMotivo(p);
-  return [ljEl('h3', {}, 'Caixa da Muse'), ljP(m ? 'Este pedido não vai para a caixa da Muse: ' + m + '.' : 'A Muse pode ler este pedido na caixa dela: o nome, a pergunta, o serviço, o prazo e as cartas que saíram.'),
-    !m && ljBotao(MU_BUSCAR, async () => { await muBuscar(); if (telaAtual === 'loja-pedido' && lj.pedido === p.id) await LJ_TELAS['loja-pedido'](); })];
+/** Pedir o texto de um pedido à Muse: ela lê na caixa dela. Manda o que falta, destrava e deixa a frase pronta. */
+async function muPedirTexto(p) {
+  const frase = 'Leia o pedido ' + lcCurto(p.id) + ' da loja e escreva a resposta comigo. Quando eu aprovar, guarde como rascunho da loja.'; let trava = '';
+  if (muLojaVai('loja')) {
+    falar('Preparando para a Muse.');
+    if (p.estado === 'novo') { try { await ljAgir({ acao: 'aceitar', id: p.id }); } catch (e) { /* aceitar é só um aviso */ } }
+    await ljAtualizar(); await muSincronizar(); if (!muLojaVai('loja')) throw new Error('A caixa da Muse não está mais lendo os pedidos. Veja em Perfil e ajustes, Assistentes, Muse.');
+    const e = await muEstado();
+    if (e.bloqueado) trava = ' A caixa está bloqueada por senha errada: libere em Perfil e ajustes, Assistentes, Muse.';
+    else if (!(e.aberto_ate > Date.now() + 300000)) { await muPedir('POST', '/api/cofre/destravar', { k: muCofre().k, minutos: muCfg().minutos }); trava = ' A caixa dela fica destravada por ' + FC_TEMPOS[muCfg().minutos] + '.'; }
+  } else await pmSincronizar();
+  lj.pediuMuse[p.id] = true; const copiou = A.copiarTexto(frase); await lcRefazer(p); const b = $('lq-ajudar'); if (b) b.focus();
+  falar((copiou ? 'A frase está copiada: abra a Muse, cole e mande.' : 'Na Muse, escreva: leia o pedido ' + lcCurto(p.id) + ' da loja.') + (muLojaVai('loja') ? ' Quando o texto estiver aprovado, volte e toque em ' + MU_BUSCAR + '.' : ' O rascunho aparece neste pedido quando a loja atualizar.') + trava, true);
 }
 
 // ---------------------------------------------------------------- buscar o que ela pediu
@@ -268,7 +276,7 @@ function muPode(p) {
   if (/^(guardada|cobranca)\./.test(p.op)) { const h = [leitura].concat(historico).find((x) => x && (x.id === p.alvo || (x.cobrancas || []).some((c) => c.id === p.alvo))); if (h && (h.consulenteId ? !ficha(h.consulenteId) : !muFiltro().deQuem(h.cliente))) return sem; }
   return '';
 }
-const MU_CAIXA = { muse: true, k: () => muCofre().k, ligada: muLigada, pedir: muPedir, sincronizar: muFuncoes, pode: muPode, onde: 'Claude, Caixa da Muse, O que a Muse pode fazer' };
+const MU_CAIXA = { muse: true, k: () => muCofre().k, ligada: muLigada, pedir: muPedir, sincronizar: muFuncoes, pode: muPode, onde: 'Perfil e ajustes, Assistentes, Muse, O que a Muse pode fazer' };
 /** Tudo o que espera, aberto e em palavras: {frases, novas, caixa, pedidos, revisoes, mem, padrao}. */
 async function muEspera() {
   const k = muCofre().k, la = await muPedir('GET', '/api/novas'), abrir = async (x) => { try { return await cofreDecifrar(k, x.cif); } catch (e) { return null; } }, f = [], vindas = guardado(FC_VINDAS, {});
@@ -277,13 +285,13 @@ async function muEspera() {
   const pedidos = []; for (const x of (la.pedidos || []).sort((a, b) => a.quando - b.quando)) { const p = await abrir(x); if (!p) continue; pedidos.push(x); f.push(p.frase); }
   const revisoes = []; for (const [id, e] of Object.entries(muCfg().env)) { const q = consultas.find((y) => y.id === id), r = q && (await muPedir('GET', '/api/consulta/' + id)).revisao; if (!r || r.quando === e.vista) continue; const a = r.cif ? await abrir(r) : null; if (!a) continue; revisoes.push({ q, r: Object.assign(a, { quando: r.quando }) }); f.push('Pôr a revisão na consulta de ' + csNomeDe(q) + ', ' + csData(q.data) + '.'); }
   const mem = await muMemNova(k); mem.forEach((x) => f.push({ agenda: 'Agenda', diario: 'Diário pessoal', significados: 'Significado de carta', modelos: 'Modelo de leitura' }[x.col] + ': ' + (x.apagado ? 'apagar um registro.' : (x.v.texto || x.v.nome || 'um registro').slice(0, 100) + (x.v.consulente ? ', ' + x.v.consulente : '') + '.')));
-  const lp = (await muPedir('GET', '/api/padrao')).padrao, foi = muCfg().padrao, padrao = lp && (!foi || foi.quando !== lp.quando) ? lp : null; if (padrao) f.push('Mudar o seu padrão de jogo. Ele é um só: vale também no Claude.');
+  const lp = (await muPedir('GET', '/api/padrao')).padrao, foi = muCfg().padrao, padrao = lp && (!foi || foi.quando !== lp.quando) ? lp : null; if (padrao) f.push('Mudar a sua consulta de sempre. Ela é uma só: vale também no Claude.');
   return { f, novas, caixa, pedidos, revisoes, mem, padrao };
 }
 function muDizer(t) { muMudar((c) => { c.resultado = fcHora(Date.now()) + ': ' + t; }); falar(t, true); if (telaAtual === 'muse') muDesenhar(); }
 async function muBuscar() {
   if (fcOcupado) { falar('Ainda estou mandando ou buscando. Espere terminar.', true); return; }
-  if (!muCofre()) { falar('Crie a senha da Muse primeiro, em Claude, Caixa da Muse.', true); return; }
+  if (!muCofre()) { falar('Crie a senha da Muse primeiro, em Perfil e ajustes, Assistentes, Muse.', true); return; }
   fcOcupado = true; falar('Buscando da Muse.');
   try {
     await muFila; if (!(await muGarantir())) { muDizer('A caixa da Muse foi zerada. Não há nada para buscar.'); return; }
@@ -358,32 +366,39 @@ $('cn-muse').onchange = async () => {
   const c = csConsulente(csVendoC), quer = $('cn-muse').checked; if (!c) return;
   if (!quer) { const erro = await muDesautorizar(c.id); falar('Autorização tirada. A Muse não lê mais esta ficha. O que ela já leu continua com a Meta.' + erro, true); return; }
   $('cn-muse').checked = false; const nao = await muFalta(c); if (nao) { falar('Não marquei: ' + nao + '.', true); return; }
-  if (!(await perguntar('Marcar ' + c.nome + ' como ficha autorizada para a Muse? Marque só se a pessoa autorizou você a mostrar os dados dela para a inteligência artificial da Meta. Podem ir o nome e o que você ligar em Claude, Caixa da Muse: nascimento, anotações, perguntas, consultas e lembretes. O que a Muse ler fica também com a Meta, e desmarcar depois não apaga lá.', { sim: 'A pessoa autorizou', nao: 'Não marcar' }))) { $('cn-muse').focus(); return; }
+  if (!(await perguntar('Marcar ' + c.nome + ' como ficha autorizada para a Muse? Marque só se a pessoa autorizou você a mostrar os dados dela para a inteligência artificial da Meta. Podem ir o nome e o que você ligar em Perfil e ajustes, Assistentes, Muse: nascimento, anotações, perguntas, consultas e lembretes. O que a Muse ler fica também com a Meta, e desmarcar depois não apaga lá.', { sim: 'A pessoa autorizou', nao: 'Não marcar' }))) { $('cn-muse').focus(); return; }
   muMudar((x) => { x.aut[c.id] = Date.now(); delete x.tirar[c.id]; }); if (csVendoC === c.id) $('cn-muse').checked = true;
-  if (!muOpc().mandar || !muCofre()) { falar('Autorizada. Nada foi ainda: falta ligar Mandar as fichas autorizadas, em Claude, Caixa da Muse.', true); return; }
+  if (!muOpc().mandar || !muCofre()) { falar('Autorizada. Nada foi ainda: falta ligar Mandar as fichas autorizadas, em Perfil e ajustes, Assistentes, Muse.', true); return; }
   try { await muSincronizar(); falar('Autorizada. A ficha já está na caixa da Muse.', true); } catch (e) { falar('Autorizada, mas não consegui mandar agora: ' + fcErro(e) + '. Vou tentar de novo quando a tela inicial abrir.', true); }
 };
 
 // ---------------------------------------------------------------- a consulta e o baralho
 function muNaConsulta(q) {
-  const ha = !!(q && muCfg().env[q.id]); $('cc-muse').hidden = !muCofre() || !muConsultaVai(q) || csEhEu(q); $('cc-muse-tirar').hidden = !muCofre() || !ha; $('cc-muse-buscar').hidden = !muCofre() || csEhEu(q) || !muConsultaVai(q);
+  const ha = !!(q && muCfg().env[q.id]); $('cc-muse-tirar').hidden = !muCofre() || !ha; $('cc-muse-buscar').hidden = !muCofre() || csEhEu(q) || !ha;
 }
 const prepararConsultaAntesMuse = PREPARAR.consulta;
 PREPARAR.consulta = () => { prepararConsultaAntesMuse(); muNaConsulta(consultas.find((x) => x.id === csVendoQ)); };
 $('cc-muse-buscar').onclick = muBuscar;
-$('cc-muse').onclick = async () => {
+async function muMandarConsulta() {
   const q = consultas.find((x) => x.id === csVendoQ); if (!q || !muConsultaVai(q)) return;
   if (fcOcupado) { falar('Ainda estou mandando ou buscando. Espere terminar.', true); return; }
   csGravarCamposConsulta(); fcOcupado = true;
   try {
-    if (!muLigada('revisar')) throw new Error('ligue antes Revisar consultas, em Claude, Caixa da Muse, O que a Muse pode fazer');
-    if (!(await muGarantir())) throw new Error('falta a senha da Muse, em Claude, Caixa da Muse');
+    if (!muLigada('revisar')) throw new Error('ligue antes Revisar consultas, em Perfil e ajustes, Assistentes, Muse, O que a Muse pode fazer');
+    if (!(await muGarantir())) throw new Error('falta a senha da Muse, em Perfil e ajustes, Assistentes, Muse');
     const env = muCfg().env[q.id], r = env && (await muPedir('GET', '/api/consulta/' + q.id)).revisao;
     if (r && r.quando !== env.vista && !(await perguntar('Há uma revisão da Muse que você ainda não buscou. Mandar de novo apaga essa revisão.', { sim: 'Mandar de novo' }))) return;
     muMudar((c) => { c.env[q.id] = { campos: cnCampos(q), vista: 0 }; });
     await muPedir('PUT', '/api/consulta/' + q.id, { autorizada: true, cif: await cofreCifrar(muCofre().k, muPacote(q)) });
-    muNaConsulta(q); falar('Consulta na caixa da Muse. Peça a ela: abra a consulta de ' + csNomeDe(q) + '. Antes, destrave em Claude, Caixa da Muse.', true);
+    muNaConsulta(q); falar('Consulta na caixa da Muse. Peça a ela: abra a consulta de ' + csNomeDe(q) + '. Antes, destrave em Perfil e ajustes, Assistentes, Muse.', true);
   } catch (e) { falar('Não consegui enviar para a Muse: ' + fcErro(e) + '.', true); } finally { fcOcupado = false; }
+}
+/** Um botão só: se a consulta pode ir às duas, pergunta; senão, vai ao Claude. */
+$('cc-ajuda').onclick = async () => {
+  const q = consultas.find((x) => x.id === csVendoQ); if (!q) return;
+  if (!muCofre() || !muConsultaVai(q)) { await cnMandar(); return; }
+  const quem = !clLigado() ? 'muse' : await perguntar('Pedir ajuda a quem? A consulta vai com a pergunta, os resultados, os recados e as anotações. O que a Muse ler fica também com a Meta.', { entre: [['claude', 'Claude'], ['muse', 'Muse']] });
+  if (quem === 'muse') await muMandarConsulta(); else if (quem) await cnMandar();
 };
 $('cc-muse-tirar').onclick = async () => {
   const q = consultas.find((x) => x.id === csVendoQ); if (!q || !(await perguntar('Tirar esta consulta da caixa da Muse? Aqui no aparelho ela continua, e o que a Muse já leu fica com a Meta.', { sim: 'Tirar' }))) return;
@@ -525,7 +540,7 @@ async function muFnMudar(muda, fala) {
 }
 async function muPermitir(id) {
   const nao = (t) => { falar(t, true); return false; };
-  if (!muCofre()) return nao('Crie a senha da Muse primeiro, em Claude, Caixa da Muse.'); if (!ljEu()) return nao('Ligue a loja primeiro, em Loja, na tela inicial.');
+  if (!muCofre()) return nao('Crie a senha da Muse primeiro, em Perfil e ajustes, Assistentes, Muse.'); if (!ljEu()) return nao('Ligue a loja primeiro, em Loja, na tela inicial.');
   if (!lj.dados) { try { lj.dados = await ljPedir('GET', ''); } catch (e) { return nao('Não consegui falar com a loja: ' + fcErro(e) + '. Nada mudou.'); } }
   if (id === 'loja') return !!(await perguntar('Deixar a Muse ler os pedidos da loja? Vão o nome, a pergunta, o serviço, o prazo e as cartas que já saíram, só de quem aceitou na página o texto que fala da Muse. São dados de outras pessoas, e o que ela ler fica também com a Meta. Contato, link, código, data e valor são tapados antes, mas o app não reconhece tudo.', { sim: 'Ligar' }));
   if (id === 'loja_ajustes') return !!(await perguntar('Deixar a Muse editar a loja? Vão os serviços, os preços, os pacotes, os cupons, as perguntas frequentes, os textos, os prazos e as cores. Ela propõe, e só entra quando você buscar aqui. Não vão clientes, pedidos, saldos, chave Pix nem o token do bot.', { sim: 'Ligar' }));

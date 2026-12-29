@@ -169,12 +169,16 @@ function perguntar(texto, opcoes) {
     $(campoId).setAttribute('aria-label', opcoes.rotulo || 'Texto');
     // com campo, a pergunta é o nome do diálogo; sem campo, o foco já vai para a pergunta e o nome não a repete
     if (opcoes.campo) { d.removeAttribute('aria-label'); d.setAttribute('aria-labelledby', 'dlg-texto'); } else { d.removeAttribute('aria-labelledby'); d.setAttribute('aria-label', 'Confirmação'); }
+    // opcoes.entre: [[valor, rótulo], ...] no lugar do botão de confirmar; devolve o valor escolhido
+    $('dlg-opcoes').replaceChildren(...(opcoes.entre || []).map(([v, t]) => { const b = document.createElement('button'); b.value = 'op:' + v; b.textContent = t; return b; }));
+    $('dlg-sim').hidden = !!opcoes.entre;
     $('dlg-sim').textContent = opcoes.sim || 'Confirmar';
     $('dlg-nao').textContent = opcoes.nao || 'Cancelar';
     d.returnValue = '';
     d.onclose = () => {
       dialogoAberto = anterior;
-      if (d.returnValue !== 'sim') resolver(null);
+      if (d.returnValue.startsWith('op:')) resolver(d.returnValue.slice(3));
+      else if (d.returnValue !== 'sim') resolver(null);
       else resolver(opcoes.campo ? $(campoId).value.trim() : true);
     };
     dialogoAberto = d;
@@ -188,7 +192,10 @@ let dialogoAberto = null;
 // ---------------------------------------------------------------- Telas
 let telaAtual = 'inicio';
 const pilha = [];
+// telas que se juntaram a outra: o nome antigo continua valendo
+const TELAS_JUNTAS = { 'claude-fichas': 'claude', ajustes: 'config' };
 function ir(nome, semPilha) {
+  nome = TELAS_JUNTAS[nome] || nome;
   if (telaAtual === 'carta') salvarCamposCarta(); // nome e descrição digitados e ainda não guardados
   if (window.diarioGate && window.diarioGate(nome, semPilha)) return; // diário bloqueado: pede a senha antes (diario-bloqueio.js)
   if (dialogoAberto) dialogoAberto.close();
@@ -525,18 +532,17 @@ PREPARAR.inicio = () => {
   $('inicio-baralho').textContent = 'Baralho em uso: ' + (b ? b.nome : '—') + '.';
   const andamento = leitura && !leitura.guardadaSo && leitura.cartas.some(Boolean);
   $('b-continuar').hidden = !andamento;
-  if (andamento) $('b-continuar').textContent = 'Voltar para a tiragem em andamento: ' + leitura.tiragem.nome + (leitura.cliente ? ', ' + leitura.cliente : '');
+  if (andamento) $('b-continuar').textContent = 'Continuar a tiragem: ' + leitura.tiragem.nome + (leitura.cliente ? ', ' + leitura.cliente : '');
 };
 $('b-nova').onclick = () => ir('escolha');
 $('b-continuar').onclick = () => { abrirMesa(leitura, false); };
 $('b-historico').onclick = () => ir('historico');
 $('b-baralhos').onclick = $('b-inicio-baralhos').onclick = () => ir('baralhos');
-$('b-ajustes').onclick = () => ir('ajustes');
 $('b-como').onclick = () => ir('como');
-// Ajustes em categorias (1.29): cada uma é uma tela, e todas preenchem os campos pelo mesmo PREPARAR.ajustes
-document.querySelectorAll('#aj-menu button[data-ir]').forEach((b) => { b.onclick = () => ir(b.dataset.ir); });
-document.querySelectorAll('#aj-menu button[data-ir]').forEach((b) => { PREPARAR[b.dataset.ir] = () => { if (PREPARAR.ajustes) PREPARAR.ajustes(); }; });
-const ehAjuste = (t) => t === 'ajustes' || String(t).startsWith('aj-');
+// Perfil e ajustes em grupos (1.82): cada ajuste é uma tela, e todas as aj- preenchem os campos pelo mesmo PREPARAR.ajustes
+document.querySelectorAll('button[data-ir]').forEach((b) => { b.onclick = () => ir(b.dataset.ir); });
+document.querySelectorAll('button[data-ir^="aj-"]').forEach((b) => { PREPARAR[b.dataset.ir] = () => { if (PREPARAR.ajustes) PREPARAR.ajustes(); }; });
+const ehAjuste = (t) => t === 'config' || String(t).startsWith('cfg-') || String(t).startsWith('aj-');
 $('hist-materiais').onclick = () => { leituraParaPdf = null; ir('materiais'); };
 
 // ---------------------------------------------------------------- Escolher a tiragem
@@ -2252,7 +2258,7 @@ function resumoSolo() {
   const b = acharBaralho(baralhoAberto);
   if (!b) return;
   const sem = b.cartas.filter((c) => !temFoto(b, c)).length;
-  $('so-resumo').textContent = b.nome + ': ' + b.cartas.length + (b.cartas.length === 1 ? ' carta' : ' cartas') + (b.cartas.length ? ', ' + sem + ' sem foto.' : '.') + (CFG.chave ? '' : ' Sem a chave ID da IA (Ajustes, IA), o app não lê o nome: você escolhe na lista ou escreve.');
+  $('so-resumo').textContent = b.nome + ': ' + b.cartas.length + (b.cartas.length === 1 ? ' carta' : ' cartas') + (b.cartas.length ? ', ' + sem + ' sem foto.' : '.') + (CFG.chave ? '' : ' Sem a chave ID da IA (em Perfil e ajustes, Mesa de cartas e gestos), o app não lê o nome: você escolhe na lista ou escreve.');
 }
 /** Sem ajuda visual: câmera escondida e foto automática. Visível: a câmera aparece no visor e a foto é no botão. */
 function abrirCameraSolo() {
@@ -2583,7 +2589,7 @@ $('ct-brilho').onchange = () => { emSequencia = false; ajustar((a) => { a.brilho
 $('ct-contraste').onchange = () => { emSequencia = false; ajustar((a) => { a.contraste = +$('ct-contraste').value; }); falar('Mudando o contraste.'); };
 $('ct-conferir').onclick = () => {
   const b = acharBaralho(baralhoAberto), c = cartaAtual();
-  if (!CFG.chave) { falar('Para conferir, ponha a chave em Ajustes, IA.', true); return; }
+  if (!CFG.chave) { falar('Para conferir, ponha a chave em Perfil e ajustes, Mesa de cartas e gestos.', true); return; }
   $('ct-conferir').disabled = true;
   falar('Mandando a foto para a IA conferir.');
   A.conferirFoto(b.id, c.id, CFG.chave, CFG.modelo || 'gemini-4-hydrogen');

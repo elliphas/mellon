@@ -1,7 +1,7 @@
 // Combo completo (Experimentos, chave "combo"): um roteiro de oráculos para um consulente, ou para várias pessoas de uma vez (lote).
-// Cada combo é um MODELO: para cada oráculo, "Automático" (sai sozinho, sem você), "Jogar eu mesmo" (o combo para e deixa você jogar) ou "Pular".
+// Cada combo é um MODELO: para cada oráculo, "Automático" (sai sozinho, sem você), "Com as minhas mãos" (o combo para e deixa você jogar) ou "Pular".
 // Só o que sai de dados (mapa astral, numerologia, maia, chinês, biorritmo, runas do nome, cabala do nome, lua) é sempre automático.
-// "Jogar eu mesmo" abre a tela real do oráculo, com a pergunta preenchida e uma barra do combo; com a chave "comboMini" ligada,
+// "Com as minhas mãos" abre a tela real do oráculo, com a pergunta preenchida e uma barra do combo; com a chave "comboMini" ligada,
 // abre uma minitela dentro do próprio combo, com um botão Jogar. Tudo vira uma consulta (a ficha e o arquivo saem dela).
 // Carregado depois de consulentes.js, consulta-mesa.js, mais-oraculos.js e roda.js.
 'use strict';
@@ -132,7 +132,7 @@ function comboResumoIncluso() {
 
   // ------------------------------------------------------------ o catálogo: tudo que um combo pode ter
   // g: 'pessoa' (uma vez por pessoa) ou 'pergunta' (uma vez por pergunta). so: 'auto' = só automático (sai de dados, não tem jogada).
-  // tela: como abrir a tela real do oráculo no modo "Jogar eu mesmo".
+  // tela: como abrir a tela real do oráculo no modo "Com as minhas mãos".
   const abrirTela = (oid, tela, depois) => (q, e, pg) => {
     csDefinirAtiva(q.id); if (typeof csReiniciar === 'function') csReiniciar(oid);
     pilha.length = 0; pilha.push('inicio'); pilha.push('combo');
@@ -178,8 +178,8 @@ function comboResumoIncluso() {
   const modosDe = (f) => { const m = {}; CAT.forEach((c) => { m[c.k] = f(c); }); return m; };
   const MODELOS_FIXOS = [
     { id: 'padrao', nome: 'Combo completo', fixo: true, modos: modosDe((c) => (c.so ? 'auto' : ['chakras', 'animais', 'afirmacao', 'cartas', 'iching', 'livro', 'astragalo'].includes(c.k) ? 'guiado' : 'pula')) },
-    { id: 'todos', nome: 'Todos os oráculos, jogando eu mesmo', fixo: true, modos: modosDe((c) => (c.so ? 'auto' : 'guiado')) },
-    { id: 'automatico', nome: 'Tudo automático, sem eu jogar', fixo: true, modos: modosDe(() => 'auto') }
+    { id: 'todos', nome: 'Todos os oráculos, com as minhas mãos', fixo: true, modos: modosDe((c) => (c.so ? 'auto' : 'guiado')) },
+    { id: 'automatico', nome: 'Tudo automático', fixo: true, modos: modosDe(() => 'auto') }
   ];
   const todosModelos = () => MODELOS_FIXOS.concat(cfgC().modelos || []);
   const modeloDe = (id) => todosModelos().find((m) => m.id === id) || MODELOS_FIXOS[0];
@@ -225,9 +225,9 @@ function comboResumoIncluso() {
     const o = opcoesDaTela(), np = entradaDaTela().perguntas.length;
     const pl = comboPlano(Object.assign({ perguntas: entradaDaTela().perguntas }, o));
     const auto = pl.filter((p) => p.modo === 'auto').length, eu = pl.length - auto;
-    $('combo-conta').textContent = 'Vão ser ' + csPlural(pl.length, 'passo', 'passos') + ': ' + csPlural(auto, 'automático', 'automáticos') + ' e ' + eu + (eu === 1 ? ' para você jogar' : ' para você jogar')
+    $('combo-conta').textContent = 'Vão ser ' + csPlural(pl.length, 'passo', 'passos') + ': ' + csPlural(auto, 'automático', 'automáticos') + ' e ' + eu + (eu === 1 ? ' para você tirar' : ' para você tirar')
       + (np ? ', com ' + csPlural(np, 'pergunta', 'perguntas') : ', sem perguntas (leitura geral)') + '.';
-    $('combo-modelo-info').textContent = lab('comboMini') ? 'Minitelas ligadas: o que você joga aparece aqui dentro do combo.' : 'O que você joga abre a tela de cada oráculo, com a pergunta já preenchida.';
+    $('combo-modelo-info').textContent = lab('comboMini') ? 'Minitelas ligadas: o que você tira aparece aqui dentro do combo.' : 'O que você tira abre a tela de cada oráculo, com a pergunta já preenchida.';
     const fixo = modeloDe($('combo-modelo').value).fixo;
     $('combo-editar').textContent = fixo ? 'Copiar este combo para editar' : 'Editar este combo';
   }
@@ -324,7 +324,7 @@ function comboResumoIncluso() {
 
   function atualizarBarra(g) {
     $('combo-barra-titulo').textContent = 'Combo de ' + g.nome + ': passo ' + g.n + ' de ' + g.total;
-    $('combo-barra-txt').textContent = g.rotulo + (g.pergunta ? '. Pergunta: ' + g.pergunta : '') + '. ' + (g.c.dica ? g.c.dica + ' ' : '') + 'Jogue do seu jeito; o resultado fica guardado sozinho. Quando terminar, toque em Terminei.';
+    $('combo-barra-txt').textContent = g.rotulo + (g.pergunta ? '. Pergunta: ' + g.pergunta : '') + '. ' + (g.c.dica ? g.c.dica + ' ' : '') + 'Faça do seu jeito; o resultado fica guardado sozinho. Quando terminar, toque em Terminei.';
   }
   function realPasso(g) {
     return new Promise((resolve) => {
@@ -334,14 +334,14 @@ function comboResumoIncluso() {
       g.c.abrir(g.q, g.entrada, g.pergunta);
       guiado.tela = telaAtual;
       atualizarBarra(g); posicionarBarra(telaAtual);
-      falar('Passo ' + g.n + ' de ' + g.total + ', ' + g.nome + ': ' + g.rotulo + '. Jogue, e quando terminar toque em Terminei, próximo passo.', true);
+      falar('Passo ' + g.n + ' de ' + g.total + ', ' + g.nome + ': ' + g.rotulo + '. Faça a tiragem, e quando terminar toque em Terminei, próximo passo.', true);
     });
   }
   $('combo-barra-prox').onclick = async () => {
     if (!guiado) return;
     const g = guiado, salvou = contagem(g.q) > g.ini;
     if (!salvou && !(await perguntar('Nada foi guardado neste passo ainda. Seguir mesmo assim?', { sim: 'Seguir', nao: 'Ficar aqui' }))) return;
-    liberar(salvou ? { ok: 1 } : pulou('nada foi jogado'));
+    liberar(salvou ? { ok: 1 } : pulou('nada foi tirado'));
   };
   $('combo-barra-pular').onclick = () => { if (guiado) liberar(pulou('você pulou este passo')); };
   $('combo-barra-pausa').onclick = () => { if (guiado) liberar('pausa'); };
@@ -356,20 +356,20 @@ function comboResumoIncluso() {
       $('mini-titulo').textContent = g.rotulo;
       $('mini-sub').textContent = 'Combo de ' + g.nome + ', passo ' + g.n + ' de ' + g.total + (g.pergunta ? '. Pergunta: ' + g.pergunta : '. Sem pergunta específica.');
       $('mini-res').hidden = true; $('mini-texto').textContent = ''; $('mini-guardar').hidden = true;
-      $('mini-jogar').textContent = 'Jogar';
+      $('mini-jogar').textContent = 'Tirar';
       $('mini-jogar').onclick = () => {
         const x = g.c.motor(g.q, g.entrada, g.pergunta);
-        if (x.pulou) { falar('Não deu para jogar: ' + x.pulou, true); $('mini-texto').textContent = x.pulou; $('mini-res').hidden = false; return; }
+        if (x.pulou) { falar('Não deu para tirar: ' + x.pulou, true); $('mini-texto').textContent = x.pulou; $('mini-res').hidden = false; return; }
         r = x;
         $('mini-res-titulo').textContent = tituloDe(r); $('mini-texto').textContent = textoDe(r); $('mini-res').hidden = false; $('mini-guardar').hidden = false;
-        $('mini-jogar').textContent = 'Jogar de novo';
+        $('mini-jogar').textContent = 'Tirar de novo';
         falar(tituloDe(r) + '. ' + textoDe(r).split('\n')[0], true);
         $('mini-res-titulo').focus();
       };
       $('mini-guardar').onclick = () => { if (!r) return; gravar(g.q, r); if (typeof somOraculo === 'function') { try { somOraculo('consulta', 'acao'); } catch (e) { /* som é enfeite */ } } liberar({ ok: 1 }); };
       $('mini-pular').onclick = () => liberar(pulou('você pulou este passo'));
       $('mini-pausa').onclick = () => liberar('pausa');
-      falar('Passo ' + g.n + ' de ' + g.total + ', ' + g.nome + ': ' + g.rotulo + '. Toque em Jogar.', true);
+      falar('Passo ' + g.n + ' de ' + g.total + ', ' + g.nome + ': ' + g.rotulo + '. Toque em Tirar.', true);
       setTimeout(() => $('mini-titulo').focus(), 100);
     });
   }
@@ -519,7 +519,7 @@ function comboResumoIncluso() {
 
   // ------------------------------------------------------------ criar e editar combos
   let editando = null;
-  const OPCOES_MODO = [['auto', 'Automático'], ['guiado', 'Jogar eu mesmo'], ['pula', 'Pular']];
+  const OPCOES_MODO = [['auto', 'Automático'], ['guiado', 'Com as minhas mãos'], ['pula', 'Pular']];
   function desenharModelo(modos) {
     ['pessoa', 'pergunta'].forEach((g) => {
       const box = $('cm-' + g); box.innerHTML = '';
@@ -565,7 +565,7 @@ function comboResumoIncluso() {
     salvarCfg(); editando = null; falar('Combo apagado.'); voltar();
   };
 
-  // o botão na tela inicial só existe com a chave ligada
+  // o botão em Consultar só existe com a chave ligada
   const mostrarBotao = () => { $('b-combo').hidden = !lab('combo'); };
   setInterval(mostrarBotao, 1200); mostrarBotao();
   document.addEventListener('change', (e) => { if (e.target && e.target.id === 'lab-combo') mostrarBotao(); });

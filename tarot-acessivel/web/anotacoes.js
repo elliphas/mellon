@@ -54,10 +54,10 @@ function lembrarCopia() {
   const ultima = Number(localStorage.getItem('anima.ultimaCopia')) || 0;
   const dias = ultima ? Math.floor((agora - ultima) / 864e5) : 0;
   falar((ultima ? 'Lembrete: a última cópia de segurança foi há ' + dias + ' dias.' : 'Lembrete: você ainda não fez uma cópia de segurança.') +
-    ' Para não perder baralhos e tiragens, vá em Ajustes, Cópia de segurança.');
+    ' Para não perder baralhos e tiragens, vá em Perfil e ajustes, Segurança e cópias.');
 }
 // depois da abertura e das boas-vindas
-setTimeout(lembrarCopia, 9000);
+setTimeout(() => { if (window.mudouDeLugar) setTimeout(lembrarCopia, 25000); else lembrarCopia(); }, 9000);
 
 const prepararAjustesAntesLembrete = PREPARAR.ajustes;
 PREPARAR.ajustes = () => { if (prepararAjustesAntesLembrete) prepararAjustesAntesLembrete(); $('cs-lembrar').checked = lembrarCopiaLigado(); };

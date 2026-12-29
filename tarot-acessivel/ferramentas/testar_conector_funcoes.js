@@ -98,8 +98,8 @@ class Guarda {
     await fala(/Sortear|sorte|desligada/i, () => p.click('#fn-sorteio'));
     await p.waitForTimeout(300);
     const recusa = (await mcp('sortear_cartas', { quantidade: 1 })).erro;
-    ok(/está desligada/.test(recusa) && /Claude, O que o Claude pode fazer/.test(recusa) && /mudar_funcoes/.test(recusa), 'desligada no app, o conector recusa e diz como ligar');
-    await tela('claude'); await p.click('#b-claude-fichas'); await p.waitForTimeout(300);
+    ok(/está desligada/.test(recusa) && /Perfil e ajustes, Assistentes, Claude, O que o Claude pode fazer/.test(recusa) && /mudar_funcoes/.test(recusa), 'desligada no app, o conector recusa e diz como ligar');
+    await tela('claude'); await p.waitForTimeout(300);
     await fala(/Senha criada/, () => criarSenha(senha));
     await p.click('#fc-mandar'); await fala(/2 fichas mandadas/, () => p.click('#dlg-sim'));
     ok(/Destrancado/.test(await mcp('destrancar', { senha })), 'destrancado');
@@ -207,9 +207,16 @@ class Guarda {
     ok(await p.evaluate(() => $('dp-lista').children.length === 2 && document.activeElement.id === 'dp-lista-titulo'), 'o diário guarda e o foco vai para as entradas');
     await tela('significados'); await p.selectOption('#sg-carta', 'm01'); await p.fill('#sg-sentido', 'Mão na massa'); await fala(/Guardado/, () => p.click('#sg-salvar')); await p.waitForTimeout(500);
     ok((await mcp('significados', { acao: 'ler', carta: 'm01' })).sentido === 'Mão na massa', 'significado escrito no app chega ao Claude');
-    await tela('modelos-jogo'); await p.click('#md-novo'); await p.waitForTimeout(200); await p.fill('#pj-nome', 'Trabalho'); await fala(/Modelo salvo/, () => p.click('#pj-salvar')); await p.waitForTimeout(500);
+    await tela('modelos-jogo'); await p.click('#md-novo'); await p.waitForTimeout(200); await p.fill('#pj-nome', 'Trabalho'); await fala(/Consulta pronta salva/, () => p.click('#pj-salvar')); await p.waitForTimeout(500);
     ok((await mcp('modelos', { acao: 'listar' })).length === 2, 'modelo criado no app chega ao Claude');
-    ok(await p.evaluate(() => !JSON.stringify(guardado(PJ_CHAVE, null) || {}).includes('Trabalho')), 'e o padrão de jogo não mudou');
+    ok(await p.evaluate(() => !JSON.stringify(guardado(PJ_CHAVE, null) || {}).includes('Trabalho')), 'e a consulta de sempre não mudou');
+    // uma lista só, com uma marcada como a de sempre
+    await tela('modelos-jogo'); ok(await p.evaluate(() => $('md-lista').children.length === 3 && /^A de sempre: /.test($('md-lista').textContent)), 'consultas prontas: a de sempre vem primeiro, junto das outras');
+    await p.evaluate(() => { guardar(PJ_CHAVE, Object.assign(pjLer(), { estilo: 'só minha' })); }); await p.locator('#md-lista button', { hasText: 'Trabalho' }).click(); await fala(/Trabalho agora é a consulta de sempre\. A que valia antes ficou na lista, como De sempre anterior/, () => p.click('#pj-sempre'));
+    ok(await p.evaluate(() => pjIgual(mmPegar('modelos', 'trabalho')) && mmPegar('modelos', 'de-sempre-anterior').estilo === 'só minha' && $('pj-sempre').hidden), 'usar como a de sempre não perde a anterior');
+    await p.fill('#pj-estilo', 'curta'); await fala(/Consulta de sempre salva/, () => p.click('#pj-salvar')); await p.waitForTimeout(300); ok((await mcp('ler_padrao')).estilo === 'curta' && await p.evaluate(() => pjLer().estilo === 'curta'), 'mudar a marcada muda a de sempre, aqui e no conector');
+    await tela('modelos-jogo'); ok(await p.evaluate(() => /^Trabalho, a de sempre: /.test($('md-lista').firstChild.textContent)), 'a marcada aparece com o nome dela');
+    await p.click('#md-lista button'); await p.click('#pj-apagar'); await p.click('#dlg-sim'); await p.waitForTimeout(200); ok(await p.evaluate(() => pjLer().estilo === 'curta' && /^A de sempre: /.test($('md-lista').firstChild.textContent)), 'apagar a marcada mantém a de sempre');
 
     // ---- recado pronto e livro
     await p.evaluate((id) => { csVendoQ = id; }, comSig.consulta_id); await tela('consulta');

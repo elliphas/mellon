@@ -96,7 +96,7 @@ const MM_MANDAR = 'anima.conectorMemoria';
 const MM_COLECOES = { agenda: true, diario: true, significados: false, modelos: false }; // true: vai cifrada
 const mmTudo = () => { const t = guardado(MM_CHAVE, {}); Object.keys(MM_COLECOES).forEach((c) => { t[c] = t[c] || {}; }); return t; };
 const mmVai = () => !!(!cnCel() && fcCofre() && guardado(MM_MANDAR, false));
-const mmVaiOuPadrao = (feito) => feito.startsWith('Padrão') || mmVai();
+const mmVaiOuPadrao = (feito) => feito.startsWith(PJ_SEMPRE) || mmVai();
 /** Agenda e diário são do perfil que os escreveu; os que vieram do Claude sem dono aparecem em todos. */
 const mmDaqui = (r) => !r.v || !r.v.perfil || r.v.perfil === perfilId;
 const mmLista = (col) => Object.entries(mmTudo()[col]).filter(([, r]) => !r.apagado && mmDaqui(r)).map(([id, r]) => Object.assign({}, r.v, { id }));
@@ -164,10 +164,10 @@ async function mmAbrir(tela, desenhar) {
   try { if (await mmSincronizar() && telaAtual === tela && !mmEscrevendo()) { desenhar(); falar('Chegaram mudanças da conversa com o Claude.'); } } catch (e) { /* sem internet: fica o daqui */ }
 }
 const mmEscrevendo = () => { const e = document.activeElement; return !!(e && /^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName)); };
-const mmOnde = () => (cnCel() ? 'Fica só neste computador. Ele usa o conector do celular, e no Claude vale o que está no celular.' : mmVai() ? 'O Claude também vê, quando estiver destravado.' : 'Fica só neste aparelho. Para o Claude ver, marque o envio em Claude, Fichas e consultas.');
+const mmOnde = () => (cnCel() ? 'Fica só neste computador. Ele usa o conector do celular, e no Claude vale o que está no celular.' : mmVai() ? 'O Claude também vê, quando estiver destravado.' : 'Fica só neste aparelho. Para o Claude ver, marque o envio em Perfil e ajustes, Assistentes, Claude.');
 
-const mostrarFichasAntesMais = PREPARAR['claude-fichas'];
-PREPARAR['claude-fichas'] = () => { mostrarFichasAntesMais(); $('fc-memoria').checked = mmVai(); };
+const mostrarFichasAntesMais = PREPARAR.claude;
+PREPARAR.claude = () => { mostrarFichasAntesMais(); $('fc-memoria').checked = mmVai(); };
 $('fc-memoria').onchange = async () => {
   const quer = $('fc-memoria').checked, desfazer = (t) => { $('fc-memoria').checked = !quer; falar(t, true); };
   if (quer && !fcCofre()) { desfazer('Crie a senha primeiro.'); return; }
@@ -328,17 +328,23 @@ $('bd-significados').onclick = () => { sgBaralho = baralhoAberto; sgCarta = ''; 
 // ---------------------------------------------------------------- modelos de leitura (a tela de edição é a do padrão de jogo)
 function mdDesenhar() {
   const l = mmLista('modelos').sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')), ul = $('md-lista');
+  const marcada = l.find((m) => m.id === pjMarcada()), resumo = (m) => jogo(m.principal) + (m.apoio ? '; apoio: ' + jogo(m.apoio) : ''), por = (t, id) => { const li = document.createElement('li'); li.appendChild(botaoEl(t, () => { pjModelo = id; ir('padrao-jogo'); })); ul.appendChild(li); };
   $('md-vazio').hidden = l.length > 0; $('md-onde').textContent = mmOnde(); ul.innerHTML = '';
   const jogo = (j) => { const b = acharBaralho(j.baralho), t = TIRAGENS.find((x) => x.id === j.tiragem); return (b ? b.nome : 'baralho que não está aqui') + ', ' + (t ? t.nome : csPlural(j.quantidade, 'carta', 'cartas')); };
-  l.forEach((m) => { const li = document.createElement('li'); li.appendChild(botaoEl(m.nome + ': ' + jogo(m.principal) + (m.apoio ? '; apoio: ' + jogo(m.apoio) : ''), () => { pjModelo = m.id; ir('padrao-jogo'); })); ul.appendChild(li); });
+  // a de sempre vem primeiro: é uma das prontas, ou uma só dela
+  if (marcada) por(marcada.nome + ', a de sempre: ' + resumo(marcada), marcada.id); else por('A de sempre: ' + resumo(pjLer()), null);
+  l.filter((m) => m !== marcada).forEach((m) => por(m.nome + ': ' + resumo(m), m.id));
 }
-PREPARAR['modelos-jogo'] = () => mmAbrir('modelos-jogo', mdDesenhar);
+PREPARAR['modelos-jogo'] = async () => {
+  mmAbrir('modelos-jogo', mdDesenhar);
+  try { if (await pjSincronizar() === 'veio' && telaAtual === 'modelos-jogo') { mdDesenhar(); falar('A consulta de sempre mudou na conversa. Já está aqui.'); } } catch (e) { /* sem internet: fica a daqui */ }
+};
 $('b-modelos').onclick = () => ir('modelos-jogo');
 $('md-novo').onclick = () => { pjModelo = ''; ir('padrao-jogo'); };
 async function mdSalvar(principal, apoio, estilo) {
   const nome = $('pj-nome').value.trim(), id = cofreNormal(nome).replace(/ /g, '-').slice(0, 60);
-  if (!id) { falar('Escreva o nome do modelo.', true); $('pj-nome').focus(); return false; }
-  if (id !== pjModelo && mmPegar('modelos', id) && !(await perguntar('Já existe um modelo com esse nome. Trocar por este?', { sim: 'Trocar' }))) return false;
+  if (!id) { falar('Escreva o nome da consulta.', true); $('pj-nome').focus(); return false; }
+  if (id !== pjModelo && mmPegar('modelos', id) && !(await perguntar('Já existe uma consulta pronta com esse nome. Trocar por esta?', { sim: 'Trocar' }))) return false;
   if (pjModelo && pjModelo !== id) mmGravar('modelos', pjModelo, null);
   mmGravar('modelos', id, { nome, principal, apoio, estilo });
   pjModelo = id; pjMostrar();
@@ -346,8 +352,8 @@ async function mdSalvar(principal, apoio, estilo) {
 }
 $('pj-apagar').onclick = async () => {
   const m = pjModelo && mmPegar('modelos', pjModelo);
-  if (!m || !(await perguntar('Apagar o modelo ' + m.nome + '?', { sim: 'Apagar' }))) return;
-  mmGravar('modelos', pjModelo, null); falar('Modelo apagado.'); voltar();
+  if (!m || !(await perguntar('Apagar ' + m.nome + '?' + (pjMarcada() === pjModelo ? ' A consulta de sempre continua valendo, sem nome.' : ''), { sim: 'Apagar' }))) return;
+  mmGravar('modelos', pjModelo, null); falar('Consulta pronta apagada.'); voltar();
 };
 
 // ---------------------------------------------------------------- recado pronto, na consulta
@@ -382,10 +388,18 @@ PREPARAR.consulentes = () => {
 const prepararBaralhosAntesMais = PREPARAR.baralhos, prepararBaralhoAntesMais = PREPARAR.baralho;
 PREPARAR.baralhos = () => { prepararBaralhosAntesMais(); $('bar-significados').hidden = !fnLigada('significados'); };
 PREPARAR.baralho = () => { prepararBaralhoAntesMais(); $('bd-significados').hidden = !fnLigada('significados'); };
-// a tela Claude: tudo da conversa num lugar só
-PREPARAR.claude = () => { $('b-modelos').hidden = !fnLigada('modelos'); $('cl-buscar').hidden = !fcCofre() && !cnCel(); };
+/** Se já há algo do Claude ligado neste aparelho: senha, consulta ou baralho lá, ou o conector do celular. */
+const clLigado = () => !!(cnCel() || fcCofre() || Object.keys(cnEnviadas()).length || Object.keys(cnBaralhos()).length);
+const prepararClaudeAntesMais = PREPARAR.claude;
+PREPARAR.claude = () => { prepararClaudeAntesMais(); $('cl-estado').textContent = clLigado() ? 'Ligado.' + (cnCel() ? ' Usa o conector do celular.' : '') : 'Desligado: nada foi para o Claude ainda. Para começar, crie a senha e copie o endereço em Ligação.'; };
+const prepararConfigAntesMais = PREPARAR.config;
+PREPARAR.config = PREPARAR['cfg-assistentes'] = () => {
+  if (telaAtual === 'config' && prepararConfigAntesMais) prepararConfigAntesMais();
+  const c = 'Claude: ' + (clLigado() ? 'ligado' : 'desligado'), m = 'Muse: ' + (muAtiva() ? 'ligada' : 'desligada');
+  $('b-claude').textContent = c; $('b-muse').textContent = m; $('cfg-b-assistentes').textContent = 'Assistentes: ' + (c + ', ' + m).replace(/: /g, ' ');
+};
 $('b-claude').onclick = () => ir('claude'); $('b-claude-funcoes').onclick = () => ir('aj-conector');
-$('cl-buscar').onclick = () => fcBuscar(); $('cl-abrir').onclick = () => lpAbrirClaude();
+$('cl-abrir').onclick = () => lpAbrirClaude();
 
 // a tela inicial troca em silêncio, no máximo a cada 5 minutos, com quem já criou a senha; o que foi desligado sem internet vai antes
 let maisVez = 0;

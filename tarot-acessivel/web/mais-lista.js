@@ -101,8 +101,8 @@ function mlOsso(c, x, y, v) {
 }
 MAIS.push({
   id: 'astragalo', nome: 'Astragalomancia, ossos',
-  resumo: 'Quatro ossinhos, como nos jogos antigos. Cada osso cai numa de quatro faces: um, três, quatro ou seis. As 35 combinações têm uma leitura.',
-  acoes: [{ id: 'jogar', rotulo: 'Jogar os quatro ossos', fazer: () => {
+  resumo: 'Quatro ossinhos, como se fazia na Antiguidade. Cada osso cai numa de quatro faces: um, três, quatro ou seis. As 35 combinações têm uma leitura.',
+  acoes: [{ id: 'jogar', rotulo: 'Lançar os quatro ossos', fazer: () => {
     const f = [0, 0, 0, 0].map(() => MAIS_OSSOS_FACES[aleatorio(4)]).sort((a, b) => a - b);
     return { titulo: 'Ossos: ' + mlOrdem(f.map((v) => mlNum[v])), partes: [MAIS_OSSOS[f.join('')]], dados: { f } };
   } }],

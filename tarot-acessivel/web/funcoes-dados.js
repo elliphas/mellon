@@ -5,14 +5,14 @@
 
 // [grupo, [[id, nome, o que faz, nasce desligada]]]
 const CF_GRUPOS = [
-  ['Jogar', [
+  ['Consultar', [
     ['sorteio', 'Sortear cartas', 'Tira cartas de um baralho na conversa, sem gravar.'],
     ['oraculos', 'Outros oráculos', 'I Ching, Ogham, pêndulo, chakras e os outros que não são baralho.'],
     ['calculos', 'Mapa, sinastria e números', 'Mapa astral, sinastria, numerologia e os outros cálculos do app.'],
     ['mesa', 'Link da mesa', 'Cria o link para a pessoa ver as cartas no navegador.'],
     ['fotos', 'Fotos das cartas', 'Mostra na conversa as fotos das cartas, sempre com o nome escrito.'],
-    ['padrao', 'Padrão de jogo', 'Lê e muda o jogo que vale quando você só faz a pergunta.'],
-    ['modelos', 'Modelos de leitura', 'Jogos com nome, como amor ou trabalho, cada um com baralho, tiragem e tom.'],
+    ['padrao', 'Consulta de sempre', 'Lê e muda a consulta que vale quando você só faz a pergunta.'],
+    ['modelos', 'Consultas prontas', 'Consultas com nome, como amor ou trabalho, cada um com baralho, tiragem e tom.'],
     ['esclarecedora', 'Carta esclarecedora', 'Tira mais uma carta ligada a uma que já saiu, na mesma consulta.'],
     ['pergunta', 'Sugerir pergunta melhor', 'Antes de sortear, propõe outra forma de perguntar. Você decide.'],
     ['estudo', 'Modo estudo', 'Treina as cartas com você, sem gravar nada.']
@@ -58,8 +58,8 @@ const CF_GRUPOS = [
   ['Gerir o aplicativo pela conversa', [
     ['guardadas', 'Tiragens guardadas', 'Lê, corrige e apaga tiragens guardadas.'],
     ['gerir_baralhos', 'Baralhos', 'Cria baralho sem fotos, muda nomes e descrições das cartas, apaga carta ou baralho.'],
-    ['gerir_tiragens', 'Minhas tiragens', 'Cria, muda e apaga as suas tiragens, com o papel de cada posição, e joga com elas.'],
-    ['combos', 'Combos', 'Cria, muda e apaga combos, e joga um deles na conversa.'],
+    ['gerir_tiragens', 'Minhas tiragens', 'Cria, muda e apaga as suas tiragens, com o papel de cada posição, e tira cartas com elas.'],
+    ['combos', 'Combos', 'Cria, muda e apaga combos, e faz um deles na conversa.'],
     ['materiais', 'Material em PDF', 'Cria e corrige as páginas do material. O PDF é feito aqui no aparelho.'],
     ['cobrancas', 'Cobranças', 'Vê, cria, cancela e marca como recebida. A chave Pix e o token ficam aqui no aparelho.'],
     ['ajustes', 'Ajustes', 'Lê e muda aparência, sons, gestos e outros ajustes. Senhas e chaves ficam de fora.'],
@@ -108,8 +108,8 @@ const cfFuncaoMuse = (id) => CF_DA_MUSE.find((f) => f.id === id);
 const cfDaMuse = (id) => { const f = cfFuncaoMuse(id) || cfFuncao(id), [nome, ajuda] = CF_MUSE[id] || [f.nome, f.ajuda]; return { nome, ajuda }; };
 // As respostas do servidor foram escritas para o Claude: aqui viram as da Muse, só nestas frases, para não mexer no texto de ninguém.
 const CF_FALA_MUSE = [
-  ['Claude, O que o Claude pode fazer', 'Claude, Caixa da Muse, O que a Muse pode fazer'], ['O que o Claude pode fazer', 'O que a Muse pode fazer'],
-  ['Claude, Fichas e consultas', 'Claude, Caixa da Muse'], ['Mandar as fichas dos consulentes', 'Mandar as fichas autorizadas'],
+  ['Perfil e ajustes, Assistentes, Claude, O que o Claude pode fazer', 'Perfil e ajustes, Assistentes, Muse, O que a Muse pode fazer'], ['O que o Claude pode fazer', 'O que a Muse pode fazer'],
+  ['Perfil e ajustes, Assistentes, Claude', 'Perfil e ajustes, Assistentes, Muse'], ['Mandar as fichas dos consulentes', 'Mandar as fichas autorizadas'],
   ['Buscar do Claude', 'Buscar da Muse'], ['Revisar com o Claude', 'Revisar com a Muse'], ['Deixar o Claude publicar respostas', 'Deixar a Muse publicar respostas'],
   ['Deixar disponível no Claude', 'Deixar disponível na Muse'], ['deixado disponível no Claude', 'deixado disponível na Muse'], ['criadas pelo Claude', 'criadas pela Muse']
 ];

@@ -1,6 +1,6 @@
 // Ânima: os pedidos, os rascunhos e as mudanças da loja da Muse. Carregado depois de loja.js. No servidor: loja/ponte.mjs e loja/ponte-loja.mjs.
 //
-// A ponte da loja não tem mais tela: a Muse usa a caixa dela, no conector (conector-muse.js). Quem tinha uma chave da ponte continua com ela valendo, com as permissões de antes, até tocar em Apagar a chave antiga da ponte, na Caixa da Muse. Não dá para criar outra nem mudar as permissões.
+// A ponte da loja não tem mais tela: a Muse usa a caixa dela, no conector (conector-muse.js). Quem tinha uma chave da ponte continua com ela valendo, com as permissões de antes, até tocar em Apagar a chave antiga da ponte, em Perfil e ajustes, Assistentes, Muse. Não dá para criar outra nem mudar as permissões.
 //
 // Regras:
 //   Só com a chave antiga ainda valendo, e com a permissão Pedidos. O app abre a pergunta aqui, monta o que pode ir e fecha para a chave da ponte (PN_PAR): o servidor guarda sem ler.
@@ -69,20 +69,18 @@ async function pmFichaMudou() {
 // ---------------------------------------------------------------- o rascunho, na tela do pedido
 const pmRascunho = (p) => (pmPonte() && lcAberto(p) && pmPonte().rascunhos.find((r) => r.id === p.id)) || null;
 const pmTirar = async (fazer, id, foi) => { await ljPedir('POST', '/ponte', { fazer, id, foi }); const d = pmPonte(), k = fazer === 'tirarMudanca' ? 'mudancas' : 'rascunhos'; if (d) d[k] = d[k].filter((x) => x.id !== id); };
+/** O rascunho que ainda está na loja, para quem usa a chave antiga da ponte. Revisar traz para este aparelho, no lugar do anterior da Muse; o do Claude fica. */
 async function pmNoPedido(p) {
-  if (!lcAberto(p) || !pmPonte()) return [];
-  const s = pmRascunho(p), r = s && await ljAbrirSelo('m' + s.id + s.cif.slice(-12), s.cif), motivo = pmTem('pedidos') && pmMotivo(p), nome = ljNome(p.cid);
-  if (!s && !pmTem('pedidos')) return [];
-  return [ljEl('h3', {}, 'Muse'),
-    pmTem('pedidos') && ljP(motivo ? 'Este pedido não vai para a Muse: ' + motivo + '.' : pmPonte().foram[p.id] ? 'A Muse pode ler este pedido: o nome, a pergunta, o serviço, o prazo e as cartas que saíram.' : 'Este pedido ainda não chegou à Muse. Vai quando a loja atualizar.'),
-    s && ljP(r ? 'A Muse deixou um rascunho em ' + ljQuando(s.quando) + (r.tiragens.length ? ', com ' + csPlural(r.tiragens.length, 'tiragem', 'tiragens') : '') + (r.audio ? ', e um áudio' : '') + '. Só você vê. Nada vai para ' + nome + ' antes de você publicar.' : 'Há um rascunho da Muse que não abre neste aparelho.'), r && ljP(r.texto, 'texto-loja'),
+  const s = lcAberto(p) && pmRascunho(p); if (!s) return [];
+  const r = await ljAbrirSelo('m' + s.id + s.cif.slice(-12), s.cif), nome = ljNome(p.cid);
+  return [ljEl('h4', {}, 'Rascunho da Muse, na loja'),
+    ljP(r ? 'A Muse deixou um rascunho em ' + ljQuando(s.quando) + (r.tiragens.length ? ', com ' + csPlural(r.tiragens.length, 'tiragem', 'tiragens') : '') + (r.audio ? ', e um áudio' : '') + '. Só você vê. Nada vai para ' + nome + ' antes de você publicar.' : 'Há um rascunho da Muse que não abre neste aparelho.'), r && ljP(r.texto, 'texto-loja'),
     r && ljBotao('Revisar o rascunho da Muse', async () => {
-      const c = $('lq-texto'); if ((c.value.trim() || lcRascunho(p)) && !(await perguntar('O campo de resposta já tem um texto. Trocar pelo rascunho da Muse?', { sim: 'Trocar' }))) return;
-      guardar(LC_RASC, Object.assign(guardado(LC_RASC, {}), { [lcCurto(p.id)]: { texto: String(r.texto || ''), tiragens: r.tiragens, quando: Date.now(), de: 'muse', audio: r.audio } })); c.value = r.texto; lj.tirDe = ''; lpPorRascunho(p);
-      let falha = ''; try { await pmTirar('tirarRascunho', p.id); } catch (e) { falha = ' A cópia que está na loja não saiu: ' + e.message; }
-      await LJ_TELAS['loja-pedido'](); const n = lj.tir.length; (n ? $('lq-tiragens-d') : c).focus(); falar('O rascunho está no campo de resposta' + (n ? ', com ' + csPlural(n, 'tiragem', 'tiragens') : '') + '. Leia, mude o que quiser e publique.' + falha);
+      const novo = { texto: String(r.texto || ''), tiragens: r.tiragens, quando: Date.now(), audio: r.audio }, velho = lcRascunhos(p).find((x) => x.de === 'muse');
+      lcGuardarRascunho(lcCurto(p.id), 'muse', novo); if (!(await lcUsar(p, Object.assign({ de: 'muse' }, novo)))) { if (velho) lcGuardarRascunho(lcCurto(p.id), 'muse', velho); else lcTirarRascunho(p.id, 'muse'); return; }
+      try { await pmTirar('tirarRascunho', p.id); await lcRefazer(p); } catch (e) { falar('O rascunho está no campo de resposta, mas a cópia que está na loja não saiu: ' + e.message, true); }
     }, 'principal'),
-    s && ljBotao('Apagar o rascunho da Muse', async () => { if (!(await perguntar('Apagar o rascunho da Muse?', { sim: 'Apagar' }))) return; await pmTirar('tirarRascunho', p.id); await LJ_TELAS['loja-pedido'](); falar('Apagado.'); })];
+    ljBotao('Apagar o rascunho da Muse, na loja', async () => { if (!(await perguntar('Apagar o rascunho da Muse?', { sim: 'Apagar' }))) return; await pmTirar('tirarRascunho', p.id); await LJ_TELAS['loja-pedido'](); falar('Apagado.'); })];
 }
 
 // ---------------------------------------------------------------- as mudanças propostas, na primeira tela da loja

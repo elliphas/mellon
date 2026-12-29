@@ -5,7 +5,7 @@
 // tipo: o que a página pede ao cliente
 const LJ_TIPOS = {
   pergunta: { nome: 'Pergunta', campos: ['pergunta'] },
-  jogo: { nome: 'Jogo', campos: ['pergunta', 'detalhes'] },
+  jogo: { nome: 'Consulta', campos: ['pergunta', 'detalhes'] },
   mapa: { nome: 'Com dados de nascimento', campos: ['nascimento', 'pergunta'] },
   sinastria: { nome: 'Com duas pessoas', campos: ['nascimento', 'outra', 'pergunta'] },
   esclarecimento: { nome: 'Sobre uma resposta já entregue', campos: ['pergunta'], sobre: true },
@@ -15,7 +15,7 @@ const LJ_TIPOS = {
 // [id, nome, descrição, tipo, preço, ligado de fábrica, oráculo do app, créditos que voltam na compra (só o livro)]
 const LJ_SERVICOS = [
   ['pergunta', 'Uma pergunta', 'Uma pergunta, uma resposta.', 'pergunta', 20, true, 'cartas'],
-  ['jogo', 'Jogo de cartas completo', 'Uma tiragem maior, sobre o tema que você escolher.', 'jogo', 50, true, 'cartas'],
+  ['jogo', 'Consulta de cartas completa', 'Uma tiragem maior, sobre o tema que você escolher.', 'jogo', 50, true, 'cartas'],
   ['cigano', 'Baralho cigano (Lenormand)', 'Uma tiragem com o baralho cigano.', 'jogo', 40, true, 'cartas'],
   ['runas', 'Runas', 'Uma tiragem de runas.', 'jogo', 40, true, 'cartas'],
   ['iching', 'I Ching', 'Um hexagrama para a sua pergunta.', 'jogo', 40, true, 'iching'],
@@ -179,6 +179,7 @@ function cupomCerto(k) {
 /** A loja configurada antes do livro: ele entra no lugar do PDF completo. Nenhum outro serviço muda, e o preço do PDF só fica se a pessoa tinha trocado o de fábrica. */
 function catalogoEmDia(c) {
   if (c && c.faq) c = Object.assign({}, c, { faq: c.faq.map((f) => Object.assign({}, f, { r: String(f.r || '').replace('Áudio, imagem e arquivo entram só pelo nome.', 'As fotos das cartas entram também. Áudio e outros arquivos entram só pelo nome.').replace('é sempre uma pessoa que revisa e publica.', 'é sempre uma pessoa que revisa e aprova.').replace('Quem atende pode usar o Claude, uma inteligência artificial, para ler o pedido e escrever um rascunho, e é', 'Quem atende pode usar inteligência artificial, o Claude, da Anthropic, ou a Muse, da Meta, para ler o pedido e escrever a resposta, e é') })) }); // frases de fábrica de antes da 1.69 e da 1.76
+  if (c && c.servicos && c.servicos.some((s) => s.id === 'jogo' && s.nome === 'Jogo de cartas completo')) c = Object.assign({}, c, { servicos: c.servicos.map((s) => (s.id === 'jogo' && s.nome === 'Jogo de cartas completo' ? Object.assign({}, s, { nome: 'Consulta de cartas completa' }) : s)) }); // nome de fábrica de antes da 1.82; o que a pessoa escreveu fica
   if (!c || !c.servicos || c.catalogo >= LJ_CATALOGO) return c;
   const l = c.servicos.slice(), i = l.findIndex((s) => s.tipo === 'pdf'), livro = Object.assign({}, LJ_SERVICOS.find((s) => s.tipo === 'livro'));
   if (i >= 0 && l[i].preco !== 30) { livro.preco = l[i].preco; livro.volta = Math.min(livro.volta, livro.preco); }

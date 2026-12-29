@@ -126,7 +126,7 @@ function stmTemaDesafios(s, nA, nB, rA, rB) {
   const n = itens.length;
   const nivel = n >= 9 ? 'tenso' : n >= 5 ? 'misto' : 'bom';
   const rotulo = n === 0 ? 'Sem atritos fortes' : n === 1 ? '1 ponto' : n + ' pontos';
-  const detalhe = n ? ['Onde pedem conversa e jogo de cintura, e onde a relação amadurece:'].concat(itens.slice(0, 4).map((a) => stmLinha(a, nA, nB))) : ['Não há contatos de tensão fortes entre os mapas. Os desafios vão vir da vida, não do encontro.'];
+  const detalhe = n ? ['Onde pedem conversa e flexibilidade, e onde a relação amadurece:'].concat(itens.slice(0, 4).map((a) => stmLinha(a, nA, nB))) : ['Não há contatos de tensão fortes entre os mapas. Os desafios vão vir da vida, não do encontro.'];
   if (itens[0]) detalhe.push(stmPrimeira(sntSignificado(itens[0], nA, nB, rA, rB)));
   return { id: 'desafios', titulo: 'Desafios e crescimento', nivel, rotulo, resumo: n >= 9 ? 'Bastante atrito, e muito a aprender.' : n >= 5 ? 'Atritos que ensinam.' : 'Poucos atritos entre os mapas.', detalhe, ajuda: 'Tratem cada atrito como assunto a resolver juntos, não como prova de que algo está errado.' };
 }

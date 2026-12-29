@@ -141,7 +141,7 @@ async function cnMandar() {
     await cnChamar('PUT', q.id, await fcSelar(cnPacote(q)));
     cnGuardarEnvio(q.id, { campos: cnCampos(q), vista: 0 });
     cnMostrar(q);
-    falar((csItensDe(q).length ? 'Consulta enviada.' : 'Consulta enviada, só com a pergunta e as anotações: ainda não há resultados.') + ' Peça ao Claude: abra a consulta de ' + (csNomeDe(q) || 'hoje') + '.' + (fcCofre() ? ' Antes, destrave em Claude, Fichas e consultas, ou diga a senha.' : ''), true);
+    falar((csItensDe(q).length ? 'Consulta enviada.' : 'Consulta enviada, só com a pergunta e as anotações: ainda não há resultados.') + ' Peça ao Claude: abra a consulta de ' + (csNomeDe(q) || 'hoje') + '.' + (fcCofre() ? ' Antes, destrave em Perfil e ajustes, Assistentes, Claude, ou diga a senha.' : ''), true);
   } catch (e) {
     falar('Não consegui enviar: ' + (e.message || 'sem internet') + '.', true);
   } finally { cnOcupado = false; }
@@ -149,7 +149,7 @@ async function cnMandar() {
 
 function cnMostrar(q) {
   const enviada = !!(q && cnEnviadas()[q.id]);
-  $('cc-claude').hidden = csEhEu(q);
+  $('cc-ajuda').hidden = csEhEu(q);
   $('cc-claude-buscar').hidden = !enviada || csEhEu(q);
   $('cc-claude-tirar').hidden = !enviada || csEhEu(q);
 }
@@ -164,7 +164,6 @@ PREPARAR.consulta = () => {
 };
 document.addEventListener('visibilitychange', () => { if (!document.hidden && telaAtual === 'consulta') cnBuscar(true); });
 
-$('cc-claude').onclick = cnMandar;
 // o mesmo botão das outras telas: a revisão desta consulta e tudo o mais que espera
 $('cc-claude-buscar').onclick = async () => { if (!fcCofre() && !cnCel()) { await cnBuscar(false); return; } const n = await cnBuscar(true); await fcBuscar(n ? 'A revisão do Claude entrou: ' + csPlural(n, 'campo mudado', 'campos mudados') + '. Confira e toque em Mandar o arquivo' : ''); };
 $('cc-claude-tirar').onclick = async () => {

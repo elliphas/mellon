@@ -79,7 +79,7 @@ class Guarda {
       await mmSincronizar(); await cnMandarBaralho(acharBaralho('bmeu')); await fnMudar({ sorteio: false }, 'x'); await fnMudar({ sorteio: true }, 'x');
       guardar(PJ_CHAVE, { principal: { baralho: 'rws', tiragem: 'tres', quantidade: 0, invertidas: false }, apoio: null, estilo: 'do celular', sujo: true }); await pjSincronizar();
     });
-    await cel.consulta('q1'); await cel.fala(/Consulta enviada/, () => cel.p.click('#cc-claude'));
+    await cel.consulta('q1'); await cel.fala(/Consulta enviada/, () => cel.p.click('#cc-ajuda'));
     await pc.tela('claude-fichas'); await pc.fala(/Senha criada/, () => pc.senha(senhaPc));
     await pc.p.click('#fc-mandar'); await pc.fala(/1 ficha mandada/, () => pc.p.click('#dlg-sim'));
     ok(chaves(/^[khcbievo]:/).length >= 9 && caixaDe(chavePc).m.has('k:c1'), 'cada aparelho começa com o seu conector em uso');
@@ -147,7 +147,7 @@ class Guarda {
     ok(doCelular() === antes, 'mexer em fichas, agenda, significados, padrão e funções no computador não toca no celular');
 
     // ---- revisão: a mesma consulta nos dois, sem um atrapalhar o outro
-    await pc.consulta('q1'); await pc.fala(/Consulta enviada/, () => pc.p.click('#cc-claude'));
+    await pc.consulta('q1'); await pc.fala(/Consulta enviada/, () => pc.p.click('#cc-ajuda'));
     const la = chaves(/^c:pc/)[0], idPc = la.slice(2);
     ok(/^pc[a-f0-9]{4}-q1$/.test(idPc) && caixaDe(chave).m.has('c:q1') && caixaDe(chave).m.get(la).cif && doCelular() === antes, 'a consulta do computador vai à parte, cifrada, e a do celular fica');
     ok(/Destrancado/.test(await mcp('destrancar', { senha })), 'a senha do celular destranca');
@@ -166,10 +166,10 @@ class Guarda {
     const semFicha = await mcp('criar_consulta', { consulente: 'Lis Inventada', pergunta: 'Gente nova', tiragens: [{ quantidade: 1 }] });
     ok(nova.consulta_id && semFicha.consulta_id, 'o Claude cria duas consultas', [nova.erro, semFicha.erro]);
     const naCaixa = doCelular();
-    await pc.tela('claude'); const f1 = await pc.fala(/2 consultas novas/, () => pc.p.click('#cl-buscar'));
+    await pc.tela('claude'); const f1 = await pc.fala(/2 consultas novas/, () => pc.p.click('#fc-buscar'));
     ok(/No celular, elas também entram/.test(f1) && doCelular() === naCaixa, 'o computador recebe, avisa, e não tira do celular');
-    await pc.fala(/Nada novo/, () => pc.p.click('#cl-buscar'));
-    await cel.tela('claude'); await cel.fala(/2 consultas novas/, () => cel.p.click('#cl-buscar'));
+    await pc.fala(/Nada novo/, () => pc.p.click('#fc-buscar'));
+    await cel.tela('claude'); await cel.fala(/2 consultas novas/, () => cel.p.click('#fc-buscar'));
     const fichas = () => Promise.all([cel, pc].map((x) => x.em((ids) => ids.map((i) => { const q = consultas.filter((y) => y.id === i); return q.length + ' ' + q[0].consulenteId + ' ' + csNomeDe(q[0]) + ' ' + csItensDe(q[0]).length; }).join('; '), [nova.consulta_id, semFicha.consulta_id])));
     const iguais = await fichas();
     ok(iguais[0] === iguais[1] && /^1 c2 /.test(iguais[0]), 'a mesma consulta e a mesma ficha nos dois, uma vez em cada: a sincronia dos perfis não repete', iguais);
@@ -184,7 +184,7 @@ class Guarda {
       }
     };
     const como = (x) => x.em(() => { const q = consultas.find((y) => y.id === 'q1'); return q.nota + ' / ' + q.recado; });
-    const buscar = async (x, re) => { await x.tela('claude'); const f = x.fala(re, () => x.p.click('#cl-buscar')); const sim = (async () => { while (true) { await x.p.waitForTimeout(100); if (await x.p.isVisible('#dlg-sim').catch(() => false)) await x.p.click('#dlg-sim').catch(() => {}); if (await x.em(() => !fcOcupado)) return; } })(); const t = await f; await sim; return t; };
+    const buscar = async (x, re) => { await x.tela('claude'); const f = x.fala(re, () => x.p.click('#fc-buscar')); const sim = (async () => { while (true) { await x.p.waitForTimeout(100); if (await x.p.isVisible('#dlg-sim').catch(() => false)) await x.p.click('#dlg-sim').catch(() => {}); if (await x.em(() => !fcOcupado)) return; } })(); const t = await f; await sim; return t; };
     await encher('um');
     ok(/esperam? o celular\. Busque lá/.test(await buscar(pc, /mudança feita/)), 'o computador diz o que espera o celular');
     ok(/um do computador.*um do computador/s.test(await como(pc)) && !/celular/.test((await como(pc)).split(' / ')[0]), 'aplica só o que é das consultas dele', await como(pc));
@@ -202,12 +202,12 @@ class Guarda {
     ok(doCelular() === antesApagar && !chaves(/^c:pc/).length, 'apagar no computador tira só o que ele mandou; a consulta do Claude continua para o celular');
 
     // ---- senha trocada no celular
-    await pc.consulta('q2'); await pc.fala(/Consulta enviada/, () => pc.p.click('#cc-claude'));
+    await pc.consulta('q2'); await pc.fala(/Consulta enviada/, () => pc.p.click('#cc-ajuda'));
     await cel.tela('claude-fichas'); const senha2 = 'sol pedra e vento'; await cel.fala(/Senha trocada/, () => cel.senha(senha2));
     await mcp('destrancar', { senha: senha2 }); const id2 = chaves(/^c:pc/)[0].slice(2);
     ok(!(await mcp('revisar_consulta', { consulta_id: id2, recado: 'com a senha nova', pronta: true })).erro, 'trocar a senha no celular guarda também a consulta do computador');
-    await pc.tela('claude'); await pc.fala(/a senha das fichas mudou no celular/, () => pc.p.click('#cl-buscar'));
-    await pc.consulta('q2'); await pc.fala(/falta a senha das fichas/, () => pc.p.click('#cc-claude'));
+    await pc.tela('claude'); await pc.fala(/a senha das fichas mudou no celular/, () => pc.p.click('#fc-buscar'));
+    await pc.consulta('q2'); await pc.fala(/falta a senha das fichas/, () => pc.p.click('#cc-ajuda'));
     await pc.tela('claude-celular'); ok(await pc.p.isVisible('#cx-senha2'), 'a tela pede a senha nova');
     await pc.p.fill('#cx-senha2', 'uma errada'); await pc.fala(/A senha não é essa/, () => pc.p.click('#cx-guardar'));
     const antesSenha = doCelular(); await pc.p.fill('#cx-senha2', senha2); await pc.fala(/Senha conferida/, () => pc.p.click('#cx-guardar'));
@@ -245,11 +245,11 @@ class Guarda {
     if (process.argv[2]) await pc.p.screenshot({ path: path.join(process.argv[2], 'sem-ligar.jpg'), type: 'jpeg', quality: 70, fullPage: true });
     await colar(con.base + '/mcp/' + chave, senha2, /Pronto\. Este computador usa/);
     ok(await pc.p.inputValue('#cx-endereco') === '' && await pc.p.inputValue('#cx-senha') === '' && !(await vazou(pc)), 'ligado pelo endereço, e os campos se esvaziam');
-    await pc.consulta('q2'); await pc.fala(/Consulta enviada/, () => pc.p.click('#cc-claude'));
+    await pc.consulta('q2'); await pc.fala(/Consulta enviada/, () => pc.p.click('#cc-ajuda'));
 
     // ---- zerado pelo celular
     await cel.tela('claude-fichas'); await cel.p.click('#fc-zerar'); await cel.fala(/Zerado/, () => cel.p.click('#dlg-sim'));
-    await pc.tela('claude'); await pc.fala(/está sem senha/, () => pc.p.click('#cl-buscar'));
+    await pc.tela('claude'); await pc.fala(/está sem senha/, () => pc.p.click('#fc-buscar'));
     ok(await pc.em(() => !fcCofre() && !Object.keys(cnEnviadas()).length && !!cnCel() && !!guardado(FC_COFRE, null)), 'zerado pelo celular, o computador esquece o que tinha lá, e o conector próprio fica inteiro');
     await pc.p.reload(); await pc.p.waitForTimeout(1200);
     ok(await pc.em((c) => cnChave() === c && fcOpc().mandar && $('fc-zerar').closest('[data-cel-sem]').hidden, chave), 'ao abrir de novo, continua ligado e travado');

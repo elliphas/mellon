@@ -239,7 +239,7 @@ async function importarZip() {
         return;
       }
       const j = path.join(tmp, 'baralho.json');
-      if (!fs.existsSync(j)) throw new Error(copia ? 'este arquivo é uma cópia de segurança. Para usar, vá em Ajustes, Restaurar uma cópia de segurança' : 'este arquivo não é um baralho do app Ânima');
+      if (!fs.existsSync(j)) throw new Error(copia ? 'este arquivo é uma cópia de segurança. Para usar, vá em Perfil e ajustes, Segurança e cópias, Cópia de segurança, Restaurar' : 'este arquivo não é um baralho do app Ânima');
       if (!Array.isArray(JSON.parse(fs.readFileSync(j, 'utf8')).cartas)) throw new Error('o baralho veio sem a lista de cartas');
       const id = 'b' + Date.now().toString(36);
       fs.renameSync(tmp, path.join(RAIZ, id));

@@ -43,7 +43,7 @@
     if (Number(j.versionCode) > Number(j.instalada || A.versaoNumero())) {
       nova = j;
       mostrar();
-      if (calado) setTimeout(() => falar('Há uma versão nova do Ânima, a ' + j.versionName + '. Para atualizar, vá em Perfil e ajustes, Bateria e atualização, e toque em Baixar e instalar.'), 1500);
+      if (calado) setTimeout(() => falar('Há uma versão nova do Ânima, a ' + j.versionName + '. Para atualizar, vá em Perfil e ajustes, Computador, atualização e ajuda, Bateria e atualização, e toque em Baixar e instalar.'), 1500);
       else { falar('Há uma versão nova: ' + j.versionName + '. Toque em Baixar e instalar.', true); setTimeout(() => $('at-baixar').focus(), 150); }
     } else {
       nova = null;

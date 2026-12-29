@@ -119,7 +119,7 @@ const ok = (nome, fn) => Promise.resolve().then(fn).then(() => { feitos++; }).ca
     await p.evaluate(() => { ir('ajustes'); ir('aj-sons'); });
     await p.click('#roda-btn'); await p.waitForSelector('#roda-dialogo[open]');
     await p.click('#roda-anel [data-id="nav-voltar"]'); await p.waitForTimeout(400);
-    assert.strictEqual(await p.evaluate(() => telaAtual), 'ajustes');
+    assert.strictEqual(await p.evaluate(() => telaAtual), 'config');
   });
   await ok('lado esquerdo e esconder botões (Desfazer) só com as chaves ligadas', async () => {
     await ligar({ rodaEsquerda: true, rodaEsconde: true, desfazer: true }); await p.waitForTimeout(1500);

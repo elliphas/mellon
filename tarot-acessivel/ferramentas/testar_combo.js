@@ -40,8 +40,8 @@ const ok = (nome, fn) => { const t0 = Date.now(); return Promise.resolve().then(
     }
   };
 
-  await ok('desligada: botão Combo completo escondido na tela inicial', async () => {
-    await p.evaluate(() => ir('inicio')); await p.waitForTimeout(1400);
+  await ok('desligada: botão Combo completo escondido em Consultar', async () => {
+    await p.evaluate(() => ir('consultar')); await p.waitForTimeout(1400);
     assert(!(await p.isVisible('#b-combo')));
   });
   await ligar({ combo: true }); await p.waitForTimeout(1500);
@@ -152,7 +152,7 @@ const ok = (nome, fn) => { const t0 = Date.now(); return Promise.resolve().then(
     for (let i = 0; i < 30 && !(await fim()); i++) { await p.waitForTimeout(150); if (await p.isVisible('#combo-barra')) await p.click('#combo-barra-pular'); }
     assert(await fim());
     const motivos = await p.$$eval('#combo-pulos li', (l) => l.map((x) => x.textContent));
-    assert(motivos.some((m) => /você pulou/.test(m)) && motivos.some((m) => /nada foi jogado/.test(m)), motivos.join(' | '));
+    assert(motivos.some((m) => /você pulou/.test(m)) && motivos.some((m) => /nada foi tirado/.test(m)), motivos.join(' | '));
   });
 
   await ok('voltar da tela do oráculo pausa o combo', async () => {
@@ -175,7 +175,7 @@ const ok = (nome, fn) => { const t0 = Date.now(); return Promise.resolve().then(
     assert(!(await p.isVisible('#mini-guardar')), 'guardar só depois de jogar');
     await p.click('#mini-jogar'); await p.waitForTimeout(100);
     assert(await p.isVisible('#mini-guardar') && (await p.textContent('#mini-texto')).length > 10);
-    assert.strictEqual(await p.textContent('#mini-jogar'), 'Jogar de novo');
+    assert.strictEqual(await p.textContent('#mini-jogar'), 'Tirar de novo');
     const antes = await p.evaluate(() => consultas[0].itens.length + historico.filter((h) => h.consultaId === consultas[0].id).length);
     await p.click('#mini-guardar'); await p.waitForTimeout(100);
     const depois = await p.evaluate(() => consultas[0].itens.length + historico.filter((h) => h.consultaId === consultas[0].id).length);
