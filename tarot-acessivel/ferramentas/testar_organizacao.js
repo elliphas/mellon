@@ -10,7 +10,7 @@ let falhas = 0; const ok = async (nome, fn) => { try { await fn(); console.log('
   await ok('tela inicial: só o que se usa, nesta ordem', async () => { assert.deepStrictEqual(await botoes('inicio'), ['Consultar', 'Consulentes', 'Baralhos', 'Loja', 'Perfil e ajustes']); });
   await ok('Consultar e Perfil e ajustes', async () => {
     assert.deepStrictEqual(await botoes('consultar'), ['Consulta rápida', 'Consulta com ficha', 'Consultas prontas']);
-    assert.deepStrictEqual(await botoes('config'), ['Perfil e assinatura', 'Assistentes', 'Aparência e sons', 'Mesa de cartas e gestos', 'Pagamentos e arquivo', 'Segurança e cópias', 'Computador, atualização e ajuda']);
+    assert.deepStrictEqual(await botoes('config'), ['Perfil e assinatura', 'Assistentes', 'Aparência e sons', 'Mesa de cartas e gestos', 'Pagamentos e arquivo', 'Segurança e cópias', 'Meus serviços', 'Computador, atualização e ajuda']);
   });
   await ok('nomes antigos de tela continuam abrindo', async () => { assert.deepStrictEqual(await em(() => ['ajustes', 'claude-fichas', 'padrao-jogo', 'modelos-jogo'].map((t) => { ir(t, true); return telaAtual; })), ['config', 'claude', 'padrao-jogo', 'modelos-jogo']); });
   await ok('todo botão de grupo abre uma tela, e Voltar retorna', async () => {

@@ -258,6 +258,7 @@
     <button data-ir="cfg-mesa" data-icone="mesa">Mesa de cartas e gestos: o que aparece, gestos e leitura por foto</button>
     <button data-ir="cfg-pagamentos" data-icone="livro">Pagamentos e arquivo: Pix, Mercado Pago e o que a pessoa recebe</button>
     <button data-ir="cfg-seguranca" data-icone="engrenagem">Segurança e cópias: cópia de segurança e bloqueio com senha</button>
+    <button data-ir="servicos" data-icone="link">Meus serviços: endereços do link da mesa, da loja e dos assistentes</button>
     <button data-ir="cfg-ajuda" data-icone="ajuda">Computador, atualização e ajuda</button>
   </div>
   <button class="voltar">Voltar</button>
@@ -304,6 +305,26 @@
   <button data-ir="aj-lab">Experimentos</button>
   <button id="b-diagnostico" data-icone="livro">Diagnóstico: lista para testar esta versão</button>
   <button id="b-como" data-icone="ajuda">Como usar e créditos</button>
+  <button class="voltar">Voltar</button>
+</section>
+
+<!-- ===================== Meus serviços ===================== -->
+<section class="tela" id="tela-servicos" hidden>
+  <h2 tabindex="-1">Meus serviços</h2>
+  <p id="sv-texto">Baralhos, tiragens, oráculos e fichas funcionam sem nada daqui. O link da mesa, a loja e os assistentes precisam de um servidor. Cada endereço começa com https. Campo vazio desliga o que depende dele.</p>
+  <label for="sv-mesa">Link da mesa e chamada com o consulente</label>
+  <input type="text" id="sv-mesa" autocomplete="off" autocapitalize="none" spellcheck="false" inputmode="url">
+  <label for="sv-loja">Loja</label>
+  <input type="text" id="sv-loja" autocomplete="off" autocapitalize="none" spellcheck="false" inputmode="url">
+  <label for="sv-conector">Conector dos assistentes</label>
+  <input type="text" id="sv-conector" autocomplete="off" autocapitalize="none" spellcheck="false" inputmode="url">
+  <label for="sv-turn">Caminho de reserva da chamada (TURN), opcional</label>
+  <input type="text" id="sv-turn" autocomplete="off" autocapitalize="none" spellcheck="false" inputmode="url">
+  <button id="sv-conferir">Estão no ar? Conferir os endereços</button>
+  <p id="sv-resumo"></p>
+  <ul id="sv-estados" class="lista"></ul>
+  <p class="ajuda">Use só servidores seus ou de quem você confia: o que você mandar vai para eles. Os endereços ficam neste aparelho e não entram na cópia de segurança. Anote os seus.</p>
+  <button class="principal" id="sv-guardar">Guardar e abrir de novo</button>
   <button class="voltar">Voltar</button>
 </section>
 
@@ -367,6 +388,10 @@
 <section class="tela" id="tela-loja" hidden>
   <h2 tabindex="-1">Loja</h2>
   <p id="lj-estado"></p>
+  <div id="lj-sem-servidor" hidden>
+    <p class="ajuda">Uma página para divulgar, onde a pessoa compra créditos por Pix, faz pedidos e recebe as respostas. Ela mora num servidor seu, na internet.</p>
+    <button id="lj-tenho">Já tenho o endereço de uma loja</button>
+  </div>
   <div id="lj-ligar-caixa">
     <p class="ajuda">Uma página para divulgar, onde a pessoa compra créditos por Pix, faz pedidos e recebe as respostas. Você cuida por aqui ou por um bot no Telegram. Quem compra não precisa de Telegram.</p>
     <p class="ajuda">Desligada, nada sai deste aparelho. Ligada, ficam no servidor da loja: nomes, saldos, vendas e pedidos. As perguntas e os dados de nascimento vão fechados, e só este aparelho abre. Para o Claude ler as perguntas, há uma opção à parte, em Perfil e ajustes, Assistentes, Claude, O que o Claude pode fazer, que nasce desligada.</p>
@@ -2132,7 +2157,7 @@
 
 <section class="tela" id="tela-aj-copia" hidden>
   <h2 tabindex="-1" id="aj-copia-titulo">Cópia de segurança</h2>
-  <p class="ajuda explica">Um arquivo com tudo: baralhos, perfis, tiragens, materiais e ajustes. Restaurar troca tudo deste aparelho pelo que está na cópia. A chave da IA não vai junto.</p>
+  <p class="ajuda explica">Um arquivo com tudo: baralhos, perfis, tiragens, materiais e ajustes. Restaurar troca tudo deste aparelho pelo que está na cópia. A chave da IA e os endereços de Meus serviços não vão junto.</p>
   <p id="cs-estado" class="ajuda"></p>
   <button id="cs-guardar">Guardar cópia de segurança na pasta Download</button>
   <button id="cs-mandar">Mandar cópia de segurança (Google Drive, WhatsApp, e-mail)</button>
@@ -2706,6 +2731,7 @@
 
 <canvas id="tela-desenho" hidden></canvas>
 
+<script src="servicos.js"></script>
 <script src="dados.js"></script>
 <script src="runas-dados.js"></script>
 <script src="runas.js"></script>
@@ -2808,6 +2834,7 @@
 <script src="mesa-rad-mesas.js"></script>
 <!-- fim MESA-RAD -->
 <script src="busca-ajustes.js"></script>
+<script src="servicos-tela.js"></script>
 <script src="pc.js"></script>
 </body>
 </html>

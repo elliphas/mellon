@@ -15,13 +15,12 @@ const TROCAS = [
   [/\bTalkBack\b/g, 'VoiceOver'], [/\bda galeria\b/g, 'de Fotos'], [/\b[nN]a galeria\b/g, 'em Fotos'],
   [/\bna pasta Download, em Ânima\b/g, 'em Arquivos'], [/\bna pasta Download\b/g, 'em Arquivos'], [/\bda pasta Download\b/g, 'de Arquivos'],
   [/Computador, atualização e ajuda/g, 'Atualização e ajuda'], [/Pix, Mercado Pago e o que/g, 'Pix e o que'], [/ Mercado Pago: o token de acesso de produção[^<]*?O token fica só neste aparelho\./g, ''], [/ Mercado Pago: libera sozinho\./g, ''], [/chave Pix e Mercado Pago/g, 'chave Pix'],
-  [/<p class="ajuda explica">Para a IA ler o nome das cartas ao fotografar sem ajuda\. É grátis/g, '<p class="ajuda explica">Para a IA conferir se a carta saiu inteira na foto. É opcional. Tem um plano grátis'],
-  [/A chave da IA não vai junto\./g, 'A chave da IA e os endereços de Meus serviços não vão junto.']
+  [/<p class="ajuda explica">Para a IA ler o nome das cartas ao fotografar sem ajuda\. É grátis/g, '<p class="ajuda explica">Para a IA conferir se a carta saiu inteira na foto. É opcional. Tem um plano grátis']
 ];
 // os endereços de quem publica o Ânima não vão no site: vale só o que quem usa escrever
 const trocar = (t) => TROCAS.reduce((s, [a, b]) => s.replace(a, b), t).replace(/typeof (window\.__\w+) === 'string' \? \1 : 'https:[^']+'/g, "$1 || ''").replace(/^\s*\/\/.*\n/gm, '');
 // o que não vai: o computador, a voz de um aplicativo do Android, as mesas prontas de outra pessoa e a lista de teste de quem desenvolve
-const FORA = new Set(['pc.js', 'audio-kendra.js', 'mesa-rad-prontas.js', 'diagnostico.js']);
+const FORA = new Set(['servicos.js', 'pc.js', 'audio-kendra.js', 'mesa-rad-prontas.js', 'diagnostico.js']);
 
 fs.rmSync(SITE, { recursive: true, force: true });
 const andar = (d, pre = '') => fs.readdirSync(path.join(d, pre), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? andar(d, pre + e.name + '/') : [pre + e.name]));

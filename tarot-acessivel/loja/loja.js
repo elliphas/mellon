@@ -72,6 +72,7 @@ export default {
       const ext = p.includes('.') ? p.split('.').pop() : 'html';
       return new Response(req.method === 'HEAD' ? null : PAGINAS[p], { headers: Object.assign({ 'Content-Type': TIPOS_ARQUIVO[ext], 'Cache-Control': 'no-cache' }, SEGURO, /^\/(c$|previa)/.test(p) ? { 'X-Robots-Tag': 'noindex' } : {}) });
     }
+    if (p === '/no-ar') { let v = false; try { v = (await (await env.LOJA.get(env.LOJA.idFromName('loja')).fetch(new Request('https://loja/no-ar'))).json()).restaurando; } catch (e) { return new Response('não responde', { status: 503, headers: CORS }); } return new Response(JSON.stringify({ servidor: 'anima-loja', restaurando: v }), { headers: Object.assign({ 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' }, CORS) }); } // o app confere se está no ar
     const doDono = p.startsWith('/api/dono');
     if (!p.startsWith('/api/') && p !== '/telegram') return new Response('Não há nada aqui.', { status: 404, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
     if (req.method === 'OPTIONS') return new Response(null, { status: doDono ? 204 : 405, headers: doDono ? CORS : {} });
@@ -96,6 +97,7 @@ export class Loja {
   async fetch(req) {
     const u = new URL(req.url), p = u.pathname, m = req.method;
     try {
+      if (p === '/no-ar') return json({ restaurando: !!(await this.st.get('restauro')) });
       if (!p.startsWith('/api/dono') && await this.st.get('restauro')) return json({ erro: 'A loja está voltando de uma cópia. Tente daqui a pouco.' }, 503); // o Telegram repete depois
       if (p === '/telegram') return await this.doTelegram(req);
       const chave = (req.headers.get('Authorization') || '').replace(/^Bearer /, '');
