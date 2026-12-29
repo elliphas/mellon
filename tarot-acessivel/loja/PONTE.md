@@ -302,7 +302,7 @@ Contato, nascimento, contexto, áudio da pergunta, resposta já publicada, ficha
 O corpo traz sempre `{ "erro": "texto" }`.
 
 - 400: veio algo no endereço, depois de `?`, ou o corpo está mal formado. O texto diz o que consertar.
-- 401 `Acesso recusado.`: chave errada, trocada ou revogada, ou ponte desligada. A resposta é a mesma em todos os casos. Não insista: diga que o caminho agora é a Caixa da Muse, no Ânima.
+- 401 `Acesso recusado.`: chave errada, trocada ou revogada, ou ponte desligada. A resposta é a mesma em todos os casos. Não insista: diga que o caminho agora é a caixa da Muse, no Ânima, em Perfil e ajustes, Assistentes, Muse.
 - 403: a área não está liberada para esta chave, ou o pedido saiu de uma página de outro site. Chame de servidor, não do navegador.
 - 404: a rota não existe, ou o pedido não está entre os que podem vir. O motivo não é dito: não insista.
 - 409: não dá agora. Falta algo no Ânima, há rascunho começado, ou nada a mudar. O texto diz o quê.

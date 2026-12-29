@@ -5,6 +5,41 @@
 // ou, se não houver, a mais nova que existir.
 // Cada item: [texto, aviso]. O aviso diz o que já foi conferido e onde.
 const DIAG_LISTAS = {
+  '1.82': [
+    ['O dedo em cima da opção (o mais importante)', [
+      ['Logo ao abrir o app, com o TalkBack, pôr o dedo num botão e tocar duas vezes: abre na primeira vez, sem precisar deslizar.', 'testado no navegador; aparelho, TalkBack e NVDA não testados'],
+      ['Depois de cada fala do Ânima, pôr o dedo na última opção da tela, embaixo: ela é lida e abre.', 'testado no navegador; aparelho, TalkBack e NVDA não testados'],
+      ['Nas caixas de marcar, pôr o dedo em cima do texto, e não só do quadradinho: ela é lida com o nome e marca.', 'testado no navegador; aparelho, TalkBack e NVDA não testados'],
+      ['Na Loja, abrir a tela e, enquanto ela busca, pôr o dedo num pedido: o foco não foge.', 'testado no navegador; aparelho, TalkBack e NVDA não testados'],
+      ['Se ainda falhar: diga a tela, o botão e o que o TalkBack falou.', 'testado no navegador; aparelho, TalkBack e NVDA não testados']
+    ]],
+    ['Tela inicial e Consultar', [
+      ['A tela inicial tem Continuar, só quando há algo em andamento, Consultar, Consulentes, Baralhos, Loja e Perfil e ajustes.', 'testado no navegador; aparelho, TalkBack e NVDA não testados'],
+      ['Consultar: Consulta rápida abre os oráculos sem ficha. Consulta com ficha pede a pessoa e os oráculos.', 'testado no navegador; aparelho, TalkBack e NVDA não testados'],
+      ['Consultas prontas: a de sempre vem primeiro. Criar outra, abrir e tocar em Usar como a consulta de sempre. A que valia antes continua na lista.', 'testado no navegador; aparelho, TalkBack e NVDA não testados'],
+      ['Num pedido de cartas da loja, Tirar a consulta de sempre usa a que você marcou.', 'testado no navegador; aparelho, TalkBack e NVDA não testados']
+    ]],
+    ['Perfil e ajustes', [
+      ['Os sete grupos abrem, e Voltar retorna para o grupo e para Perfil e ajustes.', 'testado no navegador; aparelho, TalkBack e NVDA não testados'],
+      ['Escrever gestos no campo de busca: ele diz quantos achou. Tocar num resultado abre a tela com o foco no ajuste.', 'testado no navegador; aparelho, TalkBack e NVDA não testados'],
+      ['Assistentes: Claude e Muse dizem se estão ligados, e por dentro têm a mesma ordem.', 'testado no navegador; aparelho, TalkBack e NVDA não testados'],
+      ['Perfil e assinatura: o nome nas imagens e o nome, a frase e os contatos do arquivo estão juntos, com o que você já tinha escrito.', 'testado no navegador; aparelho, TalkBack e NVDA não testados'],
+      ['Na primeira vez que abrir a versão nova, o Ânima fala o que mudou de lugar. Na segunda, não.', 'testado no navegador; aparelho, TalkBack e NVDA não testados']
+    ]],
+    ['Loja e Ajuda para escrever', [
+      ['O botão Loja diz quantos pedidos esperam. Na Loja, eles vêm primeiro, por prazo.', 'testado no navegador; aparelho, TalkBack e NVDA não testados'],
+      ['Num pedido, Ajuda para escrever pergunta se é o Claude ou a Muse. O rascunho de um não apaga o da outra.', 'testado no navegador; aparelho, TalkBack e NVDA não testados'],
+      ['Nada é publicado sem Conferir e publicar.', 'testado no navegador; aparelho, TalkBack e NVDA não testados']
+    ]],
+    // MESA-RAD (experimental): ao tirar a mesa, apague esta área também
+    ['Mesas radiônicas prontas (experimental)', [
+      ['Ligar em Experimentos e abrir em Consultar: há duas mesas, a do Arcanjo Miguel e a de Tranca-Rua das Almas, cada uma com desenho descrito.', 'testado no navegador; aparelho, TalkBack e NVDA não testados'],
+      ['A mesa que você já tinha editado continua igual.', 'testado no navegador; aparelho, TalkBack e NVDA não testados'],
+      ['Emitir uma carta: o app lê o nome e o comando e pergunta antes. Carta em branco diz que está sem comando e dá para emitir.', 'testado no navegador; aparelho, TalkBack e NVDA não testados'],
+      ['Na Porta Fechada, o nome da pessoa atendida entra no lugar de [nome].', 'testado no navegador; aparelho, TalkBack e NVDA não testados'],
+      ['Editar, duplicar e apagar uma mesa pronta. A apagada não volta.', 'testado no navegador; aparelho, TalkBack e NVDA não testados']
+    ]]
+  ],
   '1.81': [
     // MESA-RAD (experimental): ao tirar a mesa, apague esta área também
     ['Mesas radiônicas completas (experimental)', [

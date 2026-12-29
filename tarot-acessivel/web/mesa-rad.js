@@ -2,7 +2,7 @@
 // A, o celular apoiado na mão, com o sensor; D, o dedo na tela, numa área que o Android abre por cima da página (AreaDedo.java).
 // As mesas, as cartas, a emissão e os atendimentos ficam em mesa-rad-mesas.js, que usa a leitura daqui por MesaRadMotor.
 // O modelo e o formato do arquivo de uma mesa ficam explicados em mesa-rad-dados.js.
-// Desligada de fábrica: liga em Ajustes, Experimentos. No computador não existe. Não usa o pêndulo sorteado de oraculos.js.
+// Desligada de fábrica: liga em Perfil e ajustes, Computador, atualização e ajuda, Experimentos; aí aparece em Consultar. No computador não existe. Não usa o pêndulo sorteado de oraculos.js.
 //
 // PARA TIRAR TUDO:
 //   1. Apague web/mesa-rad*.js, MesaRadionica.java, MesaArquivos.java e AreaDedo.java (app/src/main/java/br/tarotacessivel/app),

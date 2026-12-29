@@ -8,6 +8,15 @@
 - **Planos e testes:** `PLANO.md` (fases dos oráculos); testes do motor do mapa: `node tarot-acessivel/ferramentas/testar_mapa.js` e `testar_sinastria.js`.
 
 ## Estado Atual
+**Reorganização das telas (29/12/2026), em código, sem compilar nem publicar:**
+- Início: Continuar (só quando há), Consultar, Consulentes, Baralhos, Loja (diz quantos pedidos esperam), Perfil e ajustes. `tela-consultar`: rápida, com ficha, combo, mesas radiônicas (se ligadas), Consultas prontas. Nos textos nunca "jogar" nem "jogo": é consulta. Ids, telas e chaves antigos continuam (`TELAS_JUNTAS`, em `app.js`).
+- Consultas prontas juntam padrão e modelos. A de sempre segue em `tarot.padraoJogo`; `tarot.padraoQual` diz qual pronta está marcada (`pjMarcada`).
+- Perfil e ajustes: sete grupos (`tela-cfg-*`, botões com `data-ir`) e busca (`busca-ajustes.js`, monta a lista das próprias telas). O aviso do que mudou é falado uma vez (`anima.mudouDeLugar`).
+- Assistentes: Claude e Muse na mesma ordem. `Ajuda para escrever` pergunta qual; um rascunho por assistente (`lcRascunhos`, em `loja-claude.js`), lendo o formato antigo.
+- Foco com TalkBack, causa provável: a abertura e a faixa de avisos cobriam os botões, as caixas só valiam no quadradinho e a loja trocava os botões ao chegar a rede. Corrigido, com o teste `alvos()` em `testar_acessibilidade.js`. Só o aparelho confirma.
+- Mesas radiônicas prontas (`mesa-rad-prontas.js`): Arcanjo Miguel e Tranca-Rua das Almas, uma vez cada (`g.prontas`), sem mexer nas que existem. Emitir lê nome e comando e pergunta antes; `[nome]` vira a pessoa atendida.
+- Testes: `testar_organizacao.js` (novo) e todos os outros. Não testado: aparelho, TalkBack, NVDA, Cloudflare.
+- **Próximo Passo:** com ordem, publicar loja e conector (textos e nome do serviço mudaram), depois o app 1.82 com a linha em `novidades.txt` (o diagnóstico já é a 1.82).
 **1.81 mandada compilar (29/12/2026):** mesa radiônica completa (editável, importável) e tela da ponte retirada. Próximo: preencher uma mesa, testar no aparelho e apagar a chave antiga da ponte depois de ligar Números e Relatos na caixa.
 **Mesas radiônicas completas, EXPERIMENTAL (29/12/2026), em código, sem compilar:**
 - Várias mesas editáveis (criar, duplicar, apagar, mandar, importar em `.zip` pelo mesmo caminho dos baralhos), atendimento por ficha do Ânima, cartas escolhidas pelo movimento, medida de 0 a 100, emissão, limpeza de 21 dias e relato. Nomes genéricos; comandos, tempos, preços e desenhos em branco para a pessoa preencher.
