@@ -12,7 +12,7 @@
     'Cortar e Descarregar': ['Corte de Demanda', 'Quebra de Feitiço', 'Desmanche de Trabalho Feito', 'Corte de Laço que Prende', 'Descarrego do Campo', 'Encaminhamento do que Não é Dela', 'Limpeza da Mente', 'Limpeza do Coração', 'Queima do Peso'],
     'Abrir e Firmar': ['Rua Aberta', 'Passo Firme', 'Caminho de Trabalho', 'Caminho de Dinheiro', 'Clareza de Decisão', 'Força para Sustentar', 'Volta Protegida', 'Firmeza do Nome', 'Ancoragem do Trabalho']
   };
-  const COMANDO = 'Tranca-Rua das Almas, fecha a porta de [nome] para toda demanda, inveja e trabalho feito contra ela. O que não é dela não entra, o que é dela fica guardado.';
+  const COMANDO = 'Tranca-Rua das Almas, fecha a porta de [nome] para toda demanda, inveja e trabalho feito contra [nome]. O que não é de [nome] não entra, o que é de [nome] fica guardado.';
 
   function miguel() {
     const m = D.mesaNova('Mesa do Arcanjo Miguel');

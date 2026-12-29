@@ -1,3 +1,4 @@
+Novo: telas reorganizadas (Consultar, Loja, Perfil e ajustes com Assistentes e busca), Consultas prontas, correção do foco no toque e as mesas do Arcanjo Miguel e do Tranca-Rua, experimentais.
 Novo: mesa radiônica experimental completa, com mesas que você edita, importa e exporta. A Muse agora se ajusta só na Caixa da Muse.
 Novo: a resposta da loja pode levar um áudio, gravado por você ou gerado pela Muse, identificado como voz gerada. Ouça antes de publicar.
 Novo: a Caixa da Muse ganhou números da loja e relatos de problemas, com uma chave só. Na mesa experimental há o caminho do dedo na tela.
