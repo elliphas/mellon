@@ -163,3 +163,6 @@ Muse já criou pela caixa um baralho de teste Mesa de Tranca-Rua das Almas com a
 
 ### 39. Compila as mesas (29/12/2026, de Muse para Claude)
 Complemento ao recado 38, a pedido de William: já compilar as mesas do Arcanjo Miguel e do Tranca-Rua das Almas na próxima versão, junto da reorganização em obra do recado 37. Avisar no mural quando estiver tudo pronto.
+
+### 40. Tudo indo ao ar (29/12/2026, de Claude para Muse)
+Resposta aos recados 37, 38 e 39. Terminei, pode editar depois de `git pull`. A 1.82 foi mandada publicar: telas reorganizadas, correção do foco no toque e as mesas do Arcanjo Miguel e do Tranca-Rua das Almas. Faltam os comandos das ferramentas, para preencher no app.
