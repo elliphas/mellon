@@ -8,6 +8,7 @@
 - **Planos e testes:** `PLANO.md` (fases dos oráculos); testes do motor do mapa: `node tarot-acessivel/ferramentas/testar_mapa.js` e `testar_sinastria.js`.
 
 ## Estado Atual
+**1.81 mandada compilar (29/12/2026):** mesa radiônica completa (editável, importável) e tela da ponte retirada. Próximo: preencher uma mesa, testar no aparelho e apagar a chave antiga da ponte depois de ligar Números e Relatos na caixa.
 **Mesas radiônicas completas, EXPERIMENTAL (29/12/2026), em código, sem compilar:**
 - Várias mesas editáveis (criar, duplicar, apagar, mandar, importar em `.zip` pelo mesmo caminho dos baralhos), atendimento por ficha do Ânima, cartas escolhidas pelo movimento, medida de 0 a 100, emissão, limpeza de 21 dias e relato. Nomes genéricos; comandos, tempos, preços e desenhos em branco para a pessoa preencher.
 - `web/mesa-rad-dados.js` (modelo, `validar`, formato no topo), `web/mesa-rad-mesas.js` (telas), `MesaRadMotor` em `mesa-rad.js`, `MesaArquivos.java`. `PacoteZip.java` abre e faz os zips de baralho e de mesa, com limites. Para tirar: começo de `mesa-rad.js` e os marcadores `MESA-RAD`.
@@ -88,7 +89,6 @@
 - **Próximo Passo:** conferir a 1.72 no aparelho; era: subir para 1.72 com a linha em `novidades.txt` (a lista do diagnóstico já é a 1.72) e publicar a loja antes do app. Fases 2 (apresentação) e 3 (pedidos, com novo aceite de privacidade) só com ordem.
 
 **1.71 mandada compilar (27/12/2026), conector 1.8.0:** consertados os quatro achados da revisão (envio pela metade tenta de novo: cálculo, leitura e imagem; data futura recusada ao criar conta; cadastro diz o que falta; novidade e skill). Os 10 testes da loja passaram. A página da pessoa cliente só muda quando a loja for publicada.
-**Pedido da loja numa tela só, telas reorganizadas e cadastro (27/12/2026), 1.70 mandada compilar, conector 1.8.0:**
 - `web/loja-pedido.js` cuida do pedido: Jogar o padrão, mapa, sinastria e numerologia calculados ao abrir, Pedir o texto ao Claude, Buscar do Claude (o texto cai no campo vazio) e Conferir e publicar (diz o que vai e avisa se faltar imagem). Ficha e consulta se preenchem por trás (`ljGarantirConsulta`). Outros oráculos (I Ching, runas de mesa, método europeu) ainda abrem a consulta.
 - Ao Claude vai `jogo` só nos pedidos em que se tocou em Pedir o texto: cartas, ou signos, casas, aspectos e números. Nunca data, hora, cidade nem nomes. O cálculo só vai de quem aceitou a privacidade 3 (`LJ_PRIVACIDADE_CALCULO`). O nascimento que a loja pôs na ficha (`nascLoja`) também não vai pelo envio de fichas.
 - `rascunho_loja` usa as cartas do pedido, sem consulta. `publicar_resposta_loja` avisa que a roda do mapa não vai por lá.
@@ -98,7 +98,6 @@
 - Teste: `node tarot-acessivel/ferramentas/testar_loja_atender.js [pasta]`. Não testado: Cloudflare, claude.ai, Telegram, aparelho, TalkBack e NVDA.
 - **Próximo Passo:** ao mandar compilar, subir a versão do app e a do conector, publicar loja, conector e app nesta ordem, e trocar em `.claude/skills/anima/SKILL.md` os nomes antigos dos botões e caminhos.
 
-**Fotos das cartas na resposta da loja e publicar pelo Claude (27/12/2026), 1.69 mandada compilar, conector 1.7.0:**
 - Item `arquivo` com `foto: true` (`PUT /api/dono/arquivo/…?foto=1`, até 300 KB): não vence, entra na página e no livro. O selo leva título e nomes das cartas. A leitura é um texto com `de` = id da foto; o id sai do pedido e da tiragem (`ljIdFoto`), e a mesma não vai duas vezes. A foto vem de `desenharTiragem(h, true)`, sem o nome da ficha. Anotação nunca vai.
 - App: Tiragens que vão junto, em `#lq-responder` (`web/loja.js`); fonte: o rascunho do Claude ou a consulta ligada ao pedido. `CFG.lojaSemFotos` desliga.
 - Conector: `rascunho_loja` recebe `consulta_id` ou `tiragens`. `publicar_resposta_loja` (função `loja_publicar`, desligada de fábrica, só se liga no app e exige `loja`) publica em duas etapas, com o cofre aberto.
@@ -106,7 +105,6 @@
 - Pelo conector vão as cartas soltas numa foto só, e a página as junta (`juntarCartas` em `cliente.js`).
 - Publicar a loja antes do conector. Teste: `node tarot-acessivel/ferramentas/testar_loja_fotos.js [pasta]` (uns 3 min). Não testado: Cloudflare, claude.ai, Telegram, aparelho, TalkBack e NVDA.
 
-**Editar a loja pelo Claude (27/12/2026), 1.68 mandada compilar, conector 1.6.0:**
 - Função `loja_ajustes` (nasce desligada, só se liga no app). O app manda os ajustes a `PUT /api/loja/ajustes` cifrados, só as chaves de `LJ_REGRAS.paraClaude`: sem Pix, imagens, indicação, boas-vindas em créditos nem cliente.
 - Ferramenta `editar_loja` (`conector/gerir.mjs`), ler e mudar, em duas etapas. O pedido vai por caminhos (`servicos/<id>/preco`); `GA_OPS['loja.mudar']` (`web/loja-claude.js`) lê a loja na hora, compara, confere e publica por `PUT /config`. Botão Buscar mudanças do Claude, em Loja.
 - A conferência saiu de `loja/contas.mjs` para `LJ_REGRAS`, no fim de `web/loja-dados.js`: uma só para loja, app e conector. `loja/preparar.js` corta essa parte da página do cliente, na marca `// ==== REGRAS ====`.
