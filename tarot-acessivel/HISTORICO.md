@@ -497,3 +497,7 @@ Fases 1 (runas) e 6 (I Ching) de `PLANO.md` feitas no código (13/12/2026). Falt
 **Computador usando o conector do celular (28/12/2026), não compilado nem publicado:**
 
 **Ponte com a Muse, fase 1 (27/12/2026), não compilada nem publicada:**
+
+## Arquivado do CONTEXTO.md em 2026-12-29
+
+**1.74 mandada compilar (28/12/2026):** mesa do Arcanjo Miguel etapa 1 (experimental) e margem das telas consertada (o estilo de `main` passou para `section.tela`). Próximo: testar o sensor no aparelho antes das cartas.

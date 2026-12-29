@@ -8,7 +8,7 @@
 - **Planos e testes:** `PLANO.md` (fases dos oráculos); testes do motor do mapa: `node tarot-acessivel/ferramentas/testar_mapa.js` e `testar_sinastria.js`.
 
 ## Estado Atual
-**Plano da próxima versão (29/12/2026), não implementado:** separar os servidores, para quem instalar de novo no Android começar sem os endereços da loja, do conector e da mesa, com campo para os próprios; instalação atual não muda. Para essa pessoa ter loja falta ainda o botão de criar o próprio servidor.
+**Plano da próxima versão (29/12/2026), não implementado:** separar os servidores, para quem instalar de novo no Android começar sem os endereços da loja, do conector e da mesa, com adicionar e editar os endereços (inclusive os atuais); instalação atual não muda. Também: tela de uso do servidor (ocupação, contagens, pedidos do dia) e aviso perto do limite. Para essa pessoa ter loja falta ainda o botão de criar o próprio servidor.
 **Ânima para iPhone (29/12/2026), pronto em código, sem publicar:**
 - Site que se põe na tela de início. `node tarot-acessivel/iphone/montar.mjs` faz `iphone/site` (fora do git) a partir de `web/`: mesmas telas, ponte em `iphone/ponte/`, textos trocados na montagem (`TROCAS`; se mudar frase em `web/`, conferir). `iphone.js` tira das telas o que não existe lá; `sw.js` abre sem internet e serve fotos e sons do IndexedDB.
 - Começa vazio e sem servidor: loja, link da mesa e assistentes só aparecem com o endereço de quem usa, em Perfil e ajustes, Meus serviços. Em `web/`, `window.__servidorMesa` e os outros três aceitam texto vazio. A montagem para se achar endereço de quem publica. Mesas radiônicas prontas não vão.
@@ -79,7 +79,6 @@
 - **Próximo Passo:** com ordem, publicar a loja antes do app e subir o app para 1.75 com a linha em `novidades.txt` (a lista do diagnóstico já é a 1.75).
 
 **Mesa: ajustes do retorno de testes (28/12/2026), em código, sem compilar:** duração da vibração, espera antes de vibrar (antes + por letra falada, padrão menor), limite de redondeza separado para horário e anti-horário (35 a 95) e janela de leitura. Próximo: compilar (1.75) quando houver ordem e testar no aparelho.
-**1.74 mandada compilar (28/12/2026):** mesa do Arcanjo Miguel etapa 1 (experimental) e margem das telas consertada (o estilo de `main` passou para `section.tela`). Próximo: testar o sensor no aparelho antes das cartas.
 - Só o sensor (caminho A: celular apoiado, giroscópio e acelerômetro) e o teste comparativo. Desligada de fábrica; liga em Ajustes, Experimentos. No computador não existe. Fora da cópia, da loja, do conector e da ponte: guarda em `mesa-rad.json` (Java, `getNoBackupFilesDir`).
 - `web/mesa-rad-sensor.js` (calibração, filtro, classificação, explicados no topo), `web/mesa-rad.js` (tela e como tirar tudo), `MesaRadionica.java`. Pontos de ligação: procure `MESA-RAD` (`index.html`, `MainActivity.java`, `diagnostico.js`).
 - Limiares em `FABRICA`; os principais mudam na tela. O sentido de cada movimento (frente sim, lado não) é provisório. B e C só previstos em `caminhos` e `FONTES`; o B deve ser fraco (movimento constante quase não aparece no acelerômetro).
