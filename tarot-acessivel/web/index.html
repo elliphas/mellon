@@ -422,8 +422,32 @@
     <h3>Pausa e ajustes</h3>
     <button id="lj-pausar">Pausar a loja</button>
     <button id="lj-ir-ajustes" data-icone="engrenagem">Ajustes da loja</button>
+    <button id="lj-ir-uso">Uso do servidor: quanto falta para o limite</button>
     <button id="lj-ir-copia">Cópia da loja: guardar e restaurar</button>
   </div>
+  <button class="voltar">Voltar</button>
+</section>
+<section class="tela" id="tela-loja-uso" hidden>
+  <h2 tabindex="-1">Uso do servidor</h2>
+  <p id="us-resumo"></p>
+  <button id="us-atualizar">Conferir de novo</button>
+  <h3>A loja</h3>
+  <ul id="us-loja" class="lista"></ul>
+  <p class="ajuda">Os limites são os do plano grátis da Cloudflare, e somam a mesa e o conector, se estiverem na mesma conta. Os do dia zeram às 21 horas de Brasília. O bot avisa no Telegram aos 80 e aos 95 por cento.</p>
+  <h3>Consumo medido pela Cloudflare</h3>
+  <ul id="us-cf" class="lista"></ul>
+  <p id="us-cf-estado"></p>
+  <div id="us-token-cx">
+    <p class="ajuda" id="us-token-d">Opcional. Com um token só de leitura, o servidor pergunta à Cloudflare o consumo da conta inteira. O token fica guardado no servidor da loja, não neste aparelho, e por isso vale também no iPhone. Ele não consegue mudar nada na sua conta.</p>
+    <button id="us-criar" data-icone="link">Abrir a Cloudflare para criar o token de leitura</button>
+    <p class="ajuda">As permissões já vêm marcadas. Desça até o fim, toque em Continue to summary, depois em Create Token, e copie.</p>
+    <label for="us-token">Token de leitura</label>
+    <input type="password" id="us-token" autocomplete="off" aria-describedby="us-token-d">
+    <label for="us-conta">Código da conta, só se eu pedir</label>
+    <input type="text" id="us-conta" autocomplete="off" autocapitalize="none" spellcheck="false">
+    <button id="us-guardar" class="principal">Guardar no servidor</button>
+  </div>
+  <button id="us-tirar" hidden>Apagar o token do servidor</button>
   <button class="voltar">Voltar</button>
 </section>
 <section class="tela" id="tela-loja-copia" hidden>
@@ -2814,6 +2838,7 @@
 <script src="loja-muse.js"></script>
 <script src="loja-relatos.js"></script>
 <script src="loja-copia.js"></script>
+<script src="loja-uso.js"></script>
 <script src="conector-celular.js"></script>
 <script src="conector-muse.js"></script>
 <script src="pdfbaralho.js"></script>

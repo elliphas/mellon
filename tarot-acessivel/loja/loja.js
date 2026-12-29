@@ -30,6 +30,7 @@ import { triagem, mandarRelato, relatosDoCliente, relatosNaPagina, relatosDoDono
 import { aceitou, contarPublicacao, guardarPedidos, pontePainel, PRE_PEDIDO } from './ponte-loja.mjs';
 import { atenderPonte, verPonte, mudarPonte, largarPonte, atenderCaixa, mudarCaixa, limiteDoCorpo } from './ponte.mjs';
 import { atenderCopia, vigiar, EM_RESTAURO, LIMITE_ITENS, LIMITE_PARTE } from './copia.mjs';
+import { contarUso, guardarUso, verUso, porToken, falaDoUso, avisarUso, proximaConferida } from './uso.mjs';
 import { audioCerto, itemDoAudio, largarAudio, esperaAudio } from './audio.mjs';
 
 const MAX_CLIENTES = 2000, MAX_COMPRAS = 3, MAX_PEDIDOS = 10, MAX_ITENS = 30, MAX_AVISOS = 3, COTA = 800 * 1048576, PARTE = 1000000;
@@ -96,6 +97,7 @@ export class Loja {
 
   async fetch(req) {
     const u = new URL(req.url), p = u.pathname, m = req.method;
+    if (contarUso(this)) this.depois(this.so(async () => { if (await guardarUso(this) >= 75000) await avisarUso(this); }));
     try {
       if (p === '/no-ar') return json({ restaurando: !!(await this.st.get('restauro')) });
       if (!p.startsWith('/api/dono') && await this.st.get('restauro')) return json({ erro: 'A loja está voltando de uma cópia. Tente daqui a pouco.' }, 503); // o Telegram repete depois
@@ -555,6 +557,9 @@ export class Loja {
       if ((p.split('/')[3] || m !== 'DELETE') && await this.st.get('restauro')) throw new Problema(EM_RESTAURO, 409);
       if (!p.split('/')[3] && m === 'GET') return json(await this.painel());
       if (!p.split('/')[3] && m === 'DELETE') { await this.tg('deleteWebhook', {}); await this.st.deleteAlarm(); await this.st.deleteAll(); return json({ ok: true }); }
+      if (partes[0] === 'uso' && m === 'GET') return json(await verUso(this, u.searchParams.get('ja') === '1'));
+      if (partes[0] === 'uso' && partes[1] === 'token' && m === 'PUT') return json(await porToken(this, corpo));
+      if (partes[0] === 'uso' && partes[1] === 'token' && m === 'DELETE') { await this.st.delete('cfToken'); return json(await verUso(this)); }
       if (partes[0] === 'config' && m === 'PUT') { await this.ajustar(corpo); return json({ ok: true, config: await this.cfg() }); }
       if (partes[0] === 'previa' && m === 'POST') { const cod = seloSorte(16), cfg = await this.conferir(corpo); await this.st.put('previa', { h: await resumo(cod), ate: this.agora() + HORA, cfg }); return json({ link: u.origin + '/previa#' + cod }); }
       if (partes[0] === 'codigo' && m === 'POST') return json(await this.codigoDono());
@@ -613,7 +618,7 @@ export class Loja {
     const saldo = (l) => { const s = saldoDe(l); lotes(l).forEach((x) => { if (x.vence && x.vence <= t) s.disponivel -= x.resta; }); return s; };
     const aberto = (tipo, l) => { const o = l.sort((a, b) => b.criado - a.criado), ab = o.filter((x) => this.aberta(x, tipo)); return ab.concat(o.filter((x) => !this.aberta(x, tipo)).slice(0, 100)); };
     return {
-      config: await this.cfg(), telegram: !!d.tg, bot: d.bot || '', claude: !!d.credencial, museConector: !!d.credencialMuse, museCaixa: ((await this.st.get('caixaMuse')) || {}).areas || [], pub: d.pub, cota: (await this.st.get('cota')) || 0,
+      config: await this.cfg(), telegram: !!d.tg, bot: d.bot || '', claude: !!d.credencial, museConector: !!d.credencialMuse, museCaixa: ((await this.st.get('caixaMuse')) || {}).areas || [], pub: d.pub, cota: (await this.st.get('cota')) || 0, avisoUso: await falaDoUso(this),
       clientes: (await this.lista('c:')).map((c) => ({ id: c.id, nome: c.nome, criado: c.criado, pub: c.pub, paraDono: c.paraDono, minha: c.dono === d.pub, aceite: !!c.aceite, privacidade: c.aceite ? c.aceite.versao : 0, bloqueado: !!c.bloqueado, telegram: !!c.tg, link: !!c.a, saldo: saldo(livros.get(c.id) || []) })),
       depoimentos: (await this.lista('d:')).sort((a, b) => b.quando - a.quando).slice(0, 100), usos: Object.fromEntries(await Promise.all((await this.cfg()).cupons.map(async (k) => [k.id, (await this.st.list({ prefix: 'u:' + k.id + ':' })).size]))),
       compras: aberto('o', await this.lista('o:')).map((o) => ({ id: o.id, cid: o.cid, nome: o.pacote.nome, creditos: o.pacote.creditos, valor: o.pacote.valor, estado: o.estado, criado: o.criado, avisou: o.avisou })),
@@ -761,7 +766,7 @@ export class Loja {
   async abertos() { const r = []; for (const [k, t] of await this.st.list({ prefix: 'i:' })) { try { r.push([t, await this.achar(t, k.slice(2))]); } catch (e) { await this.st.delete(k); } } return r; }
   async agendar() {
     if (!(await this.dono()) || await this.st.get('restauro')) return;
-    const cfg = await this.cfg(), t = this.agora(), q = [((await this.st.get('limpo')) || t) + DIA];
+    const cfg = await this.cfg(), t = this.agora(), q = [((await this.st.get('limpo')) || t) + DIA], olhar = proximaConferida(await this.st.get('cfToken'), t); if (olhar) q.push(olhar);
     (await this.abertos()).forEach(([tipo, v]) => {
       if (tipo === 'o') q.push(v.estado === 'avisou' ? v.lembrar : v.criado + 7 * DIA);
       else { if (cfg.lembrete && !v.lembrado) q.push(v.prazo - cfg.lembrete * HORA); if (!v.passou) q.push(v.prazo); }
@@ -779,6 +784,7 @@ export class Loja {
         if (v.estado === 'avisou' && v.lembrar <= t) { v.lembrar = t + DIA; await this.gravar('o', v); const a = avisoCompra(v, await this.cliente(v.cid)); await this.avisar('dono', 'Ainda sem conferir.\n' + a.texto, a.botoes); } else if (v.estado === 'aguardando' && v.criado + 7 * DIA <= t) { v.estado = 'cancelado'; await this.gravar('o', v); await devolverCupom(this, v); }
       } else if (!v.passou && v.prazo <= t) { v.passou = v.lembrado = true; await this.gravar('p', v); const a = avisoPedido(v, await this.cliente(v.cid)); await this.avisar('dono', 'O prazo deste pedido passou.\n' + a.texto, a.botoes); } else if (cfg.lembrete && !v.lembrado && v.prazo - cfg.lembrete * HORA <= t) { v.lembrado = true; await this.gravar('p', v); const a = avisoPedido(v, await this.cliente(v.cid)); await this.avisar('dono', 'O prazo deste pedido está perto.\n' + a.texto, a.botoes); }
     }
+    await guardarUso(this); await avisarUso(this, true);
     if (((await this.st.get('limpo')) || 0) + DIA <= t) {
       const velho = [];
       for (const pre of ['lim:', 'cod:', 'cf:', 'vz:']) (await this.st.list({ prefix: pre })).forEach((v, k) => { if (v.ate <= t) velho.push(k); });
