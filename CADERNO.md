@@ -295,6 +295,15 @@ Carem é gerente de projeto na BIP e usa o Jira no projeto da reforma tributári
   - Sem mod pronto para cegos achado. Base possível: UE4SS com Tolk, como o mod PalworldAccessibility (github.com/nordanc/PalworldAccessibility); não testado no Poppy.
   - Passos: 1) explorador que anota texto e objetos do capítulo 1; 2) menus, legendas e avisos de interação no NVDA; 3) bipe com direção e distância do objetivo; 4) puzzles do GrabPack e perseguições, a parte difícil.
 
+### Planos para VPS
+- **Atendimento do Mago numa VPS** (anotada em 29/12/2026)
+  - Depois da próxima versão do Ânima.
+  - Corrigir o passo a passo de servidor Linux (ainda cita ramo e pasta do repositório antigo) e fazer instalador de um comando, como o do Termux.
+- **Ligar o Atendente à loja** (anotada em 29/12/2026)
+  - Vale pensar depois.
+- **Máquina ligada 24 horas** (anotada em 29/12/2026)
+  - Para o Claude Code, o bot de WhatsApp e projetos futuros. Tentar primeiro o plano gratuito da Oracle.
+
 ## Desenvolvimento
 
 Ideias de rumo, que viram projeto ou app por si (não são só um ajuste pequeno), conversadas em 12/12/2026 a partir do TeleZapp (cliente de WhatsApp e Telegram para Windows, código aberto, GPL-3 — ideia sim, código não se copia) e do Mini Mesa de Som (mesa de som/voz acessível para Windows, MIT — dá para reaproveitar com crédito). Começaram a ser feitas duas delas (marcadas abaixo).
