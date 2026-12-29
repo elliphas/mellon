@@ -1,0 +1,56 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'br.leitorbios.app'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'br.leitorbios.app'
+        minSdk 29
+        targetSdk 35
+        versionCode 1
+        versionName '0.1'
+        // o reconhecimento de texto vem com biblioteca nativa: só as de celular, para o APK não dobrar
+        ndk { abiFilters 'arm64-v8a', 'armeabi-v7a' }
+    }
+
+
+    // chave fixa: criada no GitHub Actions a partir do segredo VOZ_FRASE (ferramentas/chave_assinatura.py, a mesma do Orfeu).
+    signingConfigs {
+        fixa {
+            def ks = System.getenv('VOZ_CHAVE')
+            if (ks) {
+                storeFile file(ks)
+                storeType 'pkcs12'
+                storePassword System.getenv('VOZ_CHAVE_SENHA')
+                keyAlias 'voz'
+                keyPassword System.getenv('VOZ_CHAVE_SENHA')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            signingConfig System.getenv('VOZ_CHAVE') ? signingConfigs.fixa : signingConfigs.debug
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+}
+
+dependencies {
+    def camerax = '1.5.0'
+    implementation 'androidx.activity:activity:1.10.1'
+    implementation "androidx.camera:camera-core:$camerax"
+    implementation "androidx.camera:camera-camera2:$camerax"
+    implementation "androidx.camera:camera-lifecycle:$camerax"
+    implementation "androidx.camera:camera-view:$camerax"
+    // modelo de letras latinas embutido no APK: lê sem internet e sem os serviços do Google
+    implementation 'com.google.mlkit:text-recognition:16.0.1'
+}

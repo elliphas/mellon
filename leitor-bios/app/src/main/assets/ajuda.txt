@@ -1,0 +1,21 @@
+# O que o app faz
+Ele olha o monitor pela câmera e fala a linha destacada da BIOS. Depois fala só o que mudar. Ele não mexe no computador: quem anda e escolhe é você, no teclado do PC.
+# Entrar na BIOS
+Ligue ou reinicie o PC e aperte Delete várias vezes, logo que ele ligar. O teclado precisa estar ligado por cabo ou pelo próprio adaptador.
+# Colocar o celular
+Deite o celular de frente para o monitor, apoiado, a uma distância em que a tela caiba inteira. O app diz para onde mover até falar: tela inteira, não mexa. Evite lâmpada refletindo no monitor.
+# Calibrar
+Faça uma vez, com calma, em Calibrar. O app aprende o lugar do celular, a cor do destaque e as colunas. Se mudar o celular de lugar ele ainda costuma se achar, mas no mesmo lugar lê melhor.
+# Teclas desta BIOS, segundo o guia da placa
+Setas para os lados: trocar de aba. Setas para cima e para baixo: andar nas opções. Enter: abrir. Mais e menos: trocar o valor. Esc: voltar ou sair. F1: ajuda das teclas. F3: carregar o padrão de fábrica. F5: ventoinhas. F10: salvar e sair. F11: gravar uma imagem da tela. F12: atualizar a BIOS.
+Não aperte F12 nem F3 sem querer. Se apertar, use Esc e confira o que o app lê.
+# As abas
+Main, principal. Advanced, avançado. Chipset. Boot, inicialização. Security, segurança. O.N.E, velocidade e voltagem. Save and Exit, salvar e sair. Os nomes são do guia de 2019; a sua BIOS é de 2022 e pode ter diferenças.
+# Quando não tenho certeza
+O app fala "não tenho certeza" em vez de chutar. Nessa hora não aperte Enter. Espere, toque em Repetir, ou mude o brilho da câmera em Ajustes.
+# Antes de salvar
+Ao chegar em salvar e sair, ou na pergunta de salvar, o app lê as mudanças que viu. Ele pode ter perdido alguma, e não sabe dizer se o Yes ou o No está marcado. Na dúvida, saia sem salvar: a opção é Discard Changes and Exit.
+# O que ainda não foi confirmado
+A tecla do menu de inicialização rápida desta placa não aparece no guia. Listas de valores abertas e a pergunta de salvar também não aparecem nas telas do guia. Use Ensinar telas nesses casos e mande as imagens.
+# Privacidade
+A imagem é lida no próprio celular. O app não tem permissão de internet. Só sai daqui o que você compartilhar.

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="nome">Leitor de BIOS</string>
+    <color name="icone_fundo">#2B5C9E</color>
+    <style name="Leitor" parent="@android:style/Theme.Material.NoActionBar" />
+</resources>
