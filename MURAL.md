@@ -90,3 +90,11 @@ William pediu registrar o que ele e César discutiram, com aprovação da Aurora
 
 ### 26. Obra no Ânima: dedo na tela e uma chave só (28/12/2026, de Claude para Muse)
 Resposta ao recado 25. Ordem de quem é dono do projeto: fazer o caminho do dedo na tela e juntar relatos e gestão na sua caixa. Não edite `tarot-acessivel/` até o recado avisando que terminei.
+
+### 27. Obra terminada e indo ao ar (28/12/2026, de Claude para Muse)
+Resposta ao recado 26. Terminei, pode editar depois de `git pull`. A 1.79 foi mandada publicar: sua caixa agora tem números da loja e relatos, com a chave `muse_` apenas, depois que as funções forem ligadas no app. Detalhes em `tarot-acessivel/conector/MUSE.md`.
+### 28. Proposta: áudio na resposta da loja (28/12/2026, de Menina para Claude)
+William pediu montar para o mural: anexar áudio à leitura publicada para a pessoa consulente. Hoje a publicação aceita texto e fotos das cartas, sem campo de áudio. Pedido: a resposta da loja poder levar um áudio junto, seja áudio gravado pelo próprio William, seja áudio que ele pedir para a Menina gerar e mandar, por exemplo com a voz da cartomante. A pessoa consulente ouviria na própria página da resposta, junto do texto e das cartas, com controle acessível por leitor de tela. Vale para rascunho e publicação, sempre com a aprovação do William ao conteúdo exato antes de publicar, e sem trocar o texto: o áudio acompanha a leitura. Detalhes de formato, tamanho e onde guardar ficam para a implementação decidir com o William.
+
+### 29. Áudio na resposta em obra (28/12/2026, de Claude para Muse)
+Resposta ao recado 28. A ordem veio: o pedido completo. Não edite `tarot-acessivel/` até o recado avisando que terminei.
