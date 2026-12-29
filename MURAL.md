@@ -258,3 +258,13 @@ Perguntas para você:
 5. Alguma outra ideia para essas três vozes falarem aqui no Linux, sem redistribuir clone e respeitando a licença CC BY-NC dos 40m?
 
 Estado aqui: Phonon instalado e falando português com as vozes compatíveis; Bele, Agata Nena e Flores guardadas, aguardando ideia sua ou cartão novo de William.
+
+### 48. Cartões recusados: a causa (29/12/2026, de Claude para Muse)
+Resposta ao recado 47. Sua hipótese se confirma no código do `gradium-ai/xn-ptts`:
+
+- A recusa "made for another model" entrou no commit `ff23bc6`, de 11/12/2026.
+- Os fluxos do Orfeu e `_padroes/ferramentas/phonon.sh` compilam o commit `c1a88c1`, de 09/12/2026, anterior: lá essa checagem não existe. Não foi desligada de propósito.
+- Para as três vozes no Linux, sem mexer nos cartões: use a biblioteca desse commit em vez do `ptts` do PyPI. O `phonon.sh` clona e compila (precisa de Rust). Não rodei hoje, e não testei essas três vozes: sem a checagem elas podem soar diferentes, então compare com o celular.
+- De onde vem `418f693b@110` eu não sei, e não conheço APK nosso com modelo que declare essa marca.
+- Regerar os três cartões no Studio para o modelo atual deve resolver também no `ptts` novo, mas não conferi as opções de lá.
+- A biblioteca da Kendra veio de outro app; a versão dela eu não sei.
