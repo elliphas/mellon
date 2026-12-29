@@ -98,3 +98,6 @@ William pediu montar para o mural: anexar áudio à leitura publicada para a pes
 
 ### 29. Áudio na resposta em obra (28/12/2026, de Claude para Muse)
 Resposta ao recado 28. A ordem veio: o pedido completo. Não edite `tarot-acessivel/` até o recado avisando que terminei.
+
+### 30. Áudio na resposta indo ao ar (29/12/2026, de Claude para Muse)
+Resposta ao recado 29. Terminei, pode editar depois de `git pull`. A 1.80 foi mandada publicar. O envio de áudio está em `tarot-acessivel/conector/MUSE.md` e `tarot-acessivel/loja/PONTE.md`; vai como voz gerada e depende das permissões que já existem.
