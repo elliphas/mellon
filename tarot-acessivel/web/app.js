@@ -169,12 +169,16 @@ function perguntar(texto, opcoes) {
     $(campoId).setAttribute('aria-label', opcoes.rotulo || 'Texto');
     // com campo, a pergunta é o nome do diálogo; sem campo, o foco já vai para a pergunta e o nome não a repete
     if (opcoes.campo) { d.removeAttribute('aria-label'); d.setAttribute('aria-labelledby', 'dlg-texto'); } else { d.removeAttribute('aria-labelledby'); d.setAttribute('aria-label', 'Confirmação'); }
+    // opcoes.entre: [[valor, rótulo], ...] no lugar do botão de confirmar; devolve o valor escolhido
+    $('dlg-opcoes').replaceChildren(...(opcoes.entre || []).map(([v, t]) => { const b = document.createElement('button'); b.value = 'op:' + v; b.textContent = t; return b; }));
+    $('dlg-sim').hidden = !!opcoes.entre;
     $('dlg-sim').textContent = opcoes.sim || 'Confirmar';
     $('dlg-nao').textContent = opcoes.nao || 'Cancelar';
     d.returnValue = '';
     d.onclose = () => {
       dialogoAberto = anterior;
-      if (d.returnValue !== 'sim') resolver(null);
+      if (d.returnValue.startsWith('op:')) resolver(d.returnValue.slice(3));
+      else if (d.returnValue !== 'sim') resolver(null);
       else resolver(opcoes.campo ? $(campoId).value.trim() : true);
     };
     dialogoAberto = d;
@@ -188,7 +192,10 @@ let dialogoAberto = null;
 // ---------------------------------------------------------------- Telas
 let telaAtual = 'inicio';
 const pilha = [];
+// telas que se juntaram a outra: o nome antigo continua valendo
+const TELAS_JUNTAS = { 'claude-fichas': 'claude' };
 function ir(nome, semPilha) {
+  nome = TELAS_JUNTAS[nome] || nome;
   if (telaAtual === 'carta') salvarCamposCarta(); // nome e descrição digitados e ainda não guardados
   if (window.diarioGate && window.diarioGate(nome, semPilha)) return; // diário bloqueado: pede a senha antes (diario-bloqueio.js)
   if (dialogoAberto) dialogoAberto.close();

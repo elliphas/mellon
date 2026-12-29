@@ -209,7 +209,6 @@
   <button id="b-consulentes" data-icone="perfil">Consulentes</button>
   <button id="b-inicio-baralhos" data-icone="baralho">Baralhos</button>
   <button id="b-inicio-loja" data-icone="link">Loja</button>
-  <button id="b-claude" data-icone="livro">Claude</button>
   <button id="b-config" data-icone="engrenagem">Perfil e ajustes</button>
   <button id="b-nova" hidden>Cartas</button>
 </section>
@@ -241,6 +240,12 @@
   <h2 tabindex="-1">Perfil e ajustes</h2>
   <button id="b-perfil" data-icone="perfil">Perfil</button>
   <button id="b-ajustes" data-icone="engrenagem">Ajustes</button>
+  <h3>Assistentes</h3>
+  <button id="b-claude" data-icone="link">Claude</button>
+  <button id="b-muse" data-icone="link">Muse</button>
+  <h3>Mais</h3>
+  <button id="b-padrao-jogo" data-icone="cartas">Padrão de jogo</button>
+  <button id="b-modelos" data-icone="cartas">Modelos de leitura</button>
   <button id="b-remoto" data-icone="cartas">Usar o celular como baralho do computador</button>
   <button id="b-diagnostico" data-icone="livro">Diagnóstico: lista para testar esta versão</button>
   <button id="b-como" data-icone="ajuda">Como usar e créditos</button>
@@ -250,23 +255,55 @@
 <!-- ===================== Claude ===================== -->
 <section class="tela" id="tela-claude" hidden>
   <h2 tabindex="-1">Claude</h2>
-  <p class="ajuda">Tudo o que liga o Ânima ao Claude está aqui. O que foi feito na conversa só entra no aparelho quando você toca em Buscar do Claude. O botão tem o mesmo nome no pedido, em Consulentes e na Loja, e traz sempre tudo.</p>
-  <button id="cl-buscar" class="principal" hidden>Buscar do Claude</button>
+  <p id="cl-estado"></p>
+  <h3>Buscar</h3>
+  <button id="fc-buscar" class="principal" hidden>Buscar do Claude</button>
+  <p class="ajuda">Traz tudo o que foi feito na conversa: consultas, fichas, rascunhos e mudanças. Só entra no aparelho quando você toca aqui, e antes de apagar, juntar ou mexer em cobrança eu pergunto. Buscar de novo não repete. O botão tem o mesmo nome em Consulentes e na Loja.</p>
   <button id="cl-abrir" data-icone="link">Abrir o Claude</button>
-  <button id="b-claude-fichas" data-icone="perfil">Fichas e consultas: senha, destravar e o que vai</button>
+  <h3>O que pode ler</h3>
+  <p class="ajuda" data-cel-com hidden>Este computador usa o conector do celular. A senha, o tempo destravado, o que vai para o Claude e zerar ficam só no celular: feitos daqui, trocariam ou apagariam o que ele mandou.</p>
+  <div data-cel-sem>
+  <p class="ajuda">Nada vai sem você ligar. Fichas são dados de outras pessoas: vão cifradas e ficam trancadas com a sua senha. O que o Claude ler fica escrito no histórico da conversa, mesmo depois de trancar ou zerar.</p>
+  <label class="marca"><input type="checkbox" id="fc-mandar"> Mandar as fichas dos consulentes deste perfil</label>
+  <p class="ajuda">Ligado, manda agora e depois só o que mudar, quando a tela inicial abrir. Desligar tira as fichas do servidor. Para deixar uma pessoa de fora, abra a ficha dela.</p>
+  <div id="fc-partes" hidden>
+    <label class="marca"><input type="checkbox" id="fc-nasc"> Com data, hora e lugar de nascimento</label>
+    <label class="marca"><input type="checkbox" id="fc-notas"> Com as minhas anotações</label>
+    <label class="marca"><input type="checkbox" id="fc-historico"> Com o histórico: perguntas, resultados e recados</label>
+    <button id="fc-agora">Mandar agora</button>
+  </div>
+  <p id="fc-foram" class="ajuda"></p>
+  <label class="marca"><input type="checkbox" id="fc-memoria" aria-describedby="fc-memoria-d"> Mandar também a agenda, o diário pessoal, os significados e os modelos</label>
+  <p class="ajuda" id="fc-memoria-d">A agenda e o diário vão cifrados. Os significados e os modelos vão sem cifra: não escreva nome de ninguém neles. O que o Claude criar vem para cá mesmo com isto desligado.</p>
+  <label class="marca"><input type="checkbox" id="fc-retrato" aria-describedby="fc-retrato-d"> Mandar também os ajustes, os baralhos, os materiais e as tiragens guardadas</label>
+  <p class="ajuda" id="fc-retrato-d">Para o Claude ver o que já existe e pedir mudanças. Vai cifrado, com as suas tiragens, os combos e as cobranças. Não vão fotos, chave Pix, código de pagamento, senhas, nem quem está em Nunca mandar esta ficha.</p>
+  </div>
+  <h3>O que pode fazer</h3>
   <button id="b-claude-funcoes" data-icone="engrenagem">O que o Claude pode fazer</button>
-  <button id="b-padrao-jogo" data-icone="cartas">Padrão de jogo</button>
-  <button id="b-modelos" data-icone="cartas">Modelos de leitura</button>
-  <button id="b-muse" data-icone="link" aria-describedby="b-muse-d">Caixa da Muse</button>
-  <p class="ajuda" id="b-muse-d">Uma caixa só da assistente da Meta, com chave e senha próprias, separada da do Claude. Vem desligada.</p>
+  <h3>Senha</h3>
+  <p id="fc-estado"></p>
+  <div data-cel-sem>
+  <label for="fc-tempo">Tempo destravado</label>
+  <select id="fc-tempo"><option value="30">30 minutos</option><option value="120">2 horas</option><option value="480">8 horas</option><option value="1440">24 horas</option></select>
+  </div>
+  <button id="fc-destravar" class="principal" hidden>Destravar por 30 minutos</button>
+  <button id="fc-trancar" hidden>Trancar agora</button>
+  <div data-cel-sem>
+  <button id="fc-senha">Criar a senha</button>
+  <p class="ajuda">Destravar aqui evita escrever a senha na conversa. Passado o tempo escolhido, tranca sozinho. O tempo vale também quando a senha é escrita no Claude. Quanto maior, mais tempo as fichas ficam abertas. Três senhas erradas bloqueiam, e só esta tela libera.</p>
+  </div>
+  <h3>Ligação</h3>
   <button id="b-claude-celular" data-icone="link" data-so-pc hidden>Usar o conector do celular</button>
-  <p class="ajuda" data-cel-com hidden>Este computador está usando o conector do celular. O endereço se copia e se troca no celular.</p>
+  <p class="ajuda" data-cel-com hidden>O endereço se copia e se troca no celular.</p>
   <div data-cel-sem>
   <details id="cf-claude-det"><summary>Ligar o Claude ao Ânima: endereço do conector</summary>
   <p class="ajuda">Para revisar consultas e sortear cartas numa conversa com o Claude. Copie o endereço e cole em claude.ai, nos conectores, como conector personalizado. O endereço é secreto: quem tiver lê as consultas e os baralhos que você mandar. A consulta vai com nomes, perguntas, recados e anotações, e fica no servidor por 30 dias. Para sortear de um baralho seu, abra Baralhos na tela inicial, escolha o seu e toque em Deixar disponível no Claude.</p>
   <button id="cf-claude-copiar">Copiar o endereço do conector</button>
   <button id="cf-claude-trocar">Trocar o endereço</button>
   </details>
+  <h3>Apagar</h3>
+  <p class="ajuda">Zerar apaga tudo o que está no servidor do conector. Neste aparelho nada é apagado. Fichas e consultas também somem do servidor depois de 30 dias sem uso.</p>
+  <button id="fc-zerar" class="perigo">Zerar tudo no conector</button>
   </div>
   <button class="voltar">Voltar</button>
 </section>
@@ -277,7 +314,7 @@
   <p id="lj-estado"></p>
   <div id="lj-ligar-caixa">
     <p class="ajuda">Uma página para divulgar, onde a pessoa compra créditos por Pix, faz pedidos e recebe as respostas. Você cuida por aqui ou por um bot no Telegram. Quem compra não precisa de Telegram.</p>
-    <p class="ajuda">Desligada, nada sai deste aparelho. Ligada, ficam no servidor da loja: nomes, saldos, vendas e pedidos. As perguntas e os dados de nascimento vão fechados, e só este aparelho abre. Para o Claude ler as perguntas, há uma opção à parte, em Claude, O que o Claude pode fazer, que nasce desligada.</p>
+    <p class="ajuda">Desligada, nada sai deste aparelho. Ligada, ficam no servidor da loja: nomes, saldos, vendas e pedidos. As perguntas e os dados de nascimento vão fechados, e só este aparelho abre. Para o Claude ler as perguntas, há uma opção à parte, em Perfil e ajustes, Assistentes, Claude, O que o Claude pode fazer, que nasce desligada.</p>
     <p id="lj-pix-vai"></p>
     <label for="lj-token">Token do bot, que o BotFather deu</label>
     <input type="password" id="lj-token" autocomplete="off" aria-describedby="lj-token-d">
@@ -338,8 +375,7 @@
     </div>
     <div id="lq-fotos-cx" hidden><label class="marca"><input type="checkbox" id="lq-fotos"> Levar as imagens: a foto das cartas e a roda do mapa</label></div>
     <h3>Texto</h3>
-    <div id="lq-claude"></div>
-    <div id="lq-muse"></div>
+    <div id="lq-ajuda"></div>
     <label for="lq-texto" id="lq-texto-r">Resposta em texto</label>
     <textarea id="lq-texto" rows="5" maxlength="20000"></textarea>
     <div id="lq-som"></div>
@@ -533,68 +569,43 @@
   <button class="voltar">Voltar</button>
 </section>
 
-<!-- ===================== Fichas e consultas no Claude ===================== -->
-<section class="tela" id="tela-claude-fichas" hidden>
-  <h2 tabindex="-1">Fichas e consultas no Claude</h2>
-  <p class="ajuda">Com o conector do Claude, você pede na conversa para ler a ficha de um consulente ou criar uma consulta, e ela entra aqui no Ânima. Nada vai sem você ligar.</p>
-  <p class="ajuda">Fichas são dados de outras pessoas. Elas vão cifradas e ficam trancadas com a sua senha. O que o Claude ler fica escrito no histórico da conversa, mesmo depois de trancar ou zerar.</p>
-  <h3>Senha</h3>
-  <p id="fc-estado"></p>
-  <p class="ajuda" data-cel-com hidden>Este computador usa o conector do celular. A senha, o tempo destravado, o que vai para o Claude e zerar ficam só no celular: feitos daqui, trocariam ou apagariam o que ele mandou.</p>
-  <div data-cel-sem>
-  <label for="fc-tempo">Tempo destravado</label>
-  <select id="fc-tempo"><option value="30">30 minutos</option><option value="120">2 horas</option><option value="480">8 horas</option><option value="1440">24 horas</option></select>
-  </div>
-  <button id="fc-destravar" class="principal" hidden>Destravar por 30 minutos</button>
-  <button id="fc-trancar" hidden>Trancar agora</button>
-  <div data-cel-sem>
-  <button id="fc-senha">Criar a senha</button>
-  <p class="ajuda">Destravar aqui evita escrever a senha na conversa. Passado o tempo escolhido, tranca sozinho. O tempo vale também quando a senha é escrita no Claude. Quanto maior, mais tempo as fichas ficam abertas. Três senhas erradas bloqueiam, e só esta tela libera.</p>
-  <h3>O que vai para o Claude</h3>
-  <label class="marca"><input type="checkbox" id="fc-mandar"> Mandar as fichas dos consulentes deste perfil</label>
-  <p class="ajuda">Ligado, manda agora e depois só o que mudar, quando a tela inicial abrir. Desligar tira as fichas do servidor. Para deixar uma pessoa de fora, abra a ficha dela.</p>
-  <div id="fc-partes" hidden>
-    <label class="marca"><input type="checkbox" id="fc-nasc"> Com data, hora e lugar de nascimento</label>
-    <label class="marca"><input type="checkbox" id="fc-notas"> Com as minhas anotações</label>
-    <label class="marca"><input type="checkbox" id="fc-historico"> Com o histórico: perguntas, resultados e recados</label>
-    <button id="fc-agora">Mandar agora</button>
-  </div>
-  <p id="fc-foram" class="ajuda"></p>
-  <label class="marca"><input type="checkbox" id="fc-memoria" aria-describedby="fc-memoria-d"> Mandar também a agenda, o diário pessoal, os significados e os modelos</label>
-  <p class="ajuda" id="fc-memoria-d">A agenda e o diário vão cifrados. Os significados e os modelos vão sem cifra: não escreva nome de ninguém neles. O que o Claude criar vem para cá mesmo com isto desligado.</p>
-  <label class="marca"><input type="checkbox" id="fc-retrato" aria-describedby="fc-retrato-d"> Mandar também os ajustes, os baralhos, os materiais e as tiragens guardadas</label>
-  <p class="ajuda" id="fc-retrato-d">Para o Claude ver o que já existe e pedir mudanças. Vai cifrado, com as suas tiragens, os combos e as cobranças. Não vão fotos, chave Pix, código de pagamento, senhas, nem quem está em Nunca mandar esta ficha.</p>
-  </div>
-  <h3>O que foi feito no Claude</h3>
-  <p class="ajuda">As consultas entram na ficha da pessoa, com as tiragens na mesa e as fotos no PDF. As mudanças pedidas na conversa também só valem depois de buscar. Antes de apagar, juntar ou mexer em cobrança, eu pergunto. Buscar de novo não repete.</p>
-  <button id="fc-buscar" hidden>Buscar do Claude</button>
-  <div data-cel-sem>
-  <h3>Apagar</h3>
-  <p class="ajuda">Zerar apaga tudo o que está no servidor do conector. Neste aparelho nada é apagado. Fichas e consultas também somem do servidor depois de 30 dias sem uso.</p>
-  <button id="fc-zerar" class="perigo">Zerar tudo no conector</button>
-  </div>
-  <button class="voltar">Voltar</button>
-</section>
 
 <!-- ===================== A caixa da Muse (conector-muse.js) ===================== -->
 <section class="tela" id="tela-muse" hidden>
-  <h2 tabindex="-1" id="mu-titulo">Caixa da Muse</h2>
-  <p>A Muse é a assistente de inteligência artificial da Meta. Aqui ela ganha uma caixa no conector só dela, com chave, senha e funções próprias. A do Claude não muda, e uma não lê a outra.</p>
-  <p class="ajuda">O risco: a Meta é outra empresa. O que a Muse ler fica também com ela, e desligar depois não apaga lá. Por isso tudo vem desligado, e só vai a ficha que você marcar como autorizada.</p>
-  <h3>Situação</h3>
+  <h2 tabindex="-1" id="mu-titulo">Muse</h2>
   <p id="mu-estado"></p>
-  <div id="mu-ponte" role="group" aria-label="Chave antiga da ponte da loja" hidden>
-    <p id="mu-ponte-d"></p>
-    <button id="mu-ponte-apagar" class="perigo">Apagar a chave antiga da ponte</button>
-  </div>
+  <p class="ajuda">A Muse é a assistente de inteligência artificial da Meta. Aqui ela tem uma caixa no conector só dela, com chave, senha e funções próprias. A do Claude não muda, e uma não lê a outra. O risco: a Meta é outra empresa. O que a Muse ler fica também com ela, e desligar depois não apaga lá. Por isso tudo vem desligado, e só vai a ficha que você marcar como autorizada.</p>
   <button id="mu-criar" class="principal">Criar a caixa e a chave</button>
   <div id="mu-corpo" hidden>
+    <h3>Buscar</h3>
     <button id="mu-buscar" class="principal" aria-describedby="mu-buscar-d">Buscar da Muse</button>
     <p class="ajuda" id="mu-buscar-d">Diz o que ela pediu e pergunta antes de mudar qualquer coisa. Não mistura com o que veio do Claude.</p>
     <p id="mu-resultado"></p>
     <button id="mu-descartar">Descartar o que a Muse pediu</button>
+    <h3>O que pode ler</h3>
+    <label class="marca"><input type="checkbox" id="mu-mandar" aria-describedby="mu-mandar-d"> Mandar as fichas autorizadas</label>
+    <p class="ajuda" id="mu-mandar-d">Só as que você marcar, uma a uma: abra a ficha, Mais opções, Autorizada para a Muse. Nome de quem não está autorizado sai tapado dos textos, mas só reconheço quem tem ficha. Sinastria não vai.</p>
+    <div id="mu-partes" role="group" aria-label="O que vai de cada ficha" hidden>
+      <label class="marca"><input type="checkbox" id="mu-nasc"> Com data, hora e lugar de nascimento</label>
+      <label class="marca"><input type="checkbox" id="mu-notas"> Com as minhas anotações</label>
+      <label class="marca"><input type="checkbox" id="mu-historico"> Com o histórico: perguntas, resultados e recados</label>
+    </div>
+    <p id="mu-foram" class="ajuda"></p>
+    <label class="marca"><input type="checkbox" id="mu-memoria" aria-describedby="mu-memoria-d"> Mandar a agenda, o diário pessoal, os significados e os modelos</label>
+    <p class="ajuda" id="mu-memoria-d">O que cita quem não está autorizado fica de fora. Os significados e os modelos vão sem cifra: não escreva nome de ninguém neles.</p>
+    <label class="marca"><input type="checkbox" id="mu-retrato" aria-describedby="mu-retrato-d"> Mandar os ajustes, os baralhos, os materiais e as tiragens guardadas</label>
+    <p class="ajuda" id="mu-retrato-d">Também os combos e as cobranças. Tiragem e cobrança, só as suas e as de ficha autorizada. Não vão fotos, chave Pix nem senhas.</p>
+    <h3>O que pode fazer</h3>
     <button id="mu-funcoes" data-icone="engrenagem">O que a Muse pode fazer</button>
-    <h3>Chave da caixa</h3>
+    <h3>Senha</h3>
+    <p id="mu-senha-estado"></p>
+    <label for="mu-tempo">Tempo destravado para a Muse</label>
+    <select id="mu-tempo"><option value="30">30 minutos</option><option value="120">2 horas</option><option value="480">8 horas</option><option value="1440">24 horas</option></select>
+    <button id="mu-destravar" class="principal" hidden>Destravar por 30 minutos</button>
+    <button id="mu-trancar" hidden>Trancar agora</button>
+    <button id="mu-senha">Criar a senha da Muse</button>
+    <p class="ajuda">É outra senha, diferente da do Claude. Prefira destravar por aqui: senha escrita na conversa fica com a Meta. Três senhas erradas bloqueiam, e só esta tela libera.</p>
+    <h3>Ligação</h3>
     <p class="ajuda">Começa com muse_ e serve para tudo daqui, a loja também: pedidos, ajustes, publicação, números e relatos.</p>
     <div id="mu-chave-caixa" role="group" aria-label="Chave da caixa" hidden>
       <p id="mu-chave-d">Cole só na tela segura da Muse, a que pede chaves e senhas. Nunca na conversa. A chave some ao sair desta tela.</p>
@@ -610,34 +621,17 @@
     <p class="ajuda" id="mu-endereco-d">Menos seguro: o endereço aparece em históricos, e quem o vir entra na caixa.</p>
     <button id="mu-copiar-tudo">Copiar o endereço com a chave</button>
     </details>
-    <h3>Senha da Muse</h3>
-    <p id="mu-senha-estado"></p>
-    <label for="mu-tempo">Tempo destravado para a Muse</label>
-    <select id="mu-tempo"><option value="30">30 minutos</option><option value="120">2 horas</option><option value="480">8 horas</option><option value="1440">24 horas</option></select>
-    <button id="mu-destravar" class="principal" hidden>Destravar por 30 minutos</button>
-    <button id="mu-trancar" hidden>Trancar agora</button>
-    <button id="mu-senha">Criar a senha da Muse</button>
-    <p class="ajuda">É outra senha, diferente da do Claude. Prefira destravar por aqui: senha escrita na conversa fica com a Meta. Três senhas erradas bloqueiam, e só esta tela libera.</p>
-    <h3>O que vai para a Muse</h3>
-    <label class="marca"><input type="checkbox" id="mu-mandar" aria-describedby="mu-mandar-d"> Mandar as fichas autorizadas</label>
-    <p class="ajuda" id="mu-mandar-d">Só as que você marcar, uma a uma: abra a ficha, Mais opções, Autorizada para a Muse. Nome de quem não está autorizado sai tapado dos textos, mas só reconheço quem tem ficha. Sinastria não vai.</p>
-    <div id="mu-partes" role="group" aria-label="O que vai de cada ficha" hidden>
-      <label class="marca"><input type="checkbox" id="mu-nasc"> Com data, hora e lugar de nascimento</label>
-      <label class="marca"><input type="checkbox" id="mu-notas"> Com as minhas anotações</label>
-      <label class="marca"><input type="checkbox" id="mu-historico"> Com o histórico: perguntas, resultados e recados</label>
-    </div>
-    <p id="mu-foram" class="ajuda"></p>
-    <label class="marca"><input type="checkbox" id="mu-memoria" aria-describedby="mu-memoria-d"> Mandar a agenda, o diário pessoal, os significados e os modelos</label>
-    <p class="ajuda" id="mu-memoria-d">O que cita quem não está autorizado fica de fora. Os significados e os modelos vão sem cifra: não escreva nome de ninguém neles.</p>
-    <label class="marca"><input type="checkbox" id="mu-retrato" aria-describedby="mu-retrato-d"> Mandar os ajustes, os baralhos, os materiais e as tiragens guardadas</label>
-    <p class="ajuda" id="mu-retrato-d">Também os combos e as cobranças. Tiragem e cobrança, só as suas e as de ficha autorizada. Não vão fotos, chave Pix nem senhas.</p>
-    <h3>Registro</h3>
+    <h4>Registro de uso</h4>
     <p class="ajuda">O que ela usou nos últimos 90 dias: data, ferramenta e resultado. Não guarda o que foi lido.</p>
     <button id="mu-atualizar">Atualizar</button>
     <div id="mu-registro"></div>
     <h3>Apagar</h3>
     <button id="mu-zerar" class="perigo">Zerar a caixa da Muse</button>
     <button id="mu-revogar" class="perigo">Revogar a chave da caixa</button>
+  </div>
+  <div id="mu-ponte" role="group" aria-label="Chave antiga da ponte da loja" hidden>
+    <p id="mu-ponte-d"></p>
+    <button id="mu-ponte-apagar" class="perigo">Apagar a chave antiga da ponte</button>
   </div>
   <button class="voltar">Voltar</button>
 </section>
@@ -940,14 +934,13 @@
   </details>
   <h3>Ações</h3>
   <button class="principal" id="cc-mandar-arquivo">Mandar o arquivo</button>
-  <button id="cc-claude">Revisar com o Claude</button>
+  <button id="cc-ajuda" data-icone="link">Ajuda para escrever</button>
   <button id="cc-claude-buscar" hidden>Buscar do Claude</button>
-  <button id="cc-claude-tirar" hidden>Apagar do servidor do Claude</button>
-  <button id="cc-muse" hidden>Revisar com a Muse</button>
   <button id="cc-muse-buscar" hidden>Buscar da Muse</button>
-  <button id="cc-muse-tirar" hidden>Tirar da caixa da Muse</button>
   <button id="cc-encerrar" class="principal">Encerrar a consulta</button>
   <details id="cc-mais-det"><summary>Mais ações</summary>
+  <button id="cc-claude-tirar" hidden>Apagar do servidor do Claude</button>
+  <button id="cc-muse-tirar" hidden>Tirar da caixa da Muse</button>
   <button id="cc-arquivo">Outras opções do arquivo</button>
   <button id="cc-apagar" class="perigo">Apagar</button>
   </details>
@@ -2305,12 +2298,12 @@
   <h3>Gerir o Ânima pelo Claude</h3>
   <p>Com o conector do Claude ligado e as fichas destravadas, dá para pedir na conversa: corrija a data de nascimento, junte as duas fichas dessa pessoa, apague aquela consulta, crie uma tiragem de quatro cartas, mude o tema, crie um material com esta leitura. O Claude mostra o que vai mudar e espera o seu sim.</p>
   <p>Nada muda aqui sozinho. Toque em Buscar do Claude, que está na tela Claude, em Consulentes, na Loja e em cada pedido: as mudanças entram nessa hora. Se você escreveu outra coisa no aparelho, eu pergunto qual fica. Para apagar, juntar ou mexer em cobrança, eu pergunto sempre.</p>
-  <p>Para o Claude ver ajustes, baralhos, materiais e tiragens guardadas, marque o envio em Claude, Fichas e consultas. Cada função se desliga em Claude, O que o Claude pode fazer.</p>
+  <p>Para o Claude ver ajustes, baralhos, materiais e tiragens guardadas, marque o envio em Perfil e ajustes, Assistentes, Claude. Cada função se desliga em Perfil e ajustes, Assistentes, Claude, O que o Claude pode fazer.</p>
   <h3>Embelezar a loja</h3>
   <p>Em Loja, Aparência da loja, você escolhe as cores, a foto ou logotipo, a imagem de capa e a mensagem de boas-vindas. O app confere o contraste e só aceita imagem com texto alternativo. Ver a prévia mostra como fica antes de guardar. O ícone de cada serviço muda em Pacotes, preços e cupons.</p>
   <p>As explicações da loja ficam em Perguntas frequentes da página: crie, mude, desligue ou troque a ordem. Em Pacotes, preços e cupons, Quantidade à escolha deixa a pessoa comprar quantos créditos quiser, com mínimo, máximo, preço e bônus que você define.</p>
   <h3>Editar a loja pelo Claude</h3>
-  <p>Nasce desligado. Para ligar: Claude, O que o Claude pode fazer, Editar a loja. Antes, ligue a loja e crie a senha em Claude, Fichas e consultas. Na conversa, peça por exemplo: muda o preço das runas para 15 créditos, cria um pacote de 200, põe a loja em pausa até dia 20.</p>
+  <p>Nasce desligado. Para ligar: Perfil e ajustes, Assistentes, Claude, O que o Claude pode fazer, Editar a loja. Antes, ligue a loja e crie a senha em Perfil e ajustes, Assistentes, Claude. Na conversa, peça por exemplo: muda o preço das runas para 15 créditos, cria um pacote de 200, põe a loja em pausa até dia 20.</p>
   <p>O Claude mostra como está e como vai ficar, e espera o seu sim. A mudança entra na loja quando você toca em Buscar do Claude. O app confere tudo com as mesmas regras das telas, e pergunta se algo for apagado ou se a loja tiver mudado nesse meio-tempo.</p>
   <p>Dá para mudar serviços, preços, ícones, pacotes, quantidade à escolha, cupons, perguntas frequentes, textos, prazos, cores e pausa. Imagens só aqui no app. Aprovar pagamento, saldo, devolução, chave Pix e token do bot não passam pelo Claude, nem nada dos seus clientes.</p>
   <h3>Responder um pedido da loja</h3>
@@ -2319,24 +2312,24 @@
   <p>Em Áudio da resposta, dá para gravar ou escolher um áudio, com até 10 minutos e 5 megabytes. Ele vai junto do texto, nunca no lugar dele, e o app pede que você ouça antes de publicar. Se a voz foi gerada por inteligência artificial, marque: a página diz isso a quem ouve.</p>
   <p>Conferir e publicar diz o que vai para a pessoa e avisa se faltar alguma imagem, como a roda do mapa. Só publica com o seu sim. Aceitar, recusar, abrir a consulta, pôr no rascunho e mandar um arquivo ficam em Mais opções deste pedido.</p>
   <h3>Pedidos da loja no Claude</h3>
-  <p>Nasce desligado. Para ligar: Claude, O que o Claude pode fazer, Pedidos da loja. Antes, ligue a loja e crie a senha em Claude, Fichas e consultas. Ligado, a pergunta do cliente passa a ficar no conector, cifrada com a sua senha, e o Claude a lê quando estiver destravado. Vão só os pedidos sem resposta, com o nome, o serviço, as datas e o prazo. Pergunta em áudio só vai se você anotar em uma linha. Quando você toca em Pedir o texto ao Claude, vão também as cartas que saíram e o cálculo, só com signos, casas e aspectos, ou os números da numerologia. Não vão o áudio, o contexto, a data, a hora e a cidade de nascimento, o contato nem nada de pagamento.</p>
+  <p>Nasce desligado. Para ligar: Perfil e ajustes, Assistentes, Claude, O que o Claude pode fazer, Pedidos da loja. Antes, ligue a loja e crie a senha em Perfil e ajustes, Assistentes, Claude. Ligado, a pergunta do cliente passa a ficar no conector, cifrada com a sua senha, e o Claude a lê quando estiver destravado. Vão só os pedidos sem resposta, com o nome, o serviço, as datas e o prazo. Pergunta em áudio só vai se você anotar em uma linha. Quando você toca em Pedir o texto ao Claude, vão também as cartas que saíram e o cálculo, só com signos, casas e aspectos, ou os números da numerologia. Não vão o áudio, o contexto, a data, a hora e a cidade de nascimento, o contato nem nada de pagamento.</p>
   <p>Só vai pedido de quem aceitou, na página da loja, o texto que fala do Claude. Quem está em Nunca mandar esta ficha fica de fora. Abra o pedido para saber por que ele não foi. Pedido respondido, recusado ou cancelado sai do conector quando o Ânima atualizar a loja: se você respondeu pelo bot, abra o Ânima.</p>
   <p>O Claude pode escrever um rascunho de resposta. No pedido, toque em Buscar do Claude: o texto e as cartas entram na resposta, você muda o que quiser e toca em Conferir e publicar. Se você já tinha escrito outra coisa, o seu texto fica, e Revisar o rascunho do Claude faz a troca. Por esse caminho, nada chega ao cliente sozinho.</p>
   <h3>Deixar o Claude publicar respostas da loja</h3>
-  <p>Nasce desligado. Para ligar: Claude, O que o Claude pode fazer, Deixar o Claude publicar respostas. Precisa de Pedidos da loja ligado. O rascunho continua funcionando igual, para quando você preferir publicar pelo app.</p>
+  <p>Nasce desligado. Para ligar: Perfil e ajustes, Assistentes, Claude, O que o Claude pode fazer, Deixar o Claude publicar respostas. Precisa de Pedidos da loja ligado. O rascunho continua funcionando igual, para quando você preferir publicar pelo app.</p>
   <p>Ligado, o Ânima cria na loja uma permissão só para isso e a entrega ao conector, cifrada com a sua senha. Com ela, o Claude só consegue publicar uma resposta em pedido que ainda não tem resposta. Ele não aprova pagamento, não mexe em saldo, não devolve dinheiro, não muda a loja e não vê os seus clientes.</p>
   <p>O risco: quem estiver na sua conversa com o Claude, com as fichas destravadas, consegue publicar em seu nome. O que foi publicado aparece na hora para a pessoa, e os créditos são gastos. O Claude mostra o texto inteiro, o pedido e o que será gasto, e só publica com o seu sim. O bot avisa você de cada publicação. Desligar a caixa revoga a permissão na hora.</p>
   <h3>Relatos de problemas da loja</h3>
   <p>Na página de cada cliente há o botão Algo deu errado?, para contar um problema. O relato chega fechado, e você lê em Loja, Relatos de problemas. Se for de pagamento, créditos, resposta ou acesso à página, o bot avisa você na hora, sem o texto. Cada pessoa manda até 5 por dia.</p>
-  <p>A Muse pode fazer a triagem, mas nasce desligada: em Claude, Caixa da Muse, O que a Muse pode fazer, Relatos de problemas. A página só diz que ela vai ler enquanto isso estiver ligado, e relato mandado com a permissão desligada não vai para ela.</p>
+  <p>A Muse pode fazer a triagem, mas nasce desligada: em Perfil e ajustes, Assistentes, Muse, O que a Muse pode fazer, Relatos de problemas. A página só diz que ela vai ler enquanto isso estiver ligado, e relato mandado com a permissão desligada não vai para ela.</p>
   <h3>A Muse e a loja</h3>
-  <p>A Muse é a assistente de IA da Meta. Tudo o que ela faz na loja se liga em Claude, Caixa da Muse, O que a Muse pode fazer. São cinco funções, todas desligadas de início: Pedidos da loja, Editar a loja, Deixar a Muse publicar respostas, Números da loja e Relatos de problemas. Ligar todas não liga estas: marque uma a uma.</p>
+  <p>A Muse é a assistente de IA da Meta. Tudo o que ela faz na loja se liga em Perfil e ajustes, Assistentes, Muse, O que a Muse pode fazer. São cinco funções, todas desligadas de início: Pedidos da loja, Editar a loja, Deixar a Muse publicar respostas, Números da loja e Relatos de problemas. Ligar todas não liga estas: marque uma a uma.</p>
   <p>Com Pedidos da loja, ela lê o nome, a pergunta, o serviço, o prazo e as cartas que já saíram. Só vai pedido de quem aceitou, na página, o texto que fala da Muse, e quem está em Nunca mandar esta ficha fica de fora. Não vão áudio, contexto, nascimento, contato, cálculo de mapa nem pagamento. O que ela ler fica também com a Meta.</p>
   <p>Antes havia uma chave só da loja, a da ponte. A tela dela saiu. Se a sua ainda valer, a Caixa da Muse avisa e mostra um botão: Apagar a chave antiga da ponte.</p>
   <p>O rascunho dela aparece no pedido, em Revisar o rascunho da Muse. Pode vir com um áudio de voz gerada, que você ouve ali e leva, troca ou apaga. A mudança que ela propõe na loja também espera: toque em Buscar da Muse, e o Ânima diz cada uma antes de publicar. As cartas são sorteadas pela loja: ela não escolhe nem inventa carta.</p>
-  <p>Publicar é a permissão de maior risco. Ela manda a resposta direto para a pessoa e gasta os créditos. A loja mostra tudo antes e pede um código, mas não tem como conferir se você disse sim na conversa. O bot avisa cada publicação, e o limite é de 20 por dia. Se a chave vazar, revogue em Claude, Caixa da Muse.</p>
+  <p>Publicar é a permissão de maior risco. Ela manda a resposta direto para a pessoa e gasta os créditos. A loja mostra tudo antes e pede um código, mas não tem como conferir se você disse sim na conversa. O bot avisa cada publicação, e o limite é de 20 por dia. Se a chave vazar, revogue em Perfil e ajustes, Assistentes, Muse.</p>
   <h3>A caixa da Muse</h3>
-  <p>A Muse pode ter uma caixa no conector com as mesmas funções do Claude: jogar, calcular, fichas, consultas, agenda, gerir o app e a loja, e mais duas: Números da loja e Relatos de problemas. Fica em Claude, Caixa da Muse. A chave, a senha e as funções são só dela, tudo vem desligado, e nada passa para a caixa do Claude.</p>
+  <p>A Muse pode ter uma caixa no conector com as mesmas funções do Claude: jogar, calcular, fichas, consultas, agenda, gerir o app e a loja, e mais duas: Números da loja e Relatos de problemas. Fica em Perfil e ajustes, Assistentes, Muse. A chave, a senha e as funções são só dela, tudo vem desligado, e nada passa para a caixa do Claude.</p>
   <p>Ficha só vai se você marcar Autorizada para a Muse, na ficha, em Mais opções. Marque só depois de a pessoa autorizar: a Muse é da Meta, e o que ela ler fica lá. Quem veio da loja só pode ser marcado se aceitou na página o texto que fala da Muse. Desmarcar tira da caixa na hora.</p>
   <p>O que ela pedir só entra em Buscar da Muse. O app diz a lista e pergunta antes. Descartar o que a Muse pediu joga fora. Se a chave vazar, toque em Revogar a chave da caixa: a caixa é apagada, e a do Claude continua.</p>
   <h3>Fotos das cartas na resposta da loja</h3>
@@ -2371,6 +2364,7 @@
       <input type="text" id="dlg-campo" autocomplete="off">
       <textarea id="dlg-area" rows="7" hidden></textarea>
     </div>
+    <div id="dlg-opcoes"></div>
     <button value="sim" class="principal" id="dlg-sim">Confirmar</button>
     <button value="nao" id="dlg-nao">Cancelar</button>
   </form>

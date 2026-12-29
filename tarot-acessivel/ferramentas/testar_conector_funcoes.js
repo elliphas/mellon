@@ -98,8 +98,8 @@ class Guarda {
     await fala(/Sortear|sorte|desligada/i, () => p.click('#fn-sorteio'));
     await p.waitForTimeout(300);
     const recusa = (await mcp('sortear_cartas', { quantidade: 1 })).erro;
-    ok(/está desligada/.test(recusa) && /Claude, O que o Claude pode fazer/.test(recusa) && /mudar_funcoes/.test(recusa), 'desligada no app, o conector recusa e diz como ligar');
-    await tela('claude'); await p.click('#b-claude-fichas'); await p.waitForTimeout(300);
+    ok(/está desligada/.test(recusa) && /Perfil e ajustes, Assistentes, Claude, O que o Claude pode fazer/.test(recusa) && /mudar_funcoes/.test(recusa), 'desligada no app, o conector recusa e diz como ligar');
+    await tela('claude'); await p.waitForTimeout(300);
     await fala(/Senha criada/, () => criarSenha(senha));
     await p.click('#fc-mandar'); await fala(/2 fichas mandadas/, () => p.click('#dlg-sim'));
     ok(/Destrancado/.test(await mcp('destrancar', { senha })), 'destrancado');

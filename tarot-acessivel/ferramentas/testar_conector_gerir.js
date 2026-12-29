@@ -104,7 +104,7 @@ class Guarda {
     const senha = 'lua pedra e rio';
     ok(await app(() => historico.find((h) => h.id === 't3').tiragem.nome === 'Nome, apoio'), 'o título repetido que já estava guardado foi limpo');
     ok((await mcp('editar_ficha', { consulente_id: 'c1', nome: 'X' })).erro && (await mcp('ajustes', { acao: 'ler' })).erro, 'trancado, não gere nada');
-    await tela('claude'); await p.click('#b-claude-fichas'); await p.waitForTimeout(300);
+    await tela('claude'); await p.waitForTimeout(300);
     await fala(/Senha criada/, async () => { await p.click('#fc-senha'); await p.fill('#dlg-campo', senha); await p.click('#dlg-sim'); });
     await p.click('#fc-mandar'); await fala(/fichas mandadas/, () => p.click('#dlg-sim'));
     await mcp('destrancar', { senha });

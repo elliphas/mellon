@@ -87,7 +87,7 @@ export default function muse({ json, erro, texto, falhou, hash, idValido }) {
       if (!c) throw new Error('A permissão de ' + nome + ' ainda não chegou aqui. No Ânima, abra a Loja e toque em Atualizar.');
       let r; try { r = await this.env.LOJA_SVC.fetch(new Request('https://loja/api/caixa/' + caminho, { method: metodo, headers: { Authorization: 'Bearer ' + c.chave, 'Content-Type': 'application/json' }, body: corpo && JSON.stringify(corpo) })); } catch (e) { throw new Error('A loja não respondeu. Espere um minuto e tente uma vez.'); }
       const j = await r.json().catch(() => ({}));
-      if (!r.ok) throw new Error(r.status === 401 || r.status === 403 ? 'A loja não aceita mais esta permissão. No Ânima, desligue e ligue ' + nome + ', em Claude, Caixa da Muse, O que a Muse pode fazer.' : (j.erro || 'A loja respondeu ' + r.status + '.'));
+      if (!r.ok) throw new Error(r.status === 401 || r.status === 403 ? 'A loja não aceita mais esta permissão. No Ânima, desligue e ligue ' + nome + ', em Perfil e ajustes, Assistentes, Muse, O que a Muse pode fazer.' : (j.erro || 'A loja respondeu ' + r.status + '.'));
       return j;
     },
     async numeros_loja() { return texto(await this.museNaLoja('loja_numeros', 'GET', 'gestao/resumo')); },
@@ -131,10 +131,10 @@ export default function muse({ json, erro, texto, falhou, hash, idValido }) {
     },
     async museListarFuncoes() {
       const l = [[], []]; for (const x of CF_DA_MUSE) { const d = cfDaMuse(x.id); l[(await this.ligada(x.id)) ? 0 : 1].push({ id: x.id, nome: d.nome, grupo: x.grupo, o_que_faz: d.ajuda }); }
-      return texto({ ligadas: l[0], desligadas: l[1], para_mudar: 'Ligar, só no Ânima, em Claude, Caixa da Muse, O que a Muse pode fazer. Desligar também dá por mudar_funcoes, com a senha.' });
+      return texto({ ligadas: l[0], desligadas: l[1], para_mudar: 'Ligar, só no Ânima, em Perfil e ajustes, Assistentes, Muse, O que a Muse pode fazer. Desligar também dá por mudar_funcoes, com a senha.' });
     },
-    museDesligada: (id) => 'A função ' + cfDaMuse(id).nome + ' está desligada. Só se liga no Ânima, em Claude, Caixa da Muse, O que a Muse pode fazer. Não faça o mesmo por outro caminho.',
-    museLigar(ligar) { const id = (ligar || []).find(cfFuncaoMuse); if (id) throw new Error('Pela conversa, a Muse só desliga. Para ligar ' + cfDaMuse(id).nome + ': no Ânima, em Claude, Caixa da Muse, O que a Muse pode fazer. Nada mudou.'); }
+    museDesligada: (id) => 'A função ' + cfDaMuse(id).nome + ' está desligada. Só se liga no Ânima, em Perfil e ajustes, Assistentes, Muse, O que a Muse pode fazer. Não faça o mesmo por outro caminho.',
+    museLigar(ligar) { const id = (ligar || []).find(cfFuncaoMuse); if (id) throw new Error('Pela conversa, a Muse só desliga. Para ligar ' + cfDaMuse(id).nome + ': no Ânima, em Perfil e ajustes, Assistentes, Muse, O que a Muse pode fazer. Nada mudou.'); }
   };
   return { metodos };
 }

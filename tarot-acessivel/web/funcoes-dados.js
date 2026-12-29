@@ -108,8 +108,8 @@ const cfFuncaoMuse = (id) => CF_DA_MUSE.find((f) => f.id === id);
 const cfDaMuse = (id) => { const f = cfFuncaoMuse(id) || cfFuncao(id), [nome, ajuda] = CF_MUSE[id] || [f.nome, f.ajuda]; return { nome, ajuda }; };
 // As respostas do servidor foram escritas para o Claude: aqui viram as da Muse, só nestas frases, para não mexer no texto de ninguém.
 const CF_FALA_MUSE = [
-  ['Claude, O que o Claude pode fazer', 'Claude, Caixa da Muse, O que a Muse pode fazer'], ['O que o Claude pode fazer', 'O que a Muse pode fazer'],
-  ['Claude, Fichas e consultas', 'Claude, Caixa da Muse'], ['Mandar as fichas dos consulentes', 'Mandar as fichas autorizadas'],
+  ['Perfil e ajustes, Assistentes, Claude, O que o Claude pode fazer', 'Perfil e ajustes, Assistentes, Muse, O que a Muse pode fazer'], ['O que o Claude pode fazer', 'O que a Muse pode fazer'],
+  ['Perfil e ajustes, Assistentes, Claude', 'Perfil e ajustes, Assistentes, Muse'], ['Mandar as fichas dos consulentes', 'Mandar as fichas autorizadas'],
   ['Buscar do Claude', 'Buscar da Muse'], ['Revisar com o Claude', 'Revisar com a Muse'], ['Deixar o Claude publicar respostas', 'Deixar a Muse publicar respostas'],
   ['Deixar disponível no Claude', 'Deixar disponível na Muse'], ['deixado disponível no Claude', 'deixado disponível na Muse'], ['criadas pelo Claude', 'criadas pela Muse']
 ];

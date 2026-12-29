@@ -370,7 +370,7 @@ const GA_OPS = {
 /** De que consulta fala um pedido, ou vazio se não é de consulta. */
 const gaDaConsulta = (p) => (/^consulta\./.test(p.op) ? p.alvo : /^item\./.test(p.op) ? p.consulta : '');
 /** De onde vêm os pedidos. A caixa da Muse tem a sua (conector-muse.js): pode(p) devolve o motivo se o pedido não pode entrar. */
-const GA_CLAUDE = { k: () => fcCofre().k, ligada: (id) => fnLigada(id), pedir: (...a) => cnPedir(...a), sincronizar: () => fnSincronizar(), pode: () => '', onde: 'Claude, O que o Claude pode fazer' };
+const GA_CLAUDE = { k: () => fcCofre().k, ligada: (id) => fnLigada(id), pedir: (...a) => cnPedir(...a), sincronizar: () => fnSincronizar(), pode: () => '', onde: 'Perfil e ajustes, Assistentes, Claude, O que o Claude pode fazer' };
 /** Aplica os pedidos, um a um. Devolve as frases do que aconteceu. */
 async function gaReceberPedidos(l, caixa = GA_CLAUDE) {
   if (l.length) await caixa.sincronizar().catch(() => {}); // a função pode ter sido ligada ou desligada na conversa
@@ -406,8 +406,8 @@ async function gaReceberPedidos(l, caixa = GA_CLAUDE) {
 }
 
 // ---------------------------------------------------------------- a caixa do envio e a tela inicial
-const mostrarFichasAntesGerir = PREPARAR['claude-fichas'];
-PREPARAR['claude-fichas'] = () => { mostrarFichasAntesGerir(); $('fc-retrato').checked = gaVai(); };
+const mostrarFichasAntesGerir = PREPARAR.claude;
+PREPARAR.claude = () => { mostrarFichasAntesGerir(); $('fc-retrato').checked = gaVai(); };
 $('fc-retrato').onchange = async () => {
   const quer = $('fc-retrato').checked, por = (v) => { const t = guardado(GA_MANDAR, {}); if (v) t[perfilId] = true; else delete t[perfilId]; guardar(GA_MANDAR, t); }, desfazer = (t) => { $('fc-retrato').checked = !quer; falar(t, true); };
   if (quer && !fcCofre()) { desfazer('Crie a senha primeiro.'); return; }

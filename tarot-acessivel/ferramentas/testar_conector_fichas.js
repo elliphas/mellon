@@ -91,7 +91,7 @@ class Guarda {
 
     // ---- senha e envio
     ok(/Ainda não há senha/.test((await mcp('destrancar', { senha: 'qualquer coisa' })).erro), 'sem senha criada, o Claude é avisado');
-    await tela('claude'); await p.click('#b-claude-fichas'); await p.waitForTimeout(300);
+    await tela('claude'); await p.waitForTimeout(300);
     ok(await p.evaluate(() => !$('fc-mandar').checked && $('fc-partes').hidden && $('fc-destravar').hidden && $('fc-buscar').hidden), 'de fábrica, desligado');
     await fala(/Crie a senha primeiro/, () => p.click('#fc-mandar'));
     ok(await p.evaluate(() => !$('fc-mandar').checked), 'sem senha não liga o envio');
@@ -200,7 +200,7 @@ class Guarda {
 
     // ---- revisão de consulta com senha, troca de senha
     await p.evaluate(() => csAbrirConsulta('q1')); await p.waitForTimeout(600);
-    await fala(/Consulta enviada/, () => p.click('#cc-claude'));
+    await fala(/Consulta enviada/, () => p.click('#cc-ajuda'));
     ok(!/recado antigo/.test(guardadoNoServidor()) && (await mcp('ler_consulta', { consulta_id: 'q1' })).recado === 'recado antigo', 'com senha, a consulta para revisar também vai cifrada');
     await mcp('revisar_consulta', { consulta_id: 'q1', recado: 'recado revisto', pronta: true });
     ok(!/recado revisto/.test(guardadoNoServidor()), 'a revisão fica cifrada');
@@ -234,7 +234,7 @@ class Guarda {
 
     // ---- padrão de jogo
     ok((await mcp('ler_padrao')).definido === false, 'sem padrão, o Claude sabe que não há');
-    await tela('claude'); await p.click('#b-padrao-jogo'); await p.waitForTimeout(400);
+    await tela('config'); await p.click('#b-padrao-jogo'); await p.waitForTimeout(400);
     await p.selectOption('#pj-baralho', 'lenormand'); await p.selectOption('#pj-tiragem', ''); await p.fill('#pj-qtd', '40');
     await fala(/vai de 1 a 36/, () => p.click('#pj-salvar'));
     await p.fill('#pj-qtd', '10'); await p.click('#pj-apoio');

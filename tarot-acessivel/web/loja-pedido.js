@@ -158,7 +158,7 @@ async function lpParaClaude(p, q) {
 }
 /** Manda tudo de uma vez e deixa a frase pronta. Não abre consulta nem pede resultado. */
 async function lpPedir(p) {
-  if (!cnCel() && !fcCofre()) { ir('claude-fichas'); falar('Falta a senha do Claude. Crie aqui, uma vez só, e volte ao pedido.', true); return; }
+  if (!cnCel() && !fcCofre()) { ir('claude'); $('fc-senha').focus(); falar('Falta a senha do Claude. Crie aqui, uma vez só, e volte ao pedido.', true); return; }
   const motivo = lcMotivo(p); if (motivo) throw new Error('Este pedido não vai para o Claude: ' + motivo + '.');
   if (!fnLigada('loja')) {
     if (!(await lcPermitir('loja'))) return;
@@ -170,7 +170,7 @@ async function lpPedir(p) {
   await ljAtualizar(); await lcSincronizar();
   if (!lcVai('loja')) throw new Error('Não mandei: os pedidos da loja foram desligados na conversa. Toque de novo para ligar.');
   const e = await fcEstado(); let trava = '';
-  if (e.bloqueado) trava = ' O conector está bloqueado por senha errada: libere em Claude, Fichas e consultas.';
+  if (e.bloqueado) trava = ' O conector está bloqueado por senha errada: libere em Perfil e ajustes, Assistentes, Claude.';
   else if (!(e.aberto_ate > Date.now() + 300000)) await cnPedir('POST', '/api/cofre/destravar', { k: fcCofre().k, minutos: fcTempo() });
   const frase = 'Leia o pedido ' + lcCurto(p.id) + ' da loja, com as cartas e o cálculo que o Ânima mandou, e escreva a resposta comigo. Quando eu aprovar, guarde como rascunho da loja.', copiou = A.copiarTexto(frase);
   await LJ_TELAS['loja-pedido'](); const b = $('lq-abrir-claude'); if (b) b.focus();
@@ -197,7 +197,7 @@ async function lpTela(p, q, nota) {
   const jogos = aberto && !tem && !outro && !lpQual(p.servico) ? lpJogos(p).map(lpJogo) : [], ruim = jogos.find((j) => j.erro);
   ljPor('lq-jogar', !pode ? [] : [
     outro && aberto && !tem && ljP('Este serviço usa ' + csNomeOraculo(o) + '. Jogue na consulta: o que sair fica guardado lá.'), outro && aberto && consulta('principal'),
-    ruim && ljP(ruim.erro + ' Mude em Claude, Padrão de jogo, ou jogue na consulta, em Mais opções.'),
+    ruim && ljP(ruim.erro + ' Mude em Consultar, Consultas prontas, ou jogue na consulta, em Mais opções.'),
     jogos.length && !ruim && ljP('O seu padrão: ' + jogos.map((j) => j.nome).join(' e ') + '.'),
     jogos.length && !ruim && ljBotao('Jogar o padrão', () => lpJogar(p, q, nota), 'principal')]);
   // mapa e cálculos
@@ -215,20 +215,19 @@ async function lpTela(p, q, nota) {
   $('lq-cartas-t').hidden = !(x || jogos.length || lj.tir.length || (outro && aberto));
   $('lq-cartas-t').textContent = x ? (x.qual === 'calculos' ? 'Cálculo' : 'Mapa') : 'Cartas';
   $('lq-fotos-cx').hidden = !(lj.tir.length || (x && !x.erro && !foi && x.desenhar)); $('lq-fotos').checked = !CFG.lojaSemFotos;
-  // Claude
-  ljPor('lq-claude', lcNoPedido(p)); const daMuse = (await pmNoPedido(p)).concat(muNoPedido(p)); if (telaAtual !== 'loja-pedido' || lj.pedido !== p.id) return; ljPor('lq-muse', daMuse);
+  // Claude e Muse
+  const ajuda = await lcNoPedido(p); if (telaAtual !== 'loja-pedido' || lj.pedido !== p.id) return; ljPor('lq-ajuda', ajuda.flat());
   // o resto
   const semOutra = !(outro && aberto);
-  ljPor('lq-mais', [p.estado === 'novo' && ljBotao('Aceitar o pedido', () => ljFazer({ id: p.id, acao: 'aceitar' })), pode && semOutra && consulta(),
+  ljPor('lq-mais', [p.estado === 'novo' && ljBotao('Aceitar o pedido', () => ljFazer({ id: p.id, acao: 'aceitar' })), pode && semOutra && consulta(), ...lcBuscas(p).mais,
     aberto && ljBotao('Recusar o pedido', async () => { const t = await perguntar('Recusar? ' + (p.servico.preco ? 'Os créditos voltam para ' + nome + '.' : ''), { campo: true, rotulo: 'Motivo, que a pessoa vai ler, se quiser', sim: 'Recusar' }); if (t !== null) await ljFazer({ acao: 'recusar', id: p.id, motivo: t }); }, 'perigo')]);
   $('lq-mais-cx').hidden = !pode && !aberto;
 }
-/** O rascunho que veio do Claude entra sozinho no campo vazio, ou no lugar do rascunho anterior. O que a pessoa escreveu nunca é trocado sem perguntar. */
-function lpPorRascunho(p) {
-  const r = lcRascunho(p), c = $('lq-texto'); if (!r || !r.texto) return;
-  lj.postos = lj.postos || {}; const t = c.value.trim();
-  if (t && t !== r.texto && c.value !== lj.postos[p.id]) return;
-  if (c.value !== r.texto) c.value = r.texto; lj.postos[p.id] = r.texto; lj.doClaude = p.id; lsDoRascunho(p, r.audio);
+/** O rascunho entra sozinho no campo vazio, ou no lugar da versão anterior da mesma assistente. O que a pessoa escreveu, e o que é da outra, nunca é trocado sem perguntar. de: para pôr este, já perguntado. */
+function lpPorRascunho(p, de) {
+  const c = $('lq-texto'), l = lcRascunhos(p).filter((x) => x.texto), v = c.value, posto = lj.postos[p.id] || {};
+  const r = de ? l.find((x) => x.de === de) : !v.trim() ? l.find((x) => x.de === lj.rascDe[p.id]) || l[0] : (v === posto.texto && l.find((x) => x.de === posto.de)) || l.find((x) => x.texto.trim() === v.trim()); if (!r) return;
+  if (c.value !== r.texto) c.value = r.texto; lj.rascDe[p.id] = r.de; lj.postos[p.id] = { de: r.de, texto: r.texto }; lj.doClaude = p.id; lsDoRascunho(p, r.audio);
 }
 
 // ---------------------------------------------------------------- conferir e publicar

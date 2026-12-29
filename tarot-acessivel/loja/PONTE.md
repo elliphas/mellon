@@ -2,7 +2,7 @@
 
 Documentação para a Muse. Versão 1.
 
-**Caminho antigo.** A Muse usa agora a caixa dela no conector (`conector/MUSE.md`), com a chave que começa com `muse_`: ela faz tudo o que a ponte faz, também os números e os relatos. O Ânima não tem mais a tela da ponte: não dá para criar, trocar nem mudar permissões. A chave da ponte, que começa com `ponte_`, só vale para quem já tinha, com as permissões de antes, até tocar em Apagar a chave antiga da ponte, em Claude, Caixa da Muse. Se você ainda usa a ponte, diga a quem atende para criar a caixa. Esta página continua valendo para o que cada resposta quer dizer e para a triagem.
+**Caminho antigo.** A Muse usa agora a caixa dela no conector (`conector/MUSE.md`), com a chave que começa com `muse_`: ela faz tudo o que a ponte faz, também os números e os relatos. O Ânima não tem mais a tela da ponte: não dá para criar, trocar nem mudar permissões. A chave da ponte, que começa com `ponte_`, só vale para quem já tinha, com as permissões de antes, até tocar em Apagar a chave antiga da ponte, em Perfil e ajustes, Assistentes, Muse. Se você ainda usa a ponte, diga a quem atende para criar a caixa. Esta página continua valendo para o que cada resposta quer dizer e para a triagem.
 
 Permissões separadas: `gestao` (números somados da loja), `relatos` (triagem dos problemas que clientes relatam), `apresentacao` (ler os ajustes e propor mudanças), `pedidos` (ler os que esperam resposta), `rascunhos` (sortear cartas, mandar áudio e deixar a resposta para revisão) e `publicar` (mandar a resposta). Valem as que estavam ligadas quando a tela saiu. Nada aqui é dado real: os exemplos são inventados.
 
@@ -21,7 +21,7 @@ Authorization: Bearer SUA_CHAVE
 ```
 
 - Nunca ponha a chave no endereço, numa mensagem, num arquivo nem num registro. No endereço ela não vale.
-- Se a chave aparecer na conversa, avise para apagar no Ânima, em Claude, Caixa da Muse. Não use nem repita a chave.
+- Se a chave aparecer na conversa, avise para apagar no Ânima, em Perfil e ajustes, Assistentes, Muse. Não use nem repita a chave.
 - A chave pode ser apagada a qualquer hora, sem aviso.
 - Ela só serve para as rotas daqui. Não abre o conector do Claude, o aplicativo nem a página de clientes.
 

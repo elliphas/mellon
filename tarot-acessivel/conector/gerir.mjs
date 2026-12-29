@@ -458,7 +458,7 @@ export default function gerir({ montarSorteadas, tituloDeApoio, texto, cabe, nov
       const l = [];
       for (const [ch, v] of await this.st.list({ prefix: 'o:' })) try { l.push({ quando: v.quando, r: await cofreDecifrar(k, v.cif), id: ch.slice(2) }); } catch (e) { /* de outra senha */ }
       l.sort((a, b) => b.quando - a.quando);
-      if (!l.length && precisa !== false) throw new Error('O Ânima ainda não mandou isso para cá. No aparelho: Claude, Fichas e consultas, marcar Mandar também os ajustes, os baralhos, os materiais e as tiragens guardadas.');
+      if (!l.length && precisa !== false) throw new Error('O Ânima ainda não mandou isso para cá. No aparelho: Perfil e ajustes, Assistentes, Claude, marcar Mandar também os ajustes, os baralhos, os materiais e as tiragens guardadas.');
       return l.length ? Object.assign(l[0].r, { perfil: l[0].id, de: (l[0].r.nome_perfil ? l[0].r.nome_perfil + ', ' : '') + agoraBR(l[0].quando) }) : null;
     },
     achar(l, id, oque) { const x = (l || []).find((y) => y.id === id); if (!x) throw new Error('Não achei ' + oque + '. Use acao listar.'); return x; },
@@ -624,7 +624,7 @@ export default function gerir({ montarSorteadas, tituloDeApoio, texto, cabe, nov
       const k = await this.exigirAberto(), r = await this.retrato(k, false), tem = (r && r.ajustes) || {};
       if (a.acao === 'ler') {
         const b = cofreNormal(a.busca), l = CF_AJUSTES.filter((x) => !b || cofreNormal(x.id + ' ' + x.nome + ' ' + x.grupo).includes(b));
-        return texto(Object.assign({ ajustes: l.map((x) => ({ id: x.id, nome: x.nome, grupo: x.grupo, agora: x.id in tem ? tem[x.id] : undefined, aceita: cfAjusteTipo(x.tipo) })), aviso: r ? 'O que vem sem "agora" está no padrão do app.' : 'O Ânima não mandou os valores de agora. Para mandar: Claude, Fichas e consultas, no aparelho.' }, await this.espera(k, (p) => p.funcao === 'ajustes')));
+        return texto(Object.assign({ ajustes: l.map((x) => ({ id: x.id, nome: x.nome, grupo: x.grupo, agora: x.id in tem ? tem[x.id] : undefined, aceita: cfAjusteTipo(x.tipo) })), aviso: r ? 'O que vem sem "agora" está no padrão do app.' : 'O Ânima não mandou os valores de agora. Para mandar: Perfil e ajustes, Assistentes, Claude, no aparelho.' }, await this.espera(k, (p) => p.funcao === 'ajustes')));
       }
       if (a.acao !== 'mudar') throw new Error('acao: ler ou mudar.');
       const v = {}, antes = {}, nomes = {};

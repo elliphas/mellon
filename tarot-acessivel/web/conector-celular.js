@@ -165,7 +165,7 @@ cxBotao('cx-guardar', async () => {
   if (!s) { recusar('Escreva a senha criada no celular.'); return; }
   try {
     const e = await fcEstado();
-    if (!e.existe) { recusar('O celular ainda não criou a senha. Crie lá, em Claude, Fichas e consultas.'); return; }
+    if (!e.existe) { recusar('O celular ainda não criou a senha. Crie lá, em Perfil e ajustes, Assistentes, Claude.'); return; }
     if (!e.sal) { recusar('O servidor do conector ainda não sabe conferir a senha digitada aqui. Volte ao conector deste computador e use Pedir ao celular.'); return; }
     const k = await cofreDerivar(s, e.sal);
     if (!(await cxConfere(c.chave, k))) { recusar('A senha não é essa. Nada mudou.'); return; }

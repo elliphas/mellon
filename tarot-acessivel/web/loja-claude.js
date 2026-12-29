@@ -2,9 +2,9 @@
 //
 // Regras:
 //   Publicar pela conversa: função 'loja_publicar', à parte. O app cria na loja uma credencial que só publica resposta em pedido sem resposta, e a revoga ao desligar. A chave do app nunca sai daqui.
-//   Desligado de fábrica (função 'loja', em Claude, O que o Claude pode fazer) e só se liga aqui, com pergunta. Sem senha do cofre, nada vai.
+//   Desligado de fábrica (função 'loja', em Perfil e ajustes, Assistentes, Claude, O que o Claude pode fazer) e só se liga aqui, com pergunta. Sem senha do cofre, nada vai.
 //   Vão só os pedidos sem resposta: código curto, nome, serviço, texto da pergunta (ou a anotação, se veio por áudio), datas e prazo.
-//   Depois de Pedir o texto ao Claude, no pedido, vão também as cartas que saíram e o cálculo, só com signos, casas e aspectos (loja-pedido.js).
+//   Depois de Ajuda para escrever, no pedido, vão também as cartas que saíram e o cálculo, só com signos, casas e aspectos (loja-pedido.js).
 //   Não vão: áudio, contexto, dados de nascimento, contato, créditos, pagamento, chaves nem links.
 //   Fica de fora quem ainda não aceitou o texto de privacidade que fala do Claude, e quem está em "Nunca mandar esta ficha".
 //   Vai tudo numa lista só, cifrada com a senha do cofre: o que saiu da lista some do servidor no envio seguinte.
@@ -55,7 +55,7 @@ async function lcMontar() {
   for (const p of vao) {
     const q = await ljAbrirSelo('p' + p.id + p.cif.slice(-12), p.cif), nota = p.nota && await ljAbrirSelo('n' + p.nota.slice(-20), p.nota);
     const so = lcSoNoApp(p, q, nota);
-    const jogo = lpPediu(p) ? await lpParaClaude(p, q) : undefined; // só depois de Pedir o texto ao Claude
+    const jogo = lpPediu(p) ? await lpParaClaude(p, q) : undefined; // só depois de pedir ajuda ao Claude
     pedidos.push({ id: lcCurto(p.id), nome: ljNome(p.cid), servico: p.servico.nome, situacao: LJ_ESTADO[p.estado], pergunta: (p.voz ? nota && nota.texto : q && q.pergunta) || '', veio_por_audio: p.voz ? true : undefined, pedido_em: fcDataHora(p.criado), prazo: fcDataHora(p.prazo), so_no_app: so.length ? so : undefined, jogo });
   }
   return { pedidos, fora_daqui: abertos.length - pedidos.length };
@@ -102,12 +102,12 @@ function lcQuieto() {
 /** Pergunta antes de ligar. Devolve falso se não dá ou se a pessoa não quis. */
 async function lcPermitir(id) {
   if (cnCel()) { falar('A loja não se liga ao Claude por este computador: ' + CN_CEL_SO_LA + '.', true); return false; }
-  if (!fcCofre()) { falar('Crie a senha primeiro, em Claude, Fichas e consultas.', true); return false; }
+  if (!fcCofre()) { falar('Crie a senha primeiro, em Perfil e ajustes, Assistentes, Claude.', true); return false; }
   if (!ljEu()) { falar('Ligue a loja primeiro, em Loja, na tela inicial.', true); return false; }
   if (id === 'loja_publicar' && !fnLigada('loja')) { falar('Ligue antes Pedidos da loja, na caixa dela.', true); return false; }
   if (id === 'loja_publicar') return !!(await perguntar('Deixar o Claude publicar respostas na loja? Com isto, a resposta que você aprovar na conversa vai direto para a página da pessoa, e os créditos do pedido são gastos. Não dá para desfazer o que a pessoa já leu. O risco: quem estiver na sua conversa com o Claude, com as fichas destravadas, consegue publicar em seu nome. A permissão fica no conector, cifrada com a sua senha, e só publica em pedido sem resposta: não aprova pagamento, não mexe em saldo, devolução nem na loja. Desligar aqui revoga na hora.', { sim: 'Deixar publicar' }));
   if (id === 'loja_ajustes') return !!(await perguntar('Deixar o Claude editar a loja? Vão ao conector, cifrados com a sua senha, os serviços, os preços, os pacotes, os cupons, as perguntas frequentes, os textos, os prazos e as cores. O Claude propõe a mudança, e ela só entra na loja quando você buscar aqui. Não vão clientes, pedidos, saldos, chave Pix nem o token do bot.', { sim: 'Ligar' }));
-  return !!(await perguntar('Mandar ao conector os pedidos da loja sem resposta? A pergunta do cliente passa a ficar no conector, cifrada com a sua senha, e o Claude a lê quando estiver destravado. Vão também o nome, o serviço e o prazo. As cartas e o cálculo, só com signos, casas e aspectos, vão quando você tocar em Pedir o texto ao Claude, no pedido. Data, hora e cidade de nascimento não vão. São dados de outras pessoas, e o que o Claude ler fica no histórico da conversa.', { sim: 'Ligar' }));
+  return !!(await perguntar('Mandar ao conector os pedidos da loja sem resposta? A pergunta do cliente passa a ficar no conector, cifrada com a sua senha, e o Claude a lê quando estiver destravado. Vão também o nome, o serviço e o prazo. As cartas e o cálculo, só com signos, casas e aspectos, vão quando você tocar em Ajuda para escrever, no pedido. Data, hora e cidade de nascimento não vão. São dados de outras pessoas, e o que o Claude ler fica no histórico da conversa.', { sim: 'Ligar' }));
 }
 /** Depois de mudar a função: manda ou tira na hora, e diz se não deu. */
 const LC_FALA = { loja: ['Os pedidos sem resposta já estão no conector.', 'Os pedidos saíram do conector.'], loja_ajustes: ['Os ajustes da loja já estão no conector.', 'Os ajustes saíram do conector.'], loja_publicar: ['O Claude já pode publicar, com o seu sim na conversa.', 'A permissão foi revogada.'] };
@@ -122,16 +122,23 @@ async function lcMudou(id, sim) {
 }
 
 // ---------------------------------------------------------------- o rascunho que veio da conversa
-// Guarda também o que a Muse deixou, com de: 'muse', depois que a pessoa toca em Revisar (loja-muse.js).
+// Um por assistente: {código curto: {claude: {texto, tiragens, quando}, muse: {..., audio}}}. Até a 1.81 era um só, {texto, ..., de: 'muse'}, e um apagava o outro: esse formato ainda se lê.
+Object.assign(lj, { rascDe: {}, postos: {}, pediuMuse: {} }); // de quem é o que está no campo, o texto que foi posto lá e o que já se pediu à Muse
 const lcDe = (r) => (r && r.de === 'muse' ? 'da Muse' : 'do Claude');
-const lcRascunho = (p) => (lcAberto(p) ? guardado(LC_RASC, {})[lcCurto(p.id)] || null : null);
-function lcTirarRascunho(id) { const t = guardado(LC_RASC, {}); if (!(lcCurto(id) in t)) return; delete t[lcCurto(id)]; guardar(LC_RASC, t); }
+const lcGuardados = () => Object.fromEntries(Object.entries(guardado(LC_RASC, {})).map(([id, x]) => [id, x && typeof x.texto === 'string' ? { [x.de === 'muse' ? 'muse' : 'claude']: x } : x || {}]));
+/** Os rascunhos deste pedido, o mais novo antes. */
+const lcRascunhos = (p) => (lcAberto(p) ? Object.entries(lcGuardados()[lcCurto(p.id)] || {}).map(([de, r]) => Object.assign({}, r, { de })).sort((a, b) => b.quando - a.quando) : []);
+/** O que está no campo de resposta ou, se ainda não há nenhum, o mais novo. */
+const lcRascunho = (p) => { const l = lcRascunhos(p); return l.find((r) => r.de === lj.rascDe[p.id]) || l[0] || null; };
+function lcGuardarRascunho(curto, de, r) { const t = lcGuardados(); t[curto] = Object.assign({}, t[curto], { [de]: r }); guardar(LC_RASC, t); }
+/** Sem dizer de quem, tira os dois. */
+function lcTirarRascunho(id, de) { const t = lcGuardados(), c = lcCurto(id); if (!t[c]) return; if (de) delete t[c][de]; if (!de || !Object.keys(t[c]).length) delete t[c]; guardar(LC_RASC, t); }
 /** Guarda só aqui. Nada vai para a loja nem para o cliente. */
 GA_OPS['loja.rascunho'] = async (p) => {
   const x = lj.dados && lj.dados.pedidos.find((y) => lcCurto(y.id) === p.alvo);
   if (x && !lcAberto(x)) gaFalta('esse pedido já está ' + LJ_ESTADO[x.estado]);
   const tiragens = (Array.isArray(p.valores.tiragens) ? p.valores.tiragens : []).filter((t) => t && t.id && Array.isArray(t.cartas) && t.cartas.length), q = p.valores.consulta_id && consultas.find((y) => y.id === p.valores.consulta_id);
-  guardar(LC_RASC, Object.assign(guardado(LC_RASC, {}), { [p.alvo]: { texto: String(p.valores.texto || ''), tiragens, quando: Date.now(), de: p.deMuse ? 'muse' : undefined, audio: p.deMuse && p.valores.audio ? String(p.valores.audio) : undefined } }));
+  lcGuardarRascunho(p.alvo, p.deMuse ? 'muse' : 'claude', { texto: String(p.valores.texto || ''), tiragens, quando: Date.now(), audio: p.deMuse && p.valores.audio ? String(p.valores.audio) : undefined });
   if (x && q && !q.loja && !ljConsultaDe(x)) { q.loja = x.id; q.lojaPedidos = [x.id]; csSalvarQ(); } // Abrir a consulta, no pedido, leva à que o Claude criou
   return 'feito';
 };
@@ -157,27 +164,57 @@ GA_OPS['loja.mudar'] = async (p) => {
   return 'feito';
 };
 $('lj-claude').onclick = () => fcBuscar();
-/** A parte do Claude na tela de um pedido: pedir, buscar e o rascunho que veio. */
-function lcNoPedido(p) {
-  if (!lcAberto(p)) return [];
-  const r = lcRascunho(p), motivo = lcMotivo(p), pediu = lpPediu(p) && lcVai('loja'), nome = ljNome(p.cid), noCampo = r && $('lq-texto').value === r.texto, x = lpQual(p.servico);
-  const pedir = !motivo && ljBotao('Pedir o texto ao Claude', () => lpPedir(p), r || pediu ? '' : 'principal'), abrir = pediu && !r && ljBotao('Abrir o Claude', lpAbrirClaude, 'principal');
-  if (pedir) pedir.setAttribute('aria-describedby', 'lq-claude-d'); if (abrir) abrir.id = 'lq-abrir-claude';
-  return [motivo && ljP('Este pedido não vai para o Claude: ' + motivo + '.'), pedir,
-    pedir && ljEl('p', { id: 'lq-claude-d', classe: 'ajuda' }, (pediu ? 'Já foi: o que mudar aqui vai sozinho. ' : '') + 'Vão a pergunta, o nome, o serviço, o prazo' + (x ? (ljClienteDe(p.cid).privacidade >= LJ_PRIVACIDADE_CALCULO ? ' e o cálculo, só com ' + (x === 'calculos' ? 'os números' : 'signos, casas e aspectos') : '. O cálculo ainda não vai: ' + nome + ' precisa aceitar o texto novo sobre o uso dos dados, que a página mostra ao abrir') : ' e as cartas que saíram') + '. Data, hora e cidade de nascimento, contato e contexto não vão. O conector fica destravado por ' + fcTempoFala() + '.'), abrir,
-    !motivo && fcCofre() && fnLigada('loja') && ljBotao(FC_BUSCAR, async () => {
-      const antes = r ? r.quando : 0; await fcBuscar(); if (telaAtual !== 'loja-pedido' || lj.pedido !== p.id) return;
-      await LJ_TELAS['loja-pedido'](); const n = lcRascunho(p); if (n && n.quando !== antes && $('lq-texto').value === n.texto) $('lq-texto').focus();
-    }, pediu && !r ? 'principal' : ''),
-    r && ljP(noCampo ? 'O rascunho ' + lcDe(r) + ' está no campo de resposta' + (r.tiragens && r.tiragens.length ? ', com ' + csPlural(r.tiragens.length, 'tiragem', 'tiragens') : '') + '. Só você vê. Nada vai para ' + nome + ' antes de você publicar.' : 'Há um rascunho ' + lcDe(r) + ' diferente do que está no campo. Só você vê.'), r && !noCampo && ljP(r.texto, 'texto-loja'),
-    r && !noCampo && ljBotao('Revisar o rascunho ' + lcDe(r), async () => {
-      const c = $('lq-texto');
-      if (c.value.trim() && !(await perguntar('O campo de resposta já tem um texto. Trocar pelo rascunho ' + lcDe(r) + '?', { sim: 'Trocar' }))) return;
-      c.value = r.texto; lpPorRascunho(p); await LJ_TELAS['loja-pedido'](); const n = lj.tir.length; (n ? $('lq-tiragens-d') : c).focus(); falar(n ? 'O rascunho está no campo de resposta, com ' + csPlural(n, 'tiragem', 'tiragens') + '. Leia, mude o que quiser e publique.' : 'O rascunho está no campo de resposta. Leia, mude o que quiser e publique.');
-    }, 'principal'),
-    r && ljBotao('Apagar o rascunho ' + lcDe(r), async () => { if (!(await perguntar('Apagar o rascunho ' + lcDe(r) + '?', { sim: 'Apagar' }))) return; if ($('lq-texto').value === r.texto) $('lq-texto').value = ''; lcTirarRascunho(p.id); if (lj.doClaude === p.id) lj.doClaude = ''; lj.tirDe = ''; await LJ_TELAS['loja-pedido'](); falar('Apagado.'); })];
+/** Quem pode escrever a resposta deste pedido: {claude, muse}, cada um pronto ou não, e por que não. */
+function lcQuem(p) {
+  const claude = lcMotivo(p), le = muLojaVai('loja') || pmTem('pedidos'), muse = le ? pmMotivo(p) : '';
+  return { claude: !claude, clPronto: !claude && !!fcCofre(), clMotivo: claude, muse: le && !muse, muMotivo: muse };
 }
-/** A resposta deste pedido já foi para a loja: o rascunho do Claude que estava no campo cumpriu o papel. */
-function lcUsado(id) { if (lj.doClaude === id) { lcTirarRascunho(id); lj.doClaude = ''; } }
-
-lcQuieto();
+/** Um botão só para as duas: se só uma está pronta, vai direto; se as duas estão, pergunta. */
+async function lcAjuda(p) {
+  const q = lcQuem(p), nome = ljNome(p.cid);
+  const quem = q.muse && q.clPronto ? await perguntar('Pedir ajuda a quem? O Claude recebe a pergunta, o nome, o serviço, o prazo, ' + (lpQual(p.servico) ? 'o cálculo sem data nem cidade' : 'as cartas que saíram') + '. A Muse lê o mesmo na caixa dela, sem o cálculo, e o que ela ler fica também com a Meta. Nada vai para ' + nome + ' antes de você publicar.', { entre: [['claude', 'Claude'], ['muse', 'Muse']] }) : q.muse ? 'muse' : 'claude';
+  if (quem === 'muse') await muPedirTexto(p); else if (quem) await lpPedir(p);
+}
+const lcRefazer = async (p) => { if (telaAtual !== 'loja-pedido' || lj.pedido !== p.id) return false; await LJ_TELAS['loja-pedido'](); return true; };
+/** Os botões de buscar deste pedido: {aqui, mais}. Quando as duas estão prontas e nada foi pedido, ficam em Mais opções. */
+function lcBuscas(p) {
+  if (!lcAberto(p)) return { aqui: [], mais: [] };
+  const q = lcQuem(p), l = [], juntas = q.clPronto && fnLigada('loja') && muLojaVai('loja') && q.muse, aqui = [], mais = [];
+  const por = (de, rotulo, buscar, pediu) => { const tem = lcRascunhos(p).some((r) => r.de === de); l.push([ljBotao(rotulo, async () => {
+    const antes = (lcRascunhos(p).find((r) => r.de === de) || {}).quando || 0; await buscar(); if (!(await lcRefazer(p))) return;
+    const n = lcRascunhos(p).find((r) => r.de === de); if (n && n.quando !== antes && $('lq-texto').value === n.texto) $('lq-texto').focus();
+  }, pediu && !tem ? 'principal' : ''), pediu]); };
+  if (q.clPronto && fnLigada('loja')) por('claude', FC_BUSCAR, fcBuscar, lpPediu(p) && lcVai('loja'));
+  if (muLojaVai('loja') && q.muse) por('muse', MU_BUSCAR, muBuscar, !!lj.pediuMuse[p.id]);
+  l.forEach(([b, pediu]) => (pediu || !juntas ? aqui : mais).push(b));
+  return { aqui, mais };
+}
+/** A ajuda para escrever e os rascunhos que vieram, um por assistente, na tela de um pedido. */
+async function lcNoPedido(p) {
+  if (!lcAberto(p)) return [];
+  const q = lcQuem(p), nome = ljNome(p.cid), x = lpQual(p.servico), pediu = lpPediu(p) && lcVai('loja'), l = lcRascunhos(p), daPonte = await pmNoPedido(p), tem = l.length || daPonte.length;
+  const pedir = (q.claude || q.muse) && ljBotao('Ajuda para escrever', () => lcAjuda(p), tem || pediu || lj.pediuMuse[p.id] ? '' : 'principal'), abrir = pediu && !l.some((r) => r.de === 'claude') && ljBotao('Abrir o Claude', lpAbrirClaude, 'principal');
+  if (pedir) { pedir.id = 'lq-ajudar'; pedir.setAttribute('aria-describedby', 'lq-ajudar-d'); } if (abrir) abrir.id = 'lq-abrir-claude';
+  const doClaude = 'Vão a pergunta, o nome, o serviço, o prazo' + (x ? (ljClienteDe(p.cid).privacidade >= LJ_PRIVACIDADE_CALCULO ? ' e o cálculo, só com ' + (x === 'calculos' ? 'os números' : 'signos, casas e aspectos') : '. O cálculo ainda não vai: ' + nome + ' precisa aceitar o texto novo sobre o uso dos dados, que a página mostra ao abrir') : ' e as cartas que saíram') + '. Data, hora e cidade de nascimento, contato e contexto não vão. O conector fica destravado por ' + fcTempoFala() + '.';
+  return [q.clMotivo && ljP('Este pedido não vai para o Claude: ' + q.clMotivo + '.'), q.muMotivo && ljP('Este pedido não vai para a Muse: ' + q.muMotivo + '.'), pedir,
+    pedir && ljEl('p', { id: 'lq-ajudar-d', classe: 'ajuda' }, (q.muse && q.clPronto ? 'Pergunto se é ao Claude ou à Muse. ' : q.muse ? 'Pede o texto à Muse. O que ela ler fica também com a Meta. ' : 'Pede o texto ao Claude. ') + (pediu ? 'Ao Claude já foi: o que mudar aqui vai sozinho. ' : '') + (q.claude && (q.clPronto || !q.muse) ? doClaude : '')), abrir, lcBuscas(p).aqui,
+    l.map((r) => lcRascunhoNaTela(p, r)), daPonte];
+}
+function lcRascunhoNaTela(p, r) {
+  const noCampo = lj.rascDe[p.id] === r.de && $('lq-texto').value === r.texto;
+  return [ljEl('h4', {}, 'Rascunho ' + lcDe(r)),
+    ljP(noCampo ? 'O rascunho ' + lcDe(r) + ' está no campo de resposta' + (r.tiragens && r.tiragens.length ? ', com ' + csPlural(r.tiragens.length, 'tiragem', 'tiragens') : '') + '. Só você vê. Nada vai para ' + ljNome(p.cid) + ' antes de você publicar.' : 'Há um rascunho ' + lcDe(r) + ' diferente do que está no campo. Só você vê.'), !noCampo && ljP(r.texto, 'texto-loja'),
+    !noCampo && ljBotao('Revisar o rascunho ' + lcDe(r), () => lcUsar(p, r)),
+    ljBotao('Apagar o rascunho ' + lcDe(r), async () => { if (!(await perguntar('Apagar o rascunho ' + lcDe(r) + '?', { sim: 'Apagar' }))) return; if (noCampo) lcSoltar(p); lcTirarRascunho(p.id, r.de); await LJ_TELAS['loja-pedido'](); falar('Apagado.'); })];
+}
+/** O que o rascunho pôs na tela sai: o texto, as tiragens e o áudio da Muse. */
+function lcSoltar(p) { $('lq-texto').value = ''; lj.textos[p.id] = ''; delete lj.rascDe[p.id]; delete lj.postos[p.id]; if (lj.doClaude === p.id) lj.doClaude = ''; lj.tirDe = ''; const s = lsVai(p); if (s && s.muse) lsTirar(p); }
+/** Põe o rascunho no campo. O que você escreveu só sai depois de perguntar; o rascunho da outra assistente continua guardado. */
+async function lcUsar(p, r) {
+  const c = $('lq-texto'), posto = lj.postos[p.id], meu = c.value.trim() && !(posto && c.value === posto.texto && lcRascunhos(p).some((x) => x.de === posto.de && x.texto === posto.texto));
+  if (meu && !(await perguntar('O campo de resposta já tem um texto. Trocar pelo rascunho ' + lcDe(r) + '?', { sim: 'Trocar' }))) return false;
+  lcSoltar(p); lpPorRascunho(p, r.de); await LJ_TELAS['loja-pedido']();
+  const n = lj.tir.length; (n ? $('lq-tiragens-d') : c).focus(); falar('O rascunho está no campo de resposta' + (n ? ', com ' + csPlural(n, 'tiragem', 'tiragens') : '') + '. Leia, mude o que quiser e publique.'); return true;
+}
+/** A resposta deste pedido já foi para a loja: o rascunho que estava no campo cumpriu o papel. */
+function lcUsado(id) { if (lj.doClaude === id) { lcTirarRascunho(id, lj.rascDe[id]); lj.doClaude = ''; } delete lj.rascDe[id]; delete lj.postos[id]; }

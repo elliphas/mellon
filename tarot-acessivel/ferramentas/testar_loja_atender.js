@@ -26,10 +26,9 @@ const ok = (c, nome, extra) => { assert(c, nome + (extra === undefined ? '' : ':
     const dizer = async (nome, o) => { const r = await mcp(nome, o); assert(r.codigo, JSON.stringify(r)); return [r, await mcp(nome, Object.assign({ confirmar: r.codigo }, o))]; }, curto = (x) => x.slice(0, 6), guardado = () => JSON.stringify([...t.guarda.m].filter(([, v]) => !(v && v.byteLength !== undefined)));
 
     // ---- a tela inicial e a tela do Claude
-    ok(await p.isVisible('#b-inicio-loja') && await p.isVisible('#b-claude') && await p.innerText('#b-inicio-loja') === 'Loja', 'Loja e Claude estão sempre na tela inicial');
-    await p.click('#b-claude'); await p.waitForTimeout(300); ok(/Fichas e consultas[\s\S]*O que o Claude pode fazer[\s\S]*Padrão de jogo[\s\S]*endereço do conector/.test(await corpo()) && await p.isHidden('#cl-buscar'), 'tudo do Claude num lugar só; sem senha, não há o que buscar'); await a11y('Claude'); await foto(p, 'app-claude');
-    await tela('config'); ok(!/Loja|Claude/.test(await corpo()), 'Perfil e ajustes não repete a Loja nem o Claude'); await tela('ajustes'); ok(!/Claude|Loja/.test(await corpo()), 'nem Ajustes');
-    const nomes = await em(() => ['cl-buscar', 'lj-claude', 'fc-buscar', 'cs-claude-buscar', 'cc-claude-buscar'].map((i) => $(i).textContent).concat(FC_BUSCAR)); ok(new Set(nomes).size === 1 && nomes[0] === 'Buscar do Claude', 'o botão de buscar tem um nome só', nomes);
+    ok(await p.isVisible('#b-inicio-loja') && await p.innerText('#b-inicio-loja') === 'Loja' && !/Claude|Muse/.test(await corpo()), 'a Loja está sempre na tela inicial, e as assistentes não');
+    await tela('config'); ok(/Claude: desligado[\s\S]*Muse: desligada/.test(await corpo()), 'as duas assistentes lado a lado, dizendo que estão desligadas'); await p.click('#b-claude'); await p.waitForTimeout(300); ok(/Buscar[\s\S]*O que pode ler[\s\S]*O que pode fazer[\s\S]*Senha[\s\S]*Ligação[\s\S]*endereço do conector[\s\S]*Apagar/.test(await corpo()) && await p.isHidden('#fc-buscar'), 'tudo do Claude num lugar só; sem senha, não há o que buscar'); await a11y('Claude'); await foto(p, 'app-claude');
+    const nomes = await em(() => ['lj-claude', 'fc-buscar', 'cs-claude-buscar', 'cc-claude-buscar'].map((i) => $(i).textContent).concat(FC_BUSCAR)); ok(new Set(nomes).size === 1 && nomes[0] === 'Buscar do Claude', 'o botão de buscar tem um nome só', nomes);
 
     // ---- o cadastro na página da loja
     await tela('loja'); await p.fill('#lj-token', t.TOKEN); await fala(/Loja ligada/, async () => { await p.click('#lj-ligar'); await sim(); });
@@ -53,10 +52,10 @@ const ok = (c, nome, extra) => { assert(c, nome + (extra === undefined ? '' : ':
     ok((await dela(p1)).estado === 'aceito', 'jogar aceita o pedido');
 
     // ---- pedir o texto ao Claude
-    await b('Pedir o texto ao Claude').click(); await p.waitForTimeout(400); ok(await em(() => telaAtual) === 'claude-fichas', 'sem senha, leva a criar');
+    await b('Ajuda para escrever').click(); await p.waitForTimeout(400); ok(await em(() => telaAtual) === 'claude', 'sem senha, leva a criar');
     await fala(/Senha criada/, async () => { await p.click('#fc-senha'); await sim('lua pedra e rio'); }); await mcp('trancar'); await abrirPedido(p1);
-    await b('Pedir o texto ao Claude').click(); ok(/Pedir o texto ao Claude, no pedido. Data, hora e cidade de nascimento não vão/.test(await dlg()), 'na primeira vez, pergunta antes de ligar'); await p.click('#dlg-nao'); await p.waitForTimeout(300); ok(!st().m.has('j:loja'), 'sem o sim, nada vai');
-    await fala(/Mandei o pedido ao Claude\. A frase está copiada/, async () => { await b('Pedir o texto ao Claude').click(); await sim(); });
+    await b('Ajuda para escrever').click(); ok(/Ajuda para escrever, no pedido. Data, hora e cidade de nascimento não vão/.test(await dlg()), 'na primeira vez, pergunta antes de ligar'); await p.click('#dlg-nao'); await p.waitForTimeout(300); ok(!st().m.has('j:loja'), 'sem o sim, nada vai');
+    await fala(/Mandei o pedido ao Claude\. A frase está copiada/, async () => { await b('Ajuda para escrever').click(); await sim(); });
     ok(await em(() => window.__teste.copiado.includes(lcCurto(lj.pedido))) && await em(() => document.activeElement.id) === 'lq-abrir-claude', 'a frase pronta leva o código, e o foco vai para Abrir o Claude'); await a11y('pedido já no Claude'); await foto(p, 'app-pedido-claude');
     let r = await mcp('pedidos_loja', { acao: 'ler', id: curto(p1) }); ok(r.jogo && r.jogo.tiragens.length === 1 && r.jogo.tiragens[0].cartas.length === 3 && /não sorteie/.test(r.como_responder), 'destravado, o Claude lê a pergunta e as cartas, sem consulta', r);
     ok(!/1990|14:30|Olinda/.test(JSON.stringify(await em(() => lcMontar()))), 'nenhum dado de nascimento vai'); r = (await mcp('pedidos_loja', { acao: 'listar' })).pedidos[0]; ok(r.com_jogo && !r.jogo, 'a lista só diz que há jogo');
@@ -73,7 +72,7 @@ const ok = (c, nome, extra) => { assert(c, nome + (extra === undefined ? '' : ':
     const p2 = await pede('mapa', 80, { pergunta: 'E o trabalho?', nascimento: { nome: 'Íris Inventada da Silva', data: '1990-03-25', hora: '14:30', lugar: 'Olinda PE' } }); await atualizar(); await abrirPedido(p2); await p.waitForSelector('#lq-mapa img', { timeout: 20000 });
     ok(/Sol em Áries/.test(await p.getAttribute('#lq-mapa img', 'alt')) && /Calculado com os dados do pedido/.test(await corpo()) && await p.isChecked('#lq-mapa-vai') && await b('Jogar o padrão').count() === 0, 'o mapa abre calculado, com a roda e a descrição'); await a11y('pedido de mapa'); await foto(p, 'app-pedido-mapa');
     const ler = b(/^Ler Mapa astral/); await ler.click(); ok(await p.isVisible('#lq-mapa-texto') && await ler.getAttribute('aria-expanded') === 'true' && /Leitura/.test(await p.innerText('#lq-mapa-texto')), 'a explicação abre ali mesmo');
-    await fala(/Mandei o pedido/, () => b('Pedir o texto ao Claude').click()); r = await mcp('pedidos_loja', { acao: 'ler', id: curto(p2) }); ok(/Sol em Áries, casa/.test(r.jogo.calculo.texto) && !/1990|março|14|Olinda|Íris|grau/.test(JSON.stringify(r.jogo)), 'ao Claude vão só signos, casas e aspectos', r.jogo);
+    await fala(/Mandei o pedido/, () => b('Ajuda para escrever').click()); r = await mcp('pedidos_loja', { acao: 'ler', id: curto(p2) }); ok(/Sol em Áries, casa/.test(r.jogo.calculo.texto) && !/1990|março|14|Olinda|Íris|grau/.test(JSON.stringify(r.jogo)), 'ao Claude vão só signos, casas e aspectos', r.jogo);
     ok(/imagem da roda.*não vão por aqui/.test(JSON.stringify(await mcp('publicar_resposta_loja', { id: curto(p2), texto: 'x' }))) || /desligada/.test(JSON.stringify(await mcp('publicar_resposta_loja', { id: curto(p2), texto: 'x' }))), 'publicar pela conversa avisa da roda ou está desligado');
     await p.fill('#lq-texto', 'Texto do mapa.'); await p.click('#lq-mapa-vai'); await p.click('#lq-publicar'); d = await dlg(); ok(/Atenção: A imagem da roda do mapa não vai: você desmarcou/.test(d), 'sem a roda, conferir avisa', d); await p.click('#dlg-nao'); await p.waitForTimeout(200); await p.click('#lq-mapa-vai');
     await p.click('#lq-publicar'); d = await dlg(); ok(/Vai: o mapa com a roda; o texto do final\./.test(d) && !/Atenção/.test(d), 'com a roda, não há aviso', d); await fala(/Publicado/, () => p.click('#dlg-sim')); v = await dela(p2);

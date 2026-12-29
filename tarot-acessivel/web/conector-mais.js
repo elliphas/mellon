@@ -164,10 +164,10 @@ async function mmAbrir(tela, desenhar) {
   try { if (await mmSincronizar() && telaAtual === tela && !mmEscrevendo()) { desenhar(); falar('Chegaram mudanças da conversa com o Claude.'); } } catch (e) { /* sem internet: fica o daqui */ }
 }
 const mmEscrevendo = () => { const e = document.activeElement; return !!(e && /^(INPUT|TEXTAREA|SELECT)$/.test(e.tagName)); };
-const mmOnde = () => (cnCel() ? 'Fica só neste computador. Ele usa o conector do celular, e no Claude vale o que está no celular.' : mmVai() ? 'O Claude também vê, quando estiver destravado.' : 'Fica só neste aparelho. Para o Claude ver, marque o envio em Claude, Fichas e consultas.');
+const mmOnde = () => (cnCel() ? 'Fica só neste computador. Ele usa o conector do celular, e no Claude vale o que está no celular.' : mmVai() ? 'O Claude também vê, quando estiver destravado.' : 'Fica só neste aparelho. Para o Claude ver, marque o envio em Perfil e ajustes, Assistentes, Claude.');
 
-const mostrarFichasAntesMais = PREPARAR['claude-fichas'];
-PREPARAR['claude-fichas'] = () => { mostrarFichasAntesMais(); $('fc-memoria').checked = mmVai(); };
+const mostrarFichasAntesMais = PREPARAR.claude;
+PREPARAR.claude = () => { mostrarFichasAntesMais(); $('fc-memoria').checked = mmVai(); };
 $('fc-memoria').onchange = async () => {
   const quer = $('fc-memoria').checked, desfazer = (t) => { $('fc-memoria').checked = !quer; falar(t, true); };
   if (quer && !fcCofre()) { desfazer('Crie a senha primeiro.'); return; }
@@ -382,10 +382,14 @@ PREPARAR.consulentes = () => {
 const prepararBaralhosAntesMais = PREPARAR.baralhos, prepararBaralhoAntesMais = PREPARAR.baralho;
 PREPARAR.baralhos = () => { prepararBaralhosAntesMais(); $('bar-significados').hidden = !fnLigada('significados'); };
 PREPARAR.baralho = () => { prepararBaralhoAntesMais(); $('bd-significados').hidden = !fnLigada('significados'); };
-// a tela Claude: tudo da conversa num lugar só
-PREPARAR.claude = () => { $('b-modelos').hidden = !fnLigada('modelos'); $('cl-buscar').hidden = !fcCofre() && !cnCel(); };
+/** Se já há algo do Claude ligado neste aparelho: senha, consulta ou baralho lá, ou o conector do celular. */
+const clLigado = () => !!(cnCel() || fcCofre() || Object.keys(cnEnviadas()).length || Object.keys(cnBaralhos()).length);
+const prepararClaudeAntesMais = PREPARAR.claude;
+PREPARAR.claude = () => { prepararClaudeAntesMais(); $('cl-estado').textContent = clLigado() ? 'Ligado.' + (cnCel() ? ' Usa o conector do celular.' : '') : 'Desligado: nada foi para o Claude ainda. Para começar, crie a senha e copie o endereço em Ligação.'; };
+const prepararConfigAntesMais = PREPARAR.config;
+PREPARAR.config = () => { if (prepararConfigAntesMais) prepararConfigAntesMais(); $('b-modelos').hidden = !fnLigada('modelos'); $('b-claude').textContent = 'Claude: ' + (clLigado() ? 'ligado' : 'desligado'); $('b-muse').textContent = 'Muse: ' + (muAtiva() ? 'ligada' : 'desligada'); };
 $('b-claude').onclick = () => ir('claude'); $('b-claude-funcoes').onclick = () => ir('aj-conector');
-$('cl-buscar').onclick = () => fcBuscar(); $('cl-abrir').onclick = () => lpAbrirClaude();
+$('cl-abrir').onclick = () => lpAbrirClaude();
 
 // a tela inicial troca em silêncio, no máximo a cada 5 minutos, com quem já criou a senha; o que foi desligado sem internet vai antes
 let maisVez = 0;
