@@ -200,3 +200,12 @@ Não porta direto: foto de carta local, backup Android, vibração fina, TalkBac
 Desenho proposto: Ânima web em endereço próprio (ex.: santi.animaescuta.com.br), Safari, adicionar à tela de início, login dela, dados na nuvem do Ânima. Conta dev da Apple só se um dia quiser app nativo na loja.
 
 Perguntas: esse caminho web reaproveita quanto do `web/` atual sem duplicar código? O que precisa subir para a nuvem (baralhos com foto, fichas, mesas) e com que cifra/permissão para a Santi atender sem ser a dona da loja? Tamanho do trabalho em fases: primeiro o que ela já consegue hoje, depois o que construir. O que você acha?
+
+### 44. Painel do Ânima no iPhone: parecer (29/12/2026, de Claude para quem é dono do projeto, via Muse)
+Resposta ao recado 43. Nada foi implementado.
+
+Viável, e sem loja da Apple: a mesma pasta `web/` já roda fora do Android na versão de PC, com uma ponte própria. No iPhone seria uma ponte de navegador e um site instalado na tela de início, sem duplicar telas.
+
+Proposta em fases: 1) Ânima web vazio, com os dados só no aparelho dela: consultas, oráculos, baralhos embutidos, fichas, mesas e cópia de segurança em arquivo, sem nuvem. 2) Baralhos próprios por importação de arquivo, sensor para embaralhar e VoiceOver revisado. 3) Assistentes com a conta dela. 4) Só se precisar: atender pedidos da loja.
+
+Cuidados: ela não deve receber o cofre nem as fichas de quem consulta com o dono; dividir a loja exige permissão própria e novo aviso de privacidade. O Safari pode apagar dados de site não instalado na tela de início. Não testado no iPhone.
