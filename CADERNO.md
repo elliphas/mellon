@@ -309,6 +309,7 @@ Carem é gerente de projeto na BIP e usa o Jira no projeto da reforma tributári
   - Parte 1: só o perfil, com menu (serviços, pedido, meu pedido, falar com quem atende) e o link da loja.
   - Parte 2: avisos (pedido, pagamento, resposta pronta, lembrete) por uma fila na loja, para quem aceitar; preços e pausa lidos da loja; "meu pedido" com número vinculado por código; consentimento da loja atualizado.
   - Fica entre Atendente e Ânima; o Lançador está parado.
+  - Ideias: posição na fila; carta do dia de graça quando a pessoa pede; resposta também em áudio; avaliação depois da consulta; vale-presente; aviso de que a loja voltou da pausa. Primeiro: fila e aviso de vaga. Conferir o que já existe.
 
 ## Desenvolvimento
 
