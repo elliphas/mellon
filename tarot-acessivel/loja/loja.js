@@ -65,6 +65,8 @@ async function lerJson(req, max) {
 export default {
   async fetch(req, env) {
     const u = new URL(req.url), p = u.pathname;
+    // um endereço só: www e http vão para o https sem www (o 308 mantém o método, e o navegador mantém o que vem depois do #)
+    if (u.hostname.startsWith('www.') || (u.protocol === 'http:' && /\.(br|dev)$/.test(u.hostname))) return Response.redirect('https://' + u.hostname.replace(/^www\./, '') + p + u.search, 308);
     if (Object.prototype.hasOwnProperty.call(PAGINAS, p) && (req.method === 'GET' || req.method === 'HEAD')) {
       const ext = p.includes('.') ? p.split('.').pop() : 'html';
       return new Response(req.method === 'HEAD' ? null : PAGINAS[p], { headers: Object.assign({ 'Content-Type': TIPOS_ARQUIVO[ext], 'Cache-Control': 'no-cache' }, SEGURO, /^\/(c$|previa)/.test(p) ? { 'X-Robots-Tag': 'noindex' } : {}) });
