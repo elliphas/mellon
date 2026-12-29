@@ -469,3 +469,19 @@ Fases 1 (runas) e 6 (I Ching) de `PLANO.md` feitas no código (13/12/2026). Falt
 **Loja ligada ao conector e página do cliente (27/12/2026), conector 1.5.0, 1.67 publicada:**
 
 **Loja (27/12/2026), 1.66 (mandada compilar em 27/12/2026):**
+
+## Arquivado do CONTEXTO.md em 2026-12-29
+
+**Livro de leituras na loja (27/12/2026), 1.67 publicada:**
+
+## Arquivado do CONTEXTO.md em 2026-12-29
+
+**Página da loja acolhedora (27/12/2026), 1.67 publicada:**
+
+## Arquivado do CONTEXTO.md em 2026-12-29
+
+**Pedido da loja numa tela só, telas reorganizadas e cadastro (27/12/2026), 1.70 mandada compilar, conector 1.8.0:**
+
+**Fotos das cartas na resposta da loja e publicar pelo Claude (27/12/2026), 1.69 mandada compilar, conector 1.7.0:**
+
+**Editar a loja pelo Claude (27/12/2026), 1.68 mandada compilar, conector 1.6.0:**

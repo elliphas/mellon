@@ -5,6 +5,30 @@
 // ou, se não houver, a mais nova que existir.
 // Cada item: [texto, aviso]. O aviso diz o que já foi conferido e onde.
 const DIAG_LISTAS = {
+  '1.81': [
+    // MESA-RAD (experimental): ao tirar a mesa, apague esta área também
+    ['Mesas radiônicas completas (experimental)', [
+      ['Ajustes, Experimentos, Mesas radiônicas: ligar e tocar em Abrir as mesas radiônicas. A Mesa do Arcanjo Miguel já está lá, com 27 cartas, e diz o que falta preencher.', 'testado no navegador, com arquivos e movimento de mentira; aparelho, TalkBack e NVDA não testados'],
+      ['Editar esta mesa: mudar nome, descrição, preço, comando, tempo e toques da vibração. Sair e voltar: ficou guardado.', 'testado no navegador, com arquivos e movimento de mentira; aparelho, TalkBack e NVDA não testados'],
+      ['Escolher o desenho da mesa e a imagem de uma carta, e escrever a descrição: o TalkBack lê a sua descrição ao passar pela imagem.', 'testado no navegador, com arquivos e movimento de mentira; aparelho, TalkBack e NVDA não testados'],
+      ['Criar, duplicar, editar e apagar uma mesa. A mesa original não muda quando a cópia muda.', 'testado no navegador, com arquivos e movimento de mentira; aparelho, TalkBack e NVDA não testados'],
+      ['Mandar esta mesa para o WhatsApp e, de lá, abrir o arquivo com o Ânima: entra como mesa nova, com as imagens. Um baralho em arquivo continua entrando como baralho.', 'testado no navegador, com arquivos e movimento de mentira; aparelho, TalkBack e NVDA não testados'],
+      ['Importar um arquivo que não é de mesa, ou com o mesa.json estragado: o aplicativo diz o motivo, e nada muda.', 'testado no navegador, com arquivos e movimento de mentira; aparelho, TalkBack e NVDA não testados'],
+      ['Começar um atendimento com pessoa nova, por nome e data: a ficha aparece em Consulentes. A foto é opcional.', 'testado no navegador, com arquivos e movimento de mentira; aparelho, TalkBack e NVDA não testados'],
+      ['Embaralhar com a mão, pelos dois caminhos: calibra, vibra, você mexe, sente um toque, para, e ele diz as três cartas. Com a mão parada, nada sai.', 'testado no navegador, com arquivos e movimento de mentira; aparelho, TalkBack e NVDA não testados'],
+      ['Medir antes, pelo movimento: pergunta É 50 ou mais, e segue até dar a medida. Escrever a medida também funciona.', 'testado no navegador, com arquivos e movimento de mentira; aparelho, TalkBack e NVDA não testados'],
+      ['Emitir uma carta: o comando é lido inteiro antes da vibração. Proteger vibra uma vez, Limpar duas, Fortalecer três. No fim, uma vibração longa.', 'testado no navegador, com arquivos e movimento de mentira; aparelho, TalkBack e NVDA não testados'],
+      ['Se o comando for cortado pela vibração: aumente o tempo por letra em Leitura do movimento, Ajustes da leitura.', 'testado no navegador, com arquivos e movimento de mentira; aparelho, TalkBack e NVDA não testados'],
+      ['Começar a limpeza de 21 dias, marcar o dia de hoje e anotar. A primeira tela das mesas mostra em que dia está.', 'testado no navegador, com arquivos e movimento de mentira; aparelho, TalkBack e NVDA não testados'],
+      ['Relato para mandar: copiar e colar no WhatsApp. Não leva preço, nascimento, foto nem anotação.', 'testado no navegador, com arquivos e movimento de mentira; aparelho, TalkBack e NVDA não testados'],
+      ['Fazer e restaurar uma cópia de segurança: as mesas voltam, com imagens. Os atendimentos do celular continuam como estavam.', 'testado no navegador, com arquivos e movimento de mentira; aparelho, TalkBack e NVDA não testados']
+    ]],
+    ['Muse: só a caixa (mudou)', [
+      ['Loja, Ajustes da loja: não há mais Ponte da loja. Tudo da Muse fica em Claude, Caixa da Muse.', 'testado no navegador, com servidor local; aparelho, TalkBack e NVDA não testados'],
+      ['Se a chave antiga da ponte ainda vale, a Caixa da Muse diz o que ela pode e mostra um botão só: Apagar a chave antiga da ponte. Ele pergunta antes, diz o que some, e depois o aviso sai e o foco vai para o título.', 'testado no navegador, com servidor local; aparelho, TalkBack e NVDA não testados'],
+      ['O que a Muse pode fazer: a contagem diz quais faltam, com as da loja à parte. Ligar todas não liga as cinco da loja, e a fala diz os nomes. Cada uma se marca na lista.', 'testado no navegador, com servidor local; aparelho, TalkBack e NVDA não testados']
+    ]]
+  ],
   '1.80': [
     ['Áudio na resposta da loja (novo)', [
       ['Loja, um pedido, Áudio da resposta: Gravar um áudio, falar depois de ouvir Pode falar, e Parar a gravação. O foco fica no mesmo botão, e a fala do leitor não entra no começo.', 'testado no navegador, com servidor e microfone de mentira; aparelho, TalkBack, NVDA e iPhone não testados'],

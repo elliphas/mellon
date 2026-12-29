@@ -21,9 +21,6 @@ import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
-import java.util.zip.ZipEntry;
-import java.util.zip.ZipInputStream;
-import java.util.zip.ZipOutputStream;
 
 /**
  * Baralhos feitos no app: files/baralhos/ID/baralho.json (nome e cartas) e ID/CARTA.jpg (foto pronta),
@@ -166,41 +163,33 @@ class Baralhos {
                 File d = pasta(id);
                 if (d == null || !new File(d, "baralho.json").exists()) throw new Exception("baralho não encontrado");
                 String nome = new JSONObject(ler(new File(d, "baralho.json"))).optString("nome", "baralho");
-                String arq = "Baralho " + nome.replaceAll("[\\\\/:*?\"<>|]", "").trim() + ".zip";
-                File pastaSaida = new File(tela.getCacheDir(), "compartilhar");
-                if (!pastaSaida.exists()) pastaSaida.mkdirs();
-                File zip = new File(pastaSaida, arq);
-                try (ZipOutputStream z = new ZipOutputStream(new FileOutputStream(zip))) {
-                    File[] arqs = d.listFiles();
-                    if (arqs != null) for (File f : arqs) {
-                        String n = f.getName();
-                        if (n.endsWith("-orig.jpg") || n.endsWith(".tmp") || n.endsWith(".parcial")) continue;
-                        z.putNextEntry(new ZipEntry(n));
-                        try (InputStream in = new FileInputStream(f)) {
-                            byte[] buf = new byte[1 << 16];
-                            int k;
-                            while ((k = in.read(buf)) > 0) z.write(buf, 0, k);
-                        }
-                        z.closeEntry();
-                    }
-                }
-                if ("guardar".equals(modo)) {
-                    guardarEmDownload(zip, arq);
-                    tela.js("window.baralhoExportado && window.baralhoExportado(true," + JSONObject.quote("Guardei " + arq + " na pasta Download.") + ")");
-                } else {
-                    Uri u = FileProvider.getUriForFile(tela, MainActivity.AUTORIDADE, zip);
-                    Intent i = new Intent(Intent.ACTION_SEND).setType("application/zip").putExtra(Intent.EXTRA_STREAM, u)
-                            .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-                    i.setClipData(android.content.ClipData.newRawUri(arq, u));
-                    tela.runOnUiThread(() -> {
-                        try { tela.startActivity(Intent.createChooser(i, "Mandar o baralho")); } catch (Exception e) { /* nada */ }
-                    });
-                    tela.js("window.baralhoExportado && window.baralhoExportado(true,'')");
-                }
+                String msg = entregar(d, "Baralho " + nome, modo, "Mandar o baralho", (n) -> n.endsWith("-orig.jpg") || n.endsWith(".tmp") || n.endsWith(".parcial") ? null : n);
+                tela.js("window.baralhoExportado && window.baralhoExportado(true," + JSONObject.quote(msg) + ")");
             } catch (Exception e) {
                 tela.js("window.baralhoExportado && window.baralhoExportado(false," + JSONObject.quote(String.valueOf(e.getMessage())) + ")");
             }
         });
+    }
+
+    /** Faz o .zip da pasta e manda ou guarda na pasta Download. Devolve o que falar ("" quando abre o compartilhar). */
+    String entregar(File d, String nome, String modo, String titulo, PacoteZip.Nomes nomes) throws Exception {
+        String arq = nome.replaceAll("[\\\\/:*?\"<>|\\n\\r]", "").trim() + ".zip";
+        File pastaSaida = new File(tela.getCacheDir(), "compartilhar");
+        if (!pastaSaida.exists()) pastaSaida.mkdirs();
+        File zip = new File(pastaSaida, arq);
+        PacoteZip.fazer(d, zip, nomes);
+        if ("guardar".equals(modo)) {
+            guardarEmDownload(zip, arq);
+            return "Guardei " + arq + " na pasta Download.";
+        }
+        Uri u = FileProvider.getUriForFile(tela, MainActivity.AUTORIDADE, zip);
+        Intent i = new Intent(Intent.ACTION_SEND).setType("application/zip").putExtra(Intent.EXTRA_STREAM, u)
+                .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+        i.setClipData(android.content.ClipData.newRawUri(arq, u));
+        tela.runOnUiThread(() -> {
+            try { tela.startActivity(Intent.createChooser(i, titulo)); } catch (Exception e) { /* nada */ }
+        });
+        return "";
     }
 
     void guardarEmDownload(File zip, String nome) throws Exception { guardarEmDownload(zip, nome, "application/zip"); }
@@ -236,33 +225,24 @@ class Baralhos {
             File tmp = new File(raiz, "importando-" + System.currentTimeMillis());
             try {
                 tmp.mkdirs();
-                boolean copiaDeSeguranca = false;
-                long total = 0;
-                try (InputStream in = tela.getContentResolver().openInputStream(u); ZipInputStream z = new ZipInputStream(in)) {
-                    ZipEntry e;
-                    while ((e = z.getNextEntry()) != null) {
-                        if ("copia-anima.json".equals(e.getName())) copiaDeSeguranca = true;
-                        String n = new File(e.getName()).getName();
-                        if (e.isDirectory() || !(n.equals("baralho.json") || n.equals("perfil.json") || n.matches("[a-z0-9-]{1,60}\\.jpg") || n.matches(Perfis.NOME_ARQ))) continue;
-                        try (OutputStream out = new FileOutputStream(new File(tmp, n))) {
-                            byte[] buf = new byte[1 << 16];
-                            int k;
-                            while ((k = z.read(buf)) > 0) {
-                                total += k;
-                                if (total > 300L * 1024 * 1024) throw new Exception("arquivo grande demais");
-                                out.write(buf, 0, k);
-                            }
-                        }
-                    }
-                }
+                boolean[] copiaDeSeguranca = {false};
+                InputStream in = tela.getContentResolver().openInputStream(u);
+                if (in == null) throw new Exception("o Android não abriu o arquivo");
+                PacoteZip.abrir(in, tmp, 300L * 1024 * 1024, 5000, (n) -> {
+                    if (n.equals("copia-anima.json")) copiaDeSeguranca[0] = true;
+                    if (n.equals("baralho.json") || n.equals("perfil.json") || n.matches("[a-z0-9-]{1,60}\\.jpg") || n.matches(Perfis.NOME_ARQ)) return n;
+                    return MesaArquivos.nomeNoZip(n); // MESA-RAD: ao tirar a mesa, devolva null
+                });
                 // um perfil de oraculista (Perfis.exportar) também chega como .zip
                 if (new File(tmp, "perfil.json").exists() && !new File(tmp, "baralho.json").exists()) {
                     tela.perfis.importarPasta(tmp);
                     tela.js("window.baralhoImportado && window.baralhoImportado('','perfil')");
                     return;
                 }
+                // MESA-RAD (experimental): uma mesa radiônica também chega como .zip
+                if (new File(tmp, MesaArquivos.JSON).exists() && !new File(tmp, "baralho.json").exists()) { MesaArquivos.importarPasta(tela, tmp); return; }
                 File j = new File(tmp, "baralho.json");
-                if (!j.exists()) throw new Exception(copiaDeSeguranca ? "este arquivo é uma cópia de segurança. Para usar, vá em Ajustes, Restaurar uma cópia de segurança" : "este arquivo não é um baralho do app Ânima");
+                if (!j.exists()) throw new Exception(copiaDeSeguranca[0] ? "este arquivo é uma cópia de segurança. Para usar, vá em Ajustes, Restaurar uma cópia de segurança" : "este arquivo não é um baralho do app Ânima");
                 JSONObject b = new JSONObject(ler(j));
                 if (b.optJSONArray("cartas") == null) throw new Exception("o baralho veio sem a lista de cartas");
                 String id = "b" + Long.toString(System.currentTimeMillis(), 36);

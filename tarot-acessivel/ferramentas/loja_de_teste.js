@@ -102,4 +102,11 @@ async function montarConector(Guarda, atenderLoja) {
   await new Promise((f) => srv.listen(0, '127.0.0.1', f));
   return { base: 'http://127.0.0.1:' + srv.address().port, caixas, estado, fechar: () => { srv.close(); srv.closeAllConnections(); fs.rmSync(tmp, { recursive: true, force: true }); } };
 }
-module.exports = { montar, montarConector, WEB };
+/** A chave antiga da ponte, como o app a criava antes de a tela sair: p é a página do app, já com a loja ligada. */
+const chaveDaPonte = (p) => p.evaluate(async () => {
+  const chave = 'ponte_' + seloSorte(32), par = guardado(PN_PAR, null) || await seloPar(); guardar(PN_PAR, par); guardar(PN_HA, true);
+  await pnPedir('POST', { fazer: 'chave', resumo: seloHex(await seloResumo('loja-ponte:' + chave)), pub: par.pub, priv: await cofreCifrar(cofreB64(await seloResumo('loja-ponte-selo:' + chave)), par.priv) }); await ljAtualizar(); return chave;
+});
+/** As permissões que a chave antiga tinha. */
+const areasDaPonte = (p, areas) => p.evaluate(async (a) => { const d = await pnPedir('POST', { fazer: 'areas', areas: a }); await ljAtualizar(); await pmSincronizar(); return d.areas; }, areas);
+module.exports = { montar, montarConector, WEB, chaveDaPonte, areasDaPonte };

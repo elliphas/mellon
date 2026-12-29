@@ -35,6 +35,7 @@ class MesaRadionica implements SensorEventListener {
     private boolean cortada = false;
     /** Caminho D, o dedo na tela. Só na thread da interface. */
     private final AreaDedo dedo;
+    private final MesaArquivos mesas;
     // só o fio do sensor mexe daqui para baixo, depois de ligado
     private final float[] a = new float[3];
     private boolean temA;
@@ -44,6 +45,7 @@ class MesaRadionica implements SensorEventListener {
     MesaRadionica(MainActivity tela) {
         this.tela = tela;
         dedo = new AreaDedo(tela);
+        mesas = new MesaArquivos(tela);
         sm = (SensorManager) tela.getSystemService(Context.SENSOR_SERVICE);
         giro = sm == null ? null : sm.getDefaultSensor(Sensor.TYPE_GYROSCOPE);
         acel = sm == null ? null : sm.getDefaultSensor(Sensor.TYPE_ACCELEROMETER);
@@ -122,7 +124,21 @@ class MesaRadionica implements SensorEventListener {
     @Override
     public void onAccuracyChanged(Sensor s, int precisao) { }
 
-    // ---------- Ajustes e testes guardados: um arquivo fora da cópia de segurança (a do app e a do Android) ----------
+    /** Emissão em andamento: a tela não apaga sozinha. */
+    @JavascriptInterface public void acesa(boolean sim) { telaAcesa(sim); }
+
+    // ---------- As mesas (MesaArquivos.java) ----------
+    @JavascriptInterface public String mesaIds() { return mesas.ids(); }
+    @JavascriptInterface public String mesaLer(String id) { return mesas.ler(id); }
+    @JavascriptInterface public boolean mesaSalvar(String id, String json) { return mesas.salvar(id, json); }
+    @JavascriptInterface public boolean mesaApagar(String id) { return mesas.apagar(id); }
+    @JavascriptInterface public boolean mesaDuplicar(String de, String para) { return mesas.duplicar(de, para); }
+    @JavascriptInterface public void mesaExportar(String id, String nome, String modo) { mesas.exportar(id, nome, modo); }
+    @JavascriptInterface public String imagemLer(String id, String nome) { return mesas.imagemLer(id, nome); }
+    @JavascriptInterface public boolean imagemGuardar(String id, String nome, String b64) { return mesas.imagemGuardar(id, nome, b64); }
+    @JavascriptInterface public boolean imagemApagar(String id, String nome) { return mesas.imagemApagar(id, nome); }
+
+    // ---------- Ajustes, testes e atendimentos guardados: um arquivo fora da cópia de segurança (a do app e a do Android) ----------
 
     private File arquivo() { return new File(tela.getNoBackupFilesDir(), "mesa-rad.json"); }
 

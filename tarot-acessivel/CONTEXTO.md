@@ -8,6 +8,19 @@
 - **Planos e testes:** `PLANO.md` (fases dos oráculos); testes do motor do mapa: `node tarot-acessivel/ferramentas/testar_mapa.js` e `testar_sinastria.js`.
 
 ## Estado Atual
+**1.81 mandada compilar (29/12/2026):** mesa radiônica completa (editável, importável) e tela da ponte retirada. Próximo: preencher uma mesa, testar no aparelho e apagar a chave antiga da ponte depois de ligar Números e Relatos na caixa.
+**Mesas radiônicas completas, EXPERIMENTAL (29/12/2026), em código, sem compilar:**
+- Várias mesas editáveis (criar, duplicar, apagar, mandar, importar em `.zip` pelo mesmo caminho dos baralhos), atendimento por ficha do Ânima, cartas escolhidas pelo movimento, medida de 0 a 100, emissão, limpeza de 21 dias e relato. Nomes genéricos; comandos, tempos, preços e desenhos em branco para a pessoa preencher.
+- `web/mesa-rad-dados.js` (modelo, `validar`, formato no topo), `web/mesa-rad-mesas.js` (telas), `MesaRadMotor` em `mesa-rad.js`, `MesaArquivos.java`. `PacoteZip.java` abre e faz os zips de baralho e de mesa, com limites. Para tirar: começo de `mesa-rad.js` e os marcadores `MESA-RAD`.
+- As mesas (`files/mesas-rad`) entram na cópia; atendimentos e fotos das pessoas não. Fora da loja, do conector e do computador.
+- As cartas não são sorteadas: `Embaralhador` tira a ordem das leituras. A medida são perguntas de sim ou não.
+- Teste: `node tarot-acessivel/ferramentas/testar_mesa_rad.js [captura.jpg]`. Não testado: aparelho, TalkBack, compartilhar e cópia no Android; o Java da mesa só passou por checagem de tipos (o zip rodou de verdade no computador).
+- **Próximo Passo:** com ordem de compilar, subir para 1.81 com a linha em `novidades.txt` (o diagnóstico já é a 1.81).
+**Muse só pela caixa (29/12/2026), em código, sem compilar nem publicar:**
+- Saíram a tela e os botões da Ponte da loja (`loja-ponte.js`). As rotas do servidor ficaram. Quem ainda tem chave `ponte_` segue com ela, com as permissões de antes, até Apagar a chave antiga da ponte, na Caixa da Muse (`pnVer`, `pnApagar`, em `loja-muse.js`). O app pergunta à loja se há chave. O par `PN_PAR` fica se a caixa lê relatos.
+- `muse-funcoes`: a contagem diz quais faltam, com as cinco da loja à parte; Ligar todas não liga essas (`muFaltam`).
+- Testes: `testar_loja_muse.js`, `testar_loja_ponte.js`, `testar_conector_muse.js`. Não testado: Cloudflare, Muse, aparelho, TalkBack e NVDA.
+- **Próximo Passo:** vai na 1.81. Depois, na Caixa da Muse, ligar as funções da loja que faltarem e apagar a chave antiga.
 **1.80 mandada compilar (29/12/2026):** áudio na resposta da loja (gravado, de arquivo ou da Muse). Próximo: testar o microfone e a página com TalkBack num pedido de teste.
 **Áudio na resposta da loja (29/12/2026), em código, sem compilar nem publicar:**
 - Vai junto do texto, nunca no lugar. Origens: gravado no pedido, arquivo ou Muse (`POST rascunhos/audio` na ponte, `audio_loja` na caixa). Um por resposta, 5 MB e 10 min (`LJ_MAX.audio`, `audioDur`); MP3, M4A, OGG, WAV (WebM só do app).
@@ -18,7 +31,6 @@
 **1.79 mandada compilar (28/12/2026):** Caixa da Muse com números e relatos (uma chave só) e mesa com o caminho do dedo na tela. Próximo: ligar as duas funções na caixa, desligar a ponte e testar o dedo com TalkBack.
 **Uma chave só para a Muse, e mesa com o dedo na tela (28/12/2026), em código, sem compilar nem publicar:**
 - Caixa da Muse ganhou `loja_numeros` e `loja_relatos` (`numeros_loja`, `relatos_loja`), desligadas de fábrica e só dela (`CF_SO_MUSE`). O conector lê a loja ao vivo por `/api/caixa/` com uma permissão à parte (`caixaMuse` na loja, só o resumo; `muLeitura` no app). Mesma resposta e mesmo tapado da ponte. O par que abre relatos é um só (`PN_PAR`): quem mexer em um lado confere o outro.
-- A ponte continua e pode ser desligada. Nas telas: Caixa da Muse, chave `muse_`; Ponte da loja, chave `ponte_`.
 - Mesa, caminho D: `Dedo` em `mesa-rad-sensor.js` vira as mesmas leituras (1 cm/s vale 1 grau/s; limiares em `FABRICA.dedo`); `AreaDedo.java` é a área. A região de passagem do Android 11 só existe para serviço de acessibilidade, então a área lê o pairar que o TalkBack entrega com o dedo apoiado e, se falhar, o toque duplo com o segundo segurado. Saídas no Java: Voltar, Parar, sair do app e tempo limite (3 min).
 - Testes: `testar_conector_muse.js`, `testar_loja_relatos.js`, `testar_mesa_rad.js`. Não testado: Cloudflare, Muse, aparelho, TalkBack com a área; o Java só passou por checagem de tipos.
 - **Próximo Passo:** com ordem, publicar a loja, depois o conector, depois o app 1.79 com a linha em `novidades.txt` (o diagnóstico já é a 1.79). Ligar Números e Relatos na caixa, ver a Muse ler e desligar a ponte. No Poco, comparar os dois caminhos da mesa.
@@ -72,13 +84,11 @@
 - API só de leitura no Worker da loja: `GET /api/ponte` e `/api/ponte/gestao/resumo` (`loja/ponte.mjs`; para a Muse: `loja/PONTE.md`). Só contagens e somas; de texto, só o nome dos serviços à venda. Desligada de fábrica.
 - Chave própria (`ponte_…`): nasce no app, aparece uma vez, e a loja guarda só o resumo (`ponte`). Sem relação com cofre, conector do Claude nem chave do app. Cai ao revogar, ao tirar a loja do aparelho e ao ativar em outro.
 - Permissão por área em `AREAS` (só `gestao`). 30 chamadas por minuto e 500 por dia. Registro (`ponteReg`): data, ação e resultado, 90 dias, repetição somada por hora.
-- App: `web/loja-ponte.js`, tela `loja-ponte`, em Ajustes da loja.
 - Teste: `node tarot-acessivel/ferramentas/testar_loja_ponte.js [pasta]`. Não testado: Cloudflare, a Muse, aparelho, TalkBack e NVDA.
 - **1.72 mandada compilar (28/12/2026), conector 1.8.0.**
 - **Próximo Passo:** conferir a 1.72 no aparelho; era: subir para 1.72 com a linha em `novidades.txt` (a lista do diagnóstico já é a 1.72) e publicar a loja antes do app. Fases 2 (apresentação) e 3 (pedidos, com novo aceite de privacidade) só com ordem.
 
 **1.71 mandada compilar (27/12/2026), conector 1.8.0:** consertados os quatro achados da revisão (envio pela metade tenta de novo: cálculo, leitura e imagem; data futura recusada ao criar conta; cadastro diz o que falta; novidade e skill). Os 10 testes da loja passaram. A página da pessoa cliente só muda quando a loja for publicada.
-**Pedido da loja numa tela só, telas reorganizadas e cadastro (27/12/2026), 1.70 mandada compilar, conector 1.8.0:**
 - `web/loja-pedido.js` cuida do pedido: Jogar o padrão, mapa, sinastria e numerologia calculados ao abrir, Pedir o texto ao Claude, Buscar do Claude (o texto cai no campo vazio) e Conferir e publicar (diz o que vai e avisa se faltar imagem). Ficha e consulta se preenchem por trás (`ljGarantirConsulta`). Outros oráculos (I Ching, runas de mesa, método europeu) ainda abrem a consulta.
 - Ao Claude vai `jogo` só nos pedidos em que se tocou em Pedir o texto: cartas, ou signos, casas, aspectos e números. Nunca data, hora, cidade nem nomes. O cálculo só vai de quem aceitou a privacidade 3 (`LJ_PRIVACIDADE_CALCULO`). O nascimento que a loja pôs na ficha (`nascLoja`) também não vai pelo envio de fichas.
 - `rascunho_loja` usa as cartas do pedido, sem consulta. `publicar_resposta_loja` avisa que a roda do mapa não vai por lá.
@@ -88,7 +98,6 @@
 - Teste: `node tarot-acessivel/ferramentas/testar_loja_atender.js [pasta]`. Não testado: Cloudflare, claude.ai, Telegram, aparelho, TalkBack e NVDA.
 - **Próximo Passo:** ao mandar compilar, subir a versão do app e a do conector, publicar loja, conector e app nesta ordem, e trocar em `.claude/skills/anima/SKILL.md` os nomes antigos dos botões e caminhos.
 
-**Fotos das cartas na resposta da loja e publicar pelo Claude (27/12/2026), 1.69 mandada compilar, conector 1.7.0:**
 - Item `arquivo` com `foto: true` (`PUT /api/dono/arquivo/…?foto=1`, até 300 KB): não vence, entra na página e no livro. O selo leva título e nomes das cartas. A leitura é um texto com `de` = id da foto; o id sai do pedido e da tiragem (`ljIdFoto`), e a mesma não vai duas vezes. A foto vem de `desenharTiragem(h, true)`, sem o nome da ficha. Anotação nunca vai.
 - App: Tiragens que vão junto, em `#lq-responder` (`web/loja.js`); fonte: o rascunho do Claude ou a consulta ligada ao pedido. `CFG.lojaSemFotos` desliga.
 - Conector: `rascunho_loja` recebe `consulta_id` ou `tiragens`. `publicar_resposta_loja` (função `loja_publicar`, desligada de fábrica, só se liga no app e exige `loja`) publica em duas etapas, com o cofre aberto.
@@ -96,7 +105,6 @@
 - Pelo conector vão as cartas soltas numa foto só, e a página as junta (`juntarCartas` em `cliente.js`).
 - Publicar a loja antes do conector. Teste: `node tarot-acessivel/ferramentas/testar_loja_fotos.js [pasta]` (uns 3 min). Não testado: Cloudflare, claude.ai, Telegram, aparelho, TalkBack e NVDA.
 
-**Editar a loja pelo Claude (27/12/2026), 1.68 mandada compilar, conector 1.6.0:**
 - Função `loja_ajustes` (nasce desligada, só se liga no app). O app manda os ajustes a `PUT /api/loja/ajustes` cifrados, só as chaves de `LJ_REGRAS.paraClaude`: sem Pix, imagens, indicação, boas-vindas em créditos nem cliente.
 - Ferramenta `editar_loja` (`conector/gerir.mjs`), ler e mudar, em duas etapas. O pedido vai por caminhos (`servicos/<id>/preco`); `GA_OPS['loja.mudar']` (`web/loja-claude.js`) lê a loja na hora, compara, confere e publica por `PUT /config`. Botão Buscar mudanças do Claude, em Loja.
 - A conferência saiu de `loja/contas.mjs` para `LJ_REGRAS`, no fim de `web/loja-dados.js`: uma só para loja, app e conector. `loja/preparar.js` corta essa parte da página do cliente, na marca `// ==== REGRAS ====`.
@@ -104,7 +112,6 @@
 - Corrigido junto: desligar pela conversa e religar logo depois não mandava os dados de novo (valia também para os pedidos da loja).
 - Teste: `node tarot-acessivel/ferramentas/testar_loja_editar.js [pasta]`. Não testado: Cloudflare, claude.ai, aparelho, TalkBack e NVDA.
 
-**Página da loja acolhedora (27/12/2026), 1.67 publicada:**
 - Boas-vindas (`saudacao`), textos curtos, explicações em Perguntas frequentes (`faq`, `LJ_FAQ`; `{prazo}`, `{validade}` e `{guardar}` saem dos ajustes). Aviso de gasto e de privacidade continua curto junto do botão; o texto inteiro da privacidade abre ali e em Regras.
 - App: telas `loja-aparencia` (tema, cores, foto, capa, boas-vindas, prévia), `loja-faq` e `loja-avulso`; ícone por serviço em `loja-item`. Cores em `ljPaleta` (`web/loja-dados.js`): ajusta o destaque até 4,5 para 1.
 - Imagens: o app reduz para WebP de até 300 KB, o servidor confere pelo conteúdo (sem SVG), guarda em `img:`/`imq:` e apaga a que ninguém usa. Prévia: `/previa` e `/previa-loja`, com código de 1 hora; nada é mandado.
@@ -112,7 +119,6 @@
 - Loja já configurada recebe tudo pelos padrões, sem perder textos nem preços.
 - Teste: `node tarot-acessivel/ferramentas/testar_loja_aparencia.js [pasta]`. Não testado: Cloudflare, Telegram real, Pix no banco, aparelho, TalkBack e NVDA.
 
-**Livro de leituras na loja (27/12/2026), 1.67 publicada:**
 - Serviço `livro` (tipo `direto`), no lugar do PDF completo: 50 créditos, uma vez, com 10 de volta (`volta`, editável). Entregue na hora: `venderLivro` em `loja/loja.js`; `desfazerLivro` (app, na compra) devolve o preço e tira o crédito de volta.
 - O PDF é montado no aparelho do cliente (`loja/paginas/livro.js`, com `web/pdf-base.js`), porque o servidor não lê as respostas. Texto de verdade, marcado (idioma, títulos, marcadores). Leva a pergunta e o que foi publicado, também antes da compra. Nunca contexto, nascimento, rascunho nem ficha.
 - Arquivo entra só pelo nome. O PDF da consulta publicado pelo app vai com a versão escrita (item de texto com `de`): lê-se na página, entra no livro e fica depois que o PDF vence. PDF publicado antes da 1.67 não tem essa versão: publicar de novo resolve.

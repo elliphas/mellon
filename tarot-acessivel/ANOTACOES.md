@@ -78,3 +78,11 @@ O que mudou em cada versão está em `tarot-acessivel/HISTORICO.md` (fora deste 
 - Testar aqui: `cd pc-tauri && npm install && node construir.mjs`; checar o Rust para Windows com `cd src-tauri && cargo check --target x86_64-pc-windows-msvc` (precisa de `rustup target add x86_64-pc-windows-msvc`). A pasta `pc-tauri/teste/` é um servidor comum com o mesmo `ops.rs` e `wifi.rs` (`cargo build` lá, e `anima-teste BASE WEB PDFJS PORTA`) para abrir a página no Chromium do Playwright com `addInitScript(gerado/ponte.js)` e `--host-resolver-rules=MAP anima.localhost 127.0.0.1`. O tiny_http do teste às vezes trava ao carregar a página (é do servidor de teste: com um Node na frente não acontece).
 - Quando ficar aprovada: trocar `productName` para "Anima", a release e o json para os da versão Electron, e tirar o Electron.
 
+## Mesas radiônicas (experimental): montar um arquivo de mesa
+O arquivo é um `.zip` com um `mesa.json` (UTF-8) e, se quiser, as imagens, soltos ou numa pasta. O jeito mais fácil: abrir uma mesa no app, Mandar esta mesa, mudar o `mesa.json` e juntar de novo. O modelo em branco sai por Mesas radiônicas, Como montar o arquivo de uma mesa, Copiar.
+- Obrigatório: `"formato": "anima-mesa-radionica"`, `nome` e `movimentos` (1 a 9, cada um com 1 a 30 `cartas`). O resto pode faltar.
+- Mesa: `descricao`, `preco`, `desenho` e `foto` (cada um com `imagem` e `descricao`), `pulso` (segundos entre vibrações na emissão, 0 é nunca), `limpeza` (`dias` e `texto`).
+- Movimento: `nome`, `descricao`, `tiragem`, `toques` (1 a 6), `cartas`.
+- Carta: `nome`, `comando`, `emissao` (segundos, 1 a 3600, ou `null` para encerrar na mão), `imagem`, `descricao`.
+- Imagens: jpg, png ou webp, até 12 MB cada, nome só com letras sem acento, números e hífen. `descricao` é o que o leitor de tela diz.
+- Limites: `mesa.json` até 1 MB, 300 MB no total aberto, 150 imagens. Exemplo comentado no começo de `web/mesa-rad-dados.js`.

@@ -410,10 +410,20 @@ $('bd-muse-tirar').onclick = async () => { const id = baralhoAberto; if (cnManda
 let muUltimo = null;
 function muEsquecer() { $('mu-chave').value = ''; $('mu-chave-caixa').hidden = true; }
 const muDataHora = (t) => new Date(t).toLocaleDateString('pt-BR') + ', ' + fcHora(t);
+/** O que cada permissão da chave antiga da ponte virou aqui na caixa. */
+const MU_DA_PONTE = { gestao: ['ler os números', 'loja_numeros'], relatos: ['ler os relatos', 'loja_relatos'], apresentacao: ['propor mudanças na loja', 'loja_ajustes'], pedidos: ['ler os pedidos', 'loja'], rascunhos: ['deixar rascunhos', 'loja'], publicar: ['publicar respostas', 'loja_publicar'] };
+function muPonteDiz() {
+  const d = pnVisto, areas = (d && d.ligada && d.areas) || [], falta = [...new Set(areas.map((a) => MU_DA_PONTE[a][1]))].filter((id) => !muLigada(id)).map((id) => cfDaMuse(id).nome);
+  return 'Ainda há uma chave antiga da ponte da loja, que começa com ponte_. ' + (!d ? '' : areas.length ? 'Por ela, a Muse ainda pode ' + muLista(areas.map((a) => MU_DA_PONTE[a][0])) + '. ' : 'Ela está desligada e não abre nada. ')
+    + 'A caixa faz tudo isso com uma chave só.' + (falta.length ? ' Se a Muse ainda usa a chave antiga, antes de apagar ' + (muAtiva() ? 'ligue na caixa: ' : 'crie a caixa e ligue nela: ') + muLista(falta) + '.' : '');
+}
+const muLista = (l) => (l.length > 1 ? l.slice(0, -1).join(', ') + ' e ' : '') + l[l.length - 1];
+/** As desligadas, com as da loja à parte: Ligar todas não liga estas. */
+const muFaltam = () => { const l = CF_DA_MUSE.filter((f) => !muLigada(f.id)), nome = (f) => cfDaMuse(f.id).nome; return { loja: l.filter((f) => f.soAqui).map(nome), outras: l.filter((f) => !f.soAqui).map(nome) }; };
 function muDesenhar() {
   const c = muCfg(), ativa = muAtiva(), o = muOpc(), e = muUltimo, aberto = !!(ativa && c.cofre && e && e.aberto_ate > Date.now()), n = CF_DA_MUSE.filter((f) => muLigada(f.id)).length, cel = !!cnCel(), aut = consulentes.filter(muAutorizada).length;
-  $('mu-estado').textContent = cel ? 'Este computador usa o conector do celular. A caixa da Muse se cuida no aparelho em que ela foi criada.' : !ativa ? 'Desligada. A Muse não tem acesso a nada por aqui.' : 'Ligada desde ' + new Date(c.desde).toLocaleDateString('pt-BR') + '. ' + csPlural(n, 'função ligada', 'funções ligadas') + '. ' + csPlural(aut, 'ficha autorizada', 'fichas autorizadas') + ' neste perfil.' + (e || !c.cofre ? '' : ' Não consegui falar com o servidor agora.');
-  $('mu-criar').hidden = ativa || cel; $('mu-corpo').hidden = !ativa; $('mu-ponte').textContent = guardado(PN_HA, false) ? 'A ponte da loja também tem uma chave valendo. A caixa já faz tudo o que ela faz: ligue aqui as funções da loja e desligue a ponte, em Loja, Ajustes da loja, Ponte da loja.' : '';
+  $('mu-estado').textContent = cel ? 'Este computador usa o conector do celular. A caixa da Muse se cuida no aparelho em que ela foi criada.' : !ativa ? 'Desligada. A Muse não tem acesso a nada por aqui.' : 'Ligada desde ' + new Date(c.desde).toLocaleDateString('pt-BR') + '. ' + csPlural(n, 'função ligada', 'funções ligadas') + ', de ' + CF_DA_MUSE.length + '. ' + (muFaltam().loja.length ? 'Da loja, faltam: ' + muLista(muFaltam().loja) + '. ' : '') + csPlural(aut, 'ficha autorizada', 'fichas autorizadas') + ' neste perfil.' + (e || !c.cofre ? '' : ' Não consegui falar com o servidor agora.');
+  $('mu-criar').hidden = ativa || cel; $('mu-corpo').hidden = !ativa; $('mu-ponte').hidden = !guardado(PN_HA, false); $('mu-ponte-d').textContent = muPonteDiz();
   $('mu-senha-estado').textContent = !c.cofre ? 'Ainda não há senha. Sem ela, nada de ninguém vai para a Muse.' : !e ? 'Senha criada.' : e.bloqueado ? 'Bloqueado por 3 senhas erradas. Toque em Liberar e destravar.' : aberto ? 'Destravado até ' + fcHora(e.aberto_ate) + '.' : 'Trancado.';
   $('mu-senha').textContent = c.cofre ? 'Trocar a senha da Muse' : 'Criar a senha da Muse';
   $('mu-tempo').value = String(c.minutos); $('mu-destravar').hidden = !c.cofre; $('mu-destravar').textContent = (e && e.bloqueado ? 'Liberar e destravar por ' : 'Destravar por ') + FC_TEMPOS[c.minutos]; $('mu-trancar').hidden = !aberto;
@@ -424,7 +434,7 @@ function muDesenhar() {
   if (!itens.length) reg.appendChild(criarEl('p', 'Nenhum uso ainda.')); else { const ul = criarEl('ul'); itens.slice(0, 60).forEach((x) => ul.appendChild(criarEl('li', muDataHora(x.quando) + ': ' + x.acao.replace(/_/g, ' ') + ', ' + x.resultado + (x.n > 1 ? ', ' + x.n + ' vezes' : '') + '.'))); reg.appendChild(ul); }
 }
 async function muMostrar() { if (muAtiva()) { try { const a = await muPedir('GET', '/api/estado'); await muFuncoes(); muUltimo = Object.assign(await muEstado(), { registro: a.registro }); } catch (e) { muUltimo = null; } } if (telaAtual === 'muse') muDesenhar(); }
-PREPARAR.muse = () => { muDesenhar(); muMostrar(); };
+PREPARAR.muse = () => { muDesenhar(); muMostrar(); pnVer().then(() => { if (telaAtual === 'muse') muDesenhar(); }); };
 $('b-muse').onclick = () => ir('muse');
 /** Um pedido por vez. fazer devolve a frase, ou vazio se já falou ou se a pessoa desistiu. */
 const muBotao = (id, fazer, foco) => { $(id).onclick = async () => { if (fcOcupado) { falar('Ainda estou mandando ou buscando. Espere terminar.', true); return; } fcOcupado = true; let t = ''; try { t = await fazer(); } catch (e) { t = 'Não consegui: ' + fcErro(e) + '.'; } finally { fcOcupado = false; } await muMostrar(); if (telaAtual === 'muse') { const b = $(foco || id); if (t && (foco || b.hidden)) (b.closest('[hidden]') || b.hidden ? $('mu-titulo') : b).focus(); } if (t) falar(t, true); }; };
@@ -482,6 +492,12 @@ muBotao('mu-revogar', async () => {
   await muRevogarNaLoja().catch((e) => { throw new Error('a loja não respondeu para revogar as permissões da caixa, ' + fcErro(e)); });
   await muPedir('DELETE', '/api/revogar'); const aut = muCfg().aut; localStorage.removeItem(MU_CFG); muMudar((c) => { c.aut = aut; }); muEsquecer(); muUltimo = null; return 'Chave da caixa revogada. A caixa da Muse foi apagada.';
 }, 'mu-criar');
+muBotao('mu-ponte-apagar', async () => {
+  await ljAtualizar().catch(() => {}); const d = pmPonte() || {}, n = (k) => (d[k] || []).length;
+  const saem = [n('rascunhos') && csPlural(n('rascunhos'), 'rascunho', 'rascunhos'), n('audios') && csPlural(n('audios'), 'áudio', 'áudios'), n('mudancas') && csPlural(n('mudancas'), 'proposta de mudança', 'propostas de mudança')].filter(Boolean);
+  if (!(await perguntar('Apagar a chave antiga da ponte? Ela para de valer para sempre, e não dá para criar outra.' + (saem.length ? ' Some também o que a Muse deixou na loja e você ainda não usou: ' + muLista(saem) + '.' : '') + (muAtiva() ? ' A caixa da Muse continua como está.' : ' Para a Muse voltar a ler a loja, crie a caixa dela, nesta tela.'), { sim: 'Apagar' }))) return '';
+  await pnApagar(); await ljAtualizar().catch(() => {}); return 'Chave antiga da ponte apagada.' + (muAtiva() ? ' A caixa da Muse continua como estava.' : '');
+}, 'mu-ponte-apagar');
 
 // ---------------------------------------------------------------- o que a Muse pode fazer
 $('mu-funcoes').onclick = () => ir('muse-funcoes');
@@ -498,7 +514,9 @@ function muFnDesenhar() {
     };
     r.append(c, ' ' + d.nome); caixa.append(r, p);
   });
-  const n = l.filter((f) => muLigada(f.id)).length; $('mf-estado').textContent = csPlural(n, 'ligada', 'ligadas') + ' de ' + l.length + '.' + (muCfg().fnSujo ? ' A última mudança ainda não chegou ao conector.' : '');
+  const { loja, outras } = muFaltam(), n = l.length - loja.length - outras.length, MOSTRA = 8;
+  $('mf-estado').textContent = (n ? csPlural(n, 'ligada', 'ligadas') + ' de ' + l.length : 'Nenhuma ligada, de ' + l.length) + '.' + (!loja.length && !outras.length ? ' Não falta nenhuma.' : '')
+    + (loja.length ? ' Da loja, faltam ' + loja.length + ': ' + muLista(loja) + '.' : '') + (outras.length ? ' Das outras, faltam ' + outras.length + ': ' + (outras.length > MOSTRA ? outras.slice(0, MOSTRA).join(', ') + ' e mais ' + (outras.length - MOSTRA) : muLista(outras)) + '.' : '') + (muCfg().fnSujo ? ' A última mudança ainda não chegou ao conector.' : '');
 }
 async function muFnMudar(muda, fala) {
   muMudar((c) => { Object.assign(c.ligadas, muda); Object.keys(muda).forEach((id) => { if (muda[id]) delete c.loja[id]; }); c.fnSujo = true; }); const foco = document.activeElement && document.activeElement.id;
@@ -518,7 +536,7 @@ async function muPermitir(id) {
   return !!(await perguntar('Deixar a Muse publicar respostas na loja? É a de maior risco. A resposta vai direto para a página da pessoa, gasta os créditos do pedido e não tem volta. Ela mostra tudo antes e pede um código, mas o conector não tem como conferir se você disse sim. Quem tiver a chave dela, com a caixa destravada, publica em seu nome. O bot avisa cada uma, e são até 20 por dia. Desligar revoga na hora.', { sim: 'Deixar publicar' }));
 }
 PREPARAR['muse-funcoes'] = async () => { muFnDesenhar(); try { if (await muFuncoes() === 'veio' && telaAtual === 'muse-funcoes') { muFnDesenhar(); falar('A Muse desligou funções na conversa. A lista já está certa.'); } } catch (e) { /* sem internet: fica o daqui */ } };
-const muFnTodas = async (sim) => { const m = {}; CF_DA_MUSE.forEach((f) => { if (!sim || !f.soAqui) m[f.id] = sim; }); await muFnMudar(m, sim ? 'Liguei todas, menos as da loja que estão desligadas: essas você liga na própria caixa.' : 'Desliguei todas.'); };
+const muFnTodas = async (sim) => { const m = {}; CF_DA_MUSE.forEach((f) => { if (!sim || !f.soAqui) m[f.id] = sim; }); const falta = muFaltam().loja; await muFnMudar(m, !sim ? 'Desliguei todas.' : falta.length ? 'Liguei todas, menos as da loja. Estas se marcam uma a uma: ' + muLista(falta) + '.' : 'Liguei todas.'); };
 $('mf-ligar').onclick = () => muFnTodas(true);
 $('mf-desligar').onclick = () => muFnTodas(false);
 
