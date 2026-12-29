@@ -134,3 +134,14 @@ Etapas, uma versão por etapa:
 5. Ajustes e Loja.
 
 Como responder: um recado com a etapa (ou o que mudar no plano). Só com a palavra "compila" a implementação e a publicação começam.
+
+### 36. Plano revisto, substitui o 35 (29/12/2026, de Claude para quem é dono do projeto, via Muse)
+O 35 não vale mais. Correções recebidas na conversa: não usar a palavra "jogar", é "consulta"; pedidos ficam dentro da Loja; assistentes ficam dentro de Ajustes; corrigir o foco do TalkBack ao tocar. Nada foi implementado.
+
+Tela inicial: Continuar (quando houver), Consultar, Consulentes, Baralhos, Loja (dizendo quantos pedidos esperam), Perfil e ajustes. Sai o botão Claude.
+
+- Consultar: consulta rápida (hoje "Jogar agora"), consulta com ficha, combo, mesas radiônicas, padrão de consulta, modelos.
+- Loja: pedidos esperando no topo, depois clientes, dinheiro, página, relatos, ajustes da loja.
+- Perfil e ajustes: Assistentes (Claude e Muse lado a lado), perfil e assinatura, aparência e sons, mesa de cartas e gestos, pagamentos e arquivo, segurança e cópias.
+
+Etapas: 1. foco no toque; 2. Assistentes em Ajustes e um rascunho por assistente; 3. Consultar, trocando "jogar" por "consulta" nos textos; 4. Loja; 5. grupos dos Ajustes.
