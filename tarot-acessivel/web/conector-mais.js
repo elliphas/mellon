@@ -393,7 +393,11 @@ const clLigado = () => !!(cnCel() || fcCofre() || Object.keys(cnEnviadas()).leng
 const prepararClaudeAntesMais = PREPARAR.claude;
 PREPARAR.claude = () => { prepararClaudeAntesMais(); $('cl-estado').textContent = clLigado() ? 'Ligado.' + (cnCel() ? ' Usa o conector do celular.' : '') : 'Desligado: nada foi para o Claude ainda. Para começar, crie a senha e copie o endereço em Ligação.'; };
 const prepararConfigAntesMais = PREPARAR.config;
-PREPARAR.config = () => { if (prepararConfigAntesMais) prepararConfigAntesMais(); $('b-claude').textContent = 'Claude: ' + (clLigado() ? 'ligado' : 'desligado'); $('b-muse').textContent = 'Muse: ' + (muAtiva() ? 'ligada' : 'desligada'); };
+PREPARAR.config = PREPARAR['cfg-assistentes'] = () => {
+  if (telaAtual === 'config' && prepararConfigAntesMais) prepararConfigAntesMais();
+  const c = 'Claude: ' + (clLigado() ? 'ligado' : 'desligado'), m = 'Muse: ' + (muAtiva() ? 'ligada' : 'desligada');
+  $('b-claude').textContent = c; $('b-muse').textContent = m; $('cfg-b-assistentes').textContent = 'Assistentes: ' + (c + ', ' + m).replace(/: /g, ' ');
+};
 $('b-claude').onclick = () => ir('claude'); $('b-claude-funcoes').onclick = () => ir('aj-conector');
 $('cl-abrir').onclick = () => lpAbrirClaude();
 

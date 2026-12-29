@@ -116,7 +116,7 @@
     tirarSobras(id);
     if (faltam) avisos.push(faltam + (faltam === 1 ? ' imagem não veio ou não abriu.' : ' imagens não vieram ou não abriram.'));
     const n = D.todasAsCartas(mesa).length, t = 'Mesa ' + mesa.nome + ' recebida, com ' + mesa.movimentos.length + (mesa.movimentos.length === 1 ? ' movimento e ' : ' movimentos e ') + n + (n === 1 ? ' carta.' : ' cartas.');
-    if (!g.ligada) { falar(t + ' Para abrir, ligue Mesas radiônicas em Ajustes, Experimentos.', true); return; }
+    if (!g.ligada) { falar(t + ' Para abrir, ligue Mesas radiônicas em Perfil e ajustes, Computador, atualização e ajuda, Experimentos.', true); return; }
     S.mesaId = id; S.avisos = avisos; ir('mr-mesa');
     falar(t + (avisos.length ? ' Há ' + avisos.length + (avisos.length === 1 ? ' aviso' : ' avisos') + ' na tela.' : ''), true);
   };

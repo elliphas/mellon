@@ -85,7 +85,7 @@
     falar('Desfeito: voltaram ' + nomeDe(p.chave) + ' ao que eram antes.' + resto, true);
     atualizarBotoes();
     if (p.chave === 'tarot.historico') { if (telaAtual === 'historico') PREPARAR.historico(); return; }
-    if (telaAtual !== 'ajustes' && !String(telaAtual).startsWith('aj-')) setTimeout(() => (A.recarregar ? A.recarregar() : location.reload()), 1800);
+    if (telaAtual !== 'config' && !String(telaAtual).startsWith('aj-')) setTimeout(() => (A.recarregar ? A.recarregar() : location.reload()), 1800);
   }
   const TELAS_DESFAZER = ['historico', 'consulentes', 'consulente', 'aj-lab'];
   function atualizarBotoes() {
@@ -127,12 +127,12 @@
 
   // ------------------------------------------------------------ 4. dica falada por tela (e limpeza do rascunho)
   const DICAS = {
-    inicio: 'Dica: Nova tiragem escolhe baralho e tiragem. As novidades para testar ficam em Ajustes, Experimentos.',
+    inicio: 'Dica: Consultar tem a consulta rápida, a com ficha e as prontas. As novidades para testar ficam em Perfil e ajustes, Experimentos.',
     escolha: 'Dica: o nome do consulente é opcional; com ele preenchido, o app guarda um rascunho se você sair, se esse experimento estiver ligado.',
     mesa: 'Dica: toque em Tirar a carta, ou sacuda o celular se os gestos estiverem ligados. Cada carta tirada é falada na hora.',
     historico: 'Dica: cada tiragem guardada abre em leitura, sem mexer nas cartas.',
     carta: 'Dica: o nome é lido na tiragem; a descrição, se existir, vai junto, e minha voz pode substituir a descrição escrita.',
-    ajustes: 'Dica: cada grupo de ajustes é uma tela. Experimentos liga e desliga as novidades.',
+    config: 'Dica: escreva o nome de um ajuste no campo de busca, ou abra um dos grupos.',
     baralhos: 'Dica: abra um baralho próprio para dar nome, descrição e foto a cada carta.',
     mapa: 'Dica: escolha a cidade na lista; para outra cidade do Brasil use o campo de busca.'
   };

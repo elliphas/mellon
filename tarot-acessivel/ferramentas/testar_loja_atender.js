@@ -27,7 +27,7 @@ const ok = (c, nome, extra) => { assert(c, nome + (extra === undefined ? '' : ':
 
     // ---- a tela inicial e a tela do Claude
     ok(await p.isVisible('#b-inicio-loja') && await p.innerText('#b-inicio-loja') === 'Loja' && !/Claude|Muse/.test(await corpo()), 'a Loja está sempre na tela inicial, e as assistentes não');
-    await tela('config'); ok(/Claude: desligado[\s\S]*Muse: desligada/.test(await corpo()), 'as duas assistentes lado a lado, dizendo que estão desligadas'); await p.click('#b-claude'); await p.waitForTimeout(300); ok(/Buscar[\s\S]*O que pode ler[\s\S]*O que pode fazer[\s\S]*Senha[\s\S]*Ligação[\s\S]*endereço do conector[\s\S]*Apagar/.test(await corpo()) && await p.isHidden('#fc-buscar'), 'tudo do Claude num lugar só; sem senha, não há o que buscar'); await a11y('Claude'); await foto(p, 'app-claude');
+    await tela('cfg-assistentes'); ok(/Claude: desligado[\s\S]*Muse: desligada/.test(await corpo()), 'as duas assistentes lado a lado, dizendo que estão desligadas'); await p.click('#b-claude'); await p.waitForTimeout(300); ok(/Buscar[\s\S]*O que pode ler[\s\S]*O que pode fazer[\s\S]*Senha[\s\S]*Ligação[\s\S]*endereço do conector[\s\S]*Apagar/.test(await corpo()) && await p.isHidden('#fc-buscar'), 'tudo do Claude num lugar só; sem senha, não há o que buscar'); await a11y('Claude'); await foto(p, 'app-claude');
     const nomes = await em(() => ['lj-claude', 'fc-buscar', 'cs-claude-buscar', 'cc-claude-buscar'].map((i) => $(i).textContent).concat(FC_BUSCAR)); ok(new Set(nomes).size === 1 && nomes[0] === 'Buscar do Claude', 'o botão de buscar tem um nome só', nomes);
 
     // ---- o cadastro na página da loja

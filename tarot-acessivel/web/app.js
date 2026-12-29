@@ -193,7 +193,7 @@ let dialogoAberto = null;
 let telaAtual = 'inicio';
 const pilha = [];
 // telas que se juntaram a outra: o nome antigo continua valendo
-const TELAS_JUNTAS = { 'claude-fichas': 'claude' };
+const TELAS_JUNTAS = { 'claude-fichas': 'claude', ajustes: 'config' };
 function ir(nome, semPilha) {
   nome = TELAS_JUNTAS[nome] || nome;
   if (telaAtual === 'carta') salvarCamposCarta(); // nome e descrição digitados e ainda não guardados
@@ -538,12 +538,11 @@ $('b-nova').onclick = () => ir('escolha');
 $('b-continuar').onclick = () => { abrirMesa(leitura, false); };
 $('b-historico').onclick = () => ir('historico');
 $('b-baralhos').onclick = $('b-inicio-baralhos').onclick = () => ir('baralhos');
-$('b-ajustes').onclick = () => ir('ajustes');
 $('b-como').onclick = () => ir('como');
-// Ajustes em categorias (1.29): cada uma é uma tela, e todas preenchem os campos pelo mesmo PREPARAR.ajustes
-document.querySelectorAll('#aj-menu button[data-ir]').forEach((b) => { b.onclick = () => ir(b.dataset.ir); });
-document.querySelectorAll('#aj-menu button[data-ir]').forEach((b) => { PREPARAR[b.dataset.ir] = () => { if (PREPARAR.ajustes) PREPARAR.ajustes(); }; });
-const ehAjuste = (t) => t === 'ajustes' || String(t).startsWith('aj-');
+// Perfil e ajustes em grupos (1.82): cada ajuste é uma tela, e todas as aj- preenchem os campos pelo mesmo PREPARAR.ajustes
+document.querySelectorAll('button[data-ir]').forEach((b) => { b.onclick = () => ir(b.dataset.ir); });
+document.querySelectorAll('button[data-ir^="aj-"]').forEach((b) => { PREPARAR[b.dataset.ir] = () => { if (PREPARAR.ajustes) PREPARAR.ajustes(); }; });
+const ehAjuste = (t) => t === 'config' || String(t).startsWith('cfg-') || String(t).startsWith('aj-');
 $('hist-materiais').onclick = () => { leituraParaPdf = null; ir('materiais'); };
 
 // ---------------------------------------------------------------- Escolher a tiragem
@@ -2259,7 +2258,7 @@ function resumoSolo() {
   const b = acharBaralho(baralhoAberto);
   if (!b) return;
   const sem = b.cartas.filter((c) => !temFoto(b, c)).length;
-  $('so-resumo').textContent = b.nome + ': ' + b.cartas.length + (b.cartas.length === 1 ? ' carta' : ' cartas') + (b.cartas.length ? ', ' + sem + ' sem foto.' : '.') + (CFG.chave ? '' : ' Sem a chave ID da IA (Ajustes, IA), o app não lê o nome: você escolhe na lista ou escreve.');
+  $('so-resumo').textContent = b.nome + ': ' + b.cartas.length + (b.cartas.length === 1 ? ' carta' : ' cartas') + (b.cartas.length ? ', ' + sem + ' sem foto.' : '.') + (CFG.chave ? '' : ' Sem a chave ID da IA (em Perfil e ajustes, Mesa de cartas e gestos), o app não lê o nome: você escolhe na lista ou escreve.');
 }
 /** Sem ajuda visual: câmera escondida e foto automática. Visível: a câmera aparece no visor e a foto é no botão. */
 function abrirCameraSolo() {
@@ -2590,7 +2589,7 @@ $('ct-brilho').onchange = () => { emSequencia = false; ajustar((a) => { a.brilho
 $('ct-contraste').onchange = () => { emSequencia = false; ajustar((a) => { a.contraste = +$('ct-contraste').value; }); falar('Mudando o contraste.'); };
 $('ct-conferir').onclick = () => {
   const b = acharBaralho(baralhoAberto), c = cartaAtual();
-  if (!CFG.chave) { falar('Para conferir, ponha a chave em Ajustes, IA.', true); return; }
+  if (!CFG.chave) { falar('Para conferir, ponha a chave em Perfil e ajustes, Mesa de cartas e gestos.', true); return; }
   $('ct-conferir').disabled = true;
   falar('Mandando a foto para a IA conferir.');
   A.conferirFoto(b.id, c.id, CFG.chave, CFG.modelo || 'gemini-4-hydrogen');

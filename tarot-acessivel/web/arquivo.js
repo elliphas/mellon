@@ -276,12 +276,15 @@ function arqResumoGeral() {
     on + ' de ' + ARQ_CHAVES.length + ' itens marcados. Consultas ' + (a.ordem === 'antiga' ? 'da mais antiga para a mais recente' : 'da mais recente para a mais antiga') + '. ' +
     (id.nome ? 'Assinado como ' + id.nome + '.' : 'Sem nome de atendimento: o arquivo sai sem assinatura.');
 }
-PREPARAR['aj-arquivo'] = () => {
+PREPARAR['aj-arquivo'] = () => arqAtualizar(true);
+// o nome, a frase e os contatos do arquivo ficam em Perfil e assinatura (1.82)
+const arqPrepararPerfil = PREPARAR['aj-perfil'];
+PREPARAR['aj-perfil'] = () => {
+  arqPrepararPerfil();
   const a = arq();
   $('arq-nome').value = a.nome || ''; $('arq-nome').placeholder = CFG.oraculista || 'Seu nome ou o do seu atendimento';
   $('arq-frase').value = a.frase || '';
   ARQ_CONTATOS.forEach(([k]) => { $('arq-c-' + k).value = a.contatos[k] || ''; $('arq-v-' + k).checked = a.vai[k] !== false; });
-  arqAtualizar(true);
 };
 const arqMarcar = (grupo, v) => { const it = arq().itens; ARQ_GRUPOS.find((g) => g.id === grupo).itens.forEach(([k]) => { it[k] = v; }); salvarCfg(); arqAtualizar(true); };
 $('arq-marcar-conteudo').onclick = () => { arqMarcar('conteudo', true); falar('Marquei tudo em Conteúdo.'); };

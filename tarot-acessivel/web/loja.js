@@ -106,7 +106,7 @@ const LJ_TELAS = {};
 LJ_TELAS.loja = () => {
   const eu = ljEu(), d = lj.dados;
   $('lj-ligar-caixa').hidden = !!eu; $('lj-painel').hidden = !eu || !d;
-  if (!eu) { $('lj-estado').textContent = 'A loja está desligada neste aparelho.'; $('lj-pix-vai').textContent = CFG.pixChave ? 'Ao ligar, a chave Pix, o nome e a cidade que estão em Ajustes, Pagamentos saem deste aparelho e ficam no servidor da loja. Ele precisa deles para montar o código que o cliente paga. O cliente vê a chave ao pagar.' : 'Falta a chave Pix. Ponha em Ajustes, Pagamentos. Ao ligar, ela sai deste aparelho e fica no servidor da loja, que monta o código que o cliente paga.'; return; }
+  if (!eu) { $('lj-estado').textContent = 'A loja está desligada neste aparelho.'; $('lj-pix-vai').textContent = CFG.pixChave ? 'Ao ligar, a chave Pix, o nome e a cidade que estão em Perfil e ajustes, Pagamentos e arquivo, Pagamentos saem deste aparelho e ficam no servidor da loja. Ele precisa deles para montar o código que o cliente paga. O cliente vê a chave ao pagar.' : 'Falta a chave Pix. Ponha em Perfil e ajustes, Pagamentos e arquivo, Pagamentos. Ao ligar, ela sai deste aparelho e fica no servidor da loja, que monta o código que o cliente paga.'; return; }
   if (!d) { $('lj-estado').textContent = 'Buscando.'; return; }
   const c = d.config, compras = d.compras.filter((x) => x.estado === 'avisou'), ped = ljPedidosAbertos(), dep = d.depoimentos.filter((x) => x.estado === 'novo');
   $('lj-estado').textContent = (!c.pix ? 'Falta a chave Pix: a loja ainda não abre. Veja em Ajustes da loja.' : c.pausada ? 'Loja em pausa.' + (c.volta ? ' Volta em ' + ljDia(c.volta) + '.' : '') : 'Loja aberta.') + ' ' + csPlural(ped.length, 'pedido', 'pedidos') + ' sem resposta, ' + csPlural(compras.length, 'compra', 'compras') + ' para conferir.' + (d.telegram ? '' : ' Seu Telegram ainda não está ligado ao bot.');
@@ -621,7 +621,7 @@ ljTravar('la-salvar', async () => {
   await ljPedir('PUT', '/config', o); await ljAtualizar(); falar('Ajustes guardados. A página já mudou.');
 });
 ljTravar('la-pix-mandar', async () => {
-  if (!CFG.pixChave) throw new Error('Ponha a chave Pix em Ajustes, Pagamentos.');
+  if (!CFG.pixChave) throw new Error('Ponha a chave Pix em Perfil e ajustes, Pagamentos e arquivo, Pagamentos.');
   if (!(await perguntar('Mandar a chave Pix, o nome e a cidade de Pagamentos para o servidor da loja? O cliente vê a chave ao pagar.', { sim: 'Mandar' }))) return;
   await ljMandarPix(); await ljAtualizar(); falar('Chave Pix trocada na loja.');
 });

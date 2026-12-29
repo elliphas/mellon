@@ -71,6 +71,7 @@ function alvos(tela) {
 
 // Cenários das telas que só abrem com estado: { rotulo, tela, preparo (roda na página), depois (opcional, roda depois de abrir) }.
 const CENARIOS = [
+  { rotulo: 'ajustes, com busca', tela: 'config', preparo: "baFica = true; $('ba-texto').value = 'som';" },
   { rotulo: 'consulente', tela: 'consulente', preparo: "csVendoC = 'c-teste';" },
   { rotulo: 'consulta de consulente em andamento', tela: 'consulta', preparo: "csVendoQ = 'q1'; csDefinirAtiva('q1'); csUltimoItemId = 'i1';" },
   { rotulo: 'consulta encerrada', tela: 'consulta', preparo: "csVendoQ = 'q2'; csDefinirAtiva(null); csUltimoItemId = null;" },

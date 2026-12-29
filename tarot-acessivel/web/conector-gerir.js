@@ -341,7 +341,7 @@ const GA_OPS = {
   'cobranca.criar': async (p) => {
     const l = gaTiragem(p.alvo), v = p.valores;
     if (!(v.valor >= 1)) gaFalta('o valor está errado');
-    if (!chavePixNormal()) gaFalta('falta a sua chave Pix, em Ajustes, Pagamentos');
+    if (!chavePixNormal()) gaFalta('falta a sua chave Pix, em Perfil e ajustes, Pagamentos e arquivo');
     if (v.tipo === 'entrada' && entradaPendente(l)) gaFalta('já há uma entrada esperando pagamento');
     if (!(await gaPerguntar(p, 'Criar a cobrança', linkValido(l) ? 'Ela aparece no link da mesa, que está valendo.' : ''))) return 'recusado';
     const c = { id: 'c' + Date.now().toString(36), tipo: v.tipo === 'entrada' ? 'entrada' : 'extra', valor: v.valor, jeito: 'pix', status: 'aguardando', criada: Date.now(), desc: v.desc || '' };

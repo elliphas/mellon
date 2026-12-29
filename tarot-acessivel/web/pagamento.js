@@ -35,7 +35,7 @@ window.mpResposta = (pedido, status, texto) => {
   let json = null; try { json = JSON.parse(texto); } catch (e) { /* texto puro */ }
   if (ok) ok({ status: Number(status) || 0, texto, json });
 };
-const erroMP = (r) => r.status === 401 || r.status === 403 ? 'o Mercado Pago não aceitou o token. Confira nos Ajustes.' : r.status ? 'o Mercado Pago respondeu ' + r.status + ((r.json && r.json.message) ? ': ' + r.json.message : '') : r.texto;
+const erroMP = (r) => r.status === 401 || r.status === 403 ? 'o Mercado Pago não aceitou o token. Confira em Perfil e ajustes, Pagamentos e arquivo, Pagamentos.' : r.status ? 'o Mercado Pago respondeu ' + r.status + ((r.json && r.json.message) ? ': ' + r.json.message : '') : r.texto;
 
 // ---------------------------------------------------------------- Pix copia e cola (BR Code com valor)
 // as contas ficam em pix.js, que o servidor da loja também usa
@@ -100,8 +100,8 @@ $('pg-gerar').onclick = async () => {
   if (!l) return;
   const valor = lerValor($('pg-valor').value), jeito = $('pg-jeito').value, tipo = $('pg-tipo').value, desc = $('pg-desc').value.trim().slice(0, 80);
   if (!(valor >= 1)) { falar('Escreva o valor, de pelo menos 1 real.', true); $('pg-valor').focus(); return; }
-  if (jeito === 'pix' && !chavePixNormal()) { falar('Falta a sua chave Pix: Ajustes, Pagamentos.', true); return; }
-  if (jeito === 'mp' && !CFG.mpToken) { falar('Falta o token do Mercado Pago: Ajustes, Pagamentos.', true); return; }
+  if (jeito === 'pix' && !chavePixNormal()) { falar('Falta a sua chave Pix: Perfil e ajustes, Pagamentos e arquivo, Pagamentos.', true); return; }
+  if (jeito === 'mp' && !CFG.mpToken) { falar('Falta o token do Mercado Pago: Perfil e ajustes, Pagamentos e arquivo, Pagamentos.', true); return; }
   if (tipo === 'entrada' && entradaPendente(l)) { falar('Já há uma cobrança de entrada esperando pagamento.', true); return; }
   const c = { id: 'c' + Date.now().toString(36), tipo, valor, jeito, status: 'aguardando', criada: Date.now(), desc: tipo === 'extra' ? desc : '' };
   c.ref = 'anima-' + l.id + '-' + c.id;

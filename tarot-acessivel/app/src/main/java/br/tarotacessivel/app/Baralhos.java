@@ -242,7 +242,7 @@ class Baralhos {
                 // MESA-RAD (experimental): uma mesa radiônica também chega como .zip
                 if (new File(tmp, MesaArquivos.JSON).exists() && !new File(tmp, "baralho.json").exists()) { MesaArquivos.importarPasta(tela, tmp); return; }
                 File j = new File(tmp, "baralho.json");
-                if (!j.exists()) throw new Exception(copiaDeSeguranca[0] ? "este arquivo é uma cópia de segurança. Para usar, vá em Ajustes, Restaurar uma cópia de segurança" : "este arquivo não é um baralho do app Ânima");
+                if (!j.exists()) throw new Exception(copiaDeSeguranca[0] ? "este arquivo é uma cópia de segurança. Para usar, vá em Perfil e ajustes, Segurança e cópias, Cópia de segurança, Restaurar" : "este arquivo não é um baralho do app Ânima");
                 JSONObject b = new JSONObject(ler(j));
                 if (b.optJSONArray("cartas") == null) throw new Exception("o baralho veio sem a lista de cartas");
                 String id = "b" + Long.toString(System.currentTimeMillis(), 36);

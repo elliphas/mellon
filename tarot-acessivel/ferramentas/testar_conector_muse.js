@@ -50,7 +50,7 @@ const ok = (c, nome, extra) => { assert(c, nome + (extra === undefined ? '' : ':
 
     // ---- desligada de fábrica
     await ficha('c1'); ok(await p.isHidden('#cn-muse-caixa'), 'sem a caixa, a ficha não mostra a marca');
-    await tela('config'); await p.click('#b-muse'); await p.waitForTimeout(400); ok(/Desligada/.test(await p.innerText('#mu-estado')) && await p.isHidden('#mu-corpo') && !(await em(() => localStorage.getItem('anima.conectorMuse'))), 'desligada de fábrica'); await a11y('Muse, desligada'); await foto('muse-desligada');
+    await tela('cfg-assistentes'); await p.click('#b-muse'); await p.waitForTimeout(400); ok(/Desligada/.test(await p.innerText('#mu-estado')) && await p.isHidden('#mu-corpo') && !(await em(() => localStorage.getItem('anima.conectorMuse'))), 'desligada de fábrica'); await a11y('Muse, desligada'); await foto('muse-desligada');
     ok(/fica também com a Meta/.test(await (async () => { let d; await fala(/Caixa criada/, async () => { await p.click('#mu-criar'); d = await sim(); }); return d; })()), 'criar diz o risco');
     chaveM = await p.inputValue('#mu-chave'); const dona = await em(() => muCfg().dona); ok(/^muse_[a-f0-9]{64}$/.test(chaveM) && !chaveM.includes(dona) && !chaveM.includes(chaveC) && await em(() => document.activeElement.id) === 'mu-copiar', 'chave própria, sorteada, e o foco em copiar'); await a11y('Muse, com a chave na tela');
     await tela('inicio'); await tela('muse'); ok(await p.inputValue('#mu-chave') === '' && await p.isHidden('#mu-chave-caixa'), 'a chave some ao sair');

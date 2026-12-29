@@ -247,13 +247,61 @@
 <!-- ===================== Perfil e ajustes ===================== -->
 <section class="tela" id="tela-config" hidden>
   <h2 tabindex="-1">Perfil e ajustes</h2>
-  <button id="b-perfil" data-icone="perfil">Perfil</button>
-  <button id="b-ajustes" data-icone="engrenagem">Ajustes</button>
-  <h3>Assistentes</h3>
+  <label for="ba-texto">Buscar um ajuste pelo nome</label>
+  <input type="search" id="ba-texto" autocomplete="off" enterkeyhint="search">
+  <p id="ba-conta" class="ajuda" aria-live="polite" aria-atomic="true"></p>
+  <ul class="lista" id="ba-lista"></ul>
+  <div id="cfg-grupos">
+    <button data-ir="aj-perfil" data-icone="perfil">Perfil e assinatura: nome, contatos e marca d'água</button>
+    <button data-ir="cfg-assistentes" data-icone="link" id="cfg-b-assistentes">Assistentes: Claude e Muse</button>
+    <button data-ir="cfg-aparencia" data-icone="pincel">Aparência e sons: cores, abertura, imagens e sons</button>
+    <button data-ir="cfg-mesa" data-icone="mesa">Mesa de cartas e gestos: o que aparece, gestos e leitura por foto</button>
+    <button data-ir="cfg-pagamentos" data-icone="livro">Pagamentos e arquivo: Pix, Mercado Pago e o que a pessoa recebe</button>
+    <button data-ir="cfg-seguranca" data-icone="engrenagem">Segurança e cópias: cópia de segurança e bloqueio com senha</button>
+    <button data-ir="cfg-ajuda" data-icone="ajuda">Computador, atualização e ajuda</button>
+  </div>
+  <button class="voltar">Voltar</button>
+</section>
+
+<section class="tela" id="tela-cfg-assistentes" hidden>
+  <h2 tabindex="-1">Assistentes</h2>
   <button id="b-claude" data-icone="link">Claude</button>
   <button id="b-muse" data-icone="link">Muse</button>
-  <h3>Mais</h3>
+  <button class="voltar">Voltar</button>
+</section>
+<section class="tela" id="tela-cfg-aparencia" hidden>
+  <h2 tabindex="-1">Aparência e sons</h2>
+  <button id="cf-aparencia" data-icone="pincel">Cores e artes</button>
+  <button data-ir="aj-aparencia">Abertura e tela inicial</button>
+  <button data-ir="aj-imagem">Imagens das tiragens</button>
+  <button data-ir="aj-sons" data-icone="som">Sons e vibração</button>
+  <button data-ir="aj-sons-oraculos" data-icone="som">Sons dos oráculos e ambiente</button>
+  <button class="voltar">Voltar</button>
+</section>
+<section class="tela" id="tela-cfg-mesa" hidden>
+  <h2 tabindex="-1">Mesa de cartas e gestos</h2>
+  <button id="cf-mesa" data-icone="mesa">Mesa: o que aparece e teclas de volume</button>
+  <button data-ir="aj-gestos">Gestos</button>
+  <button data-ir="aj-ia">IA para ler as cartas (Gemini)</button>
+  <button class="voltar">Voltar</button>
+</section>
+<section class="tela" id="tela-cfg-pagamentos" hidden>
+  <h2 tabindex="-1">Pagamentos e arquivo</h2>
+  <button data-ir="aj-pagamentos">Pagamentos</button>
+  <button data-ir="aj-arquivo" data-icone="livro">Arquivo do consulente</button>
+  <button class="voltar">Voltar</button>
+</section>
+<section class="tela" id="tela-cfg-seguranca" hidden>
+  <h2 tabindex="-1">Segurança e cópias</h2>
+  <button data-ir="aj-copia">Cópia de segurança</button>
+  <button data-ir="aj-diario">Bloqueio e cópia das consultas</button>
+  <button class="voltar">Voltar</button>
+</section>
+<section class="tela" id="tela-cfg-ajuda" hidden>
+  <h2 tabindex="-1">Computador, atualização e ajuda</h2>
   <button id="b-remoto" data-icone="cartas">Usar o celular como baralho do computador</button>
+  <button data-ir="aj-sistema">Bateria e atualização</button>
+  <button data-ir="aj-lab">Experimentos</button>
   <button id="b-diagnostico" data-icone="livro">Diagnóstico: lista para testar esta versão</button>
   <button id="b-como" data-icone="ajuda">Como usar e créditos</button>
   <button class="voltar">Voltar</button>
@@ -856,7 +904,7 @@
   <h3 id="cn-soltas-titulo">Tiragens avulsas</h3>
   <ul class="lista" id="cn-soltas"></ul>
   <h3>Arquivo da pessoa</h3>
-  <p class="ajuda">O que vai no arquivo você escolhe em Ajustes, Arquivo do consulente. Suas anotações nunca vão nele.</p>
+  <p class="ajuda">O que vai no arquivo você escolhe em Perfil e ajustes, Pagamentos e arquivo, Arquivo do consulente. Suas anotações nunca vão nele.</p>
   <label for="cn-ordem">Ordem das consultas no arquivo desta pessoa</label>
   <select id="cn-ordem"><option value="">Seguir o padrão dos ajustes</option><option value="recente">Da mais recente para a mais antiga</option><option value="antiga">Da mais antiga para a mais recente</option></select>
   <button class="principal" id="cn-mandar-arquivo">Mandar o arquivo</button>
@@ -1419,7 +1467,7 @@
   </select>
   <label class="marca"><input type="checkbox" id="mt-numeros"> Número da página no rodapé</label>
   <label class="marca"><input type="checkbox" id="mt-assinatura" aria-describedby="mt-assinatura-exp"> Assinatura no rodapé</label>
-  <p class="ajuda" id="mt-assinatura-exp">A mesma de Ajustes, Perfil e assinatura.</p>
+  <p class="ajuda" id="mt-assinatura-exp">A mesma de Perfil e ajustes, Perfil e assinatura.</p>
   <h3>Conferir e arrumar</h3>
   <button id="mt-ver">Mostrar as páginas aqui (para quem enxerga conferir)</button>
   <div id="mt-previa" hidden></div>
@@ -1801,34 +1849,14 @@
 
 <!-- ===================== Quiz ===================== -->
 <!-- ===================== Ajustes ===================== -->
-<section class="tela" id="tela-ajustes" hidden>
-  <h2 tabindex="-1">Ajustes</h2>
-  <ul class="lista" id="aj-menu">
-    <li><button data-ir="aj-perfil">Perfil e assinatura</button></li>
-    <li><button data-ir="aj-arquivo">Arquivo do consulente</button></li>
-    <li><button data-ir="aj-aparencia">Aparência e abertura</button></li>
-    <li><button data-ir="aj-imagem">Imagem da tiragem</button></li>
-    <li><button id="cf-mesa" data-icone="engrenagem">Mesa: o que aparece e teclas de volume</button></li>
-    <li><button data-ir="aj-sons">Sons e vibração</button></li>
-    <li><button data-ir="aj-sons-oraculos">Sons dos oráculos e ambiente</button></li>
-    <li><button data-ir="aj-gestos">Gestos</button></li>
-    <li><button data-ir="aj-ia">IA para ler as cartas (Gemini)</button></li>
-    <li><button data-ir="aj-pagamentos">Pagamentos</button></li>
-    <li><button data-ir="aj-copia">Cópia de segurança</button></li>
-    <li><button data-ir="aj-diario">Diário: bloqueio e cópia</button></li>
-    <li><button data-ir="aj-sistema">Bateria e atualização</button></li>
-    <li><button data-ir="aj-lab">Experimentos</button></li>
-  </ul>
-  <button class="voltar">Voltar</button>
-</section>
-
 <section class="tela" id="tela-aj-perfil" hidden>
   <h2 tabindex="-1" id="aj-perfil-titulo">Perfil e assinatura</h2>
+  <button id="b-perfil" data-icone="perfil">Perfil</button>
+  <h3>Nas imagens e nos PDFs</h3>
   <p id="cf-oraculista-nome" class="ajuda"></p>
   <label class="marca"><input type="checkbox" id="cf-oraculista-imagem"> Escrever "Leitura de" e o nome no pé da imagem da tiragem</label>
   <label class="marca"><input type="checkbox" id="cf-oraculista-pdf"> Inserir o nome na capa e no rodapé dos PDFs</label>
-  <button id="cf-perfis" data-icone="perfil">Perfis de oraculista: mudar o nome, trocar ou criar</button>
-  <label for="cf-assinatura">Assinatura no pé da imagem (seu nome ou do seu atendimento; pode deixar vazio)</label>
+  <label for="cf-assinatura">Assinatura no pé da imagem (o seu nome ou o do seu atendimento; pode deixar vazio)</label>
   <input type="text" id="cf-assinatura" autocomplete="off">
   <label for="cf-marca">Marca d'água</label>
   <p class="ajuda" id="cf-marca-exp">A assinatura repetida na diagonal por cima da imagem inteira, clarinha, para ninguém cortar e postar como se fosse seu. Vale para as imagens, o carrossel e o PDF.</p>
@@ -1837,6 +1865,24 @@
     <option value="discreta">Discreta: bem clara e espaçada, quase não aparece</option>
     <option value="forte">Forte: mais visível e mais junta, difícil de apagar</option>
   </select>
+  <h3>No arquivo do consulente</h3>
+  <p class="ajuda">Tudo opcional e guardado no perfil que está aberto: outro perfil de oraculista tem a sua própria assinatura. Sem nome, o arquivo sai sem assinatura.</p>
+  <label for="arq-nome">Nome no arquivo (o seu ou o do seu atendimento)</label>
+  <input type="text" id="arq-nome" autocomplete="off">
+  <label for="arq-frase">Frase de despedida</label>
+  <textarea id="arq-frase" rows="3"></textarea>
+  <label for="arq-c-instagram">Instagram</label>
+  <input type="text" id="arq-c-instagram" autocomplete="off">
+  <label class="marca"><input type="checkbox" id="arq-v-instagram"> Instagram vai no arquivo</label>
+  <label for="arq-c-whatsapp">WhatsApp</label>
+  <input type="text" id="arq-c-whatsapp" autocomplete="off" inputmode="tel">
+  <label class="marca"><input type="checkbox" id="arq-v-whatsapp"> WhatsApp vai no arquivo</label>
+  <label for="arq-c-email">E-mail</label>
+  <input type="text" id="arq-c-email" autocomplete="off" inputmode="email">
+  <label class="marca"><input type="checkbox" id="arq-v-email"> E-mail vai no arquivo</label>
+  <label for="arq-c-site">Site</label>
+  <input type="text" id="arq-c-site" autocomplete="off" inputmode="url">
+  <label class="marca"><input type="checkbox" id="arq-v-site"> Site vai no arquivo</label>
   <button class="voltar">Voltar</button>
 </section>
 
@@ -1860,29 +1906,12 @@
   <label for="arq-ordem">Padrão para todas as pessoas (cada pessoa pode ter a sua, na ficha dela)</label>
   <select id="arq-ordem"><option value="recente">Da mais recente para a mais antiga</option><option value="antiga">Da mais antiga para a mais recente</option></select>
   <h3>Assinatura</h3>
-  <p class="ajuda">Tudo opcional e guardado no seu perfil: outro perfil de oraculista tem a sua própria assinatura. Sem nome, o arquivo sai sem assinatura.</p>
-  <label for="arq-nome">Nome no arquivo (seu nome ou o do seu atendimento)</label>
-  <input type="text" id="arq-nome" autocomplete="off">
-  <label for="arq-frase">Frase de despedida</label>
-  <textarea id="arq-frase" rows="3"></textarea>
-  <label for="arq-c-instagram">Instagram</label>
-  <input type="text" id="arq-c-instagram" autocomplete="off">
-  <label class="marca"><input type="checkbox" id="arq-v-instagram"> Instagram vai no arquivo</label>
-  <label for="arq-c-whatsapp">WhatsApp</label>
-  <input type="text" id="arq-c-whatsapp" autocomplete="off" inputmode="tel">
-  <label class="marca"><input type="checkbox" id="arq-v-whatsapp"> WhatsApp vai no arquivo</label>
-  <label for="arq-c-email">E-mail</label>
-  <input type="text" id="arq-c-email" autocomplete="off" inputmode="email">
-  <label class="marca"><input type="checkbox" id="arq-v-email"> E-mail vai no arquivo</label>
-  <label for="arq-c-site">Site</label>
-  <input type="text" id="arq-c-site" autocomplete="off" inputmode="url">
-  <label class="marca"><input type="checkbox" id="arq-v-site"> Site vai no arquivo</label>
+  <button data-ir="aj-perfil" data-icone="perfil">Nome, frase e contatos: em Perfil e assinatura</button>
   <button class="voltar">Voltar</button>
 </section>
 
 <section class="tela" id="tela-aj-aparencia" hidden>
-  <h2 tabindex="-1" id="aj-aparencia-titulo">Aparência e abertura</h2>
-  <button class="principal" id="cf-aparencia" data-icone="pincel">Aparência e artes</button>
+  <h2 tabindex="-1" id="aj-aparencia-titulo">Abertura e tela inicial</h2>
   <h3>Abertura do app</h3>
   <label for="cf-abertura">Ao abrir o app</label>
   <select id="cf-abertura">
@@ -1912,14 +1941,11 @@
   <h3>Tela inicial</h3>
   <label class="marca"><input type="checkbox" id="cf-mostrar-repetir"> Mostrar o botão Repetir na tela inicial</label>
   <p class="ajuda">Repetir abre de novo o último oráculo, sem passar pela ficha.</p>
-  <h3>Imagens dos resultados</h3>
-  <label class="marca"><input type="checkbox" id="cf-imagens-abertas"> Mostrar as imagens dos resultados já abertas</label>
-  <p class="ajuda">Desligado, cada resultado traz o botão Mostrar a imagem. O leitor de tela não lê as imagens de qualquer jeito.</p>
   <button class="voltar">Voltar</button>
 </section>
 
 <section class="tela" id="tela-aj-imagem" hidden>
-  <h2 tabindex="-1" id="aj-imagem-titulo">Imagem da tiragem</h2>
+  <h2 tabindex="-1" id="aj-imagem-titulo">Imagens das tiragens</h2>
   <label for="cf-fundo">Cor do fundo</label>
   <select id="cf-fundo">
     <option value="escuro">Roxo escuro</option>
@@ -1940,6 +1966,9 @@
     <option value="320">Médias</option>
     <option value="420">Grandes (mais detalhe)</option>
   </select>
+  <h3>Imagens dos resultados</h3>
+  <label class="marca"><input type="checkbox" id="cf-imagens-abertas"> Mostrar as imagens dos resultados já abertas</label>
+  <p class="ajuda">Desligado, cada resultado traz o botão Mostrar a imagem. O leitor de tela não lê as imagens de qualquer jeito.</p>
   <button class="voltar">Voltar</button>
 </section>
 
@@ -2094,8 +2123,8 @@
 </section>
 
 <section class="tela" id="tela-aj-diario" hidden>
-  <h2 tabindex="-1" id="aj-diario-titulo">Diário: bloqueio e cópia</h2>
-  <p class="ajuda explica">O diário são as tiragens guardadas, os consulentes e as consultas do perfil que está aberto.</p>
+  <h2 tabindex="-1" id="aj-diario-titulo">Bloqueio e cópia das consultas</h2>
+  <p class="ajuda explica">Aqui, diário quer dizer as tiragens guardadas, os consulentes e as consultas do perfil que está aberto. O Diário pessoal, com o que você escreve, fica em Consulentes.</p>
   <div id="dbl-bloco">
     <h3>Bloqueio do diário</h3>
     <p class="ajuda explica">O bloqueio impede de abrir as telas do diário e de mandar cópias dele. Sortear cartas e usar os oráculos continuam livres. O texto não é cifrado no aparelho: o bloqueio é de acesso dentro do app.</p>
@@ -2160,7 +2189,7 @@
 
 <section class="tela" id="tela-ajustes-mesa" hidden>
   <h2 tabindex="-1">Ajustes da mesa</h2>
-  <p class="ajuda explica">Escolha o que aparece na mesa. O que você desmarcar só fica escondido: volta quando marcar de novo. Os sons da mesa ficam em Ajustes, Sons e vibração.</p>
+  <p class="ajuda explica">Escolha o que aparece na mesa. O que você desmarcar só fica escondido: volta quando marcar de novo. Os sons da mesa ficam em Aparência e sons, Sons e vibração.</p>
   <h3>O que aparece na mesa</h3>
   <div id="am-opcoes"></div>
   <div id="am-volume-caixa">
@@ -2203,9 +2232,9 @@
   <button class="voltar">Voltar</button>
 </section>
 
-<!-- ===================== Aparência e artes ===================== -->
+<!-- ===================== Cores e artes ===================== -->
 <section class="tela" id="tela-aparencia" hidden>
-  <h2 tabindex="-1">Aparência e artes</h2>
+  <h2 tabindex="-1">Cores e artes</h2>
   <p class="ajuda explica" id="ap-explica"></p>
   <label class="marca"><input type="checkbox" id="ap-simples" aria-describedby="ap-simples-exp"> Modo simples</label>
   <p class="ajuda" id="ap-simples-exp">Sem enfeites, sem animações e com fundo liso. Todas as funções continuam.</p>
@@ -2241,6 +2270,13 @@
 <!-- ===================== Como usar ===================== -->
 <section class="tela" id="tela-como" hidden>
   <h2 tabindex="-1">Como usar</h2>
+  <h3>O que mudou de lugar</h3>
+  <p>Consultar agora abre as escolhas: Consulta rápida, sem ficha; Consulta com ficha, para uma pessoa; Combo completo e Mesas radiônicas, se estiverem ligados; e Consultas prontas, que junta o antigo Padrão e os Modelos. Uma delas é a de sempre.</p>
+  <p>O botão Claude saiu da tela inicial. O Claude e a Muse ficam em Perfil e ajustes, Assistentes, com a mesma ordem por dentro: buscar, o que pode ler, o que pode fazer, senha, ligação e apagar.</p>
+  <p>Perfil e ajustes tem um campo de busca e sete grupos: Perfil e assinatura; Assistentes; Aparência e sons; Mesa de cartas e gestos; Pagamentos e arquivo; Segurança e cópias; Computador, atualização e ajuda. A assinatura das imagens e a do arquivo ficam juntas, em Perfil e assinatura.</p>
+  <p>Na Loja, os pedidos esperando vêm primeiro, por prazo. Depois: pessoas, dinheiro, página da loja, e pausa e ajustes. Na consulta e no pedido, Ajuda para escrever pergunta se é o Claude ou a Muse, e cada um tem o seu rascunho.</p>
+  <h3>Ajuste que você não acha</h3>
+  <p>Em Perfil e ajustes, escreva o nome no campo de busca, como gestos ou Pix. Toque no resultado: a tela abre já no ajuste.</p>
   <h3>Consultar</h3>
   <p>Consultar é para uma pessoa: escolha ou crie o consulente e marque os oráculos. Abre a consulta, onde cada oráculo é um botão, pendente até ter resultado. O resultado entra na consulta sozinho, com a pergunta que você escreveu. Dentro do oráculo, Consultar de novo repete o oráculo e Voltar à consulta traz de volta. Em cada resultado há a Anotação, só sua, e o Recado, que vai no arquivo. Para a próxima consulta guarda um lembrete que aparece quando a mesma pessoa voltar. Mandar o arquivo gera um PDF com todas as consultas da pessoa, da mais nova para a mais antiga, com perguntas, imagens, textos e recados, sem as suas anotações, e abre o compartilhar do celular.</p>
   <p>Consulta rápida é para você, sem ficha: em Consultar, toque em Consulta rápida e escolha o oráculo. O que sair fica em Para mim, em Consulentes. Repetir, na tela inicial, abre de novo o último oráculo.</p>
@@ -2262,7 +2298,7 @@
   <h3>Tirar as cartas com gestos</h3>
   <p>Na mesa, para tirar a próxima carta, vire o celular de tela para baixo, como quem vira a carta do monte, e volte. Ao ficar de tela para baixo ele dá uma vibração curtinha; ao voltar, a carta sai, com o som dela virando.</p>
   <h3>Mudar os gestos, a vibração e o volume</h3>
-  <p>Esses são os gestos que vêm escolhidos. Em Ajustes, Gestos, dá para trocar o gesto de cada ação: embaralhar balançando de lado, sacudindo em qualquer direção ou girando o pulso; cortar com duas ou três batidinhas, girando o pulso como uma chave ou inclinando a ponta do celular; tirar a carta virando, com batidinhas, com um puxão, inclinando ou girando o pulso. Cada um tem a sensibilidade própria, de 5 em 5: quanto maior, mais leve o gesto precisa ser. Embaralhar e cortar não podem ser o mesmo gesto. Em Ajustes, Sons e vibração, ficam a força da vibração e o volume dos sons das cartas, os dois de 5 em 5, e dá para desligar os gestos e usar só os botões. Os sons podem ser de cartas de verdade ou feitos pelo app.</p>
+  <p>Esses são os gestos que vêm escolhidos. Em Perfil e ajustes, Mesa de cartas e gestos, Gestos, dá para trocar o gesto de cada ação: embaralhar balançando de lado, sacudindo em qualquer direção ou girando o pulso; cortar com duas ou três batidinhas, girando o pulso como uma chave ou inclinando a ponta do celular; tirar a carta virando, com batidinhas, com um puxão, inclinando ou girando o pulso. Cada um tem a sensibilidade própria, de 5 em 5: quanto maior, mais leve o gesto precisa ser. Embaralhar e cortar não podem ser o mesmo gesto. Em Perfil e ajustes, Aparência e sons, Sons e vibração, ficam a força da vibração e o volume dos sons das cartas, os dois de 5 em 5, e dá para desligar os gestos e usar só os botões. Os sons podem ser de cartas de verdade ou feitos pelo app.</p>
   <p>Embaixo de cada sensibilidade há o botão Experimentar o gesto. Ele liga o sensor por 30 segundos só para testar, sem mexer em tiragem nenhuma: a cada vez que o app reconhece o gesto, ele avisa, toca o som e vibra. Mude a sensibilidade durante o teste até ficar bom. Para parar antes, toque de novo no botão.</p>
   <h3>Chamada com o consulente</h3>
   <p>Chamada com o consulente: na mesa, depois de mandar o link, toque em Ligar para o consulente. Escolha antes a câmera: nenhuma (só som), a de trás (mostra a mesa e as cartas) ou a da frente. Quem estiver com o link aberto recebe um aviso para atender, com o microfone ou só ouvindo, e só entra se você tocar em Deixar entrar. Vem escolhida 1 pessoa por chamada; dá para deixar até 6. Com o link na tela, o app diz quantas pessoas estão com a mesa aberta e avisa quando alguém abre ou fecha. A página do consulente avisa que a leitura é particular e não deve ser gravada nem transmitida. Mesmo assim, ninguém consegue impedir que alguém grave a própria tela: para mais cuidado, use só som ou a câmera de trás, link de 1 dia, e apague o link ao terminar. Use fone de ouvido, assim o TalkBack não vai para a chamada. A chamada continua se você tirar as cartas, e termina em Encerrar a chamada ou ao apagar o link.</p>
@@ -2278,20 +2314,20 @@
   <h3>Material em PDF para o consulente</h3>
   <p>Na mesa, ou numa das Tiragens guardadas, toque em Inserir esta tiragem num material em PDF. Para ver e mudar os materiais a qualquer hora, use Materiais em PDF, no começo de Tiragens guardadas. Inserir abre a lista dos materiais, para escolher um ou criar um novo. Um material é uma lista de páginas, sem limite: capa (título, frase, nome do consulente e data), tiragem (a imagem da tiragem e um texto embaixo), carta com explicação (a carta grande, o nome, a posição e o seu texto) e página de texto. Ao inserir uma tiragem, o app pergunta se cria uma página para cada carta.</p>
   <p>Toque numa página da lista para escrever nela. Tudo fica guardado enquanto você digita. No texto, uma linha que começa com # vira subtítulo, e uma linha que começa com hífen e espaço vira item com bolinha. Linha em branco separa parágrafos. Texto que não cabe continua na folha seguinte. Ouvir como a página ficou diz quantas folhas ela ocupa no PDF.</p>
-  <p>Na aparência: tamanho da folha (A4, tela de celular ou quadrada), cores prontas ou cor por cor (fundo, texto, títulos e enfeites), fundo liso, degradê, estrelas ou estrelas com lua, moldura, letra dos títulos e do texto, tamanho da letra, alinhamento, números das páginas e sua assinatura. A marca d'água de Ajustes, Perfil e assinatura, também entra em cada folha, mas fica só no desenho: o texto que o leitor de tela lê não repete a assinatura. Mandar o PDF abre o compartilhar; Guardar põe na pasta Download, em Ânima. O PDF leva o texto escrito por baixo das imagens, para o consulente com leitor de tela também conseguir ler, e as imagens das cartas são descritas.</p>
+  <p>Na aparência: tamanho da folha (A4, tela de celular ou quadrada), cores prontas ou cor por cor (fundo, texto, títulos e enfeites), fundo liso, degradê, estrelas ou estrelas com lua, moldura, letra dos títulos e do texto, tamanho da letra, alinhamento, números das páginas e sua assinatura. A marca d'água de Perfil e ajustes, Perfil e assinatura, também entra em cada folha, mas fica só no desenho: o texto que o leitor de tela lê não repete a assinatura. Mandar o PDF abre o compartilhar; Guardar põe na pasta Download, em Ânima. O PDF leva o texto escrito por baixo das imagens, para o consulente com leitor de tela também conseguir ler, e as imagens das cartas são descritas.</p>
   <h3>Método europeu</h3>
   <p>Em Nova tiragem, escolha Método europeu e diga se quer 1 ou 2 arcanos menores. Só funciona com tarot. O monte é um só, embaralhado junto. Na mesa, a primeira posição pega o primeiro arcano maior de cima, e as outras pegam os primeiros menores. No "tirar pelo número", o número conta só as cartas do tipo da vez: de 1 a 22 para o maior, de 1 a 56 para o menor. Nos baralhos próprios, o app reconhece o maior pelo nome (O Louco, A Morte...) e o menor pelo naipe (Paus, Copas, Espadas, Ouros).</p>
   <h3>Escolha um monte (carrossel do Instagram)</h3>
   <p>Em Nova tiragem, escolha Escolha um monte. Diga quantos montes (de 2 a 6), quantas cartas em cada um (ou o método europeu em cada monte), se os montes são marcados por cristais ou por números, o título da capa e o formato. Na mesa, tire as cartas: saem primeiro as do monte 1, depois as do 2, e assim por diante.</p>
-  <p>Com tudo tirado, Mandar o carrossel abre o compartilhar com todas as imagens na ordem: primeiro a capa, com os montes virados, depois uma imagem para cada monte, com as cartas abertas. Guardar o carrossel na galeria grava uma imagem por segundo, para a ordem da galeria ficar certa: a capa fica como a mais nova. A sua assinatura dos Ajustes vai embaixo de cada imagem. Para usar o verso do seu baralho nas pilhas, crie no baralho próprio uma carta chamada Verso e fotografe as costas de uma carta. Ela não entra no sorteio.</p>
+  <p>Com tudo tirado, Mandar o carrossel abre o compartilhar com todas as imagens na ordem: primeiro a capa, com os montes virados, depois uma imagem para cada monte, com as cartas abertas. Guardar o carrossel na galeria grava uma imagem por segundo, para a ordem da galeria ficar certa: a capa fica como a mais nova. A sua assinatura, de Perfil e assinatura, vai embaixo de cada imagem. Para usar o verso do seu baralho nas pilhas, crie no baralho próprio uma carta chamada Verso e fotografe as costas de uma carta. Ela não entra no sorteio.</p>
   <h3>Perfis de oraculista</h3>
   <p>Em Perfil, no início, cada oraculista tem o seu perfil: nome, assinatura, aparência, artes, som de abertura, ajustes, tiragens guardadas e materiais em PDF, tudo separado. Ao trocar, o app abre de novo com tudo daquele perfil. Dá para criar, mudar o nome, fazer uma cópia, inserir uma senha de 4 números, mandar o perfil como arquivo .zip para outro celular e apagar. Se marcar Perguntar quem vai atender, o app pergunta ao abrir.</p>
-  <p>O nome de quem atende (o nome do perfil, mudado em Perfis) vai embaixo da imagem da tiragem ("Leitura de ...") e na capa e no rodapé do material em PDF. Cada um dos dois pode ser desligado em Ajustes, Perfil e assinatura, onde ficam também a assinatura e a marca d'água.</p>
+  <p>O nome de quem atende (o nome do perfil, mudado em Perfis) vai embaixo da imagem da tiragem ("Leitura de ...") e na capa e no rodapé do material em PDF. Cada um dos dois pode ser desligado em Perfil e ajustes, Perfil e assinatura, onde ficam também a assinatura e a marca d'água.</p>
   <h3>Abertura, aparência e artes</h3>
-  <p>Em Ajustes, Aparência e abertura: abertura completa (logo, sino e boas-vindas faladas), só o som, ou nada. O som pode ser uma das duas tigelas eletrônicas feitas pelo próprio app, uma das duas gravações (tigela do Nepal ou tingsha), um som seu gravado no microfone ou escolhido do celular (MP3, M4A, OGG, Opus, WAV ou FLAC; toca no máximo 10 segundos), ou nenhum. Um toque na tela pula a abertura.</p>
-  <p>Em Aparência e artes: tema de cores, letra dos títulos e do texto, tamanho da letra, jeito dos botões, desenhos nos botões, fundo com estrelas, animações e o modo simples, que tira todos os enfeites. Cada arte (logo, fundo, verso de cada baralho) pode ser a do app, uma imagem do celular ou uma arte encomendada; escreva no campo Arte por o nome de quem fez, e ele aparece aqui nos créditos. O leitor de tela lê tudo igual em qualquer aparência.</p>
+  <p>Em Perfil e ajustes, Aparência e sons, Abertura e tela inicial: abertura completa (logo, sino e boas-vindas faladas), só o som, ou nada. O som pode ser uma das duas tigelas eletrônicas feitas pelo próprio app, uma das duas gravações (tigela do Nepal ou tingsha), um som seu gravado no microfone ou escolhido do celular (MP3, M4A, OGG, Opus, WAV ou FLAC; toca no máximo 10 segundos), ou nenhum. Um toque na tela pula a abertura.</p>
+  <p>Em Perfil e ajustes, Aparência e sons, Cores e artes: tema de cores, letra dos títulos e do texto, tamanho da letra, jeito dos botões, desenhos nos botões, fundo com estrelas, animações e o modo simples, que tira todos os enfeites. Cada arte (logo, fundo, verso de cada baralho) pode ser a do app, uma imagem do celular ou uma arte encomendada; escreva no campo Arte por o nome de quem fez, e ele aparece aqui nos créditos. O leitor de tela lê tudo igual em qualquer aparência.</p>
   <h3>Adicionar um baralho</h3>
-  <p>Em Baralhos, Adicionar um baralho, escolha o jeito. Sem ajuda visual: o app guia por som, tira a foto sozinho e a IA reconhece cada carta (precisa da chave ID da IA, grátis; o botão Inserir a chave da IA leva para Ajustes, IA). Com ajuda visual: a câmera aparece na tela com uma moldura; quem enxerga enquadra e toca em Fotografar, e tocar na imagem foca. Baralho vazio: nasce sem cartas e você adiciona uma a uma, do jeito que quiser. Na tela de cada baralho, em Tiragem padrão, escolha a tiragem que já vem escolhida na Nova tiragem.</p>
+  <p>Em Baralhos, Adicionar um baralho, escolha o jeito. Sem ajuda visual: o app guia por som, tira a foto sozinho e a IA reconhece cada carta (precisa da chave ID da IA, grátis; o botão Inserir a chave da IA leva para Perfil e ajustes, Mesa de cartas e gestos, IA para ler as cartas). Com ajuda visual: a câmera aparece na tela com uma moldura; quem enxerga enquadra e toca em Fotografar, e tocar na imagem foca. Baralho vazio: nasce sem cartas e você adiciona uma a uma, do jeito que quiser. Na tela de cada baralho, em Tiragem padrão, escolha a tiragem que já vem escolhida na Nova tiragem.</p>
   <h3>Conversa por escrito com o consulente</h3>
   <p>Depois de mandar o link da mesa, aparece na mesa a Conversa por escrito: o consulente escreve no próprio link, sem som nem vídeo, e você responde no campo Sua mensagem. Cada mensagem que chega é lida em voz alta, com uma vibração curta. A conversa fica guardada com a tiragem, inclusive as mensagens que chegarem com o app fechado: aparecem ao abrir a mesa de novo. Desmarque Deixar o consulente escrever para fechar a conversa. Ao inserir a tiragem num material em PDF, o app pergunta se a conversa entra numa página, como registro das perguntas. Cada mesa guarda até 300 mensagens, e elas somem do servidor junto com o link.</p>
   <h3>Cobrar pelo link: entrada e perguntas extras</h3>
@@ -2300,13 +2336,13 @@
   <h3>Link da mesa para o consulente</h3>
   <p>Na mesa, Criar e mandar o link da mesa para o consulente abre o compartilhar com um link. O consulente abre no navegador, sem instalar nada, toca em Entrar na mesa, ouve o sino do seu perfil e vê cada carta aparecer na hora em que você tira, com o nome e a posição; com leitor de tela, ouve cada carta nova. O link vale 1, 7 ou 30 dias e pode ser apagado antes. Ele leva só a tiragem, o nome do consulente, o seu nome, as cores e o som; as fotos de um baralho próprio vão reduzidas. Precisa de internet.</p>
   <h3>Cópia de segurança</h3>
-  <p>Em Ajustes, Cópia de segurança: Guardar na pasta Download ou Mandar (para o Google Drive, o WhatsApp ou o e-mail) faz um arquivo .zip com tudo o que é seu: baralhos com as fotos, perfis com artes e sons, tiragens guardadas, materiais em PDF e ajustes. A chave do Gemini não vai junto. No celular novo, instale o Ânima, vá em Ajustes, Cópia de segurança, Restaurar uma cópia de segurança, e escolha o arquivo. Restaurar troca tudo o que está no celular pelo que está na cópia, e o app abre de novo. Se a última cópia tiver mais de um mês, o app lembra ao abrir, no máximo uma vez por mês; dá para desligar o lembrete ali mesmo.</p>
+  <p>Em Perfil e ajustes, Segurança e cópias, Cópia de segurança: Guardar na pasta Download ou Mandar (para o Google Drive, o WhatsApp ou o e-mail) faz um arquivo .zip com tudo o que é seu: baralhos com as fotos, perfis com artes e sons, tiragens guardadas, materiais em PDF e ajustes. A chave do Gemini não vai junto. No celular novo, instale o Ânima, vá em Perfil e ajustes, Segurança e cópias, Cópia de segurança, Restaurar uma cópia de segurança, e escolha o arquivo. Restaurar troca tudo o que está no celular pelo que está na cópia, e o app abre de novo. Se a última cópia tiver mais de um mês, o app lembra ao abrir, no máximo uma vez por mês; dá para desligar o lembrete ali mesmo.</p>
   <h3>Bateria e tela limpa</h3>
   <p>Em Ajustes, Bateria e atualização, Economizar bateria vem ligado: a tela fica a 60 quadros por segundo, as estrelas e o brilho dos botões param de se mexer, e o vídeo da chamada fica mais leve. O som do app desliga sozinho 20 segundos depois do último som e volta na hora no próximo. Na mesa, o sensor dos gestos desliga quando a tiragem está completa. Durante a chamada com o consulente, aparece um aviso fixo do Android, para o sistema não fechar o app com a tela apagada.</p>
-  <p>Com o TalkBack ligado, todas as explicações ficam na tela. Sem ele, para quem enxerga, as explicações ficam guardadas no botão Ajuda desta tela, ao lado do título, e a tela fica mais limpa. Em Aparência e artes, Textos de explicação na tela, dá para escolher sempre mostrar ou sempre guardar. O tema Noite profunda tem fundo preto, que gasta menos bateria.</p>
+  <p>Com o TalkBack ligado, todas as explicações ficam na tela. Sem ele, para quem enxerga, as explicações ficam guardadas no botão Ajuda desta tela, ao lado do título, e a tela fica mais limpa. Em Cores e artes, Textos de explicação na tela, dá para escolher sempre mostrar ou sempre guardar. O tema Noite profunda tem fundo preto, que gasta menos bateria.</p>
   <h3>Gerir o Ânima pelo Claude</h3>
   <p>Com o conector do Claude ligado e as fichas destravadas, dá para pedir na conversa: corrija a data de nascimento, junte as duas fichas dessa pessoa, apague aquela consulta, crie uma tiragem de quatro cartas, mude o tema, crie um material com esta leitura. O Claude mostra o que vai mudar e espera o seu sim.</p>
-  <p>Nada muda aqui sozinho. Toque em Buscar do Claude, que está na tela Claude, em Consulentes, na Loja e em cada pedido: as mudanças entram nessa hora. Se você escreveu outra coisa no aparelho, eu pergunto qual fica. Para apagar, juntar ou mexer em cobrança, eu pergunto sempre.</p>
+  <p>Nada muda aqui sozinho. Toque em Buscar do Claude, que está em Assistentes, Claude, em Consulentes, na Loja e em cada pedido: as mudanças entram nessa hora. Se você escreveu outra coisa no aparelho, eu pergunto qual fica. Para apagar, juntar ou mexer em cobrança, eu pergunto sempre.</p>
   <p>Para o Claude ver ajustes, baralhos, materiais e tiragens guardadas, marque o envio em Perfil e ajustes, Assistentes, Claude. Cada função se desliga em Perfil e ajustes, Assistentes, Claude, O que o Claude pode fazer.</p>
   <h3>Embelezar a loja</h3>
   <p>Em Loja, Aparência da loja, você escolhe as cores, a foto ou logotipo, a imagem de capa e a mensagem de boas-vindas. O app confere o contraste e só aceita imagem com texto alternativo. Ver a prévia mostra como fica antes de guardar. O ícone de cada serviço muda em Pacotes, preços e cupons.</p>
@@ -2317,11 +2353,11 @@
   <p>Dá para mudar serviços, preços, ícones, pacotes, quantidade à escolha, cupons, perguntas frequentes, textos, prazos, cores e pausa. Imagens só aqui no app. Aprovar pagamento, saldo, devolução, chave Pix e token do bot não passam pelo Claude, nem nada dos seus clientes.</p>
   <h3>Responder um pedido da loja</h3>
   <p>Abra a Loja, na tela inicial, e toque no pedido. Tudo se faz ali, sem abrir ficha nem consulta: elas se preenchem por trás. Em pedido de cartas, Tirar a consulta de sempre tira as cartas da consulta que você marcou assim, em Consultar, Consultas prontas. Em mapa, sinastria e numerologia, o cálculo já vem feito com os dados que a pessoa mandou, com a imagem da roda e a explicação.</p>
-  <p>Escreva a resposta, ou toque em Pedir o texto ao Claude: o Ânima manda o que ele precisa, destrava o conector e deixa uma frase copiada. Converse, aprove, volte ao pedido e toque em Buscar do Claude: o texto cai no campo de resposta.</p>
+  <p>Escreva a resposta, ou toque em Ajuda para escrever e escolha o Claude: o Ânima manda o que ele precisa, destrava o conector e deixa uma frase copiada. Converse, aprove, volte ao pedido e toque em Buscar do Claude: o texto cai no campo de resposta.</p>
   <p>Em Áudio da resposta, dá para gravar ou escolher um áudio, com até 10 minutos e 5 megabytes. Ele vai junto do texto, nunca no lugar dele, e o app pede que você ouça antes de publicar. Se a voz foi gerada por inteligência artificial, marque: a página diz isso a quem ouve.</p>
   <p>Conferir e publicar diz o que vai para a pessoa e avisa se faltar alguma imagem, como a roda do mapa. Só publica com o seu sim. Aceitar, recusar, abrir a consulta, pôr no rascunho e mandar um arquivo ficam em Mais opções deste pedido.</p>
   <h3>Pedidos da loja no Claude</h3>
-  <p>Nasce desligado. Para ligar: Perfil e ajustes, Assistentes, Claude, O que o Claude pode fazer, Pedidos da loja. Antes, ligue a loja e crie a senha em Perfil e ajustes, Assistentes, Claude. Ligado, a pergunta do cliente passa a ficar no conector, cifrada com a sua senha, e o Claude a lê quando estiver destravado. Vão só os pedidos sem resposta, com o nome, o serviço, as datas e o prazo. Pergunta em áudio só vai se você anotar em uma linha. Quando você toca em Pedir o texto ao Claude, vão também as cartas que saíram e o cálculo, só com signos, casas e aspectos, ou os números da numerologia. Não vão o áudio, o contexto, a data, a hora e a cidade de nascimento, o contato nem nada de pagamento.</p>
+  <p>Nasce desligado. Para ligar: Perfil e ajustes, Assistentes, Claude, O que o Claude pode fazer, Pedidos da loja. Antes, ligue a loja e crie a senha em Perfil e ajustes, Assistentes, Claude. Ligado, a pergunta do cliente passa a ficar no conector, cifrada com a sua senha, e o Claude a lê quando estiver destravado. Vão só os pedidos sem resposta, com o nome, o serviço, as datas e o prazo. Pergunta em áudio só vai se você anotar em uma linha. Quando você toca em Ajuda para escrever e escolhe o Claude, vão também as cartas que saíram e o cálculo, só com signos, casas e aspectos, ou os números da numerologia. Não vão o áudio, o contexto, a data, a hora e a cidade de nascimento, o contato nem nada de pagamento.</p>
   <p>Só vai pedido de quem aceitou, na página da loja, o texto que fala do Claude. Quem está em Nunca mandar esta ficha fica de fora. Abra o pedido para saber por que ele não foi. Pedido respondido, recusado ou cancelado sai do conector quando o Ânima atualizar a loja: se você respondeu pelo bot, abra o Ânima.</p>
   <p>O Claude pode escrever um rascunho de resposta. No pedido, toque em Buscar do Claude: o texto e as cartas entram na resposta, você muda o que quiser e toca em Conferir e publicar. Se você já tinha escrito outra coisa, o seu texto fica, e Revisar o rascunho do Claude faz a troca. Por esse caminho, nada chega ao cliente sozinho.</p>
   <h3>Deixar o Claude publicar respostas da loja</h3>
@@ -2334,7 +2370,7 @@
   <h3>A Muse e a loja</h3>
   <p>A Muse é a assistente de IA da Meta. Tudo o que ela faz na loja se liga em Perfil e ajustes, Assistentes, Muse, O que a Muse pode fazer. São cinco funções, todas desligadas de início: Pedidos da loja, Editar a loja, Deixar a Muse publicar respostas, Números da loja e Relatos de problemas. Ligar todas não liga estas: marque uma a uma.</p>
   <p>Com Pedidos da loja, ela lê o nome, a pergunta, o serviço, o prazo e as cartas que já saíram. Só vai pedido de quem aceitou, na página, o texto que fala da Muse, e quem está em Nunca mandar esta ficha fica de fora. Não vão áudio, contexto, nascimento, contato, cálculo de mapa nem pagamento. O que ela ler fica também com a Meta.</p>
-  <p>Antes havia uma chave só da loja, a da ponte. A tela dela saiu. Se a sua ainda valer, a Caixa da Muse avisa e mostra um botão: Apagar a chave antiga da ponte.</p>
+  <p>Antes havia uma chave só da loja, a da ponte. A tela dela saiu. Se a sua ainda valer, a tela Muse avisa e mostra um botão: Apagar a chave antiga da ponte.</p>
   <p>O rascunho dela aparece no pedido, em Revisar o rascunho da Muse. Pode vir com um áudio de voz gerada, que você ouve ali e leva, troca ou apaga. A mudança que ela propõe na loja também espera: toque em Buscar da Muse, e o Ânima diz cada uma antes de publicar. As cartas são sorteadas pela loja: ela não escolhe nem inventa carta.</p>
   <p>Publicar é a permissão de maior risco. Ela manda a resposta direto para a pessoa e gasta os créditos. A loja mostra tudo antes e pede um código, mas não tem como conferir se você disse sim na conversa. O bot avisa cada publicação, e o limite é de 20 por dia. Se a chave vazar, revogue em Perfil e ajustes, Assistentes, Muse.</p>
   <h3>A caixa da Muse</h3>
@@ -2346,15 +2382,15 @@
   <p>Vai só a foto, os nomes das cartas e o recado de cada tiragem. Anotações, o nome que está na sua ficha e o resto da consulta não vão. No pedido, em Tiragens que vão junto, você muda a leitura de cada uma, tira uma tiragem ou desmarca Levar as imagens. Tiragem que já foi não vai de novo. A foto não vence: fica na página como o texto. Para tirar, use Tirar item, no pedido.</p>
   <h3>Runas e I Ching</h3>
   <p>Runas: dois baralhos que vêm no app, Elder Futhark (24 runas) e Futhark Mais Novo (16). Na tela Nova tiragem, escolha o baralho de runas e o texto de cada runa: curto, poético ou só o nome. Nove runas do Elder não invertem, porque o desenho é igual de cabeça para baixo; elas saem sempre em pé, mesmo com invertidas ligado. Para ler runas use Uma carta, Três cartas ou Três Nornes (passado, presente e futuro).</p>
-  <p>Mais oráculos: na tela inicial, um botão só reúne os oráculos rápidos (carta do dia, sim ou não, pêndulo e Ogham) e mais nove: chakras, animais de poder, cartas de afirmação, litomancia (pedras), livro das respostas, oráculo por palavra, astragalomancia (ossos), varetas chinesas e omikuji. Em cada um dá para ouvir, mandar o texto ou a imagem, guardar a consulta na sua lista e gerar um PDF para o consulente. O Caderno do consulente junta várias consultas guardadas num PDF só. Cada oráculo também tem um livreto em PDF com todos os textos. São para refletir, não previsões, e todos os textos são próprios do Ânima.</p>
-  <p>I Ching: na tela inicial, I Ching. Lance três moedas seis vezes, no botão ou sacudindo o celular. Cada lance dá uma linha, de baixo para cima, e o app fala qual foi. No fim ele diz o hexagrama, o texto, as linhas que mudam e o hexagrama para onde ele muda. As consultas ficam guardadas em Consultas anteriores. Os textos dos 64 hexagramas e das runas são curtos e próprios do Ânima.</p>
+  <p>Mais oráculos, em Consultar, Consulta rápida, reúne os oráculos rápidos (carta do dia, sim ou não, pêndulo e Ogham) e mais nove: chakras, animais de poder, cartas de afirmação, litomancia (pedras), livro das respostas, oráculo por palavra, astragalomancia (ossos), varetas chinesas e omikuji. Em cada um dá para ouvir, mandar o texto ou a imagem, guardar a consulta na sua lista e gerar um PDF para o consulente. O Caderno do consulente junta várias consultas guardadas num PDF só. Cada oráculo também tem um livreto em PDF com todos os textos. São para refletir, não previsões, e todos os textos são próprios do Ânima.</p>
+  <p>I Ching: em Consultar, Consulta rápida, I Ching. Lance três moedas seis vezes, no botão ou sacudindo o celular. Cada lance dá uma linha, de baixo para cima, e o app fala qual foi. No fim ele diz o hexagrama, o texto, as linhas que mudam e o hexagrama para onde ele muda. As consultas ficam guardadas em Consultas anteriores. Os textos dos 64 hexagramas e das runas são curtos e próprios do Ânima.</p>
   <h3>Créditos</h3>
   <p>Baralho que vem no app: Rider-Waite-Smith, desenhado por Pamela Colman Smith sob orientação de Arthur Edward Waite, publicado em 1909 pela Rider. Domínio público. Imagens digitalizadas tiradas da coleção tarot-json (licença MIT), que as obteve em data.totl.net.</p>
   <p>Petit Lenormand francês: baralho de cartomancia do fim do século XIX, 36 cartas com o número, o nome em francês e um texto em francês impressos na própria carta. Domínio público. Exemplar da Biblioteca Nacional da França (Gallica, btv1b10529584r), pelo Wikimedia Commons. Os nomes em português que o app escreve embaixo são os do baralho cigano e podem ser mudados.</p>
   <p>Imagens das runas: feitas por código com o desenho das letras da fonte GNU FreeMono (licença GPL com exceção de fonte), sobre fundo desenhado pelo Ânima. Os desenhos do I Ching também são feitos por código.</p>
   <p>Letras do material em PDF, todas com a licença SIL Open Font License 1.1 (o texto da licença está junto de cada uma, na pasta fontes do app): Cinzel, de Natanael Gama; Cormorant Garamond, de Christian Thalmann; Playfair Display, de Claus Eggers Sørensen; Lora, da Cyreal; Marcellus e Parisienne, de Astigmatic; Great Vibes, de Rob Leuschke (TypeSETit); Dancing Script, de Pablo Impallari; Quicksand, de Andrew Paglinawan. Obtidas no Google Fonts. Os símbolos dos signos e dos planetas nas imagens da sinastria vêm de um recorte da fonte DejaVu Sans (Bitstream Vera e DejaVu, licença livre que permite copiar e usar; o texto está em fontes/LICENCA-dejavu.txt).</p>
   <p>Sons da abertura: "Singing bowl from Nepal - Key A", de sonocrea, licença Creative Commons Atribuição 4.0 (freesound.org/people/sonocrea/sounds/848194). "Tingsha Cymbal", de steffcaffrey, domínio público (CC0) (freesound.org/people/steffcaffrey/sounds/435074). As duas tigelas eletrônicas são feitas pelo próprio app.</p>
-  <p>Sons das cartas: embaralhar, "shuffle01", "shuffle02", "shuffle04" e "shuffle05", de SilverDubloons, domínio público (CC0) (freesound.org/people/SilverDubloons/sounds/817570, 817571, 817573 e 817574). Cortar e ajeitar o monte, trechos de "Pounding Cards On Table", de HogantheLogan, domínio público (CC0) (freesound.org/people/HogantheLogan/sounds/466789). Virar a carta, "Flip.ogg", de egomassive, licença Creative Commons Atribuição 3.0 (freesound.org/people/egomassive/sounds/536782), feito a partir de "Card Flip", de F4ngy. O som feito pelo app, escolhido em Ajustes, Sons e vibração, é criado na hora.</p>
+  <p>Sons das cartas: embaralhar, "shuffle01", "shuffle02", "shuffle04" e "shuffle05", de SilverDubloons, domínio público (CC0) (freesound.org/people/SilverDubloons/sounds/817570, 817571, 817573 e 817574). Cortar e ajeitar o monte, trechos de "Pounding Cards On Table", de HogantheLogan, domínio público (CC0) (freesound.org/people/HogantheLogan/sounds/466789). Virar a carta, "Flip.ogg", de egomassive, licença Creative Commons Atribuição 3.0 (freesound.org/people/egomassive/sounds/536782), feito a partir de "Card Flip", de F4ngy. O som feito pelo app, escolhido em Perfil e ajustes, Aparência e sons, Sons e vibração, é criado na hora.</p>
   <p>Sons dos oráculos: dados, "Rolling Dice_ wooden surface", de ARodLRU2018 (freesound.org/people/ARodLRU2018/sounds/662320), e "Dice 5", de CAT-FOX_ALEX (freesound.org/people/CAT-FOX_ALEX/sounds/869921). Ossos, "Wood_Bones_Break_Quick_Dry - 01", de LamaMakesMusic (freesound.org/people/LamaMakesMusic/sounds/403645), e "Cracking bone while sleeping", de Sadiquecat (freesound.org/people/Sadiquecat/sounds/774962). Todos domínio público (CC0), cortados e com o volume ajustado. Moedas, varetas, pedras, páginas e os ambientes são feitos pelo app.</p>
   <p>Dados da sua vida: programa Vidavox, de Airton Simille Marques (Curitiba, 1997), convertido para Pascal por José Antonio Borges, projeto DOSVOX. Dados astrológicos do Almanaque de Dirce Alves.</p>
   <p>Assim falou o Profeta: programa Profeta, de Kelly (1994), projeto DOSVOX.</p>
@@ -2751,6 +2787,7 @@
 <script src="mesa-rad.js"></script>
 <script src="mesa-rad-mesas.js"></script>
 <!-- fim MESA-RAD -->
+<script src="busca-ajustes.js"></script>
 <script src="pc.js"></script>
 </body>
 </html>

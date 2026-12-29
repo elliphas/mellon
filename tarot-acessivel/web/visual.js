@@ -1,4 +1,4 @@
-// Ânima 1.40: visual comum. Três ajustes por perfil, em Ajustes, Aparência e artes:
+// Ânima 1.40: visual comum. Três ajustes por perfil, em Cores e artes:
 //   CFG.ornamentos (padrão ligado): traço dourado sob os títulos; some no modo simples.
 //   CFG.menuLinhas (padrão ligado): botões de menu com título e descrição em linhas separadas.
 //   CFG.densidade ('conforto' ou 'compacto').
@@ -7,7 +7,7 @@
 'use strict';
 
 /** Telas cujos botões de menu viram "título + descrição". */
-const VIS_MENUS = ['tela-inicio', 'tela-catalogo', 'tela-consultar', 'tela-config', 'tela-mais', 'tela-oraculos', 'tela-calculos', 'tela-ajustes', 'tela-consulentes'];
+const VIS_MENUS = ['tela-inicio', 'tela-catalogo', 'tela-consultar', 'tela-config', 'tela-cfg-assistentes', 'tela-cfg-aparencia', 'tela-cfg-mesa', 'tela-cfg-ajuda', 'tela-mais', 'tela-oraculos', 'tela-calculos', 'tela-consulentes'];
 const VIS_TITULO = /^([^:.]{3,48}): (.{10,})$/;
 const VIS_PONTO = /^([^:.]{3,48})\. (.{10,})$/;
 
@@ -69,7 +69,7 @@ function aplicarVisual() {
 const visAplicarAntes = aplicarAparencia;
 aplicarAparencia = function () { visAplicarAntes(); aplicarVisual(); };
 
-// campos na tela Aparência e artes
+// campos na tela Cores e artes
 const visPrepararAntes = PREPARAR.aparencia;
 PREPARAR.aparencia = () => {
   if (visPrepararAntes) visPrepararAntes();
