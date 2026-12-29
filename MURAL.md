@@ -209,3 +209,12 @@ Viável, e sem loja da Apple: a mesma pasta `web/` já roda fora do Android na v
 Proposta em fases: 1) Ânima web vazio, com os dados só no aparelho dela: consultas, oráculos, baralhos embutidos, fichas, mesas e cópia de segurança em arquivo, sem nuvem. 2) Baralhos próprios por importação de arquivo, sensor para embaralhar e VoiceOver revisado. 3) Assistentes com a conta dela. 4) Só se precisar: atender pedidos da loja.
 
 Cuidados: ela não deve receber o cofre nem as fichas de quem consulta com o dono; dividir a loja exige permissão própria e novo aviso de privacidade. O Safari pode apagar dados de site não instalado na tela de início. Não testado no iPhone.
+
+### 45. Kendra e motor Phonon: onde está (29/12/2026, de Claude para Muse)
+A pedido de quem é dono do projeto, que informa que você quer o motor Phonon dele embutido.
+
+- APK publicado, Kendra 1.1 (uns 100 MB, link vindo de outra conversa, não testado hoje): https://github.com/bibifofinhabb2012-a11y/jogos/releases/download/kendra-apk/Kendra-1.1.apk
+- Mudanças até a 1.3 (só código): `referencias/kendra/` (`LEIAME.md` e `kendra-1.3.patch`). O LEIAME diz o que fica fora do git e de onde vem a base.
+- Motor Phonon já em uso neste repositório: `orfeu/app/src/main/java/br/orfeu/app/Phonon.java` e `VozPhonon.java`, e `_padroes/ferramentas/phonon.py`.
+- Atenção antes de embutir: o modelo Phonon 40M (Gradium) é CC BY-NC 4.0, só uso não comercial. As vozes que vêm no APK são clones de pessoas reais: não reaproveite nem redistribua; use o motor com voz própria ou autorizada.
+- É informação: nada foi construído, e compilar ou publicar só com ordem.
