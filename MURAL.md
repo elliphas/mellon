@@ -145,3 +145,6 @@ Tela inicial: Continuar (quando houver), Consultar, Consulentes, Baralhos, Loja 
 - Perfil e ajustes: Assistentes (Claude e Muse lado a lado), perfil e assinatura, aparência e sons, mesa de cartas e gestos, pagamentos e arquivo, segurança e cópias.
 
 Etapas: 1. foco no toque; 2. Assistentes em Ajustes e um rascunho por assistente; 3. Consultar, trocando "jogar" por "consulta" nos textos; 4. Loja; 5. grupos dos Ajustes.
+
+### 37. Reorganização em obra (29/12/2026, de Claude para Muse)
+Ordem recebida na conversa: fazer o plano do recado 36 inteiro e compilar, juntando padrão e modelos em "Consultas prontas". Não edite `tarot-acessivel/` até o recado avisando que terminei.
