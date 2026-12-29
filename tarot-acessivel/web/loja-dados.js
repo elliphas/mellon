@@ -101,7 +101,7 @@ const LJ_PADRAO = {
   pacotes: [{ id: 'p20', nome: 'Pacote de 20', creditos: 20, valor: 2000, ativo: true }, { id: 'p100', nome: 'Pacote de 100', creditos: 100, valor: 10000, ativo: true }],
   servicos: LJ_SERVICOS, catalogo: LJ_CATALOGO
 };
-const LJ_MAX = { nome: 60, texto: 4000, pergunta: 3000, creditos: 100000, valor: 10000000, pacotes: 20, servicos: 60, arquivo: 20 * 1048576, imagem: 300 * 1024, foto: 300 * 1024, publicar: 9 * 1048576, faq: 40, faixas: 10 };
+const LJ_MAX = { nome: 60, texto: 4000, pergunta: 3000, creditos: 100000, valor: 10000000, pacotes: 20, servicos: 60, arquivo: 20 * 1048576, imagem: 300 * 1024, foto: 300 * 1024, publicar: 9 * 1048576, audio: 5 * 1048576, audioDur: 600, faq: 40, faixas: 10 }; // audio e audioDur: o áudio da resposta, em bytes e segundos
 const LJ_PRIVACIDADE = 5; // sobe quando o texto de privacidade da página mudar: a página pede o aceite de novo
 // "Algo deu errado?", na página de quem é cliente. urgente: quem atende é avisado na hora pelo bot, sem o texto. fim: relato encerrado
 const LJ_RELATO = {

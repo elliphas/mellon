@@ -8,6 +8,13 @@
 - **Planos e testes:** `PLANO.md` (fases dos oráculos); testes do motor do mapa: `node tarot-acessivel/ferramentas/testar_mapa.js` e `testar_sinastria.js`.
 
 ## Estado Atual
+**1.80 mandada compilar (29/12/2026):** áudio na resposta da loja (gravado, de arquivo ou da Muse). Próximo: testar o microfone e a página com TalkBack num pedido de teste.
+**Áudio na resposta da loja (29/12/2026), em código, sem compilar nem publicar:**
+- Vai junto do texto, nunca no lugar. Origens: gravado no pedido, arquivo ou Muse (`POST rascunhos/audio` na ponte, `audio_loja` na caixa). Um por resposta, 5 MB e 10 min (`LJ_MAX.audio`, `audioDur`); MP3, M4A, OGG, WAV (WebM só do app).
+- `web/audio-loja.js`: formato, duração e tocador, no app, na página e no servidor. App: `web/loja-audio.js` (exige ouvir antes). Servidor: `loja/audio.mjs` (`ma:<pedido>`; outro áudio troca o `id` e invalida o código). Voz da Muse sai sempre marcada (`ia`).
+- A caixa da Muse ganhou na loja a área `rascunhos`, só para o áudio. O conector do Claude não manda áudio: teria de escrever o arquivo letra por letra.
+- Teste: `node tarot-acessivel/ferramentas/testar_loja_audio.js [pasta]`. Não testado: Cloudflare, Muse, microfone no aparelho, iPhone, TalkBack e NVDA.
+- **Próximo Passo:** com ordem, publicar a loja, depois o conector, depois o app 1.80 com a linha em `novidades.txt` (o diagnóstico já é a 1.80).
 **1.79 mandada compilar (28/12/2026):** Caixa da Muse com números e relatos (uma chave só) e mesa com o caminho do dedo na tela. Próximo: ligar as duas funções na caixa, desligar a ponte e testar o dedo com TalkBack.
 **Uma chave só para a Muse, e mesa com o dedo na tela (28/12/2026), em código, sem compilar nem publicar:**
 - Caixa da Muse ganhou `loja_numeros` e `loja_relatos` (`numeros_loja`, `relatos_loja`), desligadas de fábrica e só dela (`CF_SO_MUSE`). O conector lê a loja ao vivo por `/api/caixa/` com uma permissão à parte (`caixaMuse` na loja, só o resumo; `muLeitura` no app). Mesma resposta e mesmo tapado da ponte. O par que abre relatos é um só (`PN_PAR`): quem mexer em um lado confere o outro.
@@ -112,14 +119,12 @@
 - Loja já configurada: `catalogoEmDia` (`contas.mjs`) troca o PDF pelo livro ao ler os ajustes; os outros preços não mudam, e o preço do PDF só fica se não era o de fábrica (30).
 - Teste: `node tarot-acessivel/ferramentas/testar_loja_livro.js`. Não testado: Cloudflare, aparelho, TalkBack e NVDA no PDF.
 
-**Loja ligada ao conector e página do cliente (27/12/2026), conector 1.5.0, 1.67 publicada:**
 - `web/loja-claude.js`: com a função `loja` ligada (Ajustes, Conector do Claude; nasce desligada, só se liga no app, exige senha do cofre), o app manda os pedidos sem resposta a `PUT /api/loja`, numa lista só (`j:loja`), cifrada pela senha. Vão: id curto, nome, serviço, pergunta ou anotação, datas e prazo. Não vão: contexto, nascimento, contato, pagamento, áudio. Respondido, recusado ou cancelado sai quando o app atualiza a loja; lista parada 30 dias some.
 - Ferramentas `pedidos_loja` e `rascunho_loja` (`conector/gerir.mjs`). O rascunho fica só no aparelho (`anima.lojaClaudeRascunhos`), fora do rascunho da loja, porque publicar lá publica tudo. Quem atende revisa e publica.
 - Privacidade da loja na versão 2 (`LJ_PRIVACIDADE`), que fala do Claude: todo cliente aceita de novo ao abrir a página, e o pedido de quem ainda não aceitou não vai para o conector. Quem está em Nunca mandar esta ficha também não.
 - Página do cliente: Comprar créditos junto do saldo; com resposta nova, os pedidos vêm antes (só ao abrir, `loja.lidas`); esclarecimento só no botão da resposta; Minha conta recolhida; o link só entra na tela em Mostrar o meu link.
 - Teste: `node tarot-acessivel/ferramentas/testar_loja_claude.js`. Não testado: Cloudflare, Telegram, aparelho, claude.ai, TalkBack e NVDA.
 
-**Loja (27/12/2026), 1.66 (mandada compilar em 27/12/2026):**
 - `loja/`: Worker `anima-loja` separado do conector (uma loja só). `loja.js` (contas, pedidos, API do dono), `contas.mjs` (livro de lançamentos), `bot.mjs`, `bot-comandos.mjs`, `voz.mjs` (pergunta em áudio até 2 min), `mais.mjs` (férias, limite, fecho, boas-vindas, cupom, indicação, depoimento), `paginas/`. Fluxo `anima-loja.yml`, só pela main ou à mão.
 - App: `web/loja.js` (telas `loja-*`), `web/loja-dados.js` (dados de fábrica, lidos também pelo servidor), `web/selo.js` (cifra), `web/pix.js`. Desligada de fábrica; `anima.loja*` fica fora da cópia.
 - Perguntas pela página e nascimento só abrem no app. Voz e resposta pelo bot passam pelo Telegram. Depoimento fica sem cifra. Telegram é opcional para o cliente. Saldo mora no servidor.

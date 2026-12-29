@@ -293,10 +293,20 @@ async function baixarItem(p, i) {
   if (!r.ok) throw new Error((await r.json().catch(() => ({}))).erro || 'Não consegui baixar.');
   return seloAbrirBytes(priv, new Uint8Array(await r.arrayBuffer()));
 }
+/** O áudio da resposta. Nunca toca sozinho; só baixa quando a pessoa toca. Guardado, para a lista poder se refazer sem parar o som. */
+const sons = new Map();
+function somDaResposta(p, i, o) {
+  const t = el('h5', {}, 'Áudio da resposta'), ia = i.ia && el('p', {}, 'Voz gerada por inteligência artificial.');
+  if (i.foi) return el('div', {}, t, el('p', {}, 'O áudio saiu da página, porque o prazo passou.'));
+  const mime = AD_FORMATOS[o.mime] ? o.mime : 'application/octet-stream';
+  if (!sons.has(i.id)) sons.set(i.id, adTocador({ el, id: 'som-' + i.id, nome: 'o áudio da resposta', dur: Number(o.dur) || 0, dizer: falar, arquivo: 'resposta.' + (AD_FORMATOS[mime] || ['', 'bin'])[1], pegar: async () => new Blob([await baixarItem(p, i)], { type: mime }) }));
+  return el('div', {}, t, ia, el('p', { classe: 'suave' }, 'Duração: ' + adFala(Number(o.dur) || 0) + '. Fica aqui até ' + dia(i.vence) + '.'), sons.get(i.id));
+}
 function item(p, i) {
   const o = abertas.get(i.id);
   if (!o) return el('p', { classe: 'erro' }, 'Uma parte da resposta não abriu. Fale com quem atende.');
   if (i.tipo === 'texto') return el('p', { classe: 'solto' }, o.texto);
+  if (i.som) return somDaResposta(p, i, o);
   const tipo = TIPO_FALADO(o.mime || '');
   if (i.foi) return el('p', {}, 'O ' + tipo + ' ' + o.nome + ' saiu da página, porque o prazo passou.');
   const caixa = el('div', {}), b = botao('ar-' + i.id, 'Abrir ' + tipo + ': ' + o.nome, async () => {
@@ -325,8 +335,8 @@ function lerArquivo(p, i) {
 }
 // ---------------------------------------------------------------- as tiragens, com a foto das cartas
 const FECHO = 'Juntando tudo';
-/** As partes da resposta, sem as que andam com outra: [item, se é o texto que fecha as tiragens]. */
-const daResposta = (p) => { const l = p.itens.filter((i) => !escritoDe(p, i)), f = l.findIndex((i, k) => i.tipo === 'texto' && k && l[k - 1].foto); return l.map((i, k) => [i, k === f]); };
+/** As partes da resposta, o áudio por último, sem as que andam com outra: [item, se é o texto que fecha as tiragens]. */
+const daResposta = (p) => { const l = p.itens.filter((i) => !escritoDe(p, i)).sort((a, b) => !!a.som - !!b.som), f = l.findIndex((i, k) => i.tipo === 'texto' && k && l[k - 1].foto); return l.map((i, k) => [i, k === f]); };
 /** O app manda a tiragem pronta, numa imagem só. O conector do Claude manda as cartas soltas (partes: [[tamanho, invertida, nome]]): aqui elas se juntam do mesmo jeito, com o nome embaixo. */
 async function juntarCartas(o, bytes) {
   const n = o.partes.length, col = Math.min(n, o.colunas || (n <= 5 ? n : n > 27 ? 9 : Math.ceil(n / Math.ceil(n / 5)))), ims = []; let onde = 0;
@@ -405,6 +415,7 @@ function parteDoLivro(p, fotos) {
     const o = abertas.get(i.id), t = i.tipo === 'texto' ? o && o.texto : textoDe(p, i);
     if (!o) b.push(['P', 'Uma parte da resposta não abriu.']);
     else if (t) b.push(['P', t]);
+    else if (i.som) b.push(['P', 'Junto da resposta foi um áudio de ' + adFala(Number(o.dur) || 0) + (i.ia ? ', com voz gerada por inteligência artificial' : '') + '.']);
     else { const tipo = TIPO_FALADO(o.mime || ''); b.push(['P', tipo[0].toUpperCase() + tipo.slice(1) + ' entregue na página: ' + o.nome + '.']); }
   });
   return { titulo: p.servico.nome + ', ' + dia(p.publicado), blocos: b };

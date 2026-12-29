@@ -92,6 +92,7 @@ const CENARIOS = [
   { rotulo: 'loja, pedido', tela: 'loja-pedido', preparo: "semearLoja(); lj.pedido = 'p1';" },
   { rotulo: 'loja, mudanças propostas pela Muse', tela: 'loja', preparo: "semearLoja(); lj.dados.ponte.mudancas = [1, 2].map((n) => ({ id: 'm' + n, quando: Date.now(), frase: 'Mudar a loja: prazo.', valores: { prazo: 40 + n, 'servicos/pergunta/preco': 12 }, antes: { prazo: 72 } }));" },
   { rotulo: 'loja, pedido com rascunho da Muse', tela: 'loja-pedido', preparo: "semearLoja(); lj.pedido = 'p1'; lj.dados.clientes[0].privacidade = LJ_PRIVACIDADE_MUSE; lj.dados.ponte.rascunhos = [{ id: 'p1', quando: Date.now(), cif: 'rascunho-de-mentira' }]; lj.abertos.set('mp1' + 'rascunho-de-mentira'.slice(-12), { texto: 'Texto de teste', tiragens: [] });" },
+  { rotulo: 'loja, pedido com áudio de arquivo e áudio da Muse', tela: 'loja-pedido', preparo: "semearLoja(); lj.pedido = 'p1'; lj.dados.ponte.audios = [{ pedido: 'p1', id: 'a1', quando: Date.now(), dur: 65, mime: 'audio/mpeg' }]; lj.sons.set('p1', { id: 'a2', bytes: new Uint8Array(9), mime: 'audio/wav', dur: 3, arquivo: true, de: 'do arquivo teste.wav' });" },
   { rotulo: 'loja, fecho', tela: 'loja-fecho', preparo: 'semearLoja();' },
   { rotulo: 'loja, criar conta de cliente', tela: 'loja-cliente-novo', preparo: 'semearLoja(); ljCriarCliente();' },
   { rotulo: 'loja, clientes', tela: 'loja-clientes', preparo: 'semearLoja();' },

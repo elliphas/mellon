@@ -91,6 +91,8 @@
   .resultado-item { background: var(--cartao); border-radius: 0.6rem; padding: 0.4rem 0.9rem; margin: 0.6rem 0; }
   .resultado-item summary { min-height: 2.8rem; display: flex; align-items: center; cursor: pointer; font-weight: bold; }
   .texto-loja { white-space: pre-wrap; overflow-wrap: anywhere; }
+  .tocador { padding: 10px 12px; margin: 8px 0; border: 1px solid var(--borda); border-radius: 14px; }
+  .tocador progress { display: block; width: 100%; height: 8px; margin: 10px 0; accent-color: var(--borda); }
   .roda-loja { display: block; max-width: min(100%, 420px); height: auto; margin: 8px auto; border-radius: 12px; }
   .barra-consulta { background: var(--cartao); border-radius: 0.6rem; padding: 0.6rem 0.9rem; margin: 0.8rem 0; }
   .barra-som { margin: 0.5rem 0; }
@@ -335,6 +337,7 @@
     <div id="lq-muse"></div>
     <label for="lq-texto" id="lq-texto-r">Resposta em texto</label>
     <textarea id="lq-texto" rows="5" maxlength="20000"></textarea>
+    <div id="lq-som"></div>
     <button id="lq-publicar" class="principal" aria-describedby="lq-publicar-d">Conferir e publicar</button>
     <p id="lq-publicar-d" class="ajuda">Antes de publicar, digo o que vai e se falta alguma imagem.</p>
   </div>
@@ -2363,6 +2366,7 @@
   <h3>Responder um pedido da loja</h3>
   <p>Abra a Loja, na tela inicial, e toque no pedido. Tudo se faz ali, sem abrir ficha nem consulta: elas se preenchem por trás. Em pedido de cartas, Jogar o padrão tira as cartas do seu padrão de jogo. Em mapa, sinastria e numerologia, o cálculo já vem feito com os dados que a pessoa mandou, com a imagem da roda e a explicação.</p>
   <p>Escreva a resposta, ou toque em Pedir o texto ao Claude: o Ânima manda o que ele precisa, destrava o conector e deixa uma frase copiada. Converse, aprove, volte ao pedido e toque em Buscar do Claude: o texto cai no campo de resposta.</p>
+  <p>Em Áudio da resposta, dá para gravar ou escolher um áudio, com até 10 minutos e 5 megabytes. Ele vai junto do texto, nunca no lugar dele, e o app pede que você ouça antes de publicar. Se a voz foi gerada por inteligência artificial, marque: a página diz isso a quem ouve.</p>
   <p>Conferir e publicar diz o que vai para a pessoa e avisa se faltar alguma imagem, como a roda do mapa. Só publica com o seu sim. Aceitar, recusar, abrir a consulta, pôr no rascunho e mandar um arquivo ficam em Mais opções deste pedido.</p>
   <h3>Pedidos da loja no Claude</h3>
   <p>Nasce desligado. Para ligar: Claude, O que o Claude pode fazer, Pedidos da loja. Antes, ligue a loja e crie a senha em Claude, Fichas e consultas. Ligado, a pergunta do cliente passa a ficar no conector, cifrada com a sua senha, e o Claude a lê quando estiver destravado. Vão só os pedidos sem resposta, com o nome, o serviço, as datas e o prazo. Pergunta em áudio só vai se você anotar em uma linha. Quando você toca em Pedir o texto ao Claude, vão também as cartas que saíram e o cálculo, só com signos, casas e aspectos, ou os números da numerologia. Não vão o áudio, o contexto, a data, a hora e a cidade de nascimento, o contato nem nada de pagamento.</p>
@@ -2381,7 +2385,7 @@
   <h3>Ponte da loja</h3>
   <p>Em Loja, Ajustes da loja, Ponte da loja, cada permissão se liga à parte, e todas vêm desligadas: números, relatos, ajustes da loja, pedidos, rascunhos e publicar.</p>
   <p>Com Pedidos, ela lê o nome, a pergunta, o serviço, o prazo e as cartas que já saíram. Só vai pedido de quem aceitou, na página, o texto que fala da Muse, e quem está em Nunca mandar esta ficha fica de fora. Não vão áudio, contexto, nascimento, contato, cálculo de mapa nem pagamento. O que ela ler fica também com a Meta.</p>
-  <p>O rascunho dela aparece no pedido, em Revisar o rascunho da Muse. A mudança que ela propõe na loja aparece na primeira tela da Loja, e você publica ou recusa. As cartas são sorteadas pela loja: ela não escolhe nem inventa carta.</p>
+  <p>O rascunho dela aparece no pedido, em Revisar o rascunho da Muse. Pode vir com um áudio de voz gerada, que você ouve ali e leva, troca ou apaga. A mudança que ela propõe na loja aparece na primeira tela da Loja, e você publica ou recusa. As cartas são sorteadas pela loja: ela não escolhe nem inventa carta.</p>
   <p>Publicar é a permissão de maior risco. Ela manda a resposta direto para a pessoa e gasta os créditos. A loja mostra tudo antes e pede um código, mas não tem como conferir se você disse sim na conversa. O bot avisa cada publicação, e o limite é de 20 por dia. Se a chave vazar, revogue na mesma tela.</p>
   <h3>A caixa da Muse</h3>
   <p>A Muse pode ter uma caixa no conector com as mesmas funções do Claude: jogar, calcular, fichas, consultas, agenda, gerir o app e a loja, e mais duas: Números da loja e Relatos de problemas. Fica em Claude, Caixa da Muse. A chave, a senha e as funções são só dela, tudo vem desligado, e nada passa para a caixa do Claude.</p>
@@ -2772,6 +2776,8 @@
 <script src="pagamento.js"></script>
 <script src="loja.js"></script>
 <script src="loja-pedido.js"></script>
+<script src="audio-loja.js"></script>
+<script src="loja-audio.js"></script>
 <script src="loja-claude.js"></script>
 <script src="loja-ponte.js"></script>
 <script src="loja-muse.js"></script>

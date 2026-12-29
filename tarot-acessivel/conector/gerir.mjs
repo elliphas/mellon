@@ -314,13 +314,22 @@ export default function gerir({ montarSorteadas, tituloDeApoio, texto, cabe, nov
       if (!r.ok) throw new Error(r.status === 401 ? 'A permissão de publicar foi revogada. Para dar outra, desligue e ligue Deixar o Claude publicar respostas, no Ânima.' : (j.erro || 'A loja respondeu ' + r.status + '.'));
       return j;
     },
+    /** O áudio que a Muse já mandou para este pedido (audio_loja, em muse.mjs), conferido na loja pelo código. O conector do Claude não manda áudio. */
+    async audioDaResposta(a, p) {
+      if (a.audio === undefined) return null;
+      if (!this.muse) throw new Error('Por aqui não vai áudio. A pessoa grava ou escolhe o áudio no Ânima, dentro do pedido.');
+      const x = (await this.museNaLoja('loja', 'POST', 'rascunhos/audio', { pedido: p.id })).audio;
+      if (!x || x.id !== a.audio) throw new Error('Este áudio não está mais no pedido: foi trocado ou apagado. Mande de novo com audio_loja e mostre a prévia outra vez.');
+      return x;
+    },
     async publicar_resposta_loja(a) {
       const k = await this.exigirAberto(), { p } = await this.pedidoDaLoja(k, a.id), t = cabe(a.texto).trim();
       if (!t) throw new Error('Escreva a resposta.');
       const tiragens = await this.tiragensDaResposta(k, a, p), l = await this.naLoja(k, 'GET', p.id);
+      const audio = await this.audioDaResposta(a, p);
       if (l.rascunho) throw new Error('Há um rascunho começado neste pedido, no Ânima. Termine por lá, para nada sair sem querer.');
-      const codigo = (await hash(k + 'publicar' + JSON.stringify([l.id, l.preco, t, tiragens]))).slice(0, 6), linha = (c, i) => (i + 1) + '. ' + (c.papel ? c.papel + ': ' : '') + c.nome + (c.invertida ? ', invertida' : ''), nomeDe = (x) => x.titulo + (x.nome_baralho ? ' (' + x.nome_baralho + ')' : ''), gasto = l.preco ? l.preco + (l.preco === 1 ? ' crédito' : ' créditos') : 'nada, o pedido é sem custo';
-      if (String(a.confirmar || '').trim() !== codigo) return texto({ nada_foi_publicado_ainda: true, para: p.nome, pedido: p.id, servico: l.servico, pergunta: p.pergunta || 'Veja no Ânima.', sera_gasto: gasto, tiragens: tiragens.length ? tiragens.map((x) => ({ nome: nomeDe(x), cartas: x.cartas.map(linha), leitura: x.leitura })) : undefined, texto_do_final: t, atencao: this.avisoDasTiragens(tiragens, p, true), codigo,
+      const codigo = (await hash(k + 'publicar' + JSON.stringify([l.id, l.preco, t, tiragens].concat(audio ? audio.id : [])))).slice(0, 6), linha = (c, i) => (i + 1) + '. ' + (c.papel ? c.papel + ': ' : '') + c.nome + (c.invertida ? ', invertida' : ''), nomeDe = (x) => x.titulo + (x.nome_baralho ? ' (' + x.nome_baralho + ')' : ''), gasto = l.preco ? l.preco + (l.preco === 1 ? ' crédito' : ' créditos') : 'nada, o pedido é sem custo';
+      if (String(a.confirmar || '').trim() !== codigo) return texto({ nada_foi_publicado_ainda: true, para: p.nome, pedido: p.id, servico: l.servico, pergunta: p.pergunta || 'Veja no Ânima.', sera_gasto: gasto, tiragens: tiragens.length ? tiragens.map((x) => ({ nome: nomeDe(x), cartas: x.cartas.map(linha), leitura: x.leitura })) : undefined, texto_do_final: t, audio: audio || undefined, atencao: this.avisoDasTiragens(tiragens, p, true), codigo,
         aviso: (a.confirmar ? 'O código não vale: algo mudou. ' : '') + 'Mostre à pessoa o pedido, o que será gasto e a resposta inteira, sem resumir. Diga que vai para a página do cliente na hora e que não tem volta. Só com o sim dela para publicar, chame de novo com os mesmos dados e confirmar = ' + codigo + '.' });
       const itens = [], fotos = []; let livre = LJ_MAX.publicar - 1100000, faltaram = 0; // sobra o lugar dos textos
       const curto = async (s) => (await hash(s)).slice(0, 12), escrever = async (id, txt2, de) => itens.push({ id, tipo: 'texto', selo: await seloFechar(l.pub, { texto: txt2 }), de });
@@ -333,7 +342,7 @@ export default function gerir({ montarSorteadas, tituloDeApoio, texto, cabe, nov
         itens.push({ id, tipo: 'foto', selo: await seloFechar(l.pub, { nome: nomeDe(x), mime: 'image/jpeg', cartas: x.cartas.map(linha), partes, colunas: x.por_linha || undefined }), tam: cif.length }); fotos.push(cif);
         if (x.leitura) await escrever(await curto(id + x.leitura), x.leitura, id);
       }
-      await escrever(await curto('texto:' + l.id + t), t);
+      await escrever(await curto('texto:' + l.id + t), t); if (audio) itens.push({ id: audio.id, tipo: 'audio' });
       const cab = new TextEncoder().encode(JSON.stringify({ preco: l.preco, itens })), corpo = new Uint8Array(4 + cab.length + fotos.reduce((s, f) => s + f.length, 0));
       new DataView(corpo.buffer).setUint32(0, cab.length); corpo.set(cab, 4); let onde = 4 + cab.length; fotos.forEach((f) => { corpo.set(f, onde); onde += f.length; });
       await this.naLoja(k, 'POST', p.id, corpo);
@@ -348,9 +357,9 @@ export default function gerir({ montarSorteadas, tituloDeApoio, texto, cabe, nov
     async rascunho_loja(a) {
       const k = await this.exigirAberto(), { p } = await this.pedidoDaLoja(k, a.id), t = cabe(a.texto).trim();
       if (!t) throw new Error('Escreva o rascunho.');
-      const tiragens = await this.tiragensDaResposta(k, a, p);
+      const tiragens = await this.tiragensDaResposta(k, a, p), audio = await this.audioDaResposta(a, p);
       const velhos = (await this.pedidosAbertos(k)).filter((x) => x.p.op === 'loja.rascunho' && x.p.alvo === p.id).map((x) => 'p:' + x.id);
-      return this.pedir(k, a, { funcao: 'loja', op: 'loja.rascunho', alvo: p.id, valores: { texto: t, tiragens, consulta_id: a.consulta_id }, frase: 'Guardar um rascunho de resposta no pedido ' + p.id + ' da loja, de ' + p.nome + (tiragens.length ? ', com as fotos de ' + tiragens.map((x) => x.titulo + ' (' + (x.nome_baralho ? x.nome_baralho + ', ' : '') + x.cartas.length + (x.cartas.length === 1 ? ' carta)' : ' cartas)')).join(' e ') : '') + '.' },
+      return this.pedir(k, a, { funcao: 'loja', op: 'loja.rascunho', alvo: p.id, valores: { texto: t, tiragens, consulta_id: a.consulta_id, audio: audio ? audio.id : undefined }, frase: 'Guardar um rascunho de resposta no pedido ' + p.id + ' da loja, de ' + p.nome + (tiragens.length ? ', com as fotos de ' + tiragens.map((x) => x.titulo + ' (' + (x.nome_baralho ? x.nome_baralho + ', ' : '') + x.cartas.length + (x.cartas.length === 1 ? ' carta)' : ' cartas)')).join(' e ') : '') + (audio ? ', com um áudio de voz gerada, de ' + audio.duracao : '') + '.' },
         { aviso: this.avisoDasTiragens(tiragens, p), depois: () => this.apagar(velhos), noApp: 'Nada foi publicado. No Ânima, abra o pedido em Loja, toque em Buscar do Claude, revise e toque em Conferir e publicar.' });
     },
 

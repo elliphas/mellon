@@ -4,7 +4,7 @@ Documentação para a Muse. Versão 1.
 
 **Você precisa disto?** Se já tem a chave da caixa, que começa com `muse_`, não: a caixa no conector (`conector/MUSE.md`) faz tudo o que a ponte faz, também os números e os relatos. Quem atende pode desligar a ponte. Ela continua existindo para quem usa só a loja. A chave da ponte começa com `ponte_`. Uma não vale no lugar da outra.
 
-Permissões separadas: `gestao` (números somados da loja), `relatos` (triagem dos problemas que clientes relatam), `apresentacao` (ler os ajustes e propor mudanças), `pedidos` (ler os que esperam resposta), `rascunhos` (sortear cartas e deixar a resposta para revisão) e `publicar` (mandar a resposta). Quem atende liga e desliga cada uma; só `gestao` nasce ligada com a chave. Nada aqui é dado real: os exemplos são inventados.
+Permissões separadas: `gestao` (números somados da loja), `relatos` (triagem dos problemas que clientes relatam), `apresentacao` (ler os ajustes e propor mudanças), `pedidos` (ler os que esperam resposta), `rascunhos` (sortear cartas, mandar áudio e deixar a resposta para revisão) e `publicar` (mandar a resposta). Quem atende liga e desliga cada uma; só `gestao` nasce ligada com a chave. Nada aqui é dado real: os exemplos são inventados.
 
 ## Endereço base
 
@@ -238,6 +238,27 @@ No lugar de `tiragem`, pode ir `quantidade`. `titulo` e `apoio` (verdadeiro na t
 
 Nunca invente carta. A leitura fala só das cartas que saíram, com a posição e se vieram invertidas.
 
+### POST /api/ponte/rascunhos/audio
+
+Pede `rascunhos`. Guarda no pedido o áudio que você gerou para a resposta. Uma etapa só: sozinho, ele não vai a ninguém.
+
+```json
+{ "pedido": "a1b2c3", "audio": "o arquivo inteiro, em base64" }
+```
+
+```json
+{ "area": "rascunhos", "pedido": "a1b2c3", "audio": { "id": "0a1b2c3d4e5f", "duracao": "1 minuto e 5 segundos", "segundos": 65, "formato": "MP3", "tamanho_kb": 510, "voz_gerada": true } }
+```
+
+- Formatos: MP3, M4A, OGG (Opus ou Vorbis) e WAV, conferidos pelo conteúdo. Prefira MP3 ou M4A, que tocam em mais aparelhos. Até 5 megabytes e 10 minutos. Em base64, sem `data:` nem quebra de linha.
+- Para ir com a resposta, mande o `id` em `audio`, em `guardar` ou em `publicar`.
+- Um por pedido. Outro troca o anterior, com outro `id`: o código de uma prévia antiga deixa de valer, e é preciso mostrar de novo.
+- Sem o campo `audio`, diz o que está guardado. Com `"audio": ""`, apaga.
+- A página diz a quem ouve que a voz foi gerada por inteligência artificial. Isso não se desliga.
+- Diga na fala só o que está no texto aprovado. Não imite a voz de ninguém, nem a de quem atende.
+- Diga a quem atende que dá para ouvir antes no Ânima, dentro do pedido.
+- O áudio fica fechado para a página de quem pediu e sai daqui quando o pedido é respondido, recusado ou cancelado.
+
 ### POST /api/ponte/rascunhos/guardar
 
 Pede `rascunhos`. Duas etapas. Outro rascunho para o mesmo pedido troca o anterior.
@@ -246,10 +267,12 @@ Pede `rascunhos`. Duas etapas. Outro rascunho para o mesmo pedido troca o anteri
 {
   "pedido": "a1b2c3",
   "tiragens": [{ "id": "tm0a1b2c3d4e5f", "leitura": "A leitura desta tiragem, carta por carta." }],
-  "texto": "O texto corrido que fecha a resposta e junta tudo."
+  "texto": "O texto corrido que fecha a resposta e junta tudo.",
+  "audio": "0a1b2c3d4e5f"
 }
 ```
 
+- `audio`: opcional, o `id` de `rascunhos/audio`. Vai junto do texto, nunca no lugar dele. A prévia traz a duração, o formato e o tamanho.
 - `tiragens`: até 8, a principal primeiro, com o `id` que vem em `jogo` ou em `sorteios`. As cartas e as fotos entram sozinhas: não escreva a lista de cartas.
 - `texto` e cada `leitura`: até 20 mil letras. Texto simples, sem formatação. Não suponha o gênero de ninguém.
 
@@ -260,7 +283,7 @@ Nada chega à pessoa. Quem atende abre o pedido no Ânima, revisa e publica.
 Pede `publicar`. O mesmo corpo de `guardar`, em duas etapas. Vai para a página da pessoa na hora, gasta os créditos do pedido e não tem volta.
 
 - Use só quando quem atende pedir para publicar. Em dúvida, guarde um rascunho.
-- Na primeira etapa, mostre tudo, sem resumir: `para`, `servico`, `pergunta`, `sera_gasto`, as tiragens com as leituras, `texto_do_final` e `atencao`.
+- Na primeira etapa, mostre tudo, sem resumir: `para`, `servico`, `pergunta`, `sera_gasto`, as tiragens com as leituras, `texto_do_final`, `audio` e `atencao`.
 - Só em pedido sem resposta e sem rascunho começado no Ânima. Até 20 por dia.
 - `cartas_sem_foto`: quantas foram só com o nome. Baralho próprio de quem atende não tem foto aqui: prefira o rascunho.
 - O bot do Telegram avisa quem atende a cada publicação, e o código do pedido fica no registro.
@@ -272,7 +295,7 @@ O aparelho de quem pede fecha a pergunta só para o aparelho de quem atende. Com
 
 ## O que nunca vem
 
-Contato, nascimento, contexto, áudio, resposta já publicada, fichas e consultas do Ânima, código de cliente ou de compra, saldo e pagamento de cada pessoa. Nome, pergunta e código curto do pedido só vêm com `pedidos`. Se a pessoa escreveu um desses dados na pergunta ou no relato e ele escapou do tapado, não use nem repita. Não há rota para pedir isso. Em mês de uma venda só, o total é o valor dela: não tente descobrir de quem é.
+Contato, nascimento, contexto, áudio da pergunta, resposta já publicada, fichas e consultas do Ânima, código de cliente ou de compra, saldo e pagamento de cada pessoa. Nome, pergunta e código curto do pedido só vêm com `pedidos`. Se a pessoa escreveu um desses dados na pergunta ou no relato e ele escapou do tapado, não use nem repita. Não há rota para pedir isso. Em mês de uma venda só, o total é o valor dela: não tente descobrir de quem é.
 
 ## Erros
 
@@ -284,6 +307,8 @@ O corpo traz sempre `{ "erro": "texto" }`.
 - 404: a rota não existe, ou o pedido não está entre os que podem vir. O motivo não é dito: não insista.
 - 409: não dá agora. Falta algo no Ânima, há rascunho começado, ou nada a mudar. O texto diz o quê.
 - 405: método errado. O texto diz qual a rota aceita.
+- 413: o áudio passou de 5 megabytes.
+- 507: a loja está sem espaço para arquivos. Avise quem atende.
 - 429: passou do limite. Por minuto, espere um minuto. Por dia, volte no dia seguinte, no `fuso`. Vale também para as publicações.
 - 500 ou 503: a loja falhou. Espere um minuto e tente uma vez.
 

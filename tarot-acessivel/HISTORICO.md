@@ -463,3 +463,9 @@ Fases 1 (runas) e 6 (I Ching) de `PLANO.md` feitas no código (13/12/2026). Falt
 ## Arquivado do CONTEXTO.md em 2026-12-28
 
 **Tempo destravado (27/12/2026), conector 1.4.1, 1.65 (mandada compilar em 27/12/2026):** em Fichas e consultas no Claude, escolher 30 min, 2 h, 8 h ou 24 h. Só o app muda (`POST /api/cofre/tempo`); vale também para a senha escrita no chat. Testado no navegador com servidor local; Cloudflare e aparelho não.
+
+## Arquivado do CONTEXTO.md em 2026-12-29
+
+**Loja ligada ao conector e página do cliente (27/12/2026), conector 1.5.0, 1.67 publicada:**
+
+**Loja (27/12/2026), 1.66 (mandada compilar em 27/12/2026):**

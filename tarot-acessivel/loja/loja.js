@@ -28,7 +28,8 @@ import { emPausa, avisoDaPausa, cheia, contarPedido, devolverVaga, fecho, falarF
 import { pedirDuas, decidirDuas, anotar } from './voz.mjs';
 import { triagem, mandarRelato, relatosDoCliente, relatosNaPagina, relatosDoDono, mudarRelato, apagarRelato } from './relatos.mjs';
 import { aceitou, contarPublicacao, guardarPedidos, pontePainel, PRE_PEDIDO } from './ponte-loja.mjs';
-import { atenderPonte, verPonte, mudarPonte, largarPonte, atenderCaixa, mudarCaixa } from './ponte.mjs';
+import { atenderPonte, verPonte, mudarPonte, largarPonte, atenderCaixa, mudarCaixa, limiteDoCorpo } from './ponte.mjs';
+import { audioCerto, itemDoAudio, largarAudio, esperaAudio } from './audio.mjs';
 
 const MAX_CLIENTES = 2000, MAX_COMPRAS = 3, MAX_PEDIDOS = 10, MAX_ITENS = 30, MAX_AVISOS = 3, COTA = 800 * 1048576, PARTE = 1000000;
 const TIPOS_ARQUIVO = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8' };
@@ -97,10 +98,10 @@ export class Loja {
       let r;
       if (p.startsWith('/api/dono')) r = await this.doDono(req, u, chave);
       else if (p === '/api/ponte' || p.startsWith('/api/ponte/')) {
-        const corpo = m === 'POST' ? await lerJson(req, /^ponte_[a-f0-9]{64}$/.test(chave) ? 160000 : 4000).catch(() => null) : null; // lido fora da fila: corpo lento não para a loja
+        const corpo = m === 'POST' ? await lerJson(req, await limiteDoCorpo(this, p, chave, resumo, igual)).catch(() => null) : null; // lido fora da fila: corpo lento não para a loja
         r = await this.so(async () => json(await atenderPonte(this, { caminho: p, metodo: m, chave, corpo, busca: !!u.search, ip: this.ip(req) }, { resumoDe: resumo, igual })));
       } else if (p.startsWith('/api/caixa/')) {
-        const corpo = m === 'POST' ? await lerJson(req, 4000).catch(() => null) : null;
+        const corpo = m === 'POST' ? await lerJson(req, await limiteDoCorpo(this, p, chave, resumo, igual)).catch(() => null) : null;
         r = await this.so(async () => json(await atenderCaixa(this, { caminho: p, metodo: m, chave, corpo, ip: this.ip(req) }, { resumoDe: resumo, igual })));
       } else if (p.startsWith('/api/claude/')) r = await this.doClaude(req, p, chave);
       else if (p === '/api/loja' && m === 'GET') { this.frear('ip:' + this.ip(req), 120, 60000); r = json(await this.publico()); } else if (p.startsWith('/api/imagem/') && m === 'GET') r = await this.imagem(req, p.slice(12)); else if (p === '/api/previa' && m === 'GET') {
@@ -156,6 +157,7 @@ export class Loja {
     const m = Object.assign({ [t + ':' + v.cid + ':' + v.id]: v, ['x:' + v.id]: { cid: v.cid, t } }, mais);
     const aberta = this.aberta(v, t); if (aberta) m['i:' + v.id] = t;
     await Promise.all([this.por(m), aberta ? null : this.st.delete(['i:', ...PRE_PEDIDO].map((x) => x + v.id))]); // sem espera no meio: grava tudo ou nada
+    if (t === 'p' && !aberta) await largarAudio(this, v);
   }
 
   // ---------------------------------------------------------------- o livro
@@ -290,7 +292,7 @@ export class Loja {
     if (o.avisos) v.avisos = o.avisos;
     return v;
   }
-  pedidoVer(p) { return { id: p.id, servico: p.servico, estado: p.estado, criado: p.criado, prazo: p.prazo, publicado: p.publicado, sobre: p.sobre, copia: p.copia, motivo: p.motivo, voz: p.voz, duas: p.duas, precoDuas: p.precoDuas, nota: p.nota && p.nota.cliente, itens: p.itens.filter((i) => i.pub).map(({ id, tipo, selo: s, tam, quando, vence, foi, foto, de }) => ({ id, tipo, selo: s, tam, quando, vence, foi, foto, de })) }; }
+  pedidoVer(p) { return { id: p.id, servico: p.servico, estado: p.estado, criado: p.criado, prazo: p.prazo, publicado: p.publicado, sobre: p.sobre, copia: p.copia, motivo: p.motivo, voz: p.voz, duas: p.duas, precoDuas: p.precoDuas, nota: p.nota && p.nota.cliente, itens: p.itens.filter((i) => i.pub).map(({ id, tipo, selo: s, tam, quando, vence, foi, foto, de, som, ia }) => ({ id, tipo, selo: s, tam, quando, vence, foi, foto, de, som, ia })) }; }
   async eu(c) {
     const cfg = await this.cfg(), d = (await this.dono()) || {}, l = await this.emDia(c.id), recente = (a, b) => b.criado - a.criado;
     const pedidos = (await this.lista('p:' + c.id + ':')).sort(recente), relatos = await relatosDoCliente(this, c.id), falas = Object.fromEntries((await this.lista('d:' + c.id + ':')).map((x) => [x.id, { texto: x.texto, autoriza: x.autoriza, assina: x.assina, estado: x.estado }]));
@@ -456,7 +458,8 @@ export class Loja {
 
   // ---------------------------------------------------------------- o Claude, com a credencial que o app cria e revoga
   /** Faz só duas coisas, e só em pedido ainda sem resposta: dizer o que falta para responder (serviço, preço e a chave pública da pessoa) e publicar a resposta, uma vez.
-   *  Corpo do POST: 4 bytes com o tamanho do cabeçalho, o cabeçalho em JSON ({preco, itens: [{id, tipo, selo, de, tam}]}) e as fotos, já cifradas, uma depois da outra. */
+   *  Corpo do POST: 4 bytes com o tamanho do cabeçalho, o cabeçalho em JSON ({preco, itens: [{id, tipo, selo, de, tam}]}) e as fotos, já cifradas, uma depois da outra.
+   *  O áudio não vem no corpo: da Muse, o item {id, tipo: 'audio'} aponta para o que ela já mandou (audio.mjs). O Claude não manda áudio. */
   async doClaude(req, caminho, chave) {
     const d = await this.dono();
     const qual = !provaServe(chave) || !d ? '' : d.credencial && igual(d.credencial, await resumo('loja-claude:' + chave)) ? 'credencial' : d.credencialMuse && igual(d.credencialMuse, await resumo('loja-muse:' + chave)) ? 'credencialMuse' : '', muse = qual === 'credencialMuse';
@@ -489,8 +492,12 @@ export class Loja {
     if (p.itens.length) throw new Problema('Há um rascunho começado neste pedido. Termine por lá, para nada sair sem querer.', 409);
     if (o.preco !== p.servico.preco) throw new Problema('O preço do pedido mudou. Confira de novo.', 409);
     if (LJ_TIPOS[p.servico.tipo].direto) throw new Problema('Este pedido não recebe resposta.', 409);
-    let onde = 4 + n, letras = 0; const t = this.agora(), fotos = new Set(), itens = o.itens.map((i) => {
+    let onde = 4 + n, letras = 0; const t = this.agora(), fotos = new Set(), som = o.itens.filter((i) => i.tipo === 'audio');
+    if (som.length > 1 || (som.length && de.via !== 'muse')) throw new Problema('Áudio mal formado.');
+    if (!o.itens.some((i) => i.tipo === 'texto' && i.de === undefined)) throw new Problema('A resposta precisa do texto.');
+    const espera = som.length ? await audioCerto(this, p, som[0].id) : null, itens = o.itens.map((i) => {
       if (!idServe(i.id)) throw new Problema('Item mal formado.');
+      if (i.tipo === 'audio') return itemDoAudio(espera, t);
       if (i.tipo === 'foto') { if (!Number.isInteger(i.tam) || i.tam < 78 || onde + i.tam > bytes.length) throw new Problema('Foto mal formada.'); fotos.add(i.id); onde += i.tam; return { id: i.id, tipo: 'arquivo', foto: true, selo: selo(i.selo, 20000, 'A tiragem'), tam: i.tam, quando: t, pub: false, via: de.via }; }
       if (i.tipo !== 'texto' || (i.de !== undefined && !fotos.has(i.de))) throw new Problema('Item mal formado.');
       letras += String(i.selo).length; return Object.assign({ id: i.id, tipo: 'texto', selo: selo(i.selo, 120000, 'O texto'), quando: t, pub: false, via: de.via }, i.de ? { de: i.de } : {});
@@ -500,10 +507,10 @@ export class Loja {
     onde = 4 + n; const feitos = [];
     try {
       for (const i of itens) if (i.foto) { const g = await this.partir(p, i.id, bytes.subarray(onde, onde + i.tam)); i.partes = g.partes; await this.st.put('cota', g.cota); feitos.push(i); onde += i.tam; }
-      p.itens = itens; await this.gravar('p', p);
+      p.itens = itens; await this.gravar('p', p); if (espera) await this.st.delete('ma:' + p.id); // as partes agora são da resposta
     } catch (e) { for (const i of feitos) await this.tirarPartes(p, i); throw e; }
     const dito = await ACOES.publicar.call(this, { id: p.id });
-    await this.avisar('dono', de.quem + ' publicou a sua resposta no pedido ' + p.id.slice(0, 6) + ': ' + p.servico.nome + ', de ' + await this.nomeDe(p.cid) + '.');
+    await this.avisar('dono', de.quem + ' publicou a sua resposta' + (espera ? ', com áudio,' : '') + ' no pedido ' + p.id.slice(0, 6) + ': ' + p.servico.nome + ', de ' + await this.nomeDe(p.cid) + '.');
     return { texto: dito };
   }
 
@@ -515,9 +522,14 @@ export class Loja {
     const ha = await this.dono();
     if (!ha || !igual(ha.chave, await resumo(chave))) { this.frear('ch:' + this.ip(req), 30, 60000); throw new Problema(ha ? 'Este aparelho não é o da loja. Ative de novo com o token do bot.' : 'A loja ainda não foi ativada.', 401); }
     const partes = p.split('/').slice(3);
-    if (partes[0] === 'arquivo' && m === 'PUT') { // /api/dono/arquivo/<pedido>/<item>?selo=, e foto=1 para a foto de uma tiragem
-      const foto = u.searchParams.get('foto') === '1', bytes = await ler(req, (foto ? LJ_MAX.foto : LJ_MAX.arquivo) + 1024), s = selo(u.searchParams.get('selo'), foto ? 12000 : 3000);
-      return this.so(async () => json(await this.guardarArquivo(partes[1], partes[2], s, bytes, undefined, foto)));
+    if (partes[0] === 'arquivo' && m === 'PUT') { // /api/dono/arquivo/<pedido>/<item>?selo=, foto=1 para a foto de uma tiragem, som=1 para o áudio da resposta (e ia=1 se a voz foi gerada)
+      const tem = (x) => u.searchParams.get(x) === '1', foto = tem('foto'), som = !foto && tem('som') ? { som: true, ia: tem('ia') || undefined } : null, bytes = await ler(req, (foto ? LJ_MAX.foto : som ? LJ_MAX.audio : LJ_MAX.arquivo) + 1024), s = selo(u.searchParams.get('selo'), foto ? 12000 : 3000);
+      return this.so(async () => json(await this.guardarArquivo(partes[1], partes[2], s, bytes, undefined, foto, som)));
+    }
+    if (partes[0] === 'resposta' && m === 'GET') { // /api/dono/resposta/<pedido>/<item>: o áudio da resposta, fechado como está, para quem atende ouvir antes. Vale para o da Muse, que ainda espera
+      const v = await this.achar('p', partes[1]), i = [await esperaAudio(this, v), ...v.itens.filter((x) => x.som && !x.foi)].find((x) => x && x.id === partes[2]);
+      if (!i) throw new Problema('Este áudio não está mais aqui.', 404);
+      return new Response(await this.juntarPartes(v, i), { headers: { 'Content-Type': 'application/octet-stream', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
     }
     if (partes[0] === 'imagem' && m === 'POST') { this.frear('imagem', 30, 600000); const b = await ler(req, LJ_MAX.imagem); return this.so(async () => json(await this.guardarImagem(b))); }
     if (partes[0] === 'audio' && m === 'GET') {
@@ -581,7 +593,7 @@ export class Loja {
     return c;
   }
   async ajustar(m) { const c = await this.conferir(m); await this.st.put('cfg', c); return c; }
-  pedidoDono(p) { return { id: p.id, cid: p.cid, servico: p.servico, estado: p.estado, criado: p.criado, prazo: p.prazo, publicado: p.publicado, sobre: p.sobre, cif: p.cif, minha: p.dono, voz: p.voz, duas: p.duas, nota: p.nota && p.nota.dono, audio: !!(p.audio && !p.audio.foi), itens: p.itens.map(({ id, tipo, tam, quando, pub, foi, foto, via, de }) => ({ id, tipo, tam, quando, pub, foi, foto, via, de })) }; }
+  pedidoDono(p) { return { id: p.id, cid: p.cid, servico: p.servico, estado: p.estado, criado: p.criado, prazo: p.prazo, publicado: p.publicado, sobre: p.sobre, cif: p.cif, minha: p.dono, voz: p.voz, duas: p.duas, nota: p.nota && p.nota.dono, audio: !!(p.audio && !p.audio.foi), itens: p.itens.map(({ id, tipo, tam, quando, pub, foi, foto, via, de, som, ia }) => ({ id, tipo, tam, quando, pub, foi, foto, via, de, som, ia })) }; }
   async painel() {
     const d = await this.dono(), t = this.agora(), livros = new Map();
     (await this.st.list({ prefix: 'l:' })).forEach((v, k) => { const c = k.split(':')[1]; if (!livros.has(c)) livros.set(c, []); livros.get(c).push(v); });
@@ -623,17 +635,20 @@ export class Loja {
     await this.gravar('p', p);
     return { texto: 'Texto guardado como rascunho.' };
   }
-  /** foto: a de uma tiragem. É pequena e faz parte da resposta, como o texto: não vence. */
-  async guardarArquivo(pid, iid, s, bytes, via, foto) {
+  /** foto: a de uma tiragem. É pequena e faz parte da resposta, como o texto: não vence. som: o áudio da resposta, um por vez; vence como os outros arquivos. */
+  async guardarArquivo(pid, iid, s, bytes, via, foto, som) {
     const p = await this.achar('p', pid);
     if (p.itens.some((i) => i.id === iid)) return { texto: 'Já estava guardado.' };
+    if (som) await this.tirarSom(p);
     this.itemNovo(p, iid);
     if (bytes.length < 78) throw new Problema('O arquivo veio vazio.');
     const g = await this.partir(p, iid, bytes);
-    p.itens.push({ id: iid, tipo: 'arquivo', selo: s, tam: bytes.length, partes: g.partes, quando: this.agora(), pub: false, via, foto: foto || undefined });
+    p.itens.push(Object.assign({ id: iid, tipo: 'arquivo', selo: s, tam: bytes.length, partes: g.partes, quando: this.agora(), pub: false, via, foto: foto || undefined }, som));
     await this.gravar('p', p, { cota: g.cota });
     return { texto: 'Arquivo guardado como rascunho.' };
   }
+  /** O áudio que estava no rascunho dá lugar a outro. O que já foi publicado fica. */
+  async tirarSom(p) { for (const i of p.itens.filter((x) => x.som && !x.pub)) await this.tirarPartes(p, i); p.itens = p.itens.filter((x) => !x.som || x.pub); await this.gravar('p', p); }
   async partir(p, iid, bytes) {
     const cota = (await this.st.get('cota')) || 0;
     if (cota + bytes.length > COTA) throw new Problema('A loja está cheia de arquivos. Apague respostas antigas ou diminua os dias que o arquivo fica na página.', 507);
@@ -655,7 +670,7 @@ export class Loja {
     await this.st.put('cota', Math.max(0, ((await this.st.get('cota')) || 0) - i.tam));
   }
   async apagarCliente(c) {
-    for (const p of await this.lista('p:' + c.id + ':')) for (const i of p.itens.concat(p.audio || [])) await this.tirarPartes(p, i);
+    for (const p of await this.lista('p:' + c.id + ':')) { await largarAudio(this, p); for (const i of p.itens.concat(p.audio || [])) await this.tirarPartes(p, i); }
     const chaves = ['c:' + c.id]; if (c.a) chaves.push(c.a);
     for (const [k, v] of await this.st.list({ prefix: 'u:' })) if (k.endsWith(':' + c.id)) { chaves.push(k); await this.st.put(k.slice(0, -c.id.length) + 'x' + seloSorte(6), 'saiu'); } // o uso do cupom continua contado, sem a pessoa
     if (c.ind) chaves.push('n:' + c.ind);
@@ -849,6 +864,13 @@ const ACOES = {
   /** A permissão de a caixa da Muse, no conector, ler números e relatos (ponte.mjs). */
   caixaMuse(a) { return mudarCaixa(this, a); },
   responder({ id, item, selo: s, de }) { return this.guardarTexto(id, item, s, 'app', de); },
+  /** O áudio que a Muse mandou entra no rascunho, sem baixar e mandar de novo: sai o mesmo que a pessoa ouviu. Trocado depois, o código não bate. */
+  async usarAudioMuse({ id, audio }) {
+    const p = await this.achar('p', id); if (p.itens.some((i) => i.id === audio)) return 'Já estava no rascunho.';
+    const a = await audioCerto(this, p, String(audio)); await this.tirarSom(p); this.itemNovo(p, a.id);
+    p.itens.push(itemDoAudio(a, this.agora())); await this.gravar('p', p); await this.st.delete('ma:' + p.id); return 'O áudio da Muse está no rascunho.';
+  },
+  async tirarAudioMuse({ id }) { return (await largarAudio(this, await this.achar('p', id))) ? 'Apaguei o áudio da Muse.' : 'Já não estava lá.'; },
   duasPerguntas(a) { return pedirDuas(this, a); },
   anotar(a) { return anotar(this, a); },
   async tirarItem({ id, item }) {
@@ -880,12 +902,13 @@ const ACOES = {
     const p = await this.achar('p', id), c = await this.cliente(p.cid), novos = p.itens.filter((i) => !i.pub);
     if (!['novo', 'aceito', 'publicado'].includes(p.estado)) throw new Problema('Este pedido está ' + ESTADOS[p.estado] + '.', 409);
     if (!novos.length) { if (p.estado === 'publicado') return 'Já estava publicado. Nada mudou.'; throw new Problema('Ainda não há resposta para publicar.', 409); }
+    const som = novos.some((i) => i.som); if (som && !p.itens.some((i) => i.tipo === 'texto' && !i.de)) throw new Problema('O áudio vai junto do texto, e ainda não há texto. Escreva a resposta também.', 409);
     const cfg = await this.cfg(), t = this.agora();
     novos.forEach((i) => { i.pub = true; i.quando = t; if (i.tipo === 'arquivo' && !i.foto) i.vence = t + cfg.guardar * DIA; });
     const primeira = p.estado !== 'publicado', n = p.servico.preco;
     p.estado = 'publicado'; p.publicado = p.publicado || t;
     await this.gravar('p', p, Object.assign(primeira ? { ['g:' + p.id]: { quando: t, creditos: n } } : {}, this.lancar(await this.emDia(c.id), c.id, 'gasto-' + p.id, { tipo: 'gasto', r: -n || 0, texto: p.servico.nome })));
-    if (c.tg) await this.avisar(c.id, primeira ? 'A sua resposta chegou. Abra a sua página.' : 'Há algo novo numa resposta sua. Abra a sua página.');
+    if (c.tg) await this.avisar(c.id, (primeira ? 'A sua resposta chegou' + (som ? ', com um áudio' : '') : 'Há ' + (som ? 'um áudio novo' : 'algo novo') + ' numa resposta sua') + '. Abra a sua página.');
     return 'Publicado na página de ' + c.nome + '.' + (primeira && n ? ' ' + creditos(n) + ' ' + (n === 1 ? 'gasto' : 'gastos') + '.' : '');
   },
   // ---- a loja
