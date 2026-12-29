@@ -200,7 +200,7 @@ function muQuieto(agora) {
 
 // ---------------------------------------------------------------- a loja
 const MU_LOJA = ['loja', 'loja_ajustes', 'loja_publicar', 'loja_numeros', 'loja_relatos'], MU_ROTA = { loja: '/api/loja', loja_ajustes: '/api/loja/ajustes', loja_publicar: '/api/loja/publicar', loja_numeros: '/api/loja/numeros', loja_relatos: '/api/loja/relatos' };
-const MU_AREA = { loja_numeros: 'gestao', loja_relatos: 'relatos' }; // os nomes que a loja usa, os mesmos da ponte
+const MU_AREA = { loja_numeros: 'gestao', loja_relatos: 'relatos', loja: 'rascunhos' }; // os nomes que a loja usa, os mesmos da ponte e na mesma ordem. De rascunhos, a caixa só usa o áudio
 const muLojaVai = (id) => !!(muCofre() && ljEu() && muLigada(id) && (id !== 'loja_publicar' || muLigada('loja')));
 async function muMontarLoja() {
   const abertos = lj.dados.pedidos.filter(lcAberto).sort((a, b) => a.prazo - b.prazo), vao = abertos.filter((p) => !pmMotivo(p)).slice(0, LC_MAX), filtro = muFiltro(), pedidos = [];
@@ -208,7 +208,7 @@ async function muMontarLoja() {
     const o = await pmMontar(p), jogo = o.jogo.length ? { tiragens: o.jogo } : undefined;
     pedidos.push({ id: lcCurto(p.id), nome: ljNome(p.cid), servico: p.servico.nome, situacao: LJ_ESTADO[p.estado], pergunta: filtro.tapar(taparDados(o.pergunta, '', LJ_MAX.pergunta)), veio_por_audio: o.voz || undefined, pedido_em: fcDataHora(p.criado), prazo: fcDataHora(p.prazo), so_no_app: o.so.length ? o.so : undefined, jogo });
   }
-  return { pedidos, fora_daqui: abertos.length - pedidos.length };
+  return { pedidos, fora_daqui: abertos.length - pedidos.length, chave: (await muLeitura()).chave }; // a chave é a que manda o áudio da resposta
 }
 async function muCredencial() {
   let c = muCfg().cred;
@@ -220,7 +220,7 @@ async function muCredencial() {
 }
 async function muRevogarPublicar() { if (ljEu() && muCfg().cred) await ljAgir({ acao: 'credencialMuse' }); muMudar((c) => { delete c.cred; }); if (lj.dados) lj.dados.museConector = false; }
 const muAreas = () => Object.keys(MU_AREA).filter(muLojaVai).map((id) => MU_AREA[id]);
-/** A permissão de ler números e relatos, com as áreas ligadas agora. O par que abre os relatos é o mesmo da ponte (PN_PAR), porque a página fecha uma cópia só; a parte particular vai trancada com esta permissão. */
+/** A permissão de ler números e relatos e de mandar áudio de resposta, com as áreas ligadas agora. O par que abre os relatos é o mesmo da ponte (PN_PAR), porque a página fecha uma cópia só; a parte particular vai trancada com esta permissão. */
 async function muLeitura() {
   const areas = muAreas(), l = muCfg().ler, quer = areas.join();
   if (l && l.areas === quer && (lj.dados.museCaixa || []).join() === quer) return { chave: l.chave };

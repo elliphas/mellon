@@ -228,7 +228,7 @@ function lpPorRascunho(p) {
   const r = lcRascunho(p), c = $('lq-texto'); if (!r || !r.texto) return;
   lj.postos = lj.postos || {}; const t = c.value.trim();
   if (t && t !== r.texto && c.value !== lj.postos[p.id]) return;
-  if (c.value !== r.texto) c.value = r.texto; lj.postos[p.id] = r.texto; lj.doClaude = p.id;
+  if (c.value !== r.texto) c.value = r.texto; lj.postos[p.id] = r.texto; lj.doClaude = p.id; lsDoRascunho(p, r.audio);
 }
 
 // ---------------------------------------------------------------- conferir e publicar
@@ -237,7 +237,7 @@ async function lpDaTela() {
   const p = ljPedidoDe(lj.pedido), q = await lpPedidoAberto(p);
   return { p, q, t: $('lq-texto').value.trim(), tir: $('lq-tiragens').hidden ? [] : lj.tir, calc: await lpQueVai(p, q) };
 }
-const lpTemAlgo = (o) => !!(o.t || o.calc || (o.tir.length && (!CFG.lojaSemFotos || o.tir.some((x) => x.leitura))));
+const lpTemAlgo = (o) => !!(o.t || o.som || o.calc || (o.tir.length && (!CFG.lojaSemFotos || o.tir.some((x) => x.leitura))));
 /** Guarda no aparelho o que foi para a pessoa: a leitura de cada tiragem, as que vieram do Claude, o cálculo e o texto. */
 async function lpFicaNaConsulta(o) {
   const doClaude = o.tir.some((x) => !historico.some((h) => h.id === x.id)); let c = ljConsultaDe(o.p);
@@ -249,8 +249,9 @@ async function lpFicaNaConsulta(o) {
   if (o.t && !c.mensagem) c.mensagem = o.t; csSalvarQ();
 }
 async function lpMandar(o) {
+  if (o.som) await lsMandar(o.p, o.som); // primeiro: se falhar, nada mais foi
   await ljGuardarResposta(o.p, o.t, o.tir, o.calc);
-  $('lq-texto').value = ''; lj.textos[o.p.id] = ''; lj.tirDe = ''; lcUsado(o.p.id);
+  $('lq-texto').value = ''; lj.textos[o.p.id] = ''; lj.tirDe = ''; lsTirar(o.p); lcUsado(o.p.id);
   try { await lpFicaNaConsulta(o); } catch (e) { /* a resposta já foi: a cópia na consulta não pode impedir */ }
   await ljAtualizar();
 }
@@ -261,6 +262,7 @@ async function lpConferir(o) {
   if (calc) vai.push(calc.desenhar && (semFoto || !roda) ? calc.semImagem : calc.dito);
   if (tir.length) vai.push(csPlural(tir.length, 'tiragem', 'tiragens') + (semFoto ? ', sem foto' : ', com a foto das cartas') + ': ' + tir.map((y) => y.nome).join(' e '));
   if (t) vai.push(tir.length || calc ? 'o texto do final' : 'o texto');
+  const rs = o.som ? null : rasc.find((i) => i.som); if (o.som) vai.push('o áudio ' + o.som.de + ', ' + lsFala(o.som) + ', que você ouviu'); if (rs) vai.push('o áudio que já estava no rascunho' + (rs.ia ? ', com voz gerada por inteligência artificial' : '')); if (rasc.some((i) => i.som)) rasc.splice(rasc.findIndex((i) => i.som), 1);
   if (rasc.length) vai.push(csPlural(rasc.length, 'item que já estava no rascunho', 'itens que já estavam no rascunho'));
   const mapa = x && x.qual !== 'calculos';
   if (x && !foi && !calc) falta.push((mapa ? 'A imagem da roda do mapa não vai: ' : 'O cálculo não vai: ') + (x.erro ? x.erro.replace(/\.$/, '').replace(/^./, (l) => l.toLowerCase()) : 'você desmarcou') + '.');
@@ -273,11 +275,11 @@ async function lpConferir(o) {
   return 'Publicar para ' + ljNome(p.cid) + '? Vai: ' + vai.join('; ') + '.' + (g ? ' ' + ljCred(g) + (g === 1 ? ' é gasto' : ' são gastos') + '.' : '') + (falta.length ? ' Atenção: ' + falta.join(' ') : '');
 }
 ljTravar('lq-guardar', async () => {
-  const o = await lpDaTela(); if (!lpTemAlgo(o)) { $('lq-texto').focus(); falar('Escreva a resposta.', true); return; }
+  const o = await lpDaTela(); if (lsVai(o.p) || ls.grava) o.som = lsPronto(o); if (!lpTemAlgo(o)) { $('lq-texto').focus(); falar('Escreva a resposta.', true); return; }
   await lpMandar(o); falar('No rascunho.');
 });
 ljTravar('lq-publicar', async () => {
-  const o = await lpDaTela(), tem = lpTemAlgo(o); if (!tem && !o.p.itens.some((i) => !i.pub)) { $('lq-texto').focus(); falar('Escreva a resposta.', true); return; }
+  const o = await lpDaTela(); o.som = lsPronto(o); const tem = lpTemAlgo(o); if (!tem && !o.p.itens.some((i) => !i.pub)) { $('lq-texto').focus(); falar('Escreva a resposta.', true); return; }
   if (!(await perguntar(await lpConferir(o), { sim: 'Publicar', nao: 'Voltar' }))) { falar('Não publiquei. Nada saiu deste aparelho.'); return; }
   if (lj.pedido !== o.p.id) return;
   if (tem) await lpMandar(o);

@@ -8,6 +8,12 @@
 - **Planos e testes:** `PLANO.md` (fases dos oráculos); testes do motor do mapa: `node tarot-acessivel/ferramentas/testar_mapa.js` e `testar_sinastria.js`.
 
 ## Estado Atual
+**Áudio na resposta da loja (29/12/2026), em código, sem compilar nem publicar:**
+- Vai junto do texto, nunca no lugar. Origens: gravado no pedido, arquivo ou Muse (`POST rascunhos/audio` na ponte, `audio_loja` na caixa). Um por resposta, 5 MB e 10 min (`LJ_MAX.audio`, `audioDur`); MP3, M4A, OGG, WAV (WebM só do app).
+- `web/audio-loja.js`: formato, duração e tocador, no app, na página e no servidor. App: `web/loja-audio.js` (exige ouvir antes). Servidor: `loja/audio.mjs` (`ma:<pedido>`; outro áudio troca o `id` e invalida o código). Voz da Muse sai sempre marcada (`ia`).
+- A caixa da Muse ganhou na loja a área `rascunhos`, só para o áudio. O conector do Claude não manda áudio: teria de escrever o arquivo letra por letra.
+- Teste: `node tarot-acessivel/ferramentas/testar_loja_audio.js [pasta]`. Não testado: Cloudflare, Muse, microfone no aparelho, iPhone, TalkBack e NVDA.
+- **Próximo Passo:** com ordem, publicar a loja, depois o conector, depois o app 1.80 com a linha em `novidades.txt` (o diagnóstico já é a 1.80).
 **1.79 mandada compilar (28/12/2026):** Caixa da Muse com números e relatos (uma chave só) e mesa com o caminho do dedo na tela. Próximo: ligar as duas funções na caixa, desligar a ponte e testar o dedo com TalkBack.
 **Uma chave só para a Muse, e mesa com o dedo na tela (28/12/2026), em código, sem compilar nem publicar:**
 - Caixa da Muse ganhou `loja_numeros` e `loja_relatos` (`numeros_loja`, `relatos_loja`), desligadas de fábrica e só dela (`CF_SO_MUSE`). O conector lê a loja ao vivo por `/api/caixa/` com uma permissão à parte (`caixaMuse` na loja, só o resumo; `muLeitura` no app). Mesma resposta e mesmo tapado da ponte. O par que abre relatos é um só (`PN_PAR`): quem mexer em um lado confere o outro.

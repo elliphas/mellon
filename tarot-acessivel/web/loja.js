@@ -27,7 +27,7 @@ async function ljPedir(metodo, caminho, corpo) {
   const bin = corpo instanceof Uint8Array, eu = guardado(LJ_CHAVE, null);
   let r;
   try { r = await fetch(SERVIDOR_LOJA + '/api/dono' + caminho, { method: metodo, cache: 'no-store', headers: Object.assign({ Authorization: 'Bearer ' + (eu ? eu.chave : '') }, corpo ? { 'Content-Type': bin ? 'application/octet-stream' : 'application/json' } : {}), body: corpo ? (bin ? corpo : JSON.stringify(corpo)) : undefined }); } catch (e) { throw new Error('Sem resposta da loja. Confira a internet e tente de novo.'); }
-  if (caminho.startsWith('/audio/') && r.ok) return new Uint8Array(await r.arrayBuffer());
+  if (/^\/(audio|resposta)\//.test(caminho) && r.ok) return new Uint8Array(await r.arrayBuffer());
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw Object.assign(new Error(j.erro || 'A loja respondeu ' + r.status + '. Tente de novo.'), { status: r.status });
   return j;
@@ -170,10 +170,10 @@ LJ_TELAS['loja-pedido'] = async () => {
   if (lj.textoDe !== p.id) { if (lj.textoDe) lj.textos[lj.textoDe] = $('lq-texto').value; $('lq-texto').value = lj.textos[p.id] || ''; lj.textoDe = p.id; } // o que se escreveu para uma pessoa não aparece no pedido de outra
   const nome = ljNome(p.cid), c = ljClienteDe(p.cid), q = await ljAbrirSelo('p' + p.id + p.cif.slice(-12), p.cif), nota = p.nota && await ljAbrirSelo('n' + p.nota.slice(-20), p.nota), aberto = ['novo', 'aceito'].includes(p.estado);
   const sg = p.itens.length ? await ljSegredoDe(c) : null, todos = p.itens.length ? (await ljPedir('GET', '/pedido/' + p.id).catch(() => p)).itens : [], itens = todos.filter((i) => !todos.some((x) => x.id === i.de)); // a versão escrita de um PDF anda com ele
-  const ditos = []; for (const i of itens) { const o = sg && i.selo ? await ljAbrirSelo('i' + i.id, i.selo, sg.priv) : null; if (i.foto) { const l = []; for (const x of todos.filter((y) => y.de === i.id)) { const s = sg && x.selo && await ljAbrirSelo('i' + x.id, x.selo, sg.priv); if (s) l.push(s.texto); } ditos.push('Tiragem com foto das cartas' + (o ? ': ' + o.nome : '') + (l.length ? '\n' + l.join('') : '')); continue; } ditos.push(i.tipo === 'texto' ? 'Texto' + (o ? ': ' + o.texto : '') : 'Arquivo' + (o ? ': ' + o.nome : '') + ', ' + (i.tam / 1048576).toFixed(1).replace('.', ',') + ' megabytes' + (todos.some((x) => x.de === i.id) ? ', com o texto para ler na página e no livro' : '')); }
+  const ditos = [], sons = {}; for (const i of itens) { const o = sg && i.selo ? await ljAbrirSelo('i' + i.id, i.selo, sg.priv) : null; if (i.foto) { const l = []; for (const x of todos.filter((y) => y.de === i.id)) { const s = sg && x.selo && await ljAbrirSelo('i' + x.id, x.selo, sg.priv); if (s) l.push(s.texto); } ditos.push('Tiragem com foto das cartas' + (o ? ': ' + o.nome : '') + (l.length ? '\n' + l.join('') : '')); continue; } if (i.som) { ditos.push('Áudio da resposta' + (o ? ', de ' + adFala(o.dur) : '') + (i.ia ? ', com voz gerada por inteligência artificial' : '') + (i.foi ? '. Saiu da página, porque o prazo passou' : '')); sons[i.id] = o; continue; } ditos.push(i.tipo === 'texto' ? 'Texto' + (o ? ': ' + o.texto : '') : 'Arquivo' + (o ? ': ' + o.nome : '') + ', ' + (i.tam / 1048576).toFixed(1).replace('.', ',') + ' megabytes' + (todos.some((x) => x.de === i.id) ? ', com o texto para ler na página e no livro' : '')); }
   if (telaAtual !== 'loja-pedido' || lj.pedido !== p.id) return;
   $('lq-titulo').textContent = p.servico.nome + ', de ' + nome;
-  const mexe = (rot, o, classe) => ljBotao(rot, () => ljFazer(Object.assign({ id: p.id }, o)), classe), linha = (i, k) => ljEl('div', {}, ljP(ditos[k], 'texto-loja'), ljBotao('Tirar item ' + (k + 1), async () => { if (!i.pub || await perguntar('Tirar da página de ' + nome + '?', { sim: 'Tirar' })) await ljFazer({ acao: 'tirarItem', id: p.id, item: i.id }); }));
+  const mexe = (rot, o, classe) => ljBotao(rot, () => ljFazer(Object.assign({ id: p.id }, o)), classe), linha = (i, k) => ljEl('div', {}, ljP(ditos[k], 'texto-loja'), lsDoItem(p, i, sons[i.id]), ljBotao('Tirar item ' + (k + 1), async () => { if (!i.pub || await perguntar('Tirar da página de ' + nome + '?', { sim: 'Tirar' })) await ljFazer({ acao: 'tirarItem', id: p.id, item: i.id }); }));
   if (ljLivro(p)) {
     const v = p.servico.volta || 0;
     ljPor('lq-corpo', [ljP('Situação: ' + ljSituacao(p) + ', em ' + ljQuando(p.criado) + '. ' + (p.servico.preco ? ljCred(p.servico.preco) : 'Sem custo') + (v ? ', com ' + ljCred(v) + ' de volta' : '') + '.'),
@@ -197,7 +197,7 @@ LJ_TELAS['loja-pedido'] = async () => {
     rasc.length && ljEl('h3', {}, 'Rascunho, que só você vê'), rasc.map((i) => linha(i, itens.indexOf(i)))
   ]);
   $('lq-responder').hidden = !['novo', 'aceito', 'publicado'].includes(p.estado) || !c;
-  await ljSegredoDe(c); lpPorRascunho(p); await ljMostrarTiragens(p); await lpTela(p, q, nota);
+  await ljSegredoDe(c); lpPorRascunho(p); await ljMostrarTiragens(p); lsDesenhar(p); await lpTela(p, q, nota);
 };
 function ljAudio(p) {
   const cx = ljEl('div', {});
@@ -611,7 +611,7 @@ ljTravar('la-tg-ligar', async () => { const r = await ljPedir('POST', '/codigo')
 $('la-tg-copiar').onclick = async () => { try { await navigator.clipboard.writeText($('la-tg-comando').value); falar('Copiado. Cole na conversa com o bot.'); } catch (e) { A.mandarTexto($('la-tg-comando').value); } };
 ljTravar('la-tg-desligar', async () => { if (!(await perguntar('Desligar o seu Telegram? O bot para de avisar e de obedecer.', { sim: 'Desligar' }))) return; await ljPedir('DELETE', '/telegram'); $('la-tg-caixa').hidden = true; await ljAtualizar(); falar('Telegram desligado.'); });
 ljTravar('la-bot', async () => { const r = await ljPedir('POST', '/bot'); await ljAtualizar(); falar(r.aviso || 'Bot ligado: ' + r.bot + '.'); });
-const ljEsquecer = () => { [LJ_CHAVE, LJ_FICHAS, LC_RASC, LP_PEDIU, PN_HA, PN_PAR].forEach((k) => localStorage.removeItem(k)); fnLojaDesligar(); muLojaDesligar(); lcQuieto(); $('lq-texto').value = ''; Object.assign(lj, { dados: null, abertos: new Map(), refs: {}, textos: {}, textoDe: '', doClaude: '', postos: {}, calc: new Map(), lugares: {}, semCalc: {}, item: null, link: null, mes: '' }); ljAjustesDe = ljAparenciaDe = ljAvulsoDe = ''; ljBotaoInicio(); pilha.length = 0; pilha.push('inicio'); ir('loja', true); };
+const ljEsquecer = () => { [LJ_CHAVE, LJ_FICHAS, LC_RASC, LP_PEDIU, PN_HA, PN_PAR].forEach((k) => localStorage.removeItem(k)); fnLojaDesligar(); muLojaDesligar(); lcQuieto(); $('lq-texto').value = ''; Object.assign(lj, { dados: null, abertos: new Map(), refs: {}, textos: {}, textoDe: '', doClaude: '', postos: {}, calc: new Map(), lugares: {}, semCalc: {}, sons: new Map(), semSom: {}, tocs: new Map(), item: null, link: null, mes: '' }); ljAjustesDe = ljAparenciaDe = ljAvulsoDe = ''; ljBotaoInicio(); pilha.length = 0; pilha.push('inicio'); ir('loja', true); };
 ljTravar('la-encerrar', async () => {
   const t = await perguntar('Encerrar a loja e apagar tudo do servidor: clientes, saldos, pedidos, respostas e vendas. Os links dos clientes param de abrir. Não dá para desfazer. Se só quer descansar, use Pausar.', { campo: true, rotulo: 'Para confirmar, escreva encerrar', sim: 'Encerrar' });
   if (t === null) return; if (semAcento(t) !== 'encerrar') throw new Error('Não encerrei. Escreva encerrar para confirmar.');

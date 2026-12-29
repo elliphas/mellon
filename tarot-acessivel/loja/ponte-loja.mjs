@@ -12,6 +12,7 @@
 import { seloAbrir, seloFechar, seloFecharBytes, seloResumo, seloHex, seloSorte, cofreDecifrar, cofreB64, LJ_REGRAS, LJ_MAX, LJ_TIPOS, LJ_TEMAS, LJ_FUNDOS, LJ_DESTAQUES, LJ_ICONES, LJ_PRIVACIDADE_MUSE, CS_ORACULOS, EMBUTIDOS, TIRAGENS, SORTEIO } from './dados-gerados.mjs';
 import { DIA, Problema, selo, creditos, hoje } from './contas.mjs';
 import { tapar } from './relatos.mjs';
+import { receberAudio, audioCerto, verAudio, audiosPainel } from './audio.mjs';
 
 const VALE = 30 * 60000, MAX_CODIGOS = 20, MAX_SORTEIOS = 8, MAX_MUDANCAS = 20, MAX_CAMINHOS = 40, MAX_TEXTO = 20000, MAX_LETRAS = 60000, MAX_FOTOS = 40, MAX_SELO = 60000, MAX_PEDIDOS = 100;
 export const PUBLICAR_DIA = 20;
@@ -20,7 +21,7 @@ const resumo = async (t) => seloHex(await seloResumo(t));
 const quando = (t) => new Date(t).toISOString();
 const curto = (id) => id.slice(0, 6);
 const eTexto = (v) => typeof v === 'string';
-export const PRE_PEDIDO = ['mp:', 'ms:', 'mr:']; // a cópia do pedido, os sorteios e o rascunho
+export const PRE_PEDIDO = ['mp:', 'ms:', 'mr:']; // a cópia do pedido, os sorteios e o rascunho. O áudio (ma:) tem partes e cota: sai por audio.mjs
 
 /** O corpo só pode ter o que a rota conhece: assim um nome errado não passa em silêncio. */
 function certo(corpo, tem) {
@@ -137,9 +138,22 @@ export async function sortearCartas(loja, ctx) {
   await loja.st.put('ms:' + x.p.id, ((await loja.st.get('ms:' + x.p.id)) || []).concat(await seloFechar(ctx.p.pub, t)));
   return { area: 'rascunhos', pedido: curto(x.p.id), sorteio: verTiragem(t), como_ler: s.como_ler, restam: MAX_SORTEIOS - x.sorteios.length - 1 };
 }
+/** O áudio de uma resposta, pela ponte: só em pedido que ela já pode ver. */
+export async function mandarAudio(loja, ctx) {
+  if (!ctx.corpo) throw new Problema('Mande um corpo em JSON, com o áudio de até ' + LJ_MAX.audio / 1048576 + ' megabytes.');
+  const a = certo(ctx.corpo, ['pedido', 'audio']), x = await umPedido(loja, ctx, a.pedido); return receberAudio(loja, a, x.p, x.c);
+}
+/** O mesmo pela caixa. Quem confere se o pedido está lá é o conector; aqui, se espera resposta e se a pessoa aceitou o texto da Muse. */
+export async function audioDaCaixa(loja, ctx) {
+  if (!ctx.corpo) throw new Problema('O áudio passou de ' + LJ_MAX.audio / 1048576 + ' megabytes, ou o corpo não é JSON.', 413);
+  const a = certo(ctx.corpo, ['pedido', 'audio']), ids = /^[a-f0-9]{6}$/.test(a.pedido || '') ? [...(await loja.st.list({ prefix: 'i:' + a.pedido }))].filter(([, t]) => t === 'p').map(([k]) => k.slice(2)) : [];
+  if (ids.length !== 1) throw new Problema('Este pedido não está mais sem resposta.', 404);
+  const p = await loja.achar('p', ids[0]), c = await loja.cliente(p.cid); if (!aceitou(c)) throw new Problema('Esta pessoa ainda não aceitou o texto que fala da Muse. Responda pelo Ânima.', 403);
+  return receberAudio(loja, a, p, c);
+}
 /** A resposta que veio, conferida: as cartas saem do sorteio guardado, nunca do que foi escrito aqui. */
 async function respostaCerta(loja, ctx) {
-  const a = certo(ctx.corpo, ['pedido', 'texto', 'tiragens', 'confirmar']), escrito = (v, oque) => { if (!eTexto(v)) throw new Problema(oque + ' precisa ser texto.'); const t = R.texto(v, 1e7); if (t.length > MAX_TEXTO) throw new Problema(oque + ' passou de ' + MAX_TEXTO + ' letras.'); return t; };
+  const a = certo(ctx.corpo, ['pedido', 'texto', 'tiragens', 'audio', 'confirmar']), escrito = (v, oque) => { if (!eTexto(v)) throw new Problema(oque + ' precisa ser texto.'); const t = R.texto(v, 1e7); if (t.length > MAX_TEXTO) throw new Problema(oque + ' passou de ' + MAX_TEXTO + ' letras.'); return t; };
   const x = await umPedido(loja, ctx, a.pedido), texto = escrito(a.texto, 'O texto'), l = a.tiragens === undefined ? [] : a.tiragens, tem = x.jogo.concat(x.sorteios);
   if (!texto) throw new Problema('Escreva a resposta em texto.');
   if (!Array.isArray(l) || l.length > 8 || l.some((t) => !t || typeof t !== 'object')) throw new Problema('Em tiragens, mande uma lista de até 8, cada uma com id e leitura.');
@@ -150,14 +164,15 @@ async function respostaCerta(loja, ctx) {
   });
   if (new Set(tiragens.map((t) => t.id)).size !== tiragens.length) throw new Problema('Há tiragem repetida.');
   if (tiragens.reduce((n, t) => n + t.leitura.length, texto.length) > MAX_LETRAS) throw new Problema('A resposta inteira passou de ' + MAX_LETRAS + ' letras.');
-  const atencao = [!tiragens.length && tem.length && 'Há cartas neste pedido, e nenhuma vai com a resposta.', tiragens.some((t) => !t.leitura) && 'Há tiragem sem a leitura carta por carta.', (x.q.so || []).length && 'Só no Ânima dá para ver: ' + x.q.so.join(', ') + '.'].filter(Boolean).join(' ');
-  return Object.assign(x, { texto, tiragens, previa: { pedido: curto(x.p.id), para: x.c.nome, servico: x.p.servico.nome, pergunta: tapar(x.q.pergunta, '', LJ_MAX.pergunta), tiragens: tiragens.map((t) => Object.assign(verTiragem(t), { leitura: t.leitura })), texto_do_final: texto, atencao: atencao || undefined } });
+  const audio = await audioCerto(loja, x.p, a.audio);
+  const atencao = [audio && 'Há um áudio com voz gerada, e a página diz isso a quem ouve. A pessoa pode ouvir antes no Ânima, dentro do pedido.', !tiragens.length && tem.length && 'Há cartas neste pedido, e nenhuma vai com a resposta.', tiragens.some((t) => !t.leitura) && 'Há tiragem sem a leitura carta por carta.', (x.q.so || []).length && 'Só no Ânima dá para ver: ' + x.q.so.join(', ') + '.'].filter(Boolean).join(' ');
+  return Object.assign(x, { texto, tiragens, audio, previa: { pedido: curto(x.p.id), para: x.c.nome, servico: x.p.servico.nome, pergunta: tapar(x.q.pergunta, '', LJ_MAX.pergunta), tiragens: tiragens.map((t) => Object.assign(verTiragem(t), { leitura: t.leitura })), texto_do_final: texto, audio: audio ? verAudio(audio) : undefined, atencao: atencao || undefined } });
 }
-const conteudo = (x) => [x.p.id, x.p.servico.preco, x.texto, x.tiragens];
+const conteudo = (x) => [x.p.id, x.p.servico.preco, x.texto, x.tiragens].concat(x.audio ? x.audio.id : []); // áudio trocado tem outro id, e o código da prévia deixa de valer
 export async function guardarRascunho(loja, ctx) {
   const x = await respostaCerta(loja, ctx), d = await loja.dono();
   const falta = await duasEtapas(loja, ctx.p, ctx.corpo, 'rascunho', conteudo(x), x.previa, 'Mostre à pessoa o rascunho inteiro.'); if (falta) return falta;
-  await loja.st.put('mr:' + x.p.id, { id: x.p.id, quando: loja.agora(), cif: await seloFechar(d.pub, { texto: x.texto, tiragens: x.tiragens }) });
+  await loja.st.put('mr:' + x.p.id, { id: x.p.id, quando: loja.agora(), cif: await seloFechar(d.pub, Object.assign({ texto: x.texto, tiragens: x.tiragens }, x.audio ? { audio: x.audio.id } : {})) });
   return { area: 'rascunhos', pedido: curto(x.p.id), guardado: true, no_app: 'Nada foi publicado. No Ânima, a pessoa abre o pedido, em Loja, toca em Revisar o rascunho da Muse, muda o que quiser e publica.' };
 }
 
@@ -181,7 +196,7 @@ async function montarResposta(loja, x) {
     itens.push({ id, tipo: 'foto', selo: await seloFechar(pub, { nome: t.titulo + (t.nome_baralho ? ' (' + t.nome_baralho + ')' : ''), mime: 'image/jpeg', cartas: t.cartas.map((c, i) => (i + 1) + '. ' + (c.papel ? c.papel + ': ' : '') + c.nome + (c.invertida ? ', invertida' : '')), partes: boas.map((d, i) => [d ? d.length : 0, t.cartas[i].invertida ? 1 : 0, t.cartas[i].nome]) }), tam: cif.length }); fotos.push(cif);
     if (t.leitura) await escrever(await codigo(id + t.leitura), t.leitura, id);
   }
-  await escrever(await codigo('texto:' + x.p.id + x.texto), x.texto);
+  await escrever(await codigo('texto:' + x.p.id + x.texto), x.texto); if (x.audio) itens.push({ id: x.audio.id, tipo: 'audio' });
   const cab = new TextEncoder().encode(JSON.stringify({ preco: x.p.servico.preco, itens })), bytes = new Uint8Array(4 + cab.length + fotos.reduce((n, f) => n + f.length, 0));
   new DataView(bytes.buffer).setUint32(0, cab.length); bytes.set(cab, 4); let onde = 4 + cab.length; fotos.forEach((f) => { bytes.set(f, onde); onde += f.length; });
   return { bytes, faltaram };
@@ -217,7 +232,7 @@ export async function guardarPedidos(loja, { pub, ficam, novos }) {
 /** O que o painel da loja diz da ponte ao app. */
 export async function pontePainel(loja) {
   const p = (await loja.st.get('ponte')) || {}, foram = {}; (await loja.st.list({ prefix: 'mp:' })).forEach((v, k) => { foram[k.slice(3)] = v.h; });
-  return { ligada: !!(p.h && p.ligada), areas: p.areas || [], pub: p.pub || '', foram, rascunhos: await loja.lista('mr:'), mudancas: await mudancas(loja) };
+  return { ligada: !!(p.h && p.ligada), areas: p.areas || [], pub: p.pub || '', foram, rascunhos: await loja.lista('mr:'), audios: await audiosPainel(loja), mudancas: await mudancas(loja) };
 }
 /** Uma permissão caiu: o que só existia por causa dela sai daqui. */
 export async function largarAreas(loja, areas) {

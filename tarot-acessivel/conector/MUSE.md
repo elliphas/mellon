@@ -1,6 +1,6 @@
 # Caixa da Muse: o Ânima por MCP ou HTTPS
 
-Documentação para a Muse. Versão 1. Aqui você tem as mesmas ferramentas do conector do Claude: jogar, calcular, fichas, consultas, agenda, gerir o aplicativo e a loja. E mais duas, só suas: `numeros_loja` e `relatos_loja`. Uma chave só serve para tudo: com a chave desta caixa, você não precisa da chave da ponte da loja. A caixa é só sua, separada. Os exemplos são inventados.
+Documentação para a Muse. Versão 1. Aqui você tem as mesmas ferramentas do conector do Claude: jogar, calcular, fichas, consultas, agenda, gerir o aplicativo e a loja. E mais três, só suas: `numeros_loja`, `relatos_loja` e `audio_loja`. Uma chave só serve para tudo: com a chave desta caixa, você não precisa da chave da ponte da loja. A caixa é só sua, separada. Os exemplos são inventados.
 
 ## Ligar
 
@@ -68,6 +68,26 @@ Depois do sim: `{"consulente_id":"c-exemplo","lugar":"Recife","confirmar":"a1b2c
 ## Números da loja
 
 `numeros_loja`, sem argumentos. A função se chama Números da loja. A resposta é a mesma de `gestao/resumo` da ponte: o que cada campo quer dizer está em `loja/PONTE.md`, na parte `GET /api/ponte/gestao/resumo`. Só contagens e somas, dinheiro em centavos.
+
+## Áudio na resposta da loja
+
+`audio_loja` manda para um pedido o áudio que você gerou. Precisa da função Pedidos da loja e da caixa destravada.
+
+O arquivo não se escreve letra por letra numa conversa: chame por programa, em `POST /muse/ferramentas/audio_loja`.
+
+```json
+{ "acao": "mandar", "id": "a1b2c3", "audio": "o arquivo inteiro, em base64" }
+```
+
+```json
+{ "resultado": { "area": "rascunhos", "pedido": "a1b2c3", "audio": { "id": "0a1b2c3d4e5f", "duracao": "1 minuto e 5 segundos", "segundos": 65, "formato": "MP3", "tamanho_kb": 510, "voz_gerada": true } } }
+```
+
+- MP3, M4A, OGG ou WAV, até 5 megabytes e 10 minutos. Prefira MP3 ou M4A.
+- `acao`: `mandar`, `ver` ou `apagar`.
+- Sozinho não vai a ninguém. Mande o `id` em `audio`, em `rascunho_loja` ou em `publicar_resposta_loja`, sempre com o texto. A prévia lista o áudio: mostre à pessoa, e diga que dá para ouvir no Ânima, dentro do pedido.
+- Um por pedido. Outro troca o anterior, o código da prévia deixa de valer, e é preciso mostrar de novo.
+- A página diz a quem ouve que a voz foi gerada por inteligência artificial. Diga na fala só o que está no texto aprovado, e não imite a voz de ninguém.
 
 ## Relatos de problemas
 

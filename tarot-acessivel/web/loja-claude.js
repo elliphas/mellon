@@ -131,7 +131,7 @@ GA_OPS['loja.rascunho'] = async (p) => {
   const x = lj.dados && lj.dados.pedidos.find((y) => lcCurto(y.id) === p.alvo);
   if (x && !lcAberto(x)) gaFalta('esse pedido já está ' + LJ_ESTADO[x.estado]);
   const tiragens = (Array.isArray(p.valores.tiragens) ? p.valores.tiragens : []).filter((t) => t && t.id && Array.isArray(t.cartas) && t.cartas.length), q = p.valores.consulta_id && consultas.find((y) => y.id === p.valores.consulta_id);
-  guardar(LC_RASC, Object.assign(guardado(LC_RASC, {}), { [p.alvo]: { texto: String(p.valores.texto || ''), tiragens, quando: Date.now(), de: p.deMuse ? 'muse' : undefined } }));
+  guardar(LC_RASC, Object.assign(guardado(LC_RASC, {}), { [p.alvo]: { texto: String(p.valores.texto || ''), tiragens, quando: Date.now(), de: p.deMuse ? 'muse' : undefined, audio: p.deMuse && p.valores.audio ? String(p.valores.audio) : undefined } }));
   if (x && q && !q.loja && !ljConsultaDe(x)) { q.loja = x.id; q.lojaPedidos = [x.id]; csSalvarQ(); } // Abrir a consulta, no pedido, leva à que o Claude criou
   return 'feito';
 };

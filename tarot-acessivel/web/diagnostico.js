@@ -5,6 +5,18 @@
 // ou, se não houver, a mais nova que existir.
 // Cada item: [texto, aviso]. O aviso diz o que já foi conferido e onde.
 const DIAG_LISTAS = {
+  '1.80': [
+    ['Áudio na resposta da loja (novo)', [
+      ['Loja, um pedido, Áudio da resposta: Gravar um áudio, falar depois de ouvir Pode falar, e Parar a gravação. O foco fica no mesmo botão, e a fala do leitor não entra no começo.', 'testado no navegador, com servidor e microfone de mentira; aparelho, TalkBack, NVDA e iPhone não testados'],
+      ['Tocar, pausar, voltar e avançar 10 segundos, gravar de novo e apagar.', 'testado no navegador, com servidor e microfone de mentira; aparelho, TalkBack, NVDA e iPhone não testados'],
+      ['Escolher um áudio do aparelho: MP3, M4A, OGG e WAV entram. Outro tipo, mais de 5 megabytes ou mais de 10 minutos: o app diz o motivo.', 'testado no navegador, com servidor e microfone de mentira; aparelho, TalkBack, NVDA e iPhone não testados'],
+      ['Conferir e publicar sem ter ouvido: o app pede para ouvir e leva ao botão Tocar. Sem texto, não publica.', 'testado no navegador, com servidor e microfone de mentira; aparelho, TalkBack, NVDA e iPhone não testados'],
+      ['Na página de quem pediu: o texto, e depois Áudio da resposta. Não toca sozinho. Tocar, pausar, voltar, avançar e baixar.', 'testado no navegador, com servidor e microfone de mentira; aparelho, TalkBack, NVDA e iPhone não testados'],
+      ['Áudio de arquivo com a marca de voz gerada, e áudio da Muse: a página diz Voz gerada por inteligência artificial.', 'testado no navegador, com servidor e microfone de mentira; aparelho, TalkBack, NVDA e iPhone não testados'],
+      ['A Muse manda um áudio com o rascunho, pela caixa ou pela ponte: ele aparece no pedido, e só vai depois de você ouvir. Se ela trocar, o app avisa e não publica.', 'testado com servidor de mentira; Cloudflare e Muse não testados'],
+      ['Publicar pela Muse com áudio: a prévia na conversa diz a duração, e o bot diz que foi com áudio.', 'testado com servidor de mentira; Cloudflare e Muse não testados']
+    ]]
+  ],
   '1.79': [
     ['Uma chave só para a Muse (novo)', [
       ['Claude, Caixa da Muse, e Loja, Ajustes da loja, Ponte da loja: cada tela diz qual é a sua chave, como ela começa e para que serve.', 'testado no navegador, com servidor local; aparelho, TalkBack e NVDA não testados'],

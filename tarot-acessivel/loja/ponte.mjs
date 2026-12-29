@@ -14,7 +14,8 @@
 //   Área nova: uma linha em AREAS, com as rotas dela. Chave que já existe não ganha área nova sozinha.
 import { seloPubServe } from './dados-gerados.mjs';
 import { DIA, HORA, Problema, selo, hoje } from './contas.mjs';
-import { lerAjustes, proporAjustes, listarPedidos, lerPedido, verBaralhos, sortearCartas, guardarRascunho, publicarResposta, largarAreas, PUBLICAR_DIA } from './ponte-loja.mjs';
+import { lerAjustes, proporAjustes, listarPedidos, lerPedido, verBaralhos, sortearCartas, guardarRascunho, publicarResposta, largarAreas, PUBLICAR_DIA, mandarAudio, audioDaCaixa } from './ponte-loja.mjs';
+import { largarAudios, CORPO_AUDIO } from './audio.mjs';
 import { lerNovos, triarRelatos, largarRelatos, caixaLe } from './relatos.mjs';
 import { fecho } from './mais.mjs';
 
@@ -26,9 +27,10 @@ const AREAS = {
   relatos: { '/api/ponte/relatos/novos': { nome: 'ler os relatos novos', fazer: lerNovos }, '/api/ponte/relatos/triar': { nome: 'marcar relatos como triados', metodo: 'POST', fazer: triarRelatos } },
   apresentacao: { '/api/ponte/apresentacao/ajustes': { nome: 'ler os ajustes da loja', fazer: lerAjustes }, '/api/ponte/apresentacao/propor': { nome: 'propor mudança na loja', metodo: 'POST', fazer: proporAjustes } },
   pedidos: { '/api/ponte/pedidos/abertos': { nome: 'listar os pedidos sem resposta', fazer: listarPedidos }, '/api/ponte/pedidos/{pedido}': { nome: 'ler um pedido', fazer: lerPedido } },
-  rascunhos: { '/api/ponte/rascunhos/baralhos': { nome: 'ver os baralhos', fazer: verBaralhos }, '/api/ponte/rascunhos/sortear': { nome: 'sortear cartas para um pedido', metodo: 'POST', fazer: sortearCartas }, '/api/ponte/rascunhos/guardar': { nome: 'guardar rascunho num pedido', metodo: 'POST', fazer: guardarRascunho } },
+  rascunhos: { '/api/ponte/rascunhos/baralhos': { nome: 'ver os baralhos', fazer: verBaralhos }, '/api/ponte/rascunhos/sortear': { nome: 'sortear cartas para um pedido', metodo: 'POST', fazer: sortearCartas }, '/api/ponte/rascunhos/guardar': { nome: 'guardar rascunho num pedido', metodo: 'POST', fazer: guardarRascunho }, '/api/ponte/rascunhos/audio': { nome: 'mandar o áudio de uma resposta', metodo: 'POST', fazer: mandarAudio, caixa: audioDaCaixa } },
   publicar: { '/api/ponte/publicar/resposta': { nome: 'publicar uma resposta', metodo: 'POST', fazer: publicarResposta } }
 };
+const AUDIO = /^\/api\/(ponte|caixa)\/rascunhos\/audio$/;
 const PEDEM_PEDIDOS = ['rascunhos', 'publicar'], PEDEM_PAR = ['relatos', 'pedidos']; // as que dependem de outra permissão; as que precisam da chave que abre textos
 /** O endereço com o código do pedido vira a rota dele. */
 const rotaDe = (caminho) => { const m = /^\/api\/ponte\/pedidos\/([a-f0-9]{6})$/.exec(caminho); return m ? ['/api/ponte/pedidos/{pedido}', m[1]] : [caminho.includes('{') ? '' : caminho, '']; };
@@ -47,6 +49,15 @@ async function registrar(loja, acao, resultado, mais) {
   const r = await comLinha(loja, acao, resultado), m = Object.assign({}, mais, r ? { ponteReg: r } : {});
   if (Object.keys(m).length) await loja.por(m);
 }
+
+/** Quanto o corpo pode ter. O grande, do áudio, só para quem já mostrou a chave certa: ninguém de fora enche a memória. */
+export async function limiteDoCorpo(loja, caminho, chave, resumoDe, igual) {
+  const m = AUDIO.exec(caminho);
+  if (m) { const v = await loja.st.get(m[1] === 'ponte' ? 'ponte' : 'caixaMuse'); if (v && v.h && igual(v.h, await resumoDe('loja-' + m[1] + ':' + chave))) return CORPO_AUDIO; }
+  return /^ponte_[a-f0-9]{64}$/.test(chave) ? 160000 : 4000;
+}
+/** Sem ponte nem caixa que ainda possa mandar áudio, o que esperava sai. */
+async function acertarAudios(loja) { const p = await ler(loja), c = await loja.st.get('caixaMuse'); if (!(p.h && p.areas.includes('rascunhos')) && !(c && c.areas.includes('rascunhos'))) await largarAudios(loja); }
 
 /** O que chega por /api/ponte. Roda dentro da fila da loja. resumoDe e igual vêm de loja.js. */
 export async function atenderPonte(loja, { caminho: endereco, metodo, chave, corpo, busca, ip }, { resumoDe, igual }) {
@@ -120,31 +131,32 @@ export async function mudarPonte(loja, { fazer, resumo, areas, pub, priv, id, fo
   } else if (fazer === 'revogar') { if (!p.h) return verPonte(loja); Object.assign(p, SEM_CHAVE); if (!(await caixaLe(loja))) await largarRelatos(loja); await largarAreas(loja, []); feito = 'revogar a chave'; } else if (fazer === 'tirarMudanca' || fazer === 'tirarRascunho') { // a pessoa decidiu no app
     if (!/^[a-f0-9]{12}$/.test(id || '')) throw new Problema('Código mal formado.');
     await loja.st.delete((fazer === 'tirarMudanca' ? 'mm:' : 'mr:') + id); feito = fazer === 'tirarRascunho' ? 'tirar um rascunho da Muse' : foi ? 'publicar uma mudança proposta' : 'recusar uma mudança proposta'; } else throw new Problema('Ação desconhecida.', 404);
-  await registrar(loja, feito, 'feito no Ânima', { ponte: p });
+  await registrar(loja, feito, 'feito no Ânima', { ponte: p }); await acertarAudios(loja);
   return verPonte(loja);
 }
 /** A loja mudou de aparelho: as chaves dadas no antigo param de valer, a da ponte e a da caixa. */
 export async function largarPonte(loja) {
-  if (await loja.st.get('caixaMuse')) { await loja.st.delete('caixaMuse'); await largarRelatos(loja); }
+  if (await loja.st.get('caixaMuse')) { await loja.st.delete('caixaMuse'); await largarRelatos(loja); await acertarAudios(loja); }
   const p = await ler(loja); if (!p.h) return;
-  await largarRelatos(loja); await largarAreas(loja, []); await registrar(loja, 'revogar a chave', 'loja ligada em outro aparelho', { ponte: Object.assign(p, SEM_CHAVE) });
+  await largarRelatos(loja); await largarAreas(loja, []); await registrar(loja, 'revogar a chave', 'loja ligada em outro aparelho', { ponte: Object.assign(p, SEM_CHAVE) }); await acertarAudios(loja);
 }
 
 // ---------------------------------------------------------------- a caixa da Muse no conector
-// O mesmo que a ponte dá em gestao e relatos, para a Muse usar uma chave só, a da caixa dela (conector/muse.mjs).
+// O mesmo que a ponte dá em gestao e relatos, e só o áudio de rascunhos, para a Muse usar uma chave só, a da caixa dela (conector/muse.mjs).
 //   Quem chama é o conector, com uma permissão que o app cria e a caixa guarda cifrada com a senha dela. Aqui fica só o resumo, com nome próprio: não serve na ponte, nem para publicar, nem no lugar da chave do app.
 //   As respostas saem das mesmas funções da ponte, com o mesmo tapado. O registro de uso fica na caixa, no conector.
 //   A chave particular dos relatos é a mesma da ponte, trancada à parte com esta permissão. A página fecha uma cópia só, e a triagem de uma vale para a outra.
-const CAIXA_AREAS = ['gestao', 'relatos'], CAIXA_MINUTO = 60;
+//   O rascunho e a publicação da caixa não passam por aqui: ficam no conector e em doClaude (loja.js). Por aqui só entra o áudio que vai com eles.
+const CAIXA_AREAS = ['gestao', 'relatos', 'rascunhos'], CAIXA_NOMES = { gestao: 'ler números', relatos: 'ler relatos', rascunhos: 'mandar áudio de resposta' }, CAIXA_MINUTO = 60;
 /** O que chega por /api/caixa. Roda dentro da fila da loja. */
 export async function atenderCaixa(loja, { caminho, metodo, chave, corpo, ip }, { resumoDe, igual }) {
   const c = await loja.st.get('caixaMuse');
   if (!igual((c && c.h) || '0'.repeat(64), await resumoDe('loja-caixa:' + chave)) || !c || !(await loja.dono())) { loja.frear('caixa:' + ip, PONTE_MINUTO, 60000); throw new Problema(RECUSA, 401); }
   loja.frear('caixa:chave', CAIXA_MINUTO, 60000);
-  const na = caminho.replace(/^\/api\/caixa\//, '/api/ponte/'), area = CAIXA_AREAS.find((a) => Object.prototype.hasOwnProperty.call(AREAS[a], na)); if (!area) throw new Problema('Esta rota não existe.', 404);
+  const na = caminho.replace(/^\/api\/caixa\//, '/api/ponte/'), area = CAIXA_AREAS.find((a) => Object.prototype.hasOwnProperty.call(AREAS[a], na)); if (!area || (area === 'rascunhos' && !AREAS[area][na].caixa)) throw new Problema('Esta rota não existe.', 404);
   const rota = AREAS[area][na]; if (metodo !== (rota.metodo || 'GET')) throw new Problema('Método errado.', 405);
   if (!c.areas.includes(area)) throw new Problema('Esta área não está liberada.', 403);
-  return rota.fazer(loja, { p: c, chave, corpo, tranca: 'loja-caixa-selo:' });
+  return (rota.caixa || rota.fazer)(loja, { p: c, chave, corpo, tranca: 'loja-caixa-selo:' });
 }
 /** Pelo app: a permissão da caixa, com as áreas que valem agora. Sem resumo ou sem área, revoga. */
 export async function mudarCaixa(loja, { resumo, areas, pub, priv }) {
@@ -160,6 +172,7 @@ export async function mudarCaixa(loja, { resumo, areas, pub, priv }) {
     }
     await loja.st.put('caixaMuse', c);
   }
+  await acertarAudios(loja);
   const le = await caixaLe(loja); if (lia && lia !== le && !(p.pub && p.areas.includes('relatos'))) await largarRelatos(loja);
-  return 'A caixa da Muse ' + (quer.length && resumo ? 'pode ler na loja: ' + quer.map((a) => (a === 'gestao' ? 'números' : 'relatos')).join(' e ') + '.' : 'não lê mais números nem relatos na loja.');
+  return 'A caixa da Muse ' + (quer.length && resumo ? 'pode, na loja: ' + quer.map((a) => CAIXA_NOMES[a]).join(', ') + '.' : 'não tem mais permissão direta na loja.');
 }
