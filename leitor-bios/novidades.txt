@@ -1,0 +1,1 @@
+Primeira versão: lê pela câmera a linha destacada da BIOS e só o que mudou, guia o enquadramento por voz, lê a ajuda, procura palavra, guarda a tela em texto e lê as mudanças antes de sair. Tem Calibrar, falado passo a passo, e Ensinar telas.

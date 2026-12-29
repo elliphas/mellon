@@ -1,0 +1,218 @@
+# Nomes desta BIOS, com tradução e caminho. Formato: tipo;nome;tradução;caminho
+# Tipos: A aba, S submenu, I opção, V valor, T texto fixo.
+# Fonte: guia oficial da BIOS da A320MH (11/03/2019). Marcado com (?) no caminho: não está no guia, vem da nota dele ou de placa parecida.
+A;Main;principal
+A;Advanced;avançado
+A;Chipset;chipset
+A;Boot;inicialização
+A;Security;segurança
+A;O.N.E;velocidade e voltagem
+A;Tweaker;velocidade e voltagem;(?)
+A;Save & Exit;salvar e sair
+I;System Language;idioma do sistema;Main
+I;System Date;data;Main
+I;System Time;hora;Main
+T;BIOS Information;informações da BIOS;Main
+T;Compliancy;padrão seguido;Main
+T;Project Code;código do projeto;Main
+T;Model Name;modelo;Main
+T;BIOS Version;versão da BIOS;Main
+T;Build Date;data da versão;Main
+T;Access Level;nível de acesso;Main
+T;Memory Information;informações da memória;Main
+T;Total Memory;memória total;Main
+S;Trusted Computing;chip de segurança TPM;Advanced
+S;ACPI Settings/WakeUp Event control;energia e ligar sozinho;Advanced
+S;SATA Configuration;discos SATA;Advanced
+S;Promontory Common Options;opções do chipset;Advanced
+S;IT8613 Super IO Configuration;porta serial;Advanced
+S;Hardware Monitor;temperaturas e ventoinhas;Advanced
+S;CPU Configuration;processador;Advanced
+S;PCI Subsystem Settings;placas PCI;Advanced
+S;USB Configuration;portas USB;Advanced
+S;CSM Configuration;modo antigo de inicialização, CSM;Advanced
+S;NVMe Configuration;discos NVMe;Advanced
+S;Offboard PCIe SATA Controller;controladora SATA extra;Advanced
+S;Network Stack Configuration;inicialização pela rede;Advanced
+S;AMD CBS;opções avançadas da AMD;Advanced (?)
+I;Security Device Support;usar o chip TPM;Advanced, Trusted Computing
+I;SHA-1 PCR Bank;registro SHA-1 do TPM;Advanced, Trusted Computing
+I;SHA256 PCR Bank;registro SHA-256 do TPM;Advanced, Trusted Computing
+T;Active PCR banks;registros ativos;Advanced, Trusted Computing
+T;Available PCR banks;registros disponíveis;Advanced, Trusted Computing
+I;Pending operation;operação pendente no TPM;Advanced, Trusted Computing
+I;Platform Hierarchy;hierarquia da plataforma, TPM;Advanced, Trusted Computing
+I;Storage Hierarchy;hierarquia do armazenamento, TPM;Advanced, Trusted Computing
+I;Endorsement Hierarchy;hierarquia de endosso, TPM;Advanced, Trusted Computing
+I;TPM2.0 UEFI Spec Version;versão da norma do TPM;Advanced, Trusted Computing
+I;Physical Presence Spec Version;versão da presença física, TPM;Advanced, Trusted Computing
+I;ErP Control;economia com o PC desligado;Advanced, ACPI Settings
+I;ACPI Sleep State;tipo de suspensão;Advanced, ACPI Settings
+I;Restore AC Power Loss;o que fazer quando a luz volta;Advanced, ACPI Settings
+I;PME Wake up from S5;ligar por placa ou rede;Advanced, ACPI Settings
+I;Wake system with Fixed Time;ligar em hora marcada;Advanced, ACPI Settings
+I;Wake up date;dia de ligar;Advanced, ACPI Settings
+I;Wake up hour;hora de ligar;Advanced, ACPI Settings
+I;Wake up minute;minuto de ligar;Advanced, ACPI Settings
+I;Wake up second;segundo de ligar;Advanced, ACPI Settings
+I;PS2 Keyboard PowerOn;ligar pelo teclado PS2;Advanced, ACPI Settings
+I;PS2 Mouse PowerOn;ligar pelo mouse PS2;Advanced, ACPI Settings
+I;OnChip SATA function;SATA da placa ligado;Advanced, SATA Configuration
+I;OnChip SATA Type;modo do SATA;Advanced, SATA Configuration
+S;PT USB Configuration Options;USB do chipset;Advanced, Promontory Common Options
+I;PT XHCI GEN1/2;USB 3 do chipset;Advanced, Promontory Common Options
+I;Serial Port;porta serial;Advanced, IT8613 Super IO Configuration
+I;Change Settings;endereço da porta serial;Advanced, IT8613 Super IO Configuration
+I;PWM Processor Hot;aviso de processador quente;Advanced, Hardware Monitor
+I;Shutdown Temperature;desligar ao passar da temperatura;Advanced, Hardware Monitor
+I;PowerNow;economia do processador;Advanced, CPU Configuration
+I;NX Mode;proteção de memória NX;Advanced, CPU Configuration
+I;SVM Mode;virtualização;Advanced, CPU Configuration
+I;CPB Mode;turbo do processador;Advanced, CPU Configuration
+I;PCI Latency Timer;tempo de espera PCI;Advanced, PCI Subsystem Settings
+I;PCI-X Latency Timer;tempo de espera PCI-X;Advanced, PCI Subsystem Settings
+I;VGA Palette Snoop;paleta de vídeo antiga;Advanced, PCI Subsystem Settings
+I;Above 4G Decoding;endereços acima de 4 giga;Advanced, PCI Subsystem Settings
+I;SR-IOV Support;divisão de placas entre máquinas virtuais;Advanced, PCI Subsystem Settings
+I;BME DMA Mitigation;proteção de DMA;Advanced, PCI Subsystem Settings
+S;PCI Express Settings;ajustes do PCI Express;Advanced, PCI Subsystem Settings
+I;No Snoop;PCI Express sem conferir cache;Advanced, PCI Subsystem Settings, PCI Express Settings
+I;Maximum Payload;tamanho máximo do pacote;Advanced, PCI Subsystem Settings, PCI Express Settings
+I;Maximum Read Request;pedido máximo de leitura;Advanced, PCI Subsystem Settings, PCI Express Settings
+I;ASPM Support;economia do PCI Express;Advanced, PCI Subsystem Settings, PCI Express Settings
+T;USB Module Version;versão do módulo USB;Advanced, USB Configuration
+T;USB Controllers;controladores USB;Advanced, USB Configuration
+T;USB Devices;aparelhos USB ligados;Advanced, USB Configuration
+T;Mass Storage Devices;discos e pendrives;Advanced, USB Configuration
+I;Legacy USB Support;USB antes do sistema abrir;Advanced, USB Configuration
+I;Legacy USB3.0 Support;USB 3 antes do sistema abrir;Advanced, USB Configuration
+I;XHCI Hand-off;passar o USB 3 para o sistema;Advanced, USB Configuration
+I;EHCI Hand-off;passar o USB 2 para o sistema;Advanced, USB Configuration
+I;CSM Support;modo antigo de inicialização, CSM;Advanced, CSM Configuration
+I;GateA20 Active;compatibilidade A20;Advanced, CSM Configuration
+I;Option ROM Messages;mensagens das placas;Advanced, CSM Configuration
+I;INT19 Trap Response;resposta da interrupção 19;Advanced, CSM Configuration
+I;HDD Connection Order;ordem de conexão dos discos;Advanced, CSM Configuration
+I;Boot option filter;aceitar UEFI, antigo ou os dois;Advanced, CSM Configuration
+I;Network;rede no modo antigo ou UEFI;Advanced, CSM Configuration
+I;Storage;armazenamento no modo antigo ou UEFI;Advanced, CSM Configuration
+I;Video;vídeo no modo antigo ou UEFI;Advanced, CSM Configuration
+I;Other PCI device ROM priority;outras placas PCI;Advanced, CSM Configuration
+I;Network Stack;rede da BIOS;Advanced, Network Stack Configuration
+I;IPv4 PXE Support;iniciar pela rede, IPv4 PXE;Advanced, Network Stack Configuration
+I;IPv4 HTTP Support;iniciar pela rede, IPv4 HTTP;Advanced, Network Stack Configuration
+I;IPv6 PXE Support;iniciar pela rede, IPv6 PXE;Advanced, Network Stack Configuration
+I;IPv6 HTTP Support;iniciar pela rede, IPv6 HTTP;Advanced, Network Stack Configuration
+I;IPSEC Certificate;certificado IPSEC;Advanced, Network Stack Configuration
+I;PXE boot wait time;espera do PXE;Advanced, Network Stack Configuration
+I;Media detect count;tentativas de achar a rede;Advanced, Network Stack Configuration
+I;CEC2019;norma de economia de energia;Chipset
+S;South Bridge;ponte sul, USB e energia;Chipset
+S;North Bridge;ponte norte, vídeo e IOMMU;Chipset
+S;Onboard Device;som e rede da placa;Chipset
+S;SB USB Configuration;USB da ponte sul;Chipset, South Bridge
+S;SB Power Saving;economia da ponte sul;Chipset, South Bridge
+I;XHCI Controller;controlador USB 3;Chipset, South Bridge, SB USB Configuration
+I;EHCI HC (Bus 0 Dev 18 Fn 0);controlador USB 2;Chipset, South Bridge, SB USB Configuration
+I;AB Clock Gating;economia do relógio interno;Chipset, South Bridge, SB Power Saving
+I;PCIB Clock Run;economia do relógio PCI;Chipset, South Bridge, SB Power Saving
+I;IOMMU;isolamento de placas, IOMMU;Chipset, North Bridge
+S;GFX Configuration;configuração de vídeo;Chipset, North Bridge
+I;Primary Video Device;vídeo principal;Chipset, North Bridge, GFX Configuration
+I;Integrated Graphics;vídeo do processador;Chipset, North Bridge, GFX Configuration
+I;UMA Frame Buffer Size;memória do vídeo do processador;Chipset, North Bridge, GFX Configuration
+I;Gnb Hd Audio;som pelo HDMI;Chipset, North Bridge, GFX Configuration
+I;PSPP Policy;energia do PCI Express;Chipset, North Bridge, GFX Configuration
+I;Surround View;vários monitores;Chipset, North Bridge, GFX Configuration
+I;Realtek PCIE NIC;placa de rede;Chipset, Onboard Device
+I;Onboard LAN Option ROM;iniciar pela placa de rede;Chipset, Onboard Device
+T;Boot Configuration;configuração da inicialização;Boot
+T;Boot Option Priorities;ordem de inicialização;Boot
+I;Setup Prompt Timeout;segundos para apertar Delete;Boot
+I;Bootup NumLock State;NumLock ao ligar;Boot
+I;Full Screen Logo Display;logotipo em tela cheia;Boot
+I;Boot Option #1;primeiro a iniciar;Boot
+I;Boot Option #2;segundo a iniciar;Boot
+I;Boot Option #3;terceiro a iniciar;Boot
+I;Fast Boot;inicialização rápida;Boot
+I;SATA Support;SATA na inicialização rápida;Boot
+I;VGA Support;vídeo na inicialização rápida;Boot
+I;USB Support;USB na inicialização rápida;Boot
+I;PS2 Devices Support;PS2 na inicialização rápida;Boot
+I;Network Stack Driver Support;rede na inicialização rápida;Boot
+I;Redirection Support;redirecionamento;Boot
+I;BIOS Flash protection;proteção contra gravar a BIOS;Boot
+I;Boot Success Beep;bipe ao ligar com sucesso;Boot
+S;Hard Drive BBS Priorities;ordem dos discos no modo antigo;Boot
+T;Password Description;sobre a senha;Security
+T;Minimum length;tamanho mínimo;Security
+T;Maximum length;tamanho máximo;Security
+I;Administrator Password;senha de administração;Security
+I;User Password;senha de uso;Security
+I;Secure Boot;inicialização segura;Security
+S;Key Management;chaves da inicialização segura;Security, Secure Boot
+I;Restore Factory Keys;voltar às chaves de fábrica;Security, Secure Boot, Key Management
+I;Reset To Setup Mode;apagar as chaves;Security, Secure Boot, Key Management
+I;Platform Key (PK);chave da plataforma;Security, Secure Boot, Key Management
+I;Key Exchange Keys;chaves de troca;Security, Secure Boot, Key Management
+I;Authorized Signatures;assinaturas aceitas;Security, Secure Boot, Key Management
+I;Forbidden Signatures;assinaturas proibidas;Security, Secure Boot, Key Management
+I;Authorized Timestamps;datas aceitas;Security, Secure Boot, Key Management
+I;OsRecovery Signatures;assinaturas de recuperação;Security, Secure Boot, Key Management
+I;CPU Ratio;multiplicador do processador;O.N.E
+I;Memory Clock Mode;modo da velocidade da memória;O.N.E
+I;Memory Frequency;velocidade da memória;O.N.E
+T;Over Voltage Configuration;configuração de voltagem;O.N.E
+I;DDR Memory Voltage;voltagem da memória;O.N.E
+S;Memory Insight;dados dos pentes de memória;O.N.E
+S;DIMMA1 Profile;pente de memória A1;O.N.E, Memory Insight
+S;DIMMB1 Profile;pente de memória B1;O.N.E, Memory Insight
+T;Save Options;opções de salvar;Save & Exit
+I;Discard Changes and Exit;sair sem salvar;Save & Exit
+I;Save Changes and Reset;salvar e reiniciar;Save & Exit
+I;Save Changes and Exit;salvar e sair;Save & Exit (?)
+I;Discard Changes;desfazer as mudanças;Save & Exit (?)
+I;Restore Defaults;voltar ao padrão de fábrica;Save & Exit
+T;Boot Override;iniciar uma vez por;Save & Exit
+V;Enabled;ligado
+V;Enable;ligado
+V;Disabled;desligado
+V;Disable;desligado
+V;Auto;automático
+V;Manual;manual
+V;On;ligado
+V;Off;desligado
+V;None;nenhum
+V;English;inglês
+V;TPM Clear;limpar o TPM
+V;TCG_2;
+V;TCG_1_2;
+V;S3 (Suspend to RAM);suspender na memória
+V;Suspend Disabled;suspensão desligada
+V;Power Off;ficar desligado
+V;Power On;ligar
+V;Last State;voltar como estava
+V;AHCI;
+V;RAID;
+V;UEFI;
+V;Legacy;modo antigo
+V;UEFI and Legacy;UEFI e modo antigo
+V;Legacy only;só modo antigo
+V;UEFI only;só UEFI
+V;Do not launch;não iniciar
+V;Force BIOS;mostrar sempre
+V;Keep Current;deixar como está
+V;Postponed;adiado
+V;Immediate;imediato
+V;Upon Request;quando pedido
+V;Always;sempre
+V;Adjust;ajustar
+V;Keep;manter
+V;EFI Driver;driver UEFI
+V;Full Initial;completo
+V;Partial Initial;parcial
+V;Last Boot HDD Only;só o último disco usado
+V;All Sata Devices;todos os SATA
+V;Any Key;qualquer tecla
+V;NB PCIe slot Video;placa de vídeo
+V;IGD Video;vídeo do processador

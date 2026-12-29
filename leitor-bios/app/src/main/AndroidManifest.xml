@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<manifest xmlns:android="http://schemas.android.com/apk/res/android" xmlns:tools="http://schemas.android.com/tools">
+    <uses-permission android:name="android.permission.CAMERA" />
+    <!-- O ML Kit traz a permissão de internet para mandar estatística de uso. Aqui ela sai: nada deixa o celular. -->
+    <uses-permission android:name="android.permission.INTERNET" tools:node="remove" />
+    <uses-feature android:name="android.hardware.camera.any" />
+    <queries>
+        <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
+    </queries>
+    <application android:label="@string/nome" android:icon="@mipmap/icone" android:allowBackup="false" android:largeHeap="true" android:theme="@style/Leitor">
+        <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTop">
+            <intent-filter>
+                <action android:name="android.intent.action.MAIN" />
+                <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+        </activity>
+        <activity android:name=".LeituraActivity" android:label="Leitura" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden" />
+        <activity android:name=".CalibrarActivity" android:label="Calibrar" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode" />
+        <activity android:name=".EnsinarActivity" android:label="Ensinar telas" android:configChanges="orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|uiMode" />
+        <activity android:name=".GuardadasActivity" android:label="Telas guardadas" />
+        <activity android:name=".AjustesActivity" android:label="Ajustes" />
+        <activity android:name=".AjudaActivity" android:label="Ajuda" />
+
+        <!-- Sem o transporte das estatísticas do ML Kit, que sem internet só tentaria e falharia. -->
+        <service android:name="com.google.android.datatransport.runtime.backends.TransportBackendDiscovery" tools:node="remove" />
+    </application>
+</manifest>
