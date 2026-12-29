@@ -1,0 +1,84 @@
+name: Ânima para iPhone
+
+# O Ânima do iPhone: um site que se põe na tela de início (tarot-acessivel/iphone). Só arquivos prontos, sem código no servidor.
+# NUNCA roda sozinho: só quando alguém toca em Run workflow. Com "publicar" desmarcado, só monta e testa.
+# Usa o mesmo segredo dos outros servidores: CLOUDFLARE_API_TOKEN. Endereço: https://anima-app.<subdomínio>.workers.dev (o nome está em iphone/wrangler.toml).
+on:
+  workflow_dispatch:
+    inputs:
+      publicar:
+        description: 'Publicar no endereço (desmarcado, só testa)'
+        type: boolean
+        default: false
+
+concurrency: anima-iphone
+permissions:
+  contents: read
+
+jobs:
+  site:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Leitor de PDF
+        working-directory: tarot-acessivel/iphone
+        run: npm install --no-audit --no-fund --ignore-scripts --omit=optional
+      - name: Navegadores do teste
+        run: |
+          npm install -g playwright@1.63.0 --no-audit --no-fund
+          echo "NODE_PATH=$(npm root -g)" >> "$GITHUB_ENV"
+          npx playwright install --with-deps webkit chromium
+      - name: Testar no Chromium
+        env:
+          MOTOR: chromium
+        run: node tarot-acessivel/ferramentas/testar_iphone.js
+      - name: Testar no WebKit, o motor do Safari (só avisa)
+        continue-on-error: true
+        run: node tarot-acessivel/ferramentas/testar_iphone.js capturas
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: capturas
+          path: capturas
+          if-no-files-found: ignore
+      - name: Achar a conta
+        if: inputs.publicar
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "::error::Falta o segredo CLOUDFLARE_API_TOKEN no repositório (Settings, Secrets and variables, Actions)."; exit 1; fi
+          api=https://api.cloudflare.com/client/v4
+          h="Authorization: Bearer $CLOUDFLARE_API_TOKEN"
+          conta=$(curl -sS -H "$h" "$api/accounts?per_page=5" | jq -r '.result[0].id // empty')
+          if [ -z "$conta" ]; then conta=$(curl -sS -H "$h" "$api/memberships" | jq -r '.result[0].account.id // empty'); fi
+          if [ -z "$conta" ]; then echo "::error::O token não enxerga nenhuma conta. Confira as permissões."; exit 1; fi
+          echo "::add-mask::$conta"
+          echo "CLOUDFLARE_ACCOUNT_ID=$conta" >> "$GITHUB_ENV"
+          sub=$(curl -sS -H "$h" "$api/accounts/$conta/workers/subdomain" | jq -r '.result.subdomain // empty')
+          if [ -z "$sub" ]; then echo "::error::A conta ainda não tem endereço workers.dev."; exit 1; fi
+          echo "SUBDOMINIO=$sub" >> "$GITHUB_ENV"
+      - name: Publicar
+        if: inputs.publicar
+        working-directory: tarot-acessivel/iphone
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          WRANGLER_SEND_METRICS: 'false'
+        run: |
+          node montar.mjs
+          npx --yes wrangler@3.114.17 deploy
+      - name: Conferir e dizer o endereço
+        if: inputs.publicar
+        run: |
+          url="https://anima-app.$SUBDOMINIO.workers.dev"
+          quer=$(jq -r .montagem tarot-acessivel/iphone/site/versao.json)
+          for i in 1 2 3 4 5 6 7 8 9 10 11 12; do
+            tem=$(curl -fsS "$url/versao.json?t=$i" | jq -r .montagem || true)
+            if [ "$tem" = "$quer" ]; then break; fi
+            sleep 10
+          done
+          if [ "$tem" != "$quer" ]; then echo "::error::O endereço ainda não mostra a versão publicada: $url"; exit 1; fi
+          curl -fsSI "$url/" | grep -i content-security-policy > /dev/null || { echo "::error::As regras de segurança (_headers) não valeram"; exit 1; }
+          echo "Ânima para iPhone: $url" | tee -a "$GITHUB_STEP_SUMMARY"

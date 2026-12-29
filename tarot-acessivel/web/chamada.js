@@ -2,7 +2,7 @@
 // WebRTC direto entre o app e o navegador de cada pessoa; o servidor da mesa só passa os sinais pelo WebSocket.
 // Caminho de reserva (TURN): o mesmo do Voz Inteira, pedido ao servidor de nomes dele.
 
-const TURN_CHAMADA = window.__turnChamada || 'https://voz-inteira-nomes.vozinteira-5b829372.workers.dev/turn';
+const TURN_CHAMADA = typeof window.__turnChamada === 'string' ? window.__turnChamada : 'https://voz-inteira-nomes.vozinteira-5b829372.workers.dev/turn';
 const STUN_CHAMADA = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
 // Versão 1.15: a conexão de quem atende fica aberta enquanto a mesa com link está na tela (conta quem está vendo),
 // cada pessoa só entra na chamada com a sua aprovação, e a chamada aceita 1 pessoa (ou até 6, nos ajustes dela).
@@ -11,6 +11,7 @@ const CH = { ativa: false, ws: null, local: null, video: false, pessoas: {}, fil
 const limiteDaChamada = () => Math.max(1, Math.min(MAX_NA_CHAMADA, Number(CFG.chamadaMax) || 1));
 
 async function iceDaChamada() {
+  if (!TURN_CHAMADA) return STUN_CHAMADA;
   if (CH.turn && CH.turn.ate > Date.now()) return STUN_CHAMADA.concat(CH.turn.lista);
   try {
     const c = new AbortController(); setTimeout(() => c.abort(), 3000);

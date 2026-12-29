@@ -489,3 +489,31 @@ Fases 1 (runas) e 6 (I Ching) de `PLANO.md` feitas no código (13/12/2026). Falt
 ## Arquivado do CONTEXTO.md em 2026-12-29
 
 **1.71 mandada compilar (27/12/2026), conector 1.8.0:** consertados os quatro achados da revisão (envio pela metade tenta de novo: cálculo, leitura e imagem; data futura recusada ao criar conta; cadastro diz o que falta; novidade e skill). Os 10 testes da loja passaram. A página da pessoa cliente só muda quando a loja for publicada.
+
+## Arquivado do CONTEXTO.md em 2026-12-29
+
+**Mesa do Arcanjo Miguel, EXPERIMENTAL, etapa 1 (28/12/2026), não compilada:**
+
+**Computador usando o conector do celular (28/12/2026), não compilado nem publicado:**
+
+**Ponte com a Muse, fase 1 (27/12/2026), não compilada nem publicada:**
+
+## Arquivado do CONTEXTO.md em 2026-12-29
+
+**1.74 mandada compilar (28/12/2026):** mesa do Arcanjo Miguel etapa 1 (experimental) e margem das telas consertada (o estilo de `main` passou para `section.tela`). Próximo: testar o sensor no aparelho antes das cartas.
+
+## Arquivado do CONTEXTO.md em 2026-12-29
+
+**Mesa: ajustes do retorno de testes (28/12/2026), em código, sem compilar:** duração da vibração, espera antes de vibrar (antes + por letra falada, padrão menor), limite de redondeza separado para horário e anti-horário (35 a 95) e janela de leitura. Próximo: compilar (1.75) quando houver ordem e testar no aparelho.
+
+## Arquivado do CONTEXTO.md em 2026-12-29
+
+**1.75 mandada compilar (28/12/2026):** canal de relato de problemas (loja, app e ponte com permissão Relatos) e ajustes da mesa. Próximo: aceitar a privacidade 4 numa página de teste, mandar um relato, ligar Relatos na ponte e testar no aparelho.
+
+**Relato de problemas da loja (28/12/2026), em código, sem compilar nem publicar:**
+
+## Arquivado do CONTEXTO.md em 2026-12-29
+
+**1.76 mandada compilar (28/12/2026):** ponte da Muse com as permissões de loja (privacidade 5). Próximo: ligar uma por vez e testar com página de teste; o servidor não confere o sim antes de ela publicar.
+
+**Muse na loja, com as permissões do conector (28/12/2026), em código, sem compilar nem publicar:**

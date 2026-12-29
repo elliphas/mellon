@@ -57,7 +57,7 @@ const ARTES = [
   { id: 'verso-rws', nome: 'Verso do Rider-Waite-Smith (no embaralhar e nas pilhas do carrossel)' },
   { id: 'verso-lenormand', nome: 'Verso do Petit Lenormand (no embaralhar e nas pilhas do carrossel)' }
 ];
-const SERVIDOR_MESA = window.__servidorMesa || 'https://anima-mesa.valfenda-sam.workers.dev';
+const SERVIDOR_MESA = typeof window.__servidorMesa === 'string' ? window.__servidorMesa : 'https://anima-mesa.valfenda-sam.workers.dev';
 
 // desenhos dos botões (traço de 24 por 24)
 const ICONES = {

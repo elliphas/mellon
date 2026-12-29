@@ -1,13 +1,22 @@
 # Ânima (pasta `tarot-acessivel`) — contexto
 - **O que faz:** tarot virtual: tiragens viram imagem alinhada para mandar ao consulente, baralhos próprios por foto, embaralhar sacudindo, link da mesa para o consulente.
 - **Tecnologia:** página em `web/` lida como assets dentro de WebView; Java em `app/` (`br.tarotacessivel.app`); ponte `Ponte.java` com `@JavascriptInterface`.
-- **Integra com:** servidor `mesa/` (Cloudflare Worker `anima-mesa`); Windows em `pc/` (Electron) e teste em `pc-tauri/`; Lançador a lista em Mais apps.
+- **Integra com:** servidor `mesa/` (Cloudflare Worker `anima-mesa`); Windows em `pc/` (Electron) e teste em `pc-tauri/`; iPhone em `iphone/` (site na tela de início); Lançador a lista em Mais apps.
 - **Arquivos principais:** `web/index.html`, `web/app.js`, `web/anima.js` (perfis de oraculista, abertura, aparência), `web/consulta.js`, `app/src/main/java/br/tarotacessivel/app/Ponte.java`, `Baralhos.java`, `Sacudir.java`.
-- **Fluxos:** `tarot-acessivel-apk.yml` (item `tarot-acessivel-apk`), `anima-pc.yml`, `anima-mesa.yml`, `anima-pc-tauri.yml`.
+- **Fluxos:** `tarot-acessivel-apk.yml` (item `tarot-acessivel-apk`), `anima-pc.yml`, `anima-mesa.yml`, `anima-pc-tauri.yml`, `anima-iphone.yml` (só à mão).
 - **Detalhe:** `ANOTACOES.md` (estado de hoje). Versões antigas em `HISTORICO.md`: leia só a seção (`grep -n '^## ' tarot-acessivel/HISTORICO.md`).
 - **Planos e testes:** `PLANO.md` (fases dos oráculos); testes do motor do mapa: `node tarot-acessivel/ferramentas/testar_mapa.js` e `testar_sinastria.js`.
 
 ## Estado Atual
+**Ânima web mandado publicar (29/12/2026)** em app.animaescuta.com.br, com mesa e conector da pessoa dona como padrão de teste (sem loja). Antes de passar o endereço a mais gente: tirar esse padrão (iphone/iniciar.js).
+**Ânima web (iPhone) preparado para app.animaescuta.com.br (29/12/2026), não publicado:** endereço escolhido para teste; publicar só com ordem (levar anima-iphone.yml à main e rodar com "publicar").
+**Plano da próxima versão (29/12/2026), não implementado:** separar os servidores, para quem instalar de novo no Android começar sem os endereços da loja, do conector e da mesa, com adicionar e editar os endereços (inclusive os atuais); instalação atual não muda. Também: tela de uso do servidor (ocupação, contagens, pedidos do dia) e aviso perto do limite, com segundo token só de leitura, opcional, para o consumo oficial da Cloudflare (guardado no servidor, para valer também no iPhone). Prioridade da pessoa para essa versão: cópia da loja para o aparelho ou PC e restauração em outro servidor. Também aprovadas: cópia semanal automática com teste de restauração, botão de conferir se os servidores estão no ar, aviso no Telegram perto do limite ou do prazo, modo demonstração e assistente de instalação da loja (passo a passo na tela, retoma de onde parou, botões para os sites de criar conta). Para essa pessoa ter loja falta ainda o botão de criar o próprio servidor.
+**Ânima para iPhone (29/12/2026), pronto em código, sem publicar:**
+- Site que se põe na tela de início. `node tarot-acessivel/iphone/montar.mjs` faz `iphone/site` (fora do git) a partir de `web/`: mesmas telas, ponte em `iphone/ponte/`, textos trocados na montagem (`TROCAS`; se mudar frase em `web/`, conferir). `iphone.js` tira das telas o que não existe lá; `sw.js` abre sem internet e serve fotos e sons do IndexedDB.
+- Começa vazio e sem servidor: loja, link da mesa e assistentes só aparecem com o endereço de quem usa, em Perfil e ajustes, Meus serviços. Em `web/`, `window.__servidorMesa` e os outros três aceitam texto vazio. A montagem para se achar endereço de quem publica. Mesas radiônicas prontas não vão.
+- Fora: Mercado Pago, vibração, câmera guiada, ligação com o computador, digital, dedo na tela.
+- Teste: `node tarot-acessivel/ferramentas/testar_iphone.js [pasta das capturas]`. Só rodou no Chromium; o fluxo roda também no WebKit. Não testado: iPhone, VoiceOver, Safari, sensor e microfone reais, compartilhar, PDF, Cloudflare.
+- **Próximo Passo:** com ordem, levar à `main` e rodar `anima-iphone.yml` (Run workflow), primeiro sem marcar publicar. Conferir o custo na Cloudflare antes. Depois, testar no iPhone 12 mini.
 **1.82 mandada compilar (29/12/2026):** reorganização das telas, foco no toque, um rascunho por assistente e duas mesas prontas. Próximo: testar foco e telas novas no aparelho; preencher comandos das mesas.
 **Reorganização das telas (29/12/2026), em código, sem compilar nem publicar:**
 - Início: Continuar (só quando há), Consultar, Consulentes, Baralhos, Loja (diz quantos pedidos esperam), Perfil e ajustes. `tela-consultar`: rápida, com ficha, combo, mesas radiônicas (se ligadas), Consultas prontas. Nos textos nunca "jogar" nem "jogo": é consulta. Ids, telas e chaves antigos continuam (`TELAS_JUNTAS`, em `app.js`).
@@ -53,8 +62,6 @@
 - **Próximo Passo:** com ordem, publicar a loja e o conector antes do app, e subir para 1.78 com a linha em `novidades.txt` (a lista do diagnóstico já é a 1.78).
 **1.77 mandada compilar (28/12/2026):** app usa https://animaescuta.com.br (workers.dev segue valendo). Falta: no app, ligar o bot de novo para os links do Telegram irem pelo domínio novo.
 **Domínio animaescuta.com.br (28/12/2026):** DNS na Cloudflare; rota de domínio personalizado no `loja/wrangler.toml`, com o workers.dev mantido. Próximo: confirmar que responde, só então trocar `SERVIDOR_LOJA` no app e compilar.
-**1.76 mandada compilar (28/12/2026):** ponte da Muse com as permissões de loja (privacidade 5). Próximo: ligar uma por vez e testar com página de teste; o servidor não confere o sim antes de ela publicar.
-**Muse na loja, com as permissões do conector (28/12/2026), em código, sem compilar nem publicar:**
 - Permissões novas da ponte, cada uma à parte e desligada: `apresentacao` (ler e propor), `pedidos`, `rascunhos` (sortear e guardar), `publicar`. Servidor: `loja/ponte-loja.mjs` (cifra e regras no topo); app: `web/loja-muse.js`; para ela: `loja/PONTE.md`.
 - O app abre a pergunta, tira o que não vai e fecha uma cópia para a chave da ponte (`mp:`). Fora: quem não aceitou a privacidade 5 e quem está em Nunca mandar esta ficha. Sorteio `ms:` e rascunho `mr:` também fechados; tudo sai quando o pedido é respondido. Proposta: `mm:`.
 - Propor, guardar e publicar pedem código (30 min, uma vez, preso ao conteúdo). O servidor não confere o sim da pessoa. Publicar exige o bot ligado, avisa a cada uma, 20 por dia, e passa por `publicarDoClaude`.
@@ -62,8 +69,6 @@
 - Teste: `node tarot-acessivel/ferramentas/testar_loja_muse.js [pasta]`. Não testado: Cloudflare, Telegram, Muse, aparelho, TalkBack e NVDA.
 - **Próximo Passo:** com ordem, publicar a loja antes do app e subir para 1.76 com a linha em `novidades.txt` (a lista do diagnóstico já é a 1.76). Se a chave for de antes dos relatos, trocar.
 
-**1.75 mandada compilar (28/12/2026):** canal de relato de problemas (loja, app e ponte com permissão Relatos) e ajustes da mesa. Próximo: aceitar a privacidade 4 numa página de teste, mandar um relato, ligar Relatos na ponte e testar no aparelho.
-**Relato de problemas da loja (28/12/2026), em código, sem compilar nem publicar:**
 - Página de cliente: Algo deu errado? (e um botão em cada pedido), 5 por dia. App: `web/loja-relatos.js`, tela `loja-relatos`. Servidor: `loja/relatos.mjs` (`r:<cliente>:<id>`), que explica a cifra no topo.
 - Ponte: permissão `relatos`, desligada de fábrica, `GET /api/ponte/relatos/novos` e `POST /api/ponte/relatos/triar` (`loja/PONTE.md`). A página fecha uma cópia para a chave da ponte (`paraIa`); a particular fica no servidor trancada com a chave da Muse. Chave antiga precisa ser trocada para ligar.
 - Áreas `urgente` de `LJ_RELATO` avisam pelo bot, sem texto nem nome. Privacidade 4: todo cliente aceita de novo.
@@ -71,16 +76,12 @@
 - Teste: `node tarot-acessivel/ferramentas/testar_loja_relatos.js [pasta]`. Não testado: Cloudflare, Telegram, Muse, aparelho, TalkBack e NVDA.
 - **Próximo Passo:** com ordem, publicar a loja antes do app e subir o app para 1.75 com a linha em `novidades.txt` (a lista do diagnóstico já é a 1.75).
 
-**Mesa: ajustes do retorno de testes (28/12/2026), em código, sem compilar:** duração da vibração, espera antes de vibrar (antes + por letra falada, padrão menor), limite de redondeza separado para horário e anti-horário (35 a 95) e janela de leitura. Próximo: compilar (1.75) quando houver ordem e testar no aparelho.
-**1.74 mandada compilar (28/12/2026):** mesa do Arcanjo Miguel etapa 1 (experimental) e margem das telas consertada (o estilo de `main` passou para `section.tela`). Próximo: testar o sensor no aparelho antes das cartas.
-**Mesa do Arcanjo Miguel, EXPERIMENTAL, etapa 1 (28/12/2026), não compilada:**
 - Só o sensor (caminho A: celular apoiado, giroscópio e acelerômetro) e o teste comparativo. Desligada de fábrica; liga em Ajustes, Experimentos. No computador não existe. Fora da cópia, da loja, do conector e da ponte: guarda em `mesa-rad.json` (Java, `getNoBackupFilesDir`).
 - `web/mesa-rad-sensor.js` (calibração, filtro, classificação, explicados no topo), `web/mesa-rad.js` (tela e como tirar tudo), `MesaRadionica.java`. Pontos de ligação: procure `MESA-RAD` (`index.html`, `MainActivity.java`, `diagnostico.js`).
 - Limiares em `FABRICA`; os principais mudam na tela. O sentido de cada movimento (frente sim, lado não) é provisório. B e C só previstos em `caminhos` e `FONTES`; o B deve ser fraco (movimento constante quase não aparece no acelerômetro).
 - Teste: `node tarot-acessivel/ferramentas/testar_mesa_rad.js`, com gravações sintéticas. Não testado: sensor real, aparelho, vibração e TalkBack; os limiares são estimativa.
 - **Próximo Passo:** com ordem de compilar, subir para 1.74 (a lista do diagnóstico já é a 1.74), fazer o teste comparativo no Poco e acertar os limiares. Depois, etapa 2: a sessão.
 
-**Computador usando o conector do celular (28/12/2026), não compilado nem publicado:**
 - No Ânima para Windows: Claude, Usar o conector do celular (`web/conector-celular.js`). Dois jeitos: Pedir ao celular (pelo vínculo de `remoto.js`, com chaves novas por ECDH, número de 6 algarismos conferido nos dois e sim no celular) ou colar o endereço com a senha das fichas. O vínculo sozinho não serve para segredo: no Wi-Fi vai sem cifra.
 - Guardado em `anima.conectorCelular*` (fora da cópia). `cnChave()` devolve a do celular; a própria (`cnMinhaChave`) e tudo o que é do conector do computador ficam parados e voltam em Voltar ao conector deste computador.
 - A trava fica em `cnPedir` (`cnCelPode`): o computador só lê `/cofre` e `/novas`, destrava, tranca e mexe em consulta com id `pc<marca>-<id>` (`cnIdLa`). Fichas, baralhos, agenda, padrão, funções, retrato, loja, senha e zerar são recusados antes da rede. Envio novo ao conector precisa respeitar `cnCel()`.
@@ -90,7 +91,6 @@
 - **1.73 mandada compilar (28/12/2026), conector 1.9.0.**
 - **Próximo Passo:** conferir no aparelho e no Windows; era: publicar o conector antes do app; subir para 1.73 com a linha em `novidades.txt` (a lista do diagnóstico já é a 1.73); atualizar celular e computador.
 
-**Ponte com a Muse, fase 1 (27/12/2026), não compilada nem publicada:**
 - API só de leitura no Worker da loja: `GET /api/ponte` e `/api/ponte/gestao/resumo` (`loja/ponte.mjs`; para a Muse: `loja/PONTE.md`). Só contagens e somas; de texto, só o nome dos serviços à venda. Desligada de fábrica.
 - Chave própria (`ponte_…`): nasce no app, aparece uma vez, e a loja guarda só o resumo (`ponte`). Sem relação com cofre, conector do Claude nem chave do app. Cai ao revogar, ao tirar a loja do aparelho e ao ativar em outro.
 - Permissão por área em `AREAS` (só `gestao`). 30 chamadas por minuto e 500 por dia. Registro (`ponteReg`): data, ação e resultado, 90 dias, repetição somada por hora.

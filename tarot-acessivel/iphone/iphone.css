@@ -1,0 +1,27 @@
+/* Só no iPhone: área segura, telas pequenas e as janelas de janela.js. As cores são as do perfil (web/anima.js). */
+html { -webkit-text-size-adjust: 100%; }
+.tela, .ip-janela { overflow-wrap: anywhere; }
+body { padding-top: env(safe-area-inset-top); padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); padding-bottom: env(safe-area-inset-bottom); overscroll-behavior-y: none; -webkit-tap-highlight-color: transparent; }
+/* o relógio e a bateria ficam por cima da página: uma faixa escura deixa os dois legíveis em qualquer cor */
+body::before { content: ''; position: fixed; z-index: 6; top: 0; left: 0; right: 0; height: env(safe-area-inset-top); background: color-mix(in srgb, var(--fundo) 35%, #000); pointer-events: none; }
+#avisos { padding-bottom: calc(0.5rem + env(safe-area-inset-bottom)); }
+/* letra menor que 16 px num campo faz o iPhone dar zoom sozinho */
+input, select, textarea { font-size: max(1em, 16px); }
+input[type=date], input[type=time] { -webkit-appearance: none; appearance: none; min-height: 3rem; min-width: 0; max-width: 100%; }
+button { touch-action: manipulation; -webkit-user-select: none; user-select: none; }
+dialog { max-height: calc(100dvh - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 1rem); overflow-y: auto; }
+
+#ip-abrindo { position: fixed; inset: 0; display: flex; flex-direction: column; gap: 1rem; align-items: center; justify-content: center; padding: 2rem; text-align: center; background: #2e1548; color: #f9f0d9; font: 1.2rem system-ui, sans-serif; }
+#ip-abrindo::before { content: ''; width: 7rem; height: 7rem; border-radius: 1.6rem; background: url(ip/icone-192.png) center / cover; }
+.ip-abrindo body > :not(#ip-abrindo) { visibility: hidden; }
+
+.ip-janela { width: min(92vw, 30rem); box-sizing: border-box; border: 2px solid var(--borda); border-radius: 1.2rem; padding: 1.2rem; background: var(--fundo); color: var(--texto); }
+.ip-janela::backdrop { background: rgba(0, 0, 0, 0.6); }
+.ip-janela h2 { margin: 0 0 0.6rem; font-family: var(--letra-titulo); }
+.ip-janela p { margin: 0 0 0.8rem; }
+.ip-janela ol { margin: 0 0 0.8rem; padding-left: 1.6rem; }
+.ip-janela li { margin: 0.5rem 0; }
+
+@media (max-width: 380px) { .tela { padding-left: 0.9rem; padding-right: 0.9rem; } }
+/* na mesa, os avisos escritos ficam acima das abas */
+body:has(#tela-mesa:not([hidden])) #avisos { bottom: calc(3.9rem + env(safe-area-inset-bottom)); padding-bottom: 0.5rem; }

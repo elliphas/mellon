@@ -1,6 +1,10 @@
 cena-falada/pc/linear/
 cena-falada/pc/ffmpeg.exe
 cena-falada/pc/ffprobe.exe
+tarot-acessivel/iphone/site/
+tarot-acessivel/iphone/node_modules/
+tarot-acessivel/iphone/package-lock.json
+tarot-acessivel/iphone/.wrangler/
 tarot-acessivel/pc/web/
 tarot-acessivel/pc/node_modules/
 tarot-acessivel/pc/dist/
