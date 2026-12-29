@@ -505,3 +505,9 @@ Fases 1 (runas) e 6 (I Ching) de `PLANO.md` feitas no código (13/12/2026). Falt
 ## Arquivado do CONTEXTO.md em 2026-12-29
 
 **Mesa: ajustes do retorno de testes (28/12/2026), em código, sem compilar:** duração da vibração, espera antes de vibrar (antes + por letra falada, padrão menor), limite de redondeza separado para horário e anti-horário (35 a 95) e janela de leitura. Próximo: compilar (1.75) quando houver ordem e testar no aparelho.
+
+## Arquivado do CONTEXTO.md em 2026-12-29
+
+**1.75 mandada compilar (28/12/2026):** canal de relato de problemas (loja, app e ponte com permissão Relatos) e ajustes da mesa. Próximo: aceitar a privacidade 4 numa página de teste, mandar um relato, ligar Relatos na ponte e testar no aparelho.
+
+**Relato de problemas da loja (28/12/2026), em código, sem compilar nem publicar:**
