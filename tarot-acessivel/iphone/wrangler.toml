@@ -1,0 +1,7 @@
+# Só arquivos prontos (iphone/site), sem código no servidor: ninguém recebe nem guarda dado de quem usa.
+name = "anima-app"
+compatibility_date = "2024-11-01"
+workers_dev = true
+
+[assets]
+directory = "./site"

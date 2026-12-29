@@ -1,0 +1,6 @@
+{
+  "name": "anima-iphone",
+  "private": true,
+  "description": "O leitor de PDF do Ânima do iPhone (copiado por montar.mjs) e a ferramenta de publicar, que só o fluxo usa",
+  "dependencies": { "pdfjs-dist": "4.10.38" }
+}

@@ -1,0 +1,41 @@
+<!-- ===================== Só no iPhone (iphone/) ===================== -->
+<section class="tela" id="tela-ip-aparelho" hidden>
+  <h2 tabindex="-1">Este iPhone</h2>
+  <label for="ip-jeito">Como você usa o Ânima</label>
+  <select id="ip-jeito"><option value="leitor">Com o VoiceOver</option><option value="vendo">Vendo a tela</option></select>
+  <p class="ajuda">Com o VoiceOver, as explicações ficam na tela. Vendo a tela, elas ficam no botão Ajuda desta tela.</p>
+  <h3>Voz do Ânima</h3>
+  <label class="marca"><input type="checkbox" id="ip-voz"> Falar os avisos e as cartas em voz alta</label>
+  <p class="ajuda">Para quem não usa o VoiceOver. Com os dois ligados, as vozes se misturam.</p>
+  <div id="ip-voz-caixa" hidden>
+    <label for="ip-voz-nome">Voz</label>
+    <select id="ip-voz-nome"></select>
+    <label for="ip-voz-vel">Velocidade</label>
+    <input type="range" id="ip-voz-vel" min="50" max="200" step="10">
+    <button id="ip-voz-ouvir" data-icone="som">Ouvir a voz</button>
+  </div>
+  <h3>Sensor de movimento</h3>
+  <p id="ip-sensor-estado" class="ajuda"></p>
+  <button id="ip-sensor">Ligar o sensor de movimento</button>
+  <h3>Sem internet e espaço</h3>
+  <p id="ip-espaco" class="ajuda"></p>
+  <button id="ip-instalar-2" data-icone="mais">Pôr o Ânima na tela de início</button>
+  <button class="voltar">Voltar</button>
+</section>
+
+<section class="tela" id="tela-ip-servicos" hidden>
+  <h2 tabindex="-1">Meus serviços</h2>
+  <p>Baralhos, tiragens, oráculos e fichas funcionam sem nada daqui. Se você tiver os seus próprios servidores, escreva os endereços e os botões deles aparecem. Cada endereço começa com https.</p>
+  <label for="ip-s-mesa">Link da mesa e chamada com o consulente</label>
+  <input type="text" id="ip-s-mesa" autocomplete="off" autocapitalize="none" spellcheck="false" inputmode="url">
+  <label for="ip-s-loja">Loja</label>
+  <input type="text" id="ip-s-loja" autocomplete="off" autocapitalize="none" spellcheck="false" inputmode="url">
+  <label for="ip-s-conector">Conector dos assistentes, Claude e Muse</label>
+  <input type="text" id="ip-s-conector" autocomplete="off" autocapitalize="none" spellcheck="false" inputmode="url">
+  <label for="ip-s-turn">Caminho de reserva da chamada (TURN), opcional</label>
+  <input type="text" id="ip-s-turn" autocomplete="off" autocapitalize="none" spellcheck="false" inputmode="url">
+  <p class="ajuda">Use só servidores seus ou de quem você confia: o que você mandar vai para eles. Os endereços ficam neste aparelho e não entram na cópia de segurança.</p>
+  <button class="principal" id="ip-s-guardar">Guardar e abrir de novo</button>
+  <button class="voltar">Voltar</button>
+</section>
+

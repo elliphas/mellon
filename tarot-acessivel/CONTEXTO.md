@@ -1,13 +1,19 @@
 # Ânima (pasta `tarot-acessivel`) — contexto
 - **O que faz:** tarot virtual: tiragens viram imagem alinhada para mandar ao consulente, baralhos próprios por foto, embaralhar sacudindo, link da mesa para o consulente.
 - **Tecnologia:** página em `web/` lida como assets dentro de WebView; Java em `app/` (`br.tarotacessivel.app`); ponte `Ponte.java` com `@JavascriptInterface`.
-- **Integra com:** servidor `mesa/` (Cloudflare Worker `anima-mesa`); Windows em `pc/` (Electron) e teste em `pc-tauri/`; Lançador a lista em Mais apps.
+- **Integra com:** servidor `mesa/` (Cloudflare Worker `anima-mesa`); Windows em `pc/` (Electron) e teste em `pc-tauri/`; iPhone em `iphone/` (site na tela de início); Lançador a lista em Mais apps.
 - **Arquivos principais:** `web/index.html`, `web/app.js`, `web/anima.js` (perfis de oraculista, abertura, aparência), `web/consulta.js`, `app/src/main/java/br/tarotacessivel/app/Ponte.java`, `Baralhos.java`, `Sacudir.java`.
-- **Fluxos:** `tarot-acessivel-apk.yml` (item `tarot-acessivel-apk`), `anima-pc.yml`, `anima-mesa.yml`, `anima-pc-tauri.yml`.
+- **Fluxos:** `tarot-acessivel-apk.yml` (item `tarot-acessivel-apk`), `anima-pc.yml`, `anima-mesa.yml`, `anima-pc-tauri.yml`, `anima-iphone.yml` (só à mão).
 - **Detalhe:** `ANOTACOES.md` (estado de hoje). Versões antigas em `HISTORICO.md`: leia só a seção (`grep -n '^## ' tarot-acessivel/HISTORICO.md`).
 - **Planos e testes:** `PLANO.md` (fases dos oráculos); testes do motor do mapa: `node tarot-acessivel/ferramentas/testar_mapa.js` e `testar_sinastria.js`.
 
 ## Estado Atual
+**Ânima para iPhone (29/12/2026), pronto em código, sem publicar:**
+- Site que se põe na tela de início. `node tarot-acessivel/iphone/montar.mjs` faz `iphone/site` (fora do git) a partir de `web/`: mesmas telas, ponte em `iphone/ponte/`, textos trocados na montagem (`TROCAS`; se mudar frase em `web/`, conferir). `iphone.js` tira das telas o que não existe lá; `sw.js` abre sem internet e serve fotos e sons do IndexedDB.
+- Começa vazio e sem servidor: loja, link da mesa e assistentes só aparecem com o endereço de quem usa, em Perfil e ajustes, Meus serviços. Em `web/`, `window.__servidorMesa` e os outros três aceitam texto vazio. A montagem para se achar endereço de quem publica. Mesas radiônicas prontas não vão.
+- Fora: Mercado Pago, vibração, câmera guiada, ligação com o computador, digital, dedo na tela.
+- Teste: `node tarot-acessivel/ferramentas/testar_iphone.js [pasta das capturas]`. Só rodou no Chromium; o fluxo roda também no WebKit. Não testado: iPhone, VoiceOver, Safari, sensor e microfone reais, compartilhar, PDF, Cloudflare.
+- **Próximo Passo:** com ordem, levar à `main` e rodar `anima-iphone.yml` (Run workflow), primeiro sem marcar publicar. Conferir o custo na Cloudflare antes. Depois, testar no iPhone 12 mini.
 **1.82 mandada compilar (29/12/2026):** reorganização das telas, foco no toque, um rascunho por assistente e duas mesas prontas. Próximo: testar foco e telas novas no aparelho; preencher comandos das mesas.
 **Reorganização das telas (29/12/2026), em código, sem compilar nem publicar:**
 - Início: Continuar (só quando há), Consultar, Consulentes, Baralhos, Loja (diz quantos pedidos esperam), Perfil e ajustes. `tela-consultar`: rápida, com ficha, combo, mesas radiônicas (se ligadas), Consultas prontas. Nos textos nunca "jogar" nem "jogo": é consulta. Ids, telas e chaves antigos continuam (`TELAS_JUNTAS`, em `app.js`).

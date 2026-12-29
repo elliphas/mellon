@@ -8,7 +8,7 @@
 'use strict';
 
 // os links antigos, em https://anima-loja.valfenda-sam.workers.dev, continuam valendo (mesma loja)
-const SERVIDOR_LOJA = window.__servidorLoja || 'https://animaescuta.com.br';
+const SERVIDOR_LOJA = typeof window.__servidorLoja === 'string' ? window.__servidorLoja : 'https://animaescuta.com.br';
 const LJ_CHAVE = 'anima.loja', LJ_FICHAS = 'anima.lojaFichas'; // {chave, pub, priv} e {cliente: {ficha, perfil}}
 const lj = { dados: null, quando: 0, pedido: '', cliente: '', item: null, abertos: new Map(), refs: {}, textos: {}, indo: false };
 const ljEu = () => { const c = guardado(LJ_CHAVE, null); return c && c.ligada ? c : null; };
