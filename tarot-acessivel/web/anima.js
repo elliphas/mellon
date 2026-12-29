@@ -253,9 +253,16 @@ async function abertura() {
     aberturaFeita = true;
     if (!visual) return;
     ab.classList.add('saindo');
-    setTimeout(() => { ab.hidden = true; ab.classList.remove('saindo', 'tocando'); focarInicio(); }, 700);
+    setTimeout(() => { ab.hidden = true; ab.classList.remove('saindo', 'tocando'); if (!leitor) focarInicio(); }, 700);
   };
-  ab.onpointerdown = terminar;
+  // a abertura não pega o dedo: com leitor de tela, o que está por baixo já vale, e o foco vai para o título agora, não no fim, quando a pessoa pode já estar em um botão.
+  // sem leitor, o primeiro toque só pula a abertura
+  const leitor = A.leitorDeTela ? A.leitorDeTela() : true;
+  if (visual) {
+    if (leitor) setTimeout(focarInicio, 80);
+    const pular = (e) => { if (ab.hidden) { ['pointerdown', 'click'].forEach((t) => document.removeEventListener(t, pular, true)); return; } if (!leitor && e.type === 'click' && e.detail) { e.preventDefault(); e.stopPropagation(); } terminar(); };
+    ['pointerdown', 'click'].forEach((t) => document.addEventListener(t, pular, true));
+  }
   // a animação começa junto com o toque do sino
   requestAnimationFrame(() => ab.classList.add('tocando'));
   const dur = await tocarSomAbertura();

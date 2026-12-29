@@ -56,9 +56,16 @@
   .lado { display: flex; gap: 0.5rem; }
   .lado > * { flex: 1; }
   label { display: block; margin: 0.7rem 0 0.2rem; }
-  label.marca { display: flex; align-items: center; gap: 0.6rem; min-height: 2.8rem; }
-  label.marca input { width: 1.5rem; height: 1.5rem; flex: none; }
+  /* a caixa de marcar cobre a linha inteira: o dedo em cima do texto já acha o controle. O quadrinho é só desenho */
+  label.marca { position: relative; display: flex; align-items: center; min-height: 3rem; padding: 0.3rem 0 0.3rem 2.3rem; }
+  label.marca input[type=checkbox], label.marca input[type=radio] { appearance: none; -webkit-appearance: none; position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; border-radius: 0.4rem; cursor: pointer; }
+  label.marca input::before { content: ''; position: absolute; left: 0.1rem; top: 50%; width: 1.5rem; height: 1.5rem; margin-top: -0.75rem; border: 2px solid var(--borda); border-radius: 0.3rem; background: var(--campo); }
+  label.marca input:checked::before { background: var(--borda); }
+  label.marca input:checked::after { content: ''; position: absolute; left: 0.6rem; top: 50%; width: 0.5rem; height: 0.95rem; margin-top: -0.6rem; border: solid var(--principal-texto); border-width: 0 0.2rem 0.2rem 0; transform: rotate(45deg); }
+  label.marca input:disabled { opacity: 0.45; cursor: default; }
   input[type=checkbox], input[type=radio], input[type=range] { accent-color: var(--borda); }
+  /* o que está dentro do botão é desenho: quem recebe o dedo é sempre o botão */
+  button > *, button::before, button::after { pointer-events: none; }
   input[type=date], input[type=time] { color-scheme: dark; }
   select, input[type=text], input[type=number], input[type=date], input[type=time], input[type=password] { width: 100%; min-height: 2.8rem; padding: 0.4rem; border-radius: 0.4rem; border: 2px solid var(--borda);
     background: var(--campo); color: var(--campo-texto); }
@@ -134,7 +141,7 @@
   body.ceu-estrelas.animado #ceu i.pisca { animation: piscar 4s ease-in-out infinite; will-change: opacity; }
   @keyframes piscar { 0%, 100% { opacity: 0.15; } 50% { opacity: 0.85; } }
   /* abertura */
-  #abertura { position: fixed; inset: 0; z-index: 50; display: flex; align-items: center; justify-content: center; text-align: center;
+  #abertura { position: fixed; inset: 0; z-index: 50; pointer-events: none; display: flex; align-items: center; justify-content: center; text-align: center;
     background: radial-gradient(circle at 50% 42%, var(--fundo2), var(--fundo) 70%); transition: opacity 0.7s; }
   #abertura.saindo { opacity: 0; }
   .ab-centro { position: relative; display: flex; flex-direction: column; align-items: center; }
@@ -165,7 +172,7 @@
   .sn-nivel { display: inline-block; margin-left: 0.4rem; padding: 0.1rem 0.6rem; border: 1.5px solid currentColor; border-radius: 99px; font-size: 0.8rem; font-weight: 700; vertical-align: middle; }
   .sn-bom { color: #8fd19a; } .sn-misto { color: #e2c75a; } .sn-tenso { color: #e8907a; } .sn-quieto { color: #b9b2cf; }
   .sn-ajuda { border-left: 3px solid var(--borda); padding-left: 0.6rem; }
-  #avisos { z-index: 5; position: fixed; left: 0; right: 0; bottom: 0; background: #000c; color: #fff; padding: 0.5rem 1rem; font-size: 1rem; min-height: 0; }
+  #avisos { z-index: 5; pointer-events: none; position: fixed; left: 0; right: 0; bottom: 0; background: #000c; color: #fff; padding: 0.5rem 1rem; font-size: 1rem; min-height: 0; }
   #avisos:empty { display: none; }
   .lembrete { padding: 0.4rem 0; } .lembrete p, .lembrete h4 { margin: 0.3rem 0; } .texto-livre { white-space: pre-wrap; }
   dialog { border: 2px solid var(--borda); border-radius: 0.8rem; background: var(--cartao); color: var(--texto); width: min(92vw, 520px); }

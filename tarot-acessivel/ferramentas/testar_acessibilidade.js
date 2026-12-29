@@ -55,6 +55,20 @@ function semearLoja() {
     depoimentos: [{ id: 'p0', cid: 'k1', texto: 'Texto', autoriza: true, assina: true, estado: 'novo', quando: agora }], relatos: [{ numero: 2, cid: 'k1', area: 'pagamento', pedido: 'p1', quando: agora, estado: 'novo', cif: 'x', ia: 'vai' }, { numero: 1, cid: 'k1', area: 'outro', quando: agora, estado: 'resolvido', cif: 'x', ia: '' }], ponte: { ligada: true, areas: ['gestao', 'apresentacao', 'pedidos', 'rascunhos'], pub: 'x', foram: { p1: 'h' }, rascunhos: [], mudancas: [] }, resumo: { mes: '2027-01', valorMes: 0, vendasMes: 0, entregues: 0, livres: 20, reservados: 20 } };
 }
 
+/** O dedo em cima de um controle precisa cair nele (é assim que o TalkBack acha o foco), com a faixa de avisos na tela. Numa caixa de marcar vale a linha inteira. */
+function alvos(tela) {
+  const falhas = []; $('avisos').textContent = 'Aviso de teste na parte de baixo da tela'; if (dialogoAberto) return falhas;
+  document.querySelectorAll('#' + tela + ' button, #' + tela + ' select, #' + tela + ' input, #' + tela + ' textarea').forEach((c) => {
+    const alvo = c.closest('label.marca') || c; let r = alvo.getBoundingClientRect(); if (r.width < 2 || r.height < 2 || getComputedStyle(c).visibility === 'hidden') return;
+    alvo.scrollIntoView({ block: 'center' }); r = alvo.getBoundingClientRect(); const mal = [];
+    [[0.5, 0.5], [0.04, 0.5], [0.96, 0.5], [0.3, 0.12], [0.7, 0.88]].forEach(([x, y]) => { const px = r.left + r.width * x, py = r.top + r.height * y; if (py < 0 || py > innerHeight) return; const e = document.elementFromPoint(px, py); if (e !== c) mal.push(e ? e.tagName.toLowerCase() + (e.id ? '#' + e.id : '') : 'nada'); });
+    if (mal.length) falhas.push('o dedo em cima de ' + (c.id || c.textContent.trim().slice(0, 40)) + ' cai em ' + [...new Set(mal)].join(', '));
+  });
+  // no fim da tela, a última opção fica por baixo da faixa de avisos, e tem de continuar valendo
+  scrollTo(0, 1e6); const e = document.elementFromPoint(innerWidth / 2, innerHeight - 6); if (e && e.closest('#avisos')) falhas.push('a faixa de avisos pega o dedo');
+  $('avisos').textContent = ''; scrollTo(0, 0); return falhas;
+}
+
 // Cenários das telas que só abrem com estado: { rotulo, tela, preparo (roda na página), depois (opcional, roda depois de abrir) }.
 const CENARIOS = [
   { rotulo: 'consulente', tela: 'consulente', preparo: "csVendoC = 'c-teste';" },
@@ -119,7 +133,7 @@ const CENARIOS = [
   p.on('pageerror', (e) => errosJs.push(String(e).split('\n')[0]));
   await p.goto(url);
   await p.waitForTimeout(1200);
-  await p.addScriptTag({ content: auditar.toString() + '\n' + auditarDocumento.toString() + '\n' + semear.toString() + '\n' + semearLoja.toString() });
+  await p.addScriptTag({ content: auditar.toString() + '\n' + auditarDocumento.toString() + '\n' + semear.toString() + '\n' + semearLoja.toString() + '\n' + alvos.toString() });
   await p.evaluate(() => semear());
 
   const out = [];
@@ -131,6 +145,7 @@ const CENARIOS = [
   const todas = await p.evaluate(() => [...document.querySelectorAll('section.tela')].map((t) => t.id.replace(/^tela-/, '')));
   const telas = todas.filter((n) => !cobertas.has(n));
   const naoAbriu = [];
+  const conferir = (n) => p.evaluate((t) => { const r = auditar(t); r.falhas.push(...alvos(t)); return r; }, 'tela-' + n);
   for (const nome of telas) {
     const abriu = await p.evaluate((n) => {
       try { ir(n, true); return document.getElementById('tela-' + n).hidden ? 'a tela continuou escondida depois de ir()' : ''; }
@@ -138,7 +153,7 @@ const CENARIOS = [
     }, nome);
     if (abriu) { naoAbriu.push(nome + ': ' + abriu); continue; }
     await p.waitForTimeout(120);
-    const r = await p.evaluate((n) => auditar('tela-' + n), nome);
+    const r = await conferir(nome);
     totalFalhas += r.falhas.length; totalAvisos += r.avisos.length;
     if (r.falhas.length || r.avisos.length) {
       out.push('TELA ' + nome + ' (' + r.controles + ' controles)');
@@ -172,14 +187,17 @@ const CENARIOS = [
       const abas = await p.evaluate(() => ABAS_MESA.slice());
       for (const a of abas) {
         await p.evaluate((n) => mostrarAba(n), a);
-        const r = await p.evaluate((n) => auditar('tela-' + n), c.tela);
+        const r = await conferir(c.tela);
         registrar(c.rotulo + ', aba ' + a, r, r.controles);
       }
     } else {
-      const r = await p.evaluate((n) => auditar('tela-' + n), c.tela);
+      const r = await conferir(c.tela);
       registrar(c.rotulo, r, r.controles);
     }
   }
+  // a loja se redesenha quando a rede responde: o que não mudou tem de continuar sendo o mesmo botão, com o toque novo
+  const mantem = await p.evaluate(() => { semearLoja(); ir('loja', true); const b = document.querySelector('#lj-esperando ul button'); lj.dados = JSON.parse(JSON.stringify(lj.dados)); lj.dados.depoimentos = []; LJ_TELAS.loja(); const o = document.querySelector('#lj-esperando ul button'); let foi = ''; const antes = ljAbrirPedido; ljAbrirPedido = (id) => { foi = id; }; o.click(); ljAbrirPedido = antes; return b === o && foi === 'p1' && !document.querySelector('#lj-esperando').textContent.includes('Depoimentos novos'); });
+  if (!mantem) { totalFalhas++; out.push('LOJA', '  FALHA: redesenhar trocou um botão que não mudou'); }
   await b.close(); srv.close();
 
   const cab = [

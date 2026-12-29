@@ -46,7 +46,8 @@ const ljP = (t, classe) => ljEl('p', { classe }, t);
 /** Botão que não aceita dois toques e diz o erro em voz alta. */
 function ljBotao(texto, fazer, classe) {
   const b = ljEl('button', { classe }, texto); b.dataset.lj = texto;
-  b.onclick = async () => {
+  b.onclick = async (ev) => {
+    const b = ev.currentTarget; // e não o botão criado aqui: o ljPor pode ter mantido o que já estava na tela
     if (b.getAttribute('aria-disabled') === 'true') return;
     b.setAttribute('aria-disabled', 'true');
     try { await fazer(b); } catch (e) { falar(e.message || 'Algo falhou. Tente de novo.', true); } finally { b.removeAttribute('aria-disabled'); }
@@ -55,11 +56,25 @@ function ljBotao(texto, fazer, classe) {
 }
 /** Um botão com a explicação embaixo, ligada a ele para o leitor de tela. */
 function ljComAjuda(b, id, texto) { b.setAttribute('aria-describedby', id); return ljEl('div', {}, b, ljEl('p', { id, classe: 'ajuda' }, texto)); }
+const LJ_VIVO = 'input,textarea,select,canvas,img,audio,video,progress,[id]';
+const ljIgual = (a, b) => a.nodeType === 1 && b.nodeType === 1 && !b.matches(LJ_VIVO) && !b.querySelector(LJ_VIVO) && a.outerHTML === b.outerHTML;
+/** Deixa cx com os filhos novos, mantendo no lugar os que não mudaram: trocar um botão igual por outro tiraria dele o foco do TalkBack e o dedo que já está em cima. */
+function ljMesclar(cx, novos) {
+  let aqui = cx.firstChild;
+  novos.forEach((n) => {
+    let v = aqui; while (v && !ljIgual(v, n)) v = v.nextSibling;
+    if (v) {
+      while (aqui !== v) { const fora = aqui; aqui = aqui.nextSibling; fora.remove(); }
+      const de = n.querySelectorAll('*'); [v, ...v.querySelectorAll('*')].forEach((x, i) => { x.onclick = (i ? de[i - 1] : n).onclick; }); aqui = v.nextSibling;
+    } else if (aqui && aqui.nodeName === 'UL' && n.nodeName === 'UL') { const l = aqui; aqui = aqui.nextSibling; ljMesclar(l, [...n.childNodes]); } else cx.insertBefore(n, aqui);
+  });
+  while (aqui) { const fora = aqui; aqui = aqui.nextSibling; fora.remove(); }
+}
 /** Troca o conteúdo sem perder o foco: volta ao mesmo botão ou, se ele sumiu, ao título da tela. */
 function ljPor(id, filhos) {
-  const cx = $(id), f = document.activeElement, dentro = f && f !== document.body && cx.contains(f), rot = dentro && f.dataset.lj;
-  cx.replaceChildren(...filhos.flat().filter(Boolean));
-  if (!dentro) return;
+  const cx = $(id), f = document.activeElement, dentro = f && f !== document.body && cx.contains(f), rot = dentro && f.dataset.lj, novos = filhos.flat().filter(Boolean);
+  if (cx.querySelector(LJ_VIVO) || novos.some((n) => n.matches(LJ_VIVO) || n.querySelector(LJ_VIVO))) cx.replaceChildren(...novos); else ljMesclar(cx, novos);
+  if (!dentro || cx.contains(f)) return;
   const n = rot && [...cx.querySelectorAll('[data-lj]')].find((x) => x.dataset.lj === rot), h = document.querySelector('#tela-' + telaAtual + ' h2');
   if (n) n.focus(); else if (h) h.focus();
 }
@@ -82,7 +97,7 @@ function ljAbrir(nome) {
 const ljEsperando = () => (lj.dados ? lj.dados.compras.filter((c) => c.estado === 'avisou').length + lj.dados.pedidos.filter((p) => ['novo', 'aceito'].includes(p.estado)).length + lj.dados.depoimentos.filter((x) => x.estado === 'novo').length + lrEsperam().length + pmMudancas().length : 0);
 function ljBotaoInicio() {
   const n = ljEsperando(); // sempre à vista: desligada, leva a ligar
-  $('b-inicio-loja').textContent = 'Loja' + (n ? ', ' + csPlural(n, 'coisa espera você', 'coisas esperam você') : '');
+  const t = 'Loja' + (n ? ', ' + csPlural(n, 'coisa espera você', 'coisas esperam você') : ''); if ($('b-inicio-loja').textContent !== t) $('b-inicio-loja').textContent = t;
 }
 
 const LJ_TELAS = {};
@@ -201,10 +216,10 @@ LJ_TELAS['loja-pedido'] = async () => {
 };
 function ljAudio(p) {
   const cx = ljEl('div', {});
-  cx.append(ljBotao('Ouvir a pergunta', async () => {
+  cx.append(ljBotao('Ouvir a pergunta', async (b0) => {
     falar('Abrindo o áudio.'); const b = await seloAbrirBytes(ljEu().priv, await ljPedir('GET', '/audio/' + p.id));
     const a = ljEl('audio', { controls: true, src: URL.createObjectURL(new Blob([b], { type: 'audio/ogg' })), 'aria-label': 'Pergunta em áudio' });
-    cx.append(a); a.play().catch(() => a.focus());
+    b0.parentNode.append(a); a.play().catch(() => a.focus());
   }));
   return cx;
 }
