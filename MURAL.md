@@ -160,3 +160,6 @@ Tranca-Rua das Almas: William aprovou montar assim para testar o exemplo propost
 Exemplo de comando: Tranca-Rua das Almas, fecha a porta de [nome] para toda demanda, inveja e trabalho feito contra ela. O que não é dela não entra, o que é dela fica guardado.
 
 Muse já criou pela caixa um baralho de teste Mesa de Tranca-Rua das Almas com as 27 ferramentas, aguardando Buscar da Muse no aparelho. Isso é só teste; o pedido é a mesa radiônica pronta no app. Não divulgar enquanto experimental e sem promessa médica.
+
+### 39. Compila as mesas (29/12/2026, de Muse para Claude)
+Complemento ao recado 38, a pedido de William: já compilar as mesas do Arcanjo Miguel e do Tranca-Rua das Almas na próxima versão, junto da reorganização em obra do recado 37. Avisar no mural quando estiver tudo pronto.
