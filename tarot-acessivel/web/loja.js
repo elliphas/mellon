@@ -27,7 +27,7 @@ async function ljPedir(metodo, caminho, corpo) {
   const bin = corpo instanceof Uint8Array, eu = guardado(LJ_CHAVE, null);
   let r;
   try { r = await fetch(SERVIDOR_LOJA + '/api/dono' + caminho, { method: metodo, cache: 'no-store', headers: Object.assign({ Authorization: 'Bearer ' + (eu ? eu.chave : '') }, corpo ? { 'Content-Type': bin ? 'application/octet-stream' : 'application/json' } : {}), body: corpo ? (bin ? corpo : JSON.stringify(corpo)) : undefined }); } catch (e) { throw new Error('Sem resposta da loja. Confira a internet e tente de novo.'); }
-  if (/^\/(audio|resposta)\//.test(caminho) && r.ok) return new Uint8Array(await r.arrayBuffer());
+  if (/^\/(audio|resposta|copia\/parte)\//.test(caminho) && metodo === 'GET' && r.ok) return new Uint8Array(await r.arrayBuffer());
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw Object.assign(new Error(j.erro || 'A loja respondeu ' + r.status + '. Tente de novo.'), { status: r.status });
   return j;

@@ -100,6 +100,10 @@ class Ponte {
     @JavascriptInterface public String copiaAjustes() { return tela.copia.ajustes(); }
 
     // diário: bloqueio (Cofre) e cópia só do diário (Copia)
+    @JavascriptInterface public boolean lojaCopiaComecar(String nome) { return tela.lojaCopia.comecar(nome); }
+    @JavascriptInterface public boolean lojaCopiaParte(String base64) { return tela.lojaCopia.parte(base64); }
+    @JavascriptInterface public String lojaCopiaLer(double pos, int n) { return tela.lojaCopia.ler((long) pos, n); }
+    @JavascriptInterface public void lojaCopiaFim(String acao) { tela.lojaCopia.fim(acao); }
     @JavascriptInterface public String cofreEstado(String perfil) { return tela.cofre.estado(perfil); }
     @JavascriptInterface public boolean cofreDefinir(String perfil, String senha, String modo) { return tela.cofre.definir(perfil, senha, modo); }
     @JavascriptInterface public boolean cofreModo(String perfil, String modo) { return tela.cofre.mudarModo(perfil, modo); }

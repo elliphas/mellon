@@ -29,6 +29,7 @@ import { pedirDuas, decidirDuas, anotar } from './voz.mjs';
 import { triagem, mandarRelato, relatosDoCliente, relatosNaPagina, relatosDoDono, mudarRelato, apagarRelato } from './relatos.mjs';
 import { aceitou, contarPublicacao, guardarPedidos, pontePainel, PRE_PEDIDO } from './ponte-loja.mjs';
 import { atenderPonte, verPonte, mudarPonte, largarPonte, atenderCaixa, mudarCaixa, limiteDoCorpo } from './ponte.mjs';
+import { atenderCopia, vigiar, EM_RESTAURO, LIMITE_ITENS, LIMITE_PARTE } from './copia.mjs';
 import { audioCerto, itemDoAudio, largarAudio, esperaAudio } from './audio.mjs';
 
 const MAX_CLIENTES = 2000, MAX_COMPRAS = 3, MAX_PEDIDOS = 10, MAX_ITENS = 30, MAX_AVISOS = 3, COTA = 800 * 1048576, PARTE = 1000000;
@@ -85,7 +86,7 @@ export default {
 };
 
 export class Loja {
-  constructor(ctx, env) { this.ctx = ctx; this.st = ctx.storage; this.env = env; this.fila = Promise.resolve(); this.conta = new Map(); ligarComandos(this); }
+  constructor(ctx, env) { this.ctx = ctx; this.st = vigiar(ctx.storage, this); this.env = env; this.fila = Promise.resolve(); this.conta = new Map(); ligarComandos(this); }
   get token() { return this.env.TELEGRAM_BOT_TOKEN || ''; }
   agora() { return Date.now(); }
   /** Um de cada vez: duas chamadas juntas nunca leem o mesmo saldo antes de uma delas gravar. */
@@ -95,6 +96,7 @@ export class Loja {
   async fetch(req) {
     const u = new URL(req.url), p = u.pathname, m = req.method;
     try {
+      if (!p.startsWith('/api/dono') && await this.st.get('restauro')) return json({ erro: 'A loja está voltando de uma cópia. Tente daqui a pouco.' }, 503); // o Telegram repete depois
       if (p === '/telegram') return await this.doTelegram(req);
       const chave = (req.headers.get('Authorization') || '').replace(/^Bearer /, '');
       let r;
@@ -539,10 +541,16 @@ export class Loja {
       if (!v.audio || v.audio.foi) throw new Problema('Este áudio não está mais aqui.', 404);
       return new Response(await this.juntarPartes(v, v.audio), { headers: { 'Content-Type': 'application/octet-stream', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
     }
-    const corpo = m === 'GET' ? {} : await lerJson(req, 400000);
+    const copia = partes[0] === 'copia', emParte = copia && partes[1] === 'parte';
+    const corpo = m === 'GET' ? {} : emParte ? await ler(req, LIMITE_PARTE) : await lerJson(req, copia ? LIMITE_ITENS : 400000);
     return this.so(async () => {
       const d = await this.dono(); // de novo, já na vez: pode ter mudado enquanto esperava
       if (!d || !igual(d.chave, await resumo(chave))) throw new Problema('Este aparelho não é o da loja.', 401);
+      if (copia) {
+        const x = await atenderCopia(this, { metodo: m, fazer: partes[1], chave: decodeURIComponent(partes[2] || ''), de: u.searchParams.get('de'), dados: corpo });
+        return x instanceof Uint8Array ? new Response(x, { headers: { 'Content-Type': 'application/octet-stream', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } }) : json(x);
+      }
+      if ((p.split('/')[3] || m !== 'DELETE') && await this.st.get('restauro')) throw new Problema(EM_RESTAURO, 409);
       if (!p.split('/')[3] && m === 'GET') return json(await this.painel());
       if (!p.split('/')[3] && m === 'DELETE') { await this.tg('deleteWebhook', {}); await this.st.deleteAlarm(); await this.st.deleteAll(); return json({ ok: true }); }
       if (partes[0] === 'config' && m === 'PUT') { await this.ajustar(corpo); return json({ ok: true, config: await this.cfg() }); }
@@ -750,7 +758,7 @@ export class Loja {
   // ---------------------------------------------------------------- alarme: lembretes, prazos e limpeza
   async abertos() { const r = []; for (const [k, t] of await this.st.list({ prefix: 'i:' })) { try { r.push([t, await this.achar(t, k.slice(2))]); } catch (e) { await this.st.delete(k); } } return r; }
   async agendar() {
-    if (!(await this.dono())) return;
+    if (!(await this.dono()) || await this.st.get('restauro')) return;
     const cfg = await this.cfg(), t = this.agora(), q = [((await this.st.get('limpo')) || t) + DIA];
     (await this.abertos()).forEach(([tipo, v]) => {
       if (tipo === 'o') q.push(v.estado === 'avisou' ? v.lembrar : v.criado + 7 * DIA);
@@ -762,6 +770,7 @@ export class Loja {
   }
   async alarm() { await this.so(() => this.acordar()); await this.soltar(); }
   async acordar() {
+    if (await this.st.get('restauro')) return this.st.setAlarm(this.agora() + HORA);
     const cfg = await this.cfg(), t = this.agora();
     for (const [tipo, v] of await this.abertos()) {
       if (tipo === 'o') {

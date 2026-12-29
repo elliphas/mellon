@@ -525,6 +525,23 @@ function pdfFim() {
     chamar('pdfPronto', true, 'Guardei o PDF em Downloads, na pasta Ânima, com o nome ' + path.basename(pdfArquivo) + ', e abri a pasta: anexe esse arquivo na conversa com o consulente.');
   } catch (e) { chamar('pdfPronto', false, msg(e)); }
 }
+// ---------- cópia da loja (web/loja-copia.js): chega cifrada, em partes; só vira .anima depois de conferida ----------
+const LC = { fd: null, arq: '' }, SEMANAL = /^Loja do Ânima semanal .*\.anima$/;
+const lcFechar = () => { if (LC.fd !== null) try { fs.closeSync(LC.fd); } catch (e) { /* nada */ } LC.fd = null; };
+function lojaCopiaComecar(nome) { try { lcFechar(); if (!/^Loja do Ânima (semanal )?\d{4}-\d{2}-\d{2}\.anima$/.test(nome)) return false; LC.arq = semRepetir(INI.saida, nome); LC.fd = fs.openSync(LC.arq + '.parte', 'w+'); return true; } catch (e) { LC.fd = null; return false; } }
+function lojaCopiaParte(b) { try { if (LC.fd === null) return false; fs.writeSync(LC.fd, Buffer.from(b, 'base64')); return true; } catch (e) { return false; } }
+function lojaCopiaLer(pos, n) { try { const b = Buffer.alloc(Math.min(n, 2000000)); return LC.fd === null ? '' : b.subarray(0, fs.readSync(LC.fd, b, 0, b.length, pos)).toString('base64'); } catch (e) { return ''; } }
+function lojaCopiaFim(acao) {
+  const havia = LC.fd !== null; lcFechar();
+  try {
+    if (acao === 'desistir') { if (LC.arq) fs.rmSync(LC.arq + '.parte', { force: true }); return; }
+    if (!havia) throw new Error('o arquivo não foi começado');
+    fs.renameSync(LC.arq + '.parte', LC.arq);
+    if (acao === 'semanal') fs.readdirSync(INI.saida).filter((n) => SEMANAL.test(n)).map((n) => path.join(INI.saida, n)).sort((a, b) => fs.statSync(b).mtimeMs - fs.statSync(a).mtimeMs).slice(4).forEach((f) => fs.rmSync(f, { force: true })); // ficam as 4 últimas
+    else ipcRenderer.send('pc:mostrarArquivo', LC.arq);
+    chamar('lojaCopiaPronta', true, 'Guardei ' + path.basename(LC.arq) + ' em Downloads, na pasta Ânima.');
+  } catch (e) { chamar('lojaCopiaPronta', false, msg(e)); }
+}
 let carrossel = [], pastaCarrossel = '';
 function carrosselComecar() { carrossel = []; pastaCarrossel = semRepetir(pastaImagens(), 'Carrossel ' + new Date().toLocaleString('pt-BR').replace(/[/:]/g, '-').replace(',', '')); }
 function carrosselParte(base64, nome) {
@@ -754,6 +771,7 @@ window.Android = {
   mandarTexto: (t) => { ipcRenderer.sendSync('pc:copiar', t); chamar('falar', 'Copiei o link. Na conversa com o consulente, cole com Control V.', true); },
   mandarImagem, guardarImagem,
   pdfComecar, pdfParte, pdfFim: () => pdfFim(),
+  lojaCopiaComecar, lojaCopiaParte, lojaCopiaLer, lojaCopiaFim,
   carrosselComecar, carrosselParte, carrosselMandar: (t) => carrosselMostrar(t), carrosselGuardar: () => carrosselMostrar(''),
 
   // celular como baralho: Wi-Fi pelo processo principal; a internet a página faz sozinha

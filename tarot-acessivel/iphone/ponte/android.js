@@ -224,6 +224,12 @@
 
   // ------------------------------------------------------------ imagem, carrossel e material em PDF
   const imagem = (b64, nome) => new File([G.deB64(b64)], nomeArq(nome, '.jpg'), { type: 'image/jpeg' });
+  // a cópia da loja (web/loja-copia.js): fica na memória até conferir, e sai pela janela de compartilhar
+  let lojaPartes = null, lojaNome = '';
+  async function lojaCopiaFim(acao) {
+    const p = lojaPartes; lojaPartes = null; if (acao === 'desistir') return undefined; if (!p) return chamar('lojaCopiaPronta', false, 'o arquivo não foi começado');
+    return chamar('lojaCopiaPronta', ...((await J.entregar('Cópia da loja', [new File(p, lojaNome, { type: 'application/octet-stream' })])) ? [true, 'Pronto: ' + lojaNome + '.'] : [false, FECHOU]));
+  }
   let carrossel = [], pdfPartes = null, pdfNome = '';
   const mandarCarrossel = async (texto) => { if (!carrossel.length) return chamar('aviso', 'Não consegui preparar as imagens.'); return chamar('imagemGuardada', ...((await J.entregar('Carrossel', carrossel, texto)) ? [true, 'As ' + carrossel.length + ' imagens foram, na ordem.'] : [false, FECHOU])); };
 
@@ -285,6 +291,8 @@
     guardarImagem: async (b64, nome) => { chamar('imagemGuardada', ...((await J.entregar('Guardar a imagem', [imagem(b64, nome)])) ? [true, 'Pronto.'] : [false, FECHOU])); },
     pdfComecar: (nome) => { pdfPartes = []; pdfNome = nomeArq(nome, '.pdf'); return true; }, pdfParte: (b64) => { if (!pdfPartes) return false; pdfPartes.push(G.deB64(b64)); return true; },
     pdfFim: async () => { const p = pdfPartes; pdfPartes = null; if (!p) return chamar('pdfPronto', false, 'o arquivo não foi começado'); return chamar('pdfPronto', ...((await J.entregar('Material em PDF', [new File(p, pdfNome, { type: 'application/pdf' })])) ? [true, 'Pronto: ' + pdfNome + '.'] : [false, FECHOU])); },
+    lojaCopiaSemSozinha: true, lojaCopiaComecar: (nome) => { lojaPartes = []; lojaNome = nomeArq(nome, ''); return true; }, lojaCopiaParte: (b64) => { if (!lojaPartes) return false; lojaPartes.push(G.deB64(b64)); return true; },
+    lojaCopiaLer: async (pos, n) => (lojaPartes ? cofreB64(await new Blob(lojaPartes).slice(pos, pos + n).arrayBuffer()) : ''), lojaCopiaFim,
     carrosselComecar: () => { carrossel = []; }, carrosselParte: (b64, nome) => { carrossel.push(imagem(b64, String(carrossel.length + 1).padStart(2, '0') + ' ' + nome)); return true; }, carrosselMandar: mandarCarrossel, carrosselGuardar: () => mandarCarrossel(''),
     soloAbrir: nada, soloFechar: nada, autenticar: () => chamar('autenticou', false, 'use a senha'), remotoDesligar: nada, remotoBuscar: nada, remotoConectar: nada, remotoApagados: () => '{}', remotoManifesto: () => '{"baralhos":{},"apagados":{}}'
   }, COFRE); delete window.Android.derivar;

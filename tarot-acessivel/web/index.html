@@ -375,6 +375,7 @@
     <input type="password" id="lj-token" autocomplete="off" aria-describedby="lj-token-d">
     <p class="ajuda" id="lj-token-d">Usado uma vez, para provar que a loja é sua. Não fica guardado aqui.</p>
     <button id="lj-ligar" class="principal">Ligar a loja</button>
+    <button id="lj-ir-copia-2">Cópia da loja: conferir ou restaurar</button>
   </div>
   <div id="lj-painel" hidden>
     <div id="lj-esperando"></div>
@@ -396,7 +397,25 @@
     <h3>Pausa e ajustes</h3>
     <button id="lj-pausar">Pausar a loja</button>
     <button id="lj-ir-ajustes" data-icone="engrenagem">Ajustes da loja</button>
+    <button id="lj-ir-copia">Cópia da loja: guardar e restaurar</button>
   </div>
+  <button class="voltar">Voltar</button>
+</section>
+<section class="tela" id="tela-loja-copia" hidden>
+  <h2 tabindex="-1">Cópia da loja</h2>
+  <p id="lcp-estado"></p>
+  <p class="ajuda">Um arquivo com clientes, saldos, vendas, pedidos, respostas e ajustes, trancado com uma senha sua. Serve para voltar atrás ou levar a loja para outro servidor. Não leva o token do bot nem as permissões do Claude e da Muse.</p>
+  <button id="lcp-guardar" class="principal">Guardar a cópia na pasta Download</button>
+  <button id="lcp-mandar">Mandar a cópia para outro lugar</button>
+  <button id="lcp-senha">Criar a senha da cópia</button>
+  <label class="marca" id="lcp-auto-cx"><input type="checkbox" id="lcp-auto" aria-describedby="lcp-auto-d"> Fazer uma cópia por semana, sozinha</label>
+  <p class="ajuda" id="lcp-auto-d">Sai quando o Ânima está aberto e com internet. Cada cópia é lida de volta e conferida. Se falhar, eu aviso.</p>
+  <label class="marca" id="lcp-arquivos-cx"><input type="checkbox" id="lcp-arquivos"> Levar também os áudios, PDFs e fotos das respostas</label>
+  <h3>Restaurar</h3>
+  <p class="ajuda" id="lcp-restaurar-d">Primeiro confiro o arquivo inteiro, e só depois pergunto. A cópia entra numa loja sem clientes nem vendas.</p>
+  <button id="lcp-restaurar" aria-describedby="lcp-restaurar-d">Escolher uma cópia para restaurar</button>
+  <input type="file" id="lcp-arquivo" hidden aria-label="Arquivo da cópia da loja">
+  <button id="lcp-desistir">Desistir de uma restauração parada no meio</button>
   <button class="voltar">Voltar</button>
 </section>
 <section class="tela" id="tela-loja-pedidos" hidden>
@@ -2768,6 +2787,7 @@
 <script src="loja-claude.js"></script>
 <script src="loja-muse.js"></script>
 <script src="loja-relatos.js"></script>
+<script src="loja-copia.js"></script>
 <script src="conector-celular.js"></script>
 <script src="conector-muse.js"></script>
 <script src="pdfbaralho.js"></script>
