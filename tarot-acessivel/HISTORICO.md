@@ -489,3 +489,11 @@ Fases 1 (runas) e 6 (I Ching) de `PLANO.md` feitas no código (13/12/2026). Falt
 ## Arquivado do CONTEXTO.md em 2026-12-29
 
 **1.71 mandada compilar (27/12/2026), conector 1.8.0:** consertados os quatro achados da revisão (envio pela metade tenta de novo: cálculo, leitura e imagem; data futura recusada ao criar conta; cadastro diz o que falta; novidade e skill). Os 10 testes da loja passaram. A página da pessoa cliente só muda quando a loja for publicada.
+
+## Arquivado do CONTEXTO.md em 2026-12-29
+
+**Mesa do Arcanjo Miguel, EXPERIMENTAL, etapa 1 (28/12/2026), não compilada:**
+
+**Computador usando o conector do celular (28/12/2026), não compilado nem publicado:**
+
+**Ponte com a Muse, fase 1 (27/12/2026), não compilada nem publicada:**

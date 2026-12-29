@@ -8,6 +8,7 @@
 - **Planos e testes:** `PLANO.md` (fases dos oráculos); testes do motor do mapa: `node tarot-acessivel/ferramentas/testar_mapa.js` e `testar_sinastria.js`.
 
 ## Estado Atual
+**Plano da próxima versão (29/12/2026), não implementado:** separar os servidores, para quem instalar de novo no Android começar sem os endereços da loja, do conector e da mesa, com campo para os próprios; instalação atual não muda. Para essa pessoa ter loja falta ainda o botão de criar o próprio servidor.
 **Ânima para iPhone (29/12/2026), pronto em código, sem publicar:**
 - Site que se põe na tela de início. `node tarot-acessivel/iphone/montar.mjs` faz `iphone/site` (fora do git) a partir de `web/`: mesmas telas, ponte em `iphone/ponte/`, textos trocados na montagem (`TROCAS`; se mudar frase em `web/`, conferir). `iphone.js` tira das telas o que não existe lá; `sw.js` abre sem internet e serve fotos e sons do IndexedDB.
 - Começa vazio e sem servidor: loja, link da mesa e assistentes só aparecem com o endereço de quem usa, em Perfil e ajustes, Meus serviços. Em `web/`, `window.__servidorMesa` e os outros três aceitam texto vazio. A montagem para se achar endereço de quem publica. Mesas radiônicas prontas não vão.
@@ -79,14 +80,12 @@
 
 **Mesa: ajustes do retorno de testes (28/12/2026), em código, sem compilar:** duração da vibração, espera antes de vibrar (antes + por letra falada, padrão menor), limite de redondeza separado para horário e anti-horário (35 a 95) e janela de leitura. Próximo: compilar (1.75) quando houver ordem e testar no aparelho.
 **1.74 mandada compilar (28/12/2026):** mesa do Arcanjo Miguel etapa 1 (experimental) e margem das telas consertada (o estilo de `main` passou para `section.tela`). Próximo: testar o sensor no aparelho antes das cartas.
-**Mesa do Arcanjo Miguel, EXPERIMENTAL, etapa 1 (28/12/2026), não compilada:**
 - Só o sensor (caminho A: celular apoiado, giroscópio e acelerômetro) e o teste comparativo. Desligada de fábrica; liga em Ajustes, Experimentos. No computador não existe. Fora da cópia, da loja, do conector e da ponte: guarda em `mesa-rad.json` (Java, `getNoBackupFilesDir`).
 - `web/mesa-rad-sensor.js` (calibração, filtro, classificação, explicados no topo), `web/mesa-rad.js` (tela e como tirar tudo), `MesaRadionica.java`. Pontos de ligação: procure `MESA-RAD` (`index.html`, `MainActivity.java`, `diagnostico.js`).
 - Limiares em `FABRICA`; os principais mudam na tela. O sentido de cada movimento (frente sim, lado não) é provisório. B e C só previstos em `caminhos` e `FONTES`; o B deve ser fraco (movimento constante quase não aparece no acelerômetro).
 - Teste: `node tarot-acessivel/ferramentas/testar_mesa_rad.js`, com gravações sintéticas. Não testado: sensor real, aparelho, vibração e TalkBack; os limiares são estimativa.
 - **Próximo Passo:** com ordem de compilar, subir para 1.74 (a lista do diagnóstico já é a 1.74), fazer o teste comparativo no Poco e acertar os limiares. Depois, etapa 2: a sessão.
 
-**Computador usando o conector do celular (28/12/2026), não compilado nem publicado:**
 - No Ânima para Windows: Claude, Usar o conector do celular (`web/conector-celular.js`). Dois jeitos: Pedir ao celular (pelo vínculo de `remoto.js`, com chaves novas por ECDH, número de 6 algarismos conferido nos dois e sim no celular) ou colar o endereço com a senha das fichas. O vínculo sozinho não serve para segredo: no Wi-Fi vai sem cifra.
 - Guardado em `anima.conectorCelular*` (fora da cópia). `cnChave()` devolve a do celular; a própria (`cnMinhaChave`) e tudo o que é do conector do computador ficam parados e voltam em Voltar ao conector deste computador.
 - A trava fica em `cnPedir` (`cnCelPode`): o computador só lê `/cofre` e `/novas`, destrava, tranca e mexe em consulta com id `pc<marca>-<id>` (`cnIdLa`). Fichas, baralhos, agenda, padrão, funções, retrato, loja, senha e zerar são recusados antes da rede. Envio novo ao conector precisa respeitar `cnCel()`.
@@ -96,7 +95,6 @@
 - **1.73 mandada compilar (28/12/2026), conector 1.9.0.**
 - **Próximo Passo:** conferir no aparelho e no Windows; era: publicar o conector antes do app; subir para 1.73 com a linha em `novidades.txt` (a lista do diagnóstico já é a 1.73); atualizar celular e computador.
 
-**Ponte com a Muse, fase 1 (27/12/2026), não compilada nem publicada:**
 - API só de leitura no Worker da loja: `GET /api/ponte` e `/api/ponte/gestao/resumo` (`loja/ponte.mjs`; para a Muse: `loja/PONTE.md`). Só contagens e somas; de texto, só o nome dos serviços à venda. Desligada de fábrica.
 - Chave própria (`ponte_…`): nasce no app, aparece uma vez, e a loja guarda só o resumo (`ponte`). Sem relação com cofre, conector do Claude nem chave do app. Cai ao revogar, ao tirar a loja do aparelho e ao ativar em outro.
 - Permissão por área em `AREAS` (só `gestao`). 30 chamadas por minuto e 500 por dia. Registro (`ponteReg`): data, ação e resultado, 90 dias, repetição somada por hora.
