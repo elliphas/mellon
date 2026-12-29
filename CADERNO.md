@@ -304,6 +304,12 @@ Carem é gerente de projeto na BIP e usa o Jira no projeto da reforma tributári
 - **Máquina ligada 24 horas** (anotada em 29/12/2026)
   - Para o Claude Code, o bot de WhatsApp e projetos futuros. Tentar primeiro o plano gratuito da Oracle.
 
+### Atendente com a loja do Ânima
+- **Perfil "Loja Ânima"** (anotada em 29/12/2026)
+  - Parte 1: só o perfil, com menu (serviços, pedido, meu pedido, falar com quem atende) e o link da loja.
+  - Parte 2: avisos (pedido, pagamento, resposta pronta, lembrete) por uma fila na loja, para quem aceitar; preços e pausa lidos da loja; "meu pedido" com número vinculado por código; consentimento da loja atualizado.
+  - Fica entre Atendente e Ânima; o Lançador está parado.
+
 ## Desenvolvimento
 
 Ideias de rumo, que viram projeto ou app por si (não são só um ajuste pequeno), conversadas em 12/12/2026 a partir do TeleZapp (cliente de WhatsApp e Telegram para Windows, código aberto, GPL-3 — ideia sim, código não se copia) e do Mini Mesa de Som (mesa de som/voz acessível para Windows, MIT — dá para reaproveitar com crédito). Começaram a ser feitas duas delas (marcadas abaixo).
