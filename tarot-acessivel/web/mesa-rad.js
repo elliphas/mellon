@@ -22,9 +22,9 @@
   const N = window.AndroidMesaRad || { falta: () => 'nenhum', ligar: () => 'nenhum', desligar: () => {}, ler: () => memoria, guardar: (j) => { memoria = j; return true; }, acesa: () => {} };
 
   // ------------------------------------------------------------ guardado: { ligada, caminho, ajustes: { 'classificar.piso': 0.05 }, testes: [{ caminho, texto, resumo }] }
-  // e, de mesa-rad-mesas.js: atendimentos, fotos (de quem é cada foto), modelo (a mesa de fábrica já foi criada), passo (da medida)
-  const g = { ligada: false, caminho: 'A', ajustes: {}, testes: [], atendimentos: [], fotos: {}, modelo: false, passo: 10 };
-  try { const v = JSON.parse(N.ler() || '{}'); g.ligada = v.ligada === true; if ((M.FABRICA.caminhos[v.caminho] || {}).feito) g.caminho = v.caminho; if (v.ajustes && typeof v.ajustes === 'object') g.ajustes = v.ajustes; if (Array.isArray(v.testes)) g.testes = v.testes; if (Array.isArray(v.atendimentos)) g.atendimentos = v.atendimentos; if (v.fotos && typeof v.fotos === 'object') g.fotos = v.fotos; g.modelo = v.modelo === true; if ([1, 5, 10].includes(v.passo)) g.passo = v.passo; } catch (e) { /* arquivo ruim: começa do zero */ }
+  // e, de mesa-rad-mesas.js: atendimentos, fotos (de quem é cada foto), prontas (as de fábrica que já entraram: { miguel, tranca }), modelo (até a 1.81, a mesa em branco já foi criada), passo (da medida)
+  const g = { ligada: false, caminho: 'A', ajustes: {}, testes: [], atendimentos: [], fotos: {}, prontas: {}, modelo: false, passo: 10 };
+  try { const v = JSON.parse(N.ler() || '{}'); g.ligada = v.ligada === true; if ((M.FABRICA.caminhos[v.caminho] || {}).feito) g.caminho = v.caminho; if (v.ajustes && typeof v.ajustes === 'object') g.ajustes = v.ajustes; if (Array.isArray(v.testes)) g.testes = v.testes; if (Array.isArray(v.atendimentos)) g.atendimentos = v.atendimentos; if (v.fotos && typeof v.fotos === 'object') g.fotos = v.fotos; g.modelo = v.modelo === true; if (v.prontas && typeof v.prontas === 'object') g.prontas = v.prontas; if ([1, 5, 10].includes(v.passo)) g.passo = v.passo; } catch (e) { /* arquivo ruim: começa do zero */ }
   const gravar = () => { let foi = false; try { foi = N.guardar(JSON.stringify(g)); } catch (e) { /* cai no aviso */ } if (!foi) falar('Não consegui guardar. Pode faltar espaço no celular.', true); return foi; };
 
   // ------------------------------------------------------------ o que se ajusta na tela (o resto está em FABRICA)
@@ -212,7 +212,7 @@
     perguntarUma('');
   }
   window.MesaRadMotor = {
-    g, gravar, copiar, embaralhar, medir, podeMedir, parar, diga, mudarEstado, tempoDaFala: (t) => tempoDaFala(t, cfg.espera.antesMs),
+    g, gravar, copiar, embaralhar, medir, podeMedir, parar, diga, mudarEstado,
     N, noDedo: () => config().caminho === 'D', falta: () => { const f = FONTES[config().caminho].falta(); return f ? SEM[f] : ''; },
     /** A situação passa a aparecer noutra tela; sem argumento, volta para a daqui. */
     usar: (o) => { parar(); onde = o || MINHA; cfg = config(); }, esquecer: () => { base = null; },

@@ -22,6 +22,7 @@
 //             "imagem": "proteger-1.png", "descricao": "" } ] } ]
 //   }
 //
+//   Em comando, [nome] vira o nome da pessoa atendida na hora de emitir e no relato.
 //   emissao é em segundos, de 1 a 3600; null quer dizer sem tempo marcado: a emissão vai até a pessoa encerrar.
 //   Imagens: jpg, png ou webp, nome só com letras sem acento, números e hífen, até 12 megabytes cada.
 //   Só o que está acima é lido. O que falta entra em branco; o que passa do limite é cortado, e o aplicativo avisa.
@@ -201,6 +202,9 @@
     return l.join('\n');
   }
 
-  const API = { FORMATO, MAX, mesaNova, cartaNova, movimentoNovo, idLivre, todasAsCartas, imagensDe, nomeDeImagem, validar, faltaPreencher, Embaralhador, Medida, dataDe, dataFalada, somarDias, situacaoLimpeza, textoLimpeza, relato };
+  /** O comando com o nome de quem está sendo atendido. */
+  const comNome = (comando, nome) => String(comando || '').replace(/\[\s*nome\s*\]/gi, () => nome);
+
+  const API = { FORMATO, comNome, MAX, mesaNova, cartaNova, movimentoNovo, idLivre, todasAsCartas, imagensDe, nomeDeImagem, validar, faltaPreencher, Embaralhador, Medida, dataDe, dataFalada, somarDias, situacaoLimpeza, textoLimpeza, relato };
   if (typeof module !== 'undefined' && module.exports) module.exports = API; else raiz.MesaRadDados = API;
 })(this);

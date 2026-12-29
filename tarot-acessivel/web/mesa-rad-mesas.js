@@ -32,8 +32,21 @@
   function carregar() {
     mesas = [];
     JSON.parse(arq.mesaIds() || '[]').forEach((id) => { try { mesas.push({ id, mesa: ler(id).mesa }); } catch (e) { /* estragada: fica de fora, sem apagar */ } });
-    if (!mesas.length && !g.modelo) { const id = novoId('m'), mesa = D.mesaNova('Mesa do Arcanjo Miguel'); if (arq.mesaSalvar(id, JSON.stringify(mesa, null, 2))) { mesas.push({ id, mesa }); g.modelo = true; K.gravar(); } }
+    prontas();
     mesas.sort((a, b) => a.mesa.nome.localeCompare(b.mesa.nome, 'pt-BR'));
+  }
+  /** Põe as mesas que vêm prontas, uma vez cada. Não mexe em mesa que já exista, a não ser a em branco das versões antigas, se ninguém a mudou: ela só ganha o desenho. */
+  function prontas() {
+    const nova = MesaRadProntas.LISTA.filter((x) => !g.prontas[x.k]); if (!nova.length) return;
+    for (const x of nova) {
+      if (mesas.some((m) => m.id === x.id || m.mesa.desenho.imagem === x.imagem)) { g.prontas[x.k] = true; continue; } // veio na cópia de segurança
+      const mesa = x.mesa(), branca = x.nomeAntigo && JSON.stringify(D.validar(JSON.stringify(D.mesaNova(x.nomeAntigo))).mesa), velha = branca && mesas.find((m) => JSON.stringify(m.mesa) === branca), id = velha ? velha.id : x.id;
+      if (!velha && mesas.some((m) => m.mesa.nome === mesa.nome)) mesa.nome += ', pronta';
+      if (!arq.mesaSalvar(id, JSON.stringify(mesa, null, 2))) continue; // sem espaço: tenta de novo na próxima vez
+      const b = MesaRadProntas.imagem(x); if (b && arq.imagemGuardar(id, x.imagem, b)) { mesa.desenho.imagem = x.imagem; arq.mesaSalvar(id, JSON.stringify(mesa, null, 2)); }
+      if (velha) velha.mesa = mesa; else mesas.push({ id, mesa }); g.prontas[x.k] = true;
+    }
+    K.gravar();
   }
   const S = { mesaId: '', movId: '', cartaId: '', atId: '', pos: 0 };
   const mesaDe = (id) => { const x = mesas.find((m) => m.id === id); return x ? x.mesa : null; };
@@ -178,7 +191,7 @@
   TELAS['mr-mesas'] = () => {
     salvarJa(); carregar(); S.avisos = null;
     const ats = doPerfil().slice().reverse(), hoje = D.dataDe(new Date());
-    return ['Mesas radiônicas', p('Experimental. As mesas são suas: nomes, comandos, tempos e desenhos ficam em branco até você escrever.'),
+    return ['Mesas radiônicas', p('Experimental. Duas mesas vêm prontas para você completar: a do Arcanjo Miguel e a de Tranca-Rua das Almas. Dá para editar, duplicar e apagar. O que está em branco espera você escrever.'),
       sub('Suas mesas'), mesas.length ? lista(mesas.map((x) => botao(x.mesa.nome, () => { S.mesaId = x.id; S.avisos = null; ir('mr-mesa'); }))) : ajuda('Nenhuma mesa.'),
       botao('Criar uma mesa', async () => {
         const nome = await perguntar('Nome da mesa nova', { campo: true, rotulo: 'Nome', sim: 'Criar' }); if (!nome) return;
@@ -244,7 +257,7 @@
   TELAS['mr-carta'] = () => {
     const m = aMesa(), v = m && oMov(), i = v ? v.cartas.findIndex((c) => c.id === S.cartaId) : -1; if (i < 0) return null;
     const c = v.cartas[i], para = (k) => { S.cartaId = v.cartas[k].id; aqui(); $('tela-mr-carta').querySelector('h2').focus(); window.scrollTo(0, 0); };
-    return [c.nome, ajuda('Carta ' + (i + 1) + ' de ' + v.cartas.length + ' de ' + v.nome + '.'), campo('Nome da carta', c.nome, 'texto', (t) => { c.nome = t || v.nome + ' ' + (i + 1); salvarLogo(); }), campo('Comando, lido em voz alta antes de emitir', c.comando, 'longo', (t) => { c.comando = t; salvarLogo(); }, { linhas: 6 }),
+    return [c.nome, ajuda('Carta ' + (i + 1) + ' de ' + v.cartas.length + ' de ' + v.nome + '.'), campo('Nome da carta', c.nome, 'texto', (t) => { c.nome = t || v.nome + ' ' + (i + 1); salvarLogo(); }), campo('Comando, lido em voz alta antes de emitir', c.comando, 'longo', (t) => { c.comando = t; salvarLogo(); }, { linhas: 6 }), ajuda('Onde você escrever [nome], entre colchetes, entra o nome da pessoa atendida.'),
       campo('Tempo de emissão, em segundos (em branco: até você encerrar)', c.emissao, 'numero', (n) => { c.emissao = n; salvarMesa(); }, { de: 1, ate: D.MAX.emissao, vazio: true }),
       camposDaImagem('Imagem da carta', c), i < v.cartas.length - 1 ? botao('Próxima carta', () => para(i + 1), 'principal') : null, i ? botao('Carta anterior', () => para(i - 1)) : null,
       v.cartas.length > 1 ? botao('Apagar esta carta', async () => { if (!await perguntar('Apagar a carta ' + c.nome + '? Não dá para desfazer.', { sim: 'Apagar' })) return; v.cartas.splice(i, 1); v.tiragem = Math.min(v.tiragem, v.cartas.length); salvarMesa(); tirarSobras(S.mesaId); falar('Carta apagada.'); voltar(); }, 'perigo') : null];
@@ -346,26 +359,25 @@
 
   // ------------------------------------------------------------ emissão: lê o comando, vibra o ritmo da etapa e conta o tempo
   const toques = (n, ms) => K.toque([0].concat(...Array.from({ length: n }, (_, i) => (i ? [140, ms || 160] : [ms || 160]))));
-  let em = null; // { fase: 'lendo' | 'emitindo', ms, ult, proximo }
+  let em = null; // { ms, ult, proximo }, enquanto emite
   const acesa = (sim) => { if (K.N.acesa) K.N.acesa(sim); };
-  function pararEmissao() { if (!em) return false; clearTimeout(em.espera); clearInterval(em.tique); em = null; acesa(false); return true; }
+  function pararEmissao() { if (!em) return false; clearInterval(em.tique); em = null; acesa(false); return true; }
   TELAS['mr-emitir'] = () => {
     pararEmissao(); const a = oAt(), fila = a ? filaDe(a) : [], f = fila[S.pos]; if (!f) return null;
-    const c = cartaDe(a, f.t), m = mesaDe(a.mesaId), pulso = m ? m.pulso : 10, falta = (s) => (s >= 60 ? Math.floor(s / 60) + ' min ' + (s % 60) + ' s' : s + (s === 1 ? ' segundo' : ' segundos'));
+    const c = cartaDe(a, f.t), comando = D.comNome(c.comando, nomeDaPessoa(a)), m = mesaDe(a.mesaId), pulso = m ? m.pulso : 10, falta = (s) => (s >= 60 ? Math.floor(s / 60) + ' min ' + (s % 60) + ' s' : s + (s === 1 ? ' segundo' : ' segundos'));
     const tempo = p(c.emissao ? 'Tempo: ' + falta(c.emissao) + '.' : 'Sem tempo marcado: a emissão vai até você encerrar.', '', 'mr-em-tempo'), barra = h('div', { classe: 'mr-barra', 'aria-hidden': 'true' }, h('span')), e = botao(f.t.emitida ? 'Emitir de novo' : 'Ouvir o comando e emitir', toque, 'principal', 'mr-em-botao');
     const prox = S.pos + 1 < fila.length ? botao('Próxima carta: ' + cartaDe(a, fila[S.pos + 1].t).nome, () => { S.pos++; aqui(); $('tela-mr-emitir').querySelector('h2').focus(); window.scrollTo(0, 0); }) : null;
     const etapa = p(f.m.nome + ', carta ' + (f.i + 1) + ' de ' + f.m.cartas.length + (f.t.emitida ? ', já emitida.' : '.'), 'ajuda');
-    function toque() {
-      if (!em) {
-        em = { fase: 'lendo', ms: 0 }; e.textContent = 'Começar a emissão agora';
-        const t = c.comando ? 'Comando: ' + c.comando : 'Esta carta está sem comando. A emissão já vai começar.';
-        tempo.textContent = 'Lendo o comando.'; falar(t); em.espera = setTimeout(emitir, K.tempoDaFala(t)); return;
-      }
-      if (em.fase === 'lendo') emitir(); else if (c.emissao) { pararEmissao(); K.toque([0, 60, 80, 60]); parada('Emissão interrompida antes do tempo. A carta não foi marcada.'); } else acabou();
+    let perguntando = false;
+    async function toque() {
+      if (em) { if (c.emissao) { pararEmissao(); K.toque([0, 60, 80, 60]); parada('Emissão interrompida antes do tempo. A carta não foi marcada.'); } else acabou(); return; }
+      if (perguntando) return; perguntando = true; // lê o nome e o comando, e só emite depois do sim
+      const sim = await perguntar(c.nome + '. ' + (comando ? 'Comando: ' + comando : 'Esta carta está sem comando.') + (/[.!?]$/.test(comando) || !comando ? '' : '.') + ' Emitir agora?', { sim: 'Emitir', nao: 'Ainda não' }); perguntando = false;
+      if (telaAtual !== 'mr-emitir' || !e.isConnected) return; e.focus(); if (sim) emitir(); else falar('Não emiti.');
     }
     function parada(t) { e.textContent = f.t.emitida ? 'Emitir de novo' : 'Ouvir o comando e emitir'; tempo.textContent = t; falar(t, true); }
     function emitir() {
-      clearTimeout(em.espera); em.fase = 'emitindo'; em.ult = Date.now(); em.proximo = pulso * 1000; acesa(true);
+      em = { ms: 0, ult: Date.now(), proximo: pulso * 1000 }; acesa(true);
       e.textContent = c.emissao ? 'Interromper a emissão' : 'Encerrar a emissão'; toques(f.m.toques, 260); falar('Emitindo.' + (c.emissao ? ' ' + falta(c.emissao) + '.' : ' Toque para encerrar.'));
       em.tique = setInterval(() => {
         const t = Date.now(), d = Math.min(1500, t - em.ult); em.ult = t; if (document.hidden) return; // fora da frente, o tempo não conta
@@ -381,7 +393,7 @@
       const faltam = fila.filter((x) => !x.t.emitida).length; etapa.textContent = f.m.nome + ', carta ' + (f.i + 1) + ' de ' + f.m.cartas.length + ', já emitida.';
       parada('Emissão encerrada. ' + (faltam ? (faltam === 1 ? 'Falta 1 carta.' : 'Faltam ' + faltam + ' cartas.') : 'Todas as cartas foram emitidas.'));
     }
-    return [c.nome, etapa, h('div', { classe: 'mr-palco mr-t' + ((f.m.toques - 1) % 3) }, figura(c.pasta, c, c.nome) || h('div', { classe: 'mr-verso', 'aria-hidden': 'true' })), sub('Comando'), c.comando ? paragrafos(c.comando) : ajuda('Em branco. Escreva em Editar esta mesa.'), tempo, barra, e, prox];
+    return [c.nome, etapa, h('div', { classe: 'mr-palco mr-t' + ((f.m.toques - 1) % 3) }, figura(c.pasta, c, c.nome) || h('div', { classe: 'mr-verso', 'aria-hidden': 'true' })), sub('Comando'), comando ? paragrafos(comando) : ajuda('Esta carta está sem comando. Dá para emitir assim, ou escrever em Editar esta mesa.'), tempo, barra, e, prox];
   };
 
   // ------------------------------------------------------------ limpeza de vários dias
@@ -404,7 +416,7 @@
   TELAS['mr-relato'] = () => {
     const a = oAt(); if (!a) return null;
     const caixa = h('div', { classe: 'caixa', id: 'mr-rel-texto' });
-    const texto = () => D.relato({ nome: nomeDaPessoa(a), mesa: a.mesaNome, data: a.data, antes: a.antes, depois: a.depois, movimentos: movimentosDe(a).map((m) => ({ nome: m.nome, cartas: m.cartas.map((t) => cartaDe(a, t)) })), limpeza: a.limpeza, recado: a.recado.trim(), assina: CFG.oraculista || '' }, { comandos: a.comandos }, D.dataDe(new Date()));
+    const texto = () => D.relato({ nome: nomeDaPessoa(a), mesa: a.mesaNome, data: a.data, antes: a.antes, depois: a.depois, movimentos: movimentosDe(a).map((m) => ({ nome: m.nome, cartas: m.cartas.map((t) => { const c = cartaDe(a, t); return Object.assign(c, { comando: D.comNome(c.comando, nomeDaPessoa(a)) }); }) })), limpeza: a.limpeza, recado: a.recado.trim(), assina: CFG.oraculista || '' }, { comandos: a.comandos }, D.dataDe(new Date()));
     const mostrar = () => caixa.replaceChildren(...paragrafos(texto())); mostrar();
     return ['Relato', campo('Recado para a pessoa (vai no relato)', a.recado, 'longo', (t) => { a.recado = t; mostrar(); clearTimeout(relogioNota); notaPendente = true; relogioNota = setTimeout(gravarNota, 500); }), marca('Incluir os comandos das cartas', a.comandos, (v) => { a.comandos = v; mostrar(); if (K.gravar()) falar(v ? 'Comandos no relato.' : 'Relato sem os comandos.'); }),
       sub('Como vai ficar'), caixa, botao('Copiar o relato', () => K.copiar(texto(), 'Relato copiado.'), 'principal'), botao('Mandar o relato', () => A.mandarTexto(texto())), ajuda('Vai em texto simples, bom para o WhatsApp. O preço, a data de nascimento, a foto e as anotações não vão.')];
