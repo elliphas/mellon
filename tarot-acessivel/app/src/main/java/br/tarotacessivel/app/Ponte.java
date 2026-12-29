@@ -115,6 +115,8 @@ class Ponte {
     @JavascriptInterface public String diarioConteudo() { return tela.copia.diarioConteudo(); }
     /** Mercado Pago (cobrança automática): resposta em window.mpResposta(pedido, status, texto). */
     @JavascriptInterface public void mercadoPago(String pedido, String metodo, String caminho, String corpo, String token) { MercadoPago.pedir(tela, pedido, metodo, caminho, corpo, token); }
+    /** Criar meu servidor, na conta da Cloudflare de quem usa: resposta em window.cfResposta(pedido, status, texto). */
+    @JavascriptInterface public void cloudflare(String pedido, String metodo, String caminho, String tipo, String corpo, String token) { NuvemDaPessoa.pedir(tela, pedido, metodo, caminho, tipo, corpo, token); }
     /** Abre um endereço https no navegador (link de pagamento, painel do Mercado Pago). */
     @JavascriptInterface public void abrirNavegador(String url) {
         if (url == null || !url.startsWith("https://")) return;

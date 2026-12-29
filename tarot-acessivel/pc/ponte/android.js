@@ -601,6 +601,21 @@ async function mercadoPago(pedido, metodo, caminho, corpo, token) {
   chamar('mpResposta', pedido, status, texto);
 }
 
+/** Criar meu servidor: só api.cloudflare.com, só os caminhos da instalação, e nunca apaga (o mesmo de NuvemDaPessoa.java). */
+async function cloudflare(pedido, metodo, caminho, tipo, corpo, token) {
+  let status = 0, texto;
+  try {
+    if (!/^\/(accounts\?per_page=\d{1,2}|user\/tokens\/verify|accounts\/[a-f0-9]{32}\/workers\/(subdomain|scripts|scripts\/anima-(loja|conector|mesa)(\/(subdomain|settings))?))$/.test(caminho || '')) throw new Error('caminho não permitido');
+    if (!['GET', 'PUT', 'POST'].includes(metodo)) throw new Error('método não permitido');
+    if (!/^[A-Za-z0-9_-]{30,200}$/.test(token || '')) throw new Error('falta o token da Cloudflare');
+    if (metodo !== 'GET' && !/^(application\/json|multipart\/form-data; boundary=[A-Za-z0-9]{8,60})$/.test(tipo || '')) throw new Error('tipo não permitido');
+    const cab = { Authorization: 'Bearer ' + token, Accept: 'application/json' }; if (metodo !== 'GET') cab['Content-Type'] = tipo;
+    const r = await pedir('https://api.cloudflare.com/client/v4' + caminho, { metodo, corpo: metodo === 'GET' ? null : (corpo || '{}'), cabecalhos: cab, espera: 120000 });
+    status = r.cod; texto = r.corpo;
+  } catch (e) { texto = msg(e); }
+  chamar('cfResposta', pedido, status, texto);
+}
+
 // ---------- atualização (downloads/anima-pc.json do repositório público) ----------
 const AT = { ultima: null, arquivo: path.join(INI.temp, 'Anima-instalar.exe') };
 const versaoNumero = () => { const m = /(\d+)$/.exec(INI.versao || ''); return m ? +m[1] : 0; };
@@ -750,6 +765,7 @@ window.Android = {
   barras: (cor) => ipcRenderer.send('pc:fundo', cor),
   copiaFazer, copiaEscolher: () => { copiaEscolher(); }, copiaAjustes,
   mercadoPago: (...a) => { mercadoPago(...a); },
+  cloudflare: (...a) => { cloudflare(...a); },
   abrirNavegador: (url) => ipcRenderer.send('pc:abrirLink', url),
 
   escolherArte: (p, n) => { escolherArte(p, n); }, escolherSom: (p) => { escolherSom(p); },

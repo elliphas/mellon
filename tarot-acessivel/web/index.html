@@ -312,6 +312,8 @@
 <section class="tela" id="tela-servicos" hidden>
   <h2 tabindex="-1">Meus serviços</h2>
   <p id="sv-texto">Baralhos, tiragens, oráculos e fichas funcionam sem nada daqui. O link da mesa, a loja e os assistentes precisam de um servidor. Cada endereço começa com https. Campo vazio desliga o que depende dele.</p>
+  <p class="ajuda" id="sv-instalar-d">Não tem? O Ânima cria um para você, grátis, na sua conta da Cloudflare, e preenche os endereços.</p>
+  <button id="sv-ir-instalar">Criar meu servidor, passo a passo</button>
   <label for="sv-mesa">Link da mesa e chamada com o consulente</label>
   <input type="text" id="sv-mesa" autocomplete="off" autocapitalize="none" spellcheck="false" inputmode="url">
   <label for="sv-loja">Loja</label>
@@ -325,6 +327,71 @@
   <ul id="sv-estados" class="lista"></ul>
   <p class="ajuda">Use só servidores seus ou de quem você confia: o que você mandar vai para eles. Os endereços ficam neste aparelho e não entram na cópia de segurança. Anote os seus.</p>
   <button class="principal" id="sv-guardar">Guardar e abrir de novo</button>
+  <button class="voltar">Voltar</button>
+</section>
+
+<!-- ===================== Criar meu servidor ===================== -->
+<section class="tela" id="tela-instalar" hidden>
+  <h2 tabindex="-1">Criar meu servidor</h2>
+  <p>O link da mesa, a loja e os assistentes passam a morar numa conta sua, na Cloudflare, no plano grátis. Nada passa por quem fez o Ânima.</p>
+  <p id="in-onde"></p>
+  <div id="in-agora">
+    <div id="in-p-conta" hidden>
+      <h3 tabindex="-1"></h3>
+      <p class="ajuda">Pede só e-mail e senha, sem cartão. Depois, abra o e-mail que a Cloudflare mandar e toque no link para confirmar.</p>
+      <button id="in-conta-abrir" data-icone="link">Abrir a Cloudflare para criar a conta</button>
+      <button id="in-conta-tenho" class="principal">Já tenho a conta</button>
+    </div>
+    <div id="in-p-token" hidden>
+      <h3 tabindex="-1"></h3>
+      <p class="ajuda" id="in-token-d">O botão abre a Cloudflare com tudo marcado. Vá até o fim da página, toque em Continue to summary, depois em Create Token, copie o token e volte aqui. Ele aparece uma vez só. Fica neste aparelho e não entra na cópia de segurança. Com ele o Ânima cria e atualiza os seus servidores; não vê senha nem pagamento.</p>
+      <button id="in-token-abrir" data-icone="link">Abrir a Cloudflare para criar o token</button>
+      <label for="in-token">Token da Cloudflare</label>
+      <input type="password" id="in-token" autocomplete="off" aria-describedby="in-token-d">
+      <button id="in-token-ok" class="principal">Conferir o token</button>
+    </div>
+    <div id="in-p-bot" hidden>
+      <h3 tabindex="-1"></h3>
+      <p class="ajuda" id="in-bot-d">No Telegram, escreva /newbot para o BotFather. Ele pergunta o nome, depois um nome de usuário terminado em bot, e responde com o token. Copie e volte aqui.</p>
+      <button id="in-bot-abrir" data-icone="link">Abrir o BotFather no Telegram</button>
+      <label for="in-bot">Token do bot</label>
+      <input type="password" id="in-bot" autocomplete="off" aria-describedby="in-bot-d">
+      <button id="in-bot-ok" class="principal">Guardar e seguir</button>
+      <button id="in-bot-sem">Não quero loja, só o link da mesa e os assistentes</button>
+    </div>
+    <div id="in-p-criar" hidden>
+      <h3 tabindex="-1"></h3>
+      <p class="ajuda">O Ânima cria os servidores na sua conta, espera ficarem no ar e preenche os endereços. Fazer de novo atualiza para a versão deste aplicativo, sem perder os dados.</p>
+      <p class="ajuda" id="in-troca" hidden>Este aparelho já usa outros endereços. Eles serão trocados pelos seus.</p>
+      <button id="in-criar" class="principal">Criar meu servidor</button>
+    </div>
+    <div id="in-p-pix" hidden>
+      <h3 tabindex="-1"></h3>
+      <p class="ajuda" id="in-pix-diz"></p>
+      <button id="in-pix-ir" class="principal">Abrir Pagamentos</button>
+    </div>
+    <div id="in-p-ligar" hidden>
+      <h3 tabindex="-1"></h3>
+      <p class="ajuda">Sua chave Pix, o nome e a cidade vão para o servidor da loja, que é seu.</p>
+      <button id="in-ligar" class="principal">Ligar a loja agora</button>
+    </div>
+    <div id="in-p-telegram" hidden>
+      <h3 tabindex="-1"></h3>
+      <p class="ajuda">O bot avisa quando chega compra ou pedido. Em Ajustes da loja, toque em Ligar o meu Telegram, mande o código e volte para cá.</p>
+      <button id="in-tg-ir" class="principal">Abrir Ajustes da loja</button>
+      <button id="in-tg-sem">Agora não</button>
+    </div>
+    <div id="in-p-fim" hidden>
+      <h3 tabindex="-1">Pronto</h3>
+      <p id="in-fim-diz"></p>
+      <button id="in-loja" class="principal">Abrir a loja</button>
+      <button id="in-com-loja">Criar também a loja</button>
+    </div>
+  </div>
+  <p id="in-estado"></p>
+  <h3>Todos os passos</h3>
+  <ul id="in-lista" class="lista"></ul>
+  <button id="in-esquecer">Apagar os tokens deste aparelho</button>
   <button class="voltar">Voltar</button>
 </section>
 
@@ -390,6 +457,7 @@
   <p id="lj-estado"></p>
   <div id="lj-sem-servidor" hidden>
     <p class="ajuda">Uma página para divulgar, onde a pessoa compra créditos por Pix, faz pedidos e recebe as respostas. Ela mora num servidor seu, na internet.</p>
+    <button id="lj-ir-instalar" class="principal">Criar minha loja, passo a passo</button>
     <button id="lj-tenho">Já tenho o endereço de uma loja</button>
   </div>
   <div id="lj-ligar-caixa">
@@ -2860,6 +2928,7 @@
 <!-- fim MESA-RAD -->
 <script src="busca-ajustes.js"></script>
 <script src="servicos-tela.js"></script>
+<script src="instalar.js"></script>
 <script src="pc.js"></script>
 </body>
 </html>

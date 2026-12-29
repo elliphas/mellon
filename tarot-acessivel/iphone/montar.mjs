@@ -20,16 +20,17 @@ const TROCAS = [
 // os endereços de quem publica o Ânima não vão no site: vale só o que quem usa escrever
 const trocar = (t) => TROCAS.reduce((s, [a, b]) => s.replace(a, b), t).replace(/typeof (window\.__\w+) === 'string' \? \1 : 'https:[^']+'/g, "$1 || ''").replace(/^\s*\/\/.*\n/gm, '');
 // o que não vai: o computador, a voz de um aplicativo do Android, as mesas prontas de outra pessoa e a lista de teste de quem desenvolve
-const FORA = new Set(['servicos.js', 'pc.js', 'audio-kendra.js', 'mesa-rad-prontas.js', 'diagnostico.js']);
+const FORA = new Set(['servicos.js', 'instalar.js', 'pc.js', 'audio-kendra.js', 'mesa-rad-prontas.js', 'diagnostico.js']);
 
 fs.rmSync(SITE, { recursive: true, force: true });
 const andar = (d, pre = '') => fs.readdirSync(path.join(d, pre), { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? andar(d, pre + e.name + '/') : [pre + e.name]));
-for (const n of andar(WEB)) { if (FORA.has(n) || n === 'index.html') continue; por(n, /^[^/]+\.(js|css)$/.test(n) ? trocar(ler(WEB, n)) : fs.readFileSync(path.join(WEB, n))); }
+for (const n of andar(WEB)) { if (FORA.has(n) || n === 'index.html' || n.startsWith('servidores/')) continue; por(n, /^[^/]+\.(js|css)$/.test(n) ? trocar(ler(WEB, n)) : fs.readFileSync(path.join(WEB, n))); }
 
 // ---------------------------------------------------------------- a página
 let html = trocar(ler(WEB, 'index.html'));
 const scripts = [...html.matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) => m[1]).filter((s) => !FORA.has(s)), um = (de, para) => { if (html.split(de).length !== 2) throw new Error('index.html mudou: não achei, ou achei mais de uma vez: ' + de.slice(0, 60)); html = html.replace(de, () => para); };
 if (/<script(?! src="[^"]+"><\/script>)/.test(html)) throw new Error('index.html tem script escrito na página: a regra de segurança do site não deixa');
+html = html.replace(/<section class="tela" id="tela-instalar"[\s\S]*?<\/section>\n?/, '').replace(/ *<(p|button)[^>]*id="(sv-ir-instalar|sv-instalar-d|lj-ir-instalar)"[^>]*>[^\n]*\n/g, ''); // o navegador não fala com a API da Cloudflare: cria-se pelo Android ou pelo computador
 html = html.replace(/<script src="[^"]+"><\/script>\n?/g, '').replace(/<!--[\s\S]*?-->\n?/g, '');
 um('<html lang="pt-BR">', '<html lang="pt-BR" class="ip-abrindo">');
 um('content="width=device-width, initial-scale=1"', 'content="width=device-width, initial-scale=1, viewport-fit=cover"');

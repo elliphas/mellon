@@ -347,6 +347,7 @@ const TURN = 'https://voz-inteira-nomes.vozinteira-5b829372.workers.dev/turn';
 const STUN = [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
 let pc = null, meuMic = null, chamando = null, iceFila = [], turnCache = null;
 async function servidoresIce() {
+  if (!TURN) return STUN; // servidor próprio, sem reserva
   if (turnCache && turnCache.ate > Date.now()) return STUN.concat(turnCache.lista);
   try {
     const c = new AbortController(); setTimeout(() => c.abort(), 3000);
