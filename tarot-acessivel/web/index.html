@@ -329,23 +329,25 @@
     <button id="lj-ligar" class="principal">Ligar a loja</button>
   </div>
   <div id="lj-painel" hidden>
-    <button id="lj-atualizar">Atualizar</button>
     <div id="lj-esperando"></div>
-    <h3>Este mês</h3>
+    <button id="lj-ir-pedidos">Todos os pedidos e compras</button>
+    <button id="lj-claude" hidden>Buscar do Claude</button>
+    <button id="lj-atualizar">Atualizar</button>
+    <h3>Pessoas</h3>
+    <button id="lj-ir-clientes" data-icone="perfil">Clientes e saldos</button>
+    <button id="lj-ir-relatos">Relatos de problemas</button>
+    <h3>Dinheiro</h3>
     <p id="lj-resumo"></p>
     <button id="lj-ir-fecho">Fecho do mês</button>
-    <h3>Cuidar da loja</h3>
-    <button id="lj-ir-pedidos">Todos os pedidos e compras</button>
-    <button id="lj-ir-clientes" data-icone="perfil">Clientes e saldos</button>
     <button id="lj-ir-precos">Pacotes, preços e cupons</button>
-    <button id="lj-claude" hidden>Buscar do Claude</button>
-    <button id="lj-ir-aparencia">Aparência da loja: cores, foto e boas-vindas</button>
+    <h3>Página da loja</h3>
+    <button id="lj-ir-aparencia">Aparência da loja: cores, foto e mensagem de boas-vindas</button>
     <button id="lj-ir-faq">Perguntas frequentes da página</button>
     <button id="lj-ir-depoimentos">Depoimentos</button>
-    <button id="lj-ir-relatos">Relatos de problemas</button>
-    <button id="lj-ir-ajustes" data-icone="engrenagem">Ajustes da loja</button>
     <button id="lj-copiar" data-icone="link">Copiar o link da loja</button>
+    <h3>Pausa e ajustes</h3>
     <button id="lj-pausar">Pausar a loja</button>
+    <button id="lj-ir-ajustes" data-icone="engrenagem">Ajustes da loja</button>
   </div>
   <button class="voltar">Voltar</button>
 </section>
@@ -462,8 +464,8 @@
     <label for="lx-destaque">Cor dos títulos e botões</label><select id="lx-destaque"></select>
   </div>
   <p id="lx-contraste"></p>
-  <h3>Boas-vindas</h3>
-  <label for="lx-saudacao">Mensagem de boas-vindas, no alto da página</label><textarea id="lx-saudacao" rows="3" maxlength="600"></textarea>
+  <h3>Mensagem de boas-vindas</h3>
+  <label for="lx-saudacao">O que a página diz no alto</label><textarea id="lx-saudacao" rows="3" maxlength="600"></textarea>
   <h3>Foto ou logotipo</h3>
   <p class="ajuda" id="lx-logo-ajuda">Aparece num círculo, no lugar do desenho. Melhor quadrada, com o assunto no meio.</p>
   <p id="lx-logo-diz"></p>
@@ -530,7 +532,7 @@
   <input type="text" id="la-avisoPausa" maxlength="500">
   <label for="la-limiteDia">Pedidos por dia. Zero é sem limite</label>
   <input type="text" id="la-limiteDia" inputmode="numeric">
-  <h3>Boas-vindas</h3>
+  <h3>Presente de boas-vindas</h3>
   <label for="la-bv-tipo">Para quem chega</label>
   <select id="la-bv-tipo"><option value="nada">Nada</option><option value="credito">Créditos de presente</option><option value="desconto">Desconto na primeira pergunta</option></select>
   <div id="la-bv-caixa" hidden><label for="la-bv-valor" id="la-bv-rot">Quantos créditos</label><input type="text" id="la-bv-valor" inputmode="numeric"></div>

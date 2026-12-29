@@ -94,10 +94,11 @@ function ljAbrir(nome) {
   if (window.__lojaParada) return;
   ljAtualizar().catch((e) => { if (telaAtual === nome) { $('lj-estado').textContent = e.message; falar(e.message, true); } });
 }
-const ljEsperando = () => (lj.dados ? lj.dados.compras.filter((c) => c.estado === 'avisou').length + lj.dados.pedidos.filter((p) => ['novo', 'aceito'].includes(p.estado)).length + lj.dados.depoimentos.filter((x) => x.estado === 'novo').length + lrEsperam().length + pmMudancas().length : 0);
+const ljPedidosAbertos = () => (lj.dados ? lj.dados.pedidos.filter((p) => ['novo', 'aceito'].includes(p.estado)).sort((a, b) => a.prazo - b.prazo) : []);
+const ljEsperando = () => (lj.dados ? lj.dados.compras.filter((c) => c.estado === 'avisou').length + ljPedidosAbertos().length + lj.dados.depoimentos.filter((x) => x.estado === 'novo').length + lrEsperam().length + pmMudancas().length : 0);
 function ljBotaoInicio() {
-  const n = ljEsperando(); // sempre à vista: desligada, leva a ligar
-  const t = 'Loja' + (n ? ', ' + csPlural(n, 'coisa espera você', 'coisas esperam você') : ''); if ($('b-inicio-loja').textContent !== t) $('b-inicio-loja').textContent = t;
+  const n = ljEsperando(), ped = ljPedidosAbertos().length, mais = n - ped; // sempre à vista: desligada, leva a ligar
+  const t = 'Loja' + (n ? ', ' + [ped && csPlural(ped, 'pedido', 'pedidos'), mais && csPlural(mais, ped ? 'outra coisa' : 'coisa', ped ? 'outras coisas' : 'coisas')].filter(Boolean).join(' e ') + (n === 1 ? ' espera você' : ' esperam você') : ''); if ($('b-inicio-loja').textContent !== t) $('b-inicio-loja').textContent = t;
 }
 
 const LJ_TELAS = {};
@@ -107,14 +108,14 @@ LJ_TELAS.loja = () => {
   $('lj-ligar-caixa').hidden = !!eu; $('lj-painel').hidden = !eu || !d;
   if (!eu) { $('lj-estado').textContent = 'A loja está desligada neste aparelho.'; $('lj-pix-vai').textContent = CFG.pixChave ? 'Ao ligar, a chave Pix, o nome e a cidade que estão em Ajustes, Pagamentos saem deste aparelho e ficam no servidor da loja. Ele precisa deles para montar o código que o cliente paga. O cliente vê a chave ao pagar.' : 'Falta a chave Pix. Ponha em Ajustes, Pagamentos. Ao ligar, ela sai deste aparelho e fica no servidor da loja, que monta o código que o cliente paga.'; return; }
   if (!d) { $('lj-estado').textContent = 'Buscando.'; return; }
-  const c = d.config, compras = d.compras.filter((x) => x.estado === 'avisou'), ped = d.pedidos.filter((p) => ['novo', 'aceito'].includes(p.estado)).sort((a, b) => a.prazo - b.prazo), dep = d.depoimentos.filter((x) => x.estado === 'novo');
-  $('lj-estado').textContent = (!c.pix ? 'Falta a chave Pix: a loja ainda não abre. Veja em Ajustes da loja.' : c.pausada ? 'Loja em pausa.' + (c.volta ? ' Volta em ' + ljDia(c.volta) + '.' : '') : 'Loja aberta.') + ' ' + csPlural(compras.length, 'compra', 'compras') + ' para conferir, ' + csPlural(ped.length, 'pedido', 'pedidos') + ' sem resposta.' + (d.telegram ? '' : ' Seu Telegram ainda não está ligado ao bot.');
+  const c = d.config, compras = d.compras.filter((x) => x.estado === 'avisou'), ped = ljPedidosAbertos(), dep = d.depoimentos.filter((x) => x.estado === 'novo');
+  $('lj-estado').textContent = (!c.pix ? 'Falta a chave Pix: a loja ainda não abre. Veja em Ajustes da loja.' : c.pausada ? 'Loja em pausa.' + (c.volta ? ' Volta em ' + ljDia(c.volta) + '.' : '') : 'Loja aberta.') + ' ' + csPlural(ped.length, 'pedido', 'pedidos') + ' sem resposta, ' + csPlural(compras.length, 'compra', 'compras') + ' para conferir.' + (d.telegram ? '' : ' Seu Telegram ainda não está ligado ao bot.');
   ljPor('lj-esperando', [
+    ped.length && ljEl('h3', {}, 'Pedidos sem resposta'),
+    ped.length && ljLista(ped.map(ljBotaoPedido)), // por prazo: o que vence antes vem primeiro
     compras.length && ljEl('h3', {}, 'Compras para conferir'),
     compras.map((o) => ljEl('div', { classe: 'barra-consulta' }, ljEl('h4', {}, ljNome(o.cid) + ', ' + ljReais(o.valor)), ljP(o.nome + ', ' + ljCred(o.creditos) + '. Avisou em ' + ljQuando(o.avisou || o.criado) + '. Confira no banco antes.'),
       ljBotao('Recebi ' + ljReais(o.valor) + ' de ' + ljNome(o.cid), () => ljFazer({ acao: 'aprovar', id: o.id }), 'principal'), ljBotao('Não recebi de ' + ljNome(o.cid), () => ljFazer({ acao: 'negar', id: o.id })))),
-    ped.length && ljEl('h3', {}, 'Pedidos sem resposta'),
-    ped.length && ljLista(ped.map(ljBotaoPedido)),
     pmAviso(),
     lrAviso(),
     dep.length && ljEl('h3', {}, 'Depoimentos novos'),
