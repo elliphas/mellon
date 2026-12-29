@@ -1,14 +1,17 @@
-// Mesa radiônica do Arcanjo Miguel, EXPERIMENTAL. Etapa 1: só a leitura do movimento e o teste comparativo, por dois caminhos:
+// Mesas radiônicas, EXPERIMENTAL. Este arquivo: a leitura do movimento e o teste comparativo, por dois caminhos:
 // A, o celular apoiado na mão, com o sensor; D, o dedo na tela, numa área que o Android abre por cima da página (AreaDedo.java).
+// As mesas, as cartas, a emissão e os atendimentos ficam em mesa-rad-mesas.js, que usa a leitura daqui por MesaRadMotor.
+// O modelo e o formato do arquivo de uma mesa ficam explicados em mesa-rad-dados.js.
 // Desligada de fábrica: liga em Ajustes, Experimentos. No computador não existe. Não usa o pêndulo sorteado de oraculos.js.
 //
 // PARA TIRAR TUDO:
-//   1. Apague web/mesa-rad.js, web/mesa-rad-sensor.js, app/src/main/java/br/tarotacessivel/app/MesaRadionica.java e AreaDedo.java,
+//   1. Apague web/mesa-rad*.js, MesaRadionica.java, MesaArquivos.java e AreaDedo.java (app/src/main/java/br/tarotacessivel/app),
 //      ferramentas/testar_mesa_rad.js, ferramentas/gerar_mesa_rad.js e a pasta ferramentas/mesa-rad-gravacoes.
-//   2. Procure MESA-RAD: são três pontos de ligação, e cada um sai inteiro: o bloco no fim de web/index.html, uma linha em
-//      MainActivity.java e a área em web/diagnostico.js.
-//   Nos aparelhos sobra só o arquivo mesa-rad.json, fora da cópia de segurança. Nada é gravado no localStorage nem em CFG,
-//   por isso a cópia, a loja, o conector, a ponte e a ligação com o computador não veem a mesa.
+//   2. Procure MESA-RAD: o bloco no fim de web/index.html, uma linha em MainActivity.java, duas em Baralhos.java (a que aceita os
+//      nomes e a que entrega a mesa), quatro em Copia.java e as áreas em web/diagnostico.js. PacoteZip.java fica: é dos baralhos.
+//   Nos aparelhos sobram mesa-rad.json e mesa-rad-pessoas (fora da cópia) e mesas-rad (as mesas, dentro da cópia, como os baralhos).
+//   Nada da mesa vai para o localStorage nem para CFG: a loja, o conector, a ponte e a ligação com o computador não veem a mesa.
+//   Só a ficha de uma pessoa nova é a ficha normal do Ânima.
 //
 // Usa de app.js: $, A, CFG, falar, ir, voltar, perguntar, PREPARAR, telaAtual. As contas ficam em mesa-rad-sensor.js.
 (() => {
@@ -16,11 +19,12 @@
   const M = MesaRad, copia = M.copia;
   // sem o aparelho por trás (navegador), nada de sensor inventado
   let memoria = '';
-  const N = window.AndroidMesaRad || { falta: () => 'nenhum', ligar: () => 'nenhum', desligar: () => {}, ler: () => memoria, guardar: (j) => { memoria = j; return true; } };
+  const N = window.AndroidMesaRad || { falta: () => 'nenhum', ligar: () => 'nenhum', desligar: () => {}, ler: () => memoria, guardar: (j) => { memoria = j; return true; }, acesa: () => {} };
 
   // ------------------------------------------------------------ guardado: { ligada, caminho, ajustes: { 'classificar.piso': 0.05 }, testes: [{ caminho, texto, resumo }] }
-  const g = { ligada: false, caminho: 'A', ajustes: {}, testes: [] };
-  try { const v = JSON.parse(N.ler() || '{}'); g.ligada = v.ligada === true; if ((M.FABRICA.caminhos[v.caminho] || {}).feito) g.caminho = v.caminho; if (v.ajustes && typeof v.ajustes === 'object') g.ajustes = v.ajustes; if (Array.isArray(v.testes)) g.testes = v.testes; } catch (e) { /* arquivo ruim: começa do zero */ }
+  // e, de mesa-rad-mesas.js: atendimentos, fotos (de quem é cada foto), modelo (a mesa de fábrica já foi criada), passo (da medida)
+  const g = { ligada: false, caminho: 'A', ajustes: {}, testes: [], atendimentos: [], fotos: {}, modelo: false, passo: 10 };
+  try { const v = JSON.parse(N.ler() || '{}'); g.ligada = v.ligada === true; if ((M.FABRICA.caminhos[v.caminho] || {}).feito) g.caminho = v.caminho; if (v.ajustes && typeof v.ajustes === 'object') g.ajustes = v.ajustes; if (Array.isArray(v.testes)) g.testes = v.testes; if (Array.isArray(v.atendimentos)) g.atendimentos = v.atendimentos; if (v.fotos && typeof v.fotos === 'object') g.fotos = v.fotos; g.modelo = v.modelo === true; if ([1, 5, 10].includes(v.passo)) g.passo = v.passo; } catch (e) { /* arquivo ruim: começa do zero */ }
   const gravar = () => { let foi = false; try { foi = N.guardar(JSON.stringify(g)); } catch (e) { /* cai no aviso */ } if (!foi) falar('Não consegui guardar. Pode faltar espaço no celular.', true); return foi; };
 
   // ------------------------------------------------------------ o que se ajusta na tela (o resto está em FABRICA)
@@ -86,17 +90,20 @@
   const SAIDA_SEM = ' Sem ele, use o caminho do dedo na tela, um celular que tenha o sensor, ou um pêndulo físico fora do aplicativo. A leitura por sensor separado está prevista, mas ainda não existe. O resto do Ânima funciona igual.';
 
   // ------------------------------------------------------------ estado
-  let cfg = config(), fonte = null, modo = 'nada'; // nada | calibrando | lendo | testando
+  let cfg = config(), fonte = null, modo = 'nada'; // nada | calibrando | lendo | testando | mesa
   let base = null, leitor = null, tratar = null, retomar = null, teste = null, ultimaLeitura = 0, relogio = 0, vigia = 0;
   let quali = '', qualiDesde = 0, qualiDita = '', ditaEm = 0, fechouEm = 0;
 
+  // onde a situação aparece e quem quer saber quando ela muda: a tela da leitura ou a do atendimento
+  const MINHA = { estado: 'mr-estado', quali: 'mr-quali', mudou: null };
+  let onde = MINHA;
   const dizer = (id, t) => { const e = $(id); if (e && e.textContent !== t) e.textContent = t; };
   /** Fala pela fonte, se ela tiver voz própria. Logo depois de a área fechar, espera o leitor de tela voltar para a página. */
   function diga(t, urgente) {
     if (fonte && fonte.dizer) { fonte.dizer(t, urgente); return; }
     const falta = 700 - (Date.now() - fechouEm); if (falta > 0) setTimeout(() => falar(t, urgente), falta); else falar(t, urgente);
   }
-  const mudarEstado = (t, urgente) => { dizer('mr-estado', t); diga(t, urgente); };
+  const mudarEstado = (t, urgente) => { dizer(onde.estado, t); diga(t, urgente); };
   // cada vibração sai junto de um texto falado, e as leituras logo depois dela não contam
   const RITMO = { comeco: '0,60', fim: '0,60,120,60', resposta: '0,120', erro: '0,40,80,40,80,40' };
   function vibrar(qual) { if (CFG.vibrar) { try { if (A.vibrarRitmo) A.vibrarRitmo(RITMO[qual].split(',').map((n) => Math.round(n * cfg.vibracao.duracao)).join(',')); else A.vibrar(Math.round(80 * cfg.vibracao.duracao)); } catch (e) { /* sem vibrador */ } } if (leitor) leitor.ignorar(cfg.vibraMs); }
@@ -117,10 +124,11 @@
     clearTimeout(relogio); clearInterval(vigia);
     if (fonte) { fonte.desligar(); fonte = null; }
     modo = 'nada'; tratar = null; retomar = null; teste = null; leitor = null; quali = ''; qualiDita = '';
-    dizer('mr-quali', 'Leitura parada.');
+    dizer(onde.quali, 'Leitura parada.');
     botoes();
   }
   function botoes() {
+    if (onde.mudou) onde.mudou(modo);
     if (!$('mr-ler')) return;
     dizer('mr-calibrar', modo === 'calibrando' ? 'Cancelar a calibração' : base ? 'Recalibrar' : 'Calibrar');
     dizer('mr-ler', modo === 'lendo' ? 'Parar a leitura' : 'Começar a leitura');
@@ -144,7 +152,7 @@
   function calibrar(seguir) {
     if (!ligarFonte()) { parar(); return; }
     modo = 'calibrando'; tratar = null; leitor = null; retomar = seguir || null; botoes();
-    dizer('mr-quali', 'Calibrando.');
+    dizer(onde.quali, 'Calibrando.');
     const t = (noDedo() ? 'Apoie a mão e deixe um dedo parado no meio da área, sem levantar.' : 'Apoie o cotovelo e o antebraço, deixe o celular baixo e a mão solta e parada.') + ' A calibração começa com uma vibração e leva ' + naTela(CAMPOS[6], cfg.calibrar.duracaoMs) + ' segundos.';
     mudarEstado(t);
     depois(tempoDaFala(t, cfg.espera.antesMs), () => quandoPronto(() => {
@@ -165,6 +173,52 @@
     if (seguir && base) { mudarEstado(t); modo = 'calibrando'; depois(tempoDaFala(t, 500), seguir); return; }
     parar(); mudarEstado(t, !r.ok);
   }
+
+  // ------------------------------------------------------------ o que a mesa pede à leitura (mesa-rad-mesas.js)
+  /** Espera a fala, espera a mão, vibra e entrega cada leitura com a avaliação dela. Calibra antes, se faltar. */
+  function conduzir(pedido, aoLer) {
+    if (!base) { calibrar(() => conduzir(pedido, aoLer)); return; }
+    if (!ligarFonte()) { parar(); return; }
+    modo = 'mesa'; novoLeitor(); botoes();
+    tratar = (l) => leitor.entrar(l); // os filtros assentam durante a fala
+    const t = (noDedo() && !contato ? 'Apoie um dedo na área. ' : '') + pedido;
+    mudarEstado(t);
+    depois(tempoDaFala(t, cfg.espera.antesMs), () => quandoPronto(() => {
+      vibrar('comeco'); leitor.recomecar();
+      tratar = (l) => { const r = leitor.entrar(l); if (r) qualidade(r, true); aoLer(l, r); };
+    }));
+  }
+  /** O movimento da mão põe `n` cartas em ordem (Embaralhador). seguir(ordem) quando a mão para. */
+  function embaralhar(n, seguir) {
+    const e = new MesaRadDados.Embaralhador(n); let chamou = 0;
+    conduzir((noDedo() ? 'Deslize o dedo' : 'Mexa a mão de leve') + ' depois da vibração, do jeito que vier. Quando sentir que chega, pare.', (l, r) => {
+      e.entrar(l, r);
+      if (r && !chamou && e.movMs >= e.op.minMs) { chamou = 1; vibrar('resposta'); }
+      if (e.pronto) { const o = e.ordem; parar(); vibrar('fim'); seguir(o); }
+    });
+  }
+  const podeMedir = () => ['sim', 'não'].every((v) => Object.values(config().respostas).includes(v));
+  /** Medida de 0 a 100 por perguntas de sim ou não. seguir(valor). */
+  function medir(passo, seguir) {
+    const m = new MesaRadDados.Medida(passo);
+    const perguntarUma = (antes) => conduzir(antes + m.pergunta + ' Responda depois da vibração.', (l, r) => {
+      if (!r || !r.resposta) return;
+      const quer = cfg.respostas[r.resposta.direcao];
+      if (quer !== 'sim' && quer !== 'não') { if (quer) { vibrar('resposta'); perguntarUma('Talvez. De novo: '); } return; }
+      vibrar('resposta'); m.responder(quer === 'sim');
+      if (m.pronta) { const v = m.valor; parar(); vibrar('fim'); seguir(v); return; }
+      perguntarUma(maiuscula(quer) + '. ');
+    });
+    perguntarUma('');
+  }
+  window.MesaRadMotor = {
+    g, gravar, copiar, embaralhar, medir, podeMedir, parar, diga, mudarEstado, tempoDaFala: (t) => tempoDaFala(t, cfg.espera.antesMs),
+    N, noDedo: () => config().caminho === 'D', falta: () => { const f = FONTES[config().caminho].falta(); return f ? SEM[f] : ''; },
+    /** A situação passa a aparecer noutra tela; sem argumento, volta para a daqui. */
+    usar: (o) => { parar(); onde = o || MINHA; cfg = config(); }, esquecer: () => { base = null; },
+    toque: (ritmo) => { if (CFG.vibrar) { try { const l = ritmo.map((n) => Math.round(n * cfg.vibracao.duracao)); if (A.vibrarRitmo) A.vibrarRitmo(l.join(',')); else A.vibrar(l[1]); } catch (e) { /* sem vibrador */ } } },
+    recalibrar: () => { parar(); base = null; calibrar(); }, aoLigar: null, aoDesligar: null
+  };
 
   // ------------------------------------------------------------ leitura livre
   function novoLeitor() { leitor = new M.Leitor(cfg, base); quali = ''; qualiDita = ''; ditaEm = Date.now(); }
@@ -188,7 +242,7 @@
     const agora = Date.now();
     if (r.qualidade !== quali) { quali = r.qualidade; qualiDesde = agora; }
     if (agora - qualiDesde < 600) return;
-    dizer('mr-quali', M.textoQualidade(quali, cfg.caminho));
+    dizer(onde.quali, M.textoQualidade(quali, cfg.caminho));
     const falam = completo ? ['fraco', 'confuso', 'forte', 'cansada', 'posicao', 'irregular', 'semdedo'] : ['cansada', 'posicao', 'irregular', 'semdedo'];
     if (falam.includes(quali) ? quali !== qualiDita : quali === 'bom' && qualiDita) {
       if (agora - qualiDesde < 1500 || agora - ditaEm < 5000) return;
@@ -254,8 +308,8 @@
 
   // ------------------------------------------------------------ tela (só existe com a mesa ligada)
   const TELA = `
-  <h2 tabindex="-1">Mesa do Arcanjo Miguel</h2>
-  <p>Experimental. Por enquanto é só o teste da leitura: ela vem do movimento da sua mão ou do seu dedo, sem sorteio.</p>
+  <h2 tabindex="-1">Leitura do movimento</h2>
+  <p>Experimental. Aqui se escolhe o caminho, se testa e se ajusta a leitura que as mesas usam. Ela vem do movimento da sua mão ou do seu dedo, sem sorteio.</p>
   <h3>Caminho da leitura</h3>
   <label for="mr-caminho">Como ler o movimento</label>
   <select id="mr-caminho" aria-describedby="mr-caminhos"></select>
@@ -331,6 +385,7 @@
     const s = document.createElement('section'); s.className = 'tela'; s.id = 'tela-mesa-rad'; s.hidden = true; s.innerHTML = TELA;
     const css = document.createElement('style'); css.textContent = '#tela-mesa-rad button, #tela-mesa-rad select, #tela-mesa-rad input { min-height: 4rem; } #mr-texto p, #mr-lado-texto p { margin: 0.5rem 0; } #mr-res-titulo:focus { outline: none; }'; s.appendChild(css);
     $('tela-aj-lab').after(s);
+    if (window.MesaRadMotor.aoLigar) window.MesaRadMotor.aoLigar();
     s.querySelector('.voltar').onclick = voltar;
     $('mr-calibrar').onclick = () => {
       if (modo === 'calibrando') { parar(); mudarEstado(base ? 'Calibração cancelada. A anterior continua valendo.' : 'Calibração cancelada.'); return; }
@@ -346,12 +401,13 @@
     };
     $('mr-fabrica').onclick = () => { g.ajustes = {}; if (gravar()) falar('Valores de fábrica de volta.'); montarAjustes(); };
     // saiu da tela por qualquer caminho: solta o sensor. Cada visita à tela é uma sessão, com calibração própria.
-    new MutationObserver(() => { if (s.hidden) { parar(); base = null; } }).observe(s, { attributes: true, attributeFilter: ['hidden'] });
+    let aberta = false; // ir() reescreve o hidden de todas as telas, também das que já estavam fechadas
+    new MutationObserver(() => { if (!s.hidden) aberta = true; else if (aberta) { aberta = false; parar(); base = null; } }).observe(s, { attributes: true, attributeFilter: ['hidden'] });
     const c = M.FABRICA.caminhos;
     $('mr-caminho').replaceChildren(...Object.keys(c).filter((k) => c[k].feito).map((k) => { const o = document.createElement('option'); o.value = k; o.textContent = c[k].nome; return o; }));
     $('mr-caminho').onchange = () => { g.caminho = $('mr-caminho').value; base = null; const foi = gravar(); PREPARAR['mesa-rad'](); if (foi) falar(c[g.caminho].nome + '. ' + $('mr-estado').textContent); };
     PREPARAR['mesa-rad'] = () => {
-      parar(); cfg = config();
+      window.MesaRadMotor.usar();
       const falta = FONTES[cfg.caminho].falta();
       $('mr-painel').hidden = !!falta;
       dizer('mr-estado', falta ? SEM[falta] + (falta === 'area' ? '' : SAIDA_SEM) : noDedo() ? 'Área do dedo pronta para abrir. Falta calibrar.' : 'Giroscópio e acelerômetro prontos. Falta calibrar.');
@@ -364,12 +420,12 @@
 
   // ------------------------------------------------------------ Ajustes, Experimentos
   const caixa = document.createElement('div');
-  caixa.innerHTML = '<label class="marca"><input type="checkbox" id="mr-liga" aria-describedby="mr-liga-d"> Mesa do Arcanjo Miguel (experimental)</label>' +
-    '<p class="ajuda" id="mr-liga-d">Teste do pêndulo pelo movimento da mão, com o giroscópio do celular, ou do dedo na tela. Nada é sorteado. Não entra na cópia de segurança e pode sair numa versão futura.</p>' +
-    '<button id="mr-abrir" hidden>Abrir a mesa do Arcanjo Miguel</button>';
+  caixa.innerHTML = '<label class="marca"><input type="checkbox" id="mr-liga" aria-describedby="mr-liga-d"> Mesas radiônicas (experimental)</label>' +
+    '<p class="ajuda" id="mr-liga-d">Mesas com cartas, lidas pelo movimento da mão, com o giroscópio do celular, ou do dedo na tela. As mesas entram na cópia de segurança; os atendimentos e as fotos das pessoas, não. Pode sair numa versão futura.</p>' +
+    '<button id="mr-abrir" hidden>Abrir as mesas radiônicas</button>';
   $('lab-lista').after(caixa);
-  const aplicar = () => { $('mr-liga').checked = g.ligada; $('mr-abrir').hidden = !g.ligada; if (g.ligada) montarTela(); else { parar(); const t = $('tela-mesa-rad'); if (t) t.remove(); delete PREPARAR['mesa-rad']; } };
-  $('mr-liga').onchange = () => { g.ligada = $('mr-liga').checked; const foi = gravar(); aplicar(); if (foi) falar('Mesa do Arcanjo Miguel, ' + (g.ligada ? 'ligada. O botão para abrir está logo abaixo.' : 'desligada.')); };
-  $('mr-abrir').onclick = () => ir('mesa-rad');
+  const aplicar = () => { $('mr-liga').checked = g.ligada; $('mr-abrir').hidden = !g.ligada; if (g.ligada) montarTela(); else { parar(); const t = $('tela-mesa-rad'); if (t) t.remove(); delete PREPARAR['mesa-rad']; if (window.MesaRadMotor.aoDesligar) window.MesaRadMotor.aoDesligar(); } };
+  $('mr-liga').onchange = () => { g.ligada = $('mr-liga').checked; const foi = gravar(); aplicar(); if (foi) falar('Mesas radiônicas, ' + (g.ligada ? 'ligadas. O botão para abrir está logo abaixo.' : 'desligadas.')); };
+  $('mr-abrir').onclick = () => ir('mr-mesas');
   aplicar();
 })();

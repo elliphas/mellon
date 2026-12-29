@@ -8,6 +8,13 @@
 - **Planos e testes:** `PLANO.md` (fases dos oráculos); testes do motor do mapa: `node tarot-acessivel/ferramentas/testar_mapa.js` e `testar_sinastria.js`.
 
 ## Estado Atual
+**Mesas radiônicas completas, EXPERIMENTAL (29/12/2026), em código, sem compilar:**
+- Várias mesas editáveis (criar, duplicar, apagar, mandar, importar em `.zip` pelo mesmo caminho dos baralhos), atendimento por ficha do Ânima, cartas escolhidas pelo movimento, medida de 0 a 100, emissão, limpeza de 21 dias e relato. Nomes genéricos; comandos, tempos, preços e desenhos em branco para a pessoa preencher.
+- `web/mesa-rad-dados.js` (modelo, `validar`, formato no topo), `web/mesa-rad-mesas.js` (telas), `MesaRadMotor` em `mesa-rad.js`, `MesaArquivos.java`. `PacoteZip.java` abre e faz os zips de baralho e de mesa, com limites. Para tirar: começo de `mesa-rad.js` e os marcadores `MESA-RAD`.
+- As mesas (`files/mesas-rad`) entram na cópia; atendimentos e fotos das pessoas não. Fora da loja, do conector e do computador.
+- As cartas não são sorteadas: `Embaralhador` tira a ordem das leituras. A medida são perguntas de sim ou não.
+- Teste: `node tarot-acessivel/ferramentas/testar_mesa_rad.js [captura.jpg]`. Não testado: aparelho, TalkBack, compartilhar e cópia no Android; o Java da mesa só passou por checagem de tipos (o zip rodou de verdade no computador).
+- **Próximo Passo:** com ordem de compilar, subir para 1.81 com a linha em `novidades.txt` (o diagnóstico já é a 1.81).
 **1.80 mandada compilar (29/12/2026):** áudio na resposta da loja (gravado, de arquivo ou da Muse). Próximo: testar o microfone e a página com TalkBack num pedido de teste.
 **Áudio na resposta da loja (29/12/2026), em código, sem compilar nem publicar:**
 - Vai junto do texto, nunca no lugar. Origens: gravado no pedido, arquivo ou Muse (`POST rascunhos/audio` na ponte, `audio_loja` na caixa). Um por resposta, 5 MB e 10 min (`LJ_MAX.audio`, `audioDur`); MP3, M4A, OGG, WAV (WebM só do app).
@@ -112,7 +119,6 @@
 - Loja já configurada recebe tudo pelos padrões, sem perder textos nem preços.
 - Teste: `node tarot-acessivel/ferramentas/testar_loja_aparencia.js [pasta]`. Não testado: Cloudflare, Telegram real, Pix no banco, aparelho, TalkBack e NVDA.
 
-**Livro de leituras na loja (27/12/2026), 1.67 publicada:**
 - Serviço `livro` (tipo `direto`), no lugar do PDF completo: 50 créditos, uma vez, com 10 de volta (`volta`, editável). Entregue na hora: `venderLivro` em `loja/loja.js`; `desfazerLivro` (app, na compra) devolve o preço e tira o crédito de volta.
 - O PDF é montado no aparelho do cliente (`loja/paginas/livro.js`, com `web/pdf-base.js`), porque o servidor não lê as respostas. Texto de verdade, marcado (idioma, títulos, marcadores). Leva a pergunta e o que foi publicado, também antes da compra. Nunca contexto, nascimento, rascunho nem ficha.
 - Arquivo entra só pelo nome. O PDF da consulta publicado pelo app vai com a versão escrita (item de texto com `de`): lê-se na página, entra no livro e fica depois que o PDF vence. PDF publicado antes da 1.67 não tem essa versão: publicar de novo resolve.

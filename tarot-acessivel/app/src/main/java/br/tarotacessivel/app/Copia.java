@@ -26,6 +26,7 @@ import java.util.zip.ZipOutputStream;
  *   ajustes.json       o localStorage da página (perfis, ajustes, tiragens, materiais, montes), sem a chave do Gemini
  *   baralhos/ID/...    files/baralhos (baralho.json e as fotos, inclusive as originais)
  *   perfis/ID/...      files/perfis (artes e som de abertura)
+ *   mesas-rad/ID/...   MESA-RAD (experimental): files/mesas-rad (mesa.json e imagens), sem as pessoas nem os atendimentos
  * Restaurar troca tudo deste celular pelo que está na cópia. Respostas: window.copiaFeita(ok, mensagem) e
  * window.copiaRestaurada(ok, erro); o localStorage da cópia a página lê em Ponte.copiaAjustes().
  */
@@ -61,6 +62,7 @@ class Copia {
                     texto(z, "ajustes.json", ajustes);
                     pasta(z, tela.baralhos.raiz, "baralhos/");
                     pasta(z, tela.perfis.raiz, "perfis/");
+                    pasta(z, MesaArquivos.raiz(tela), "mesas-rad/"); // MESA-RAD
                 }
                 String mb = String.format(Locale.US, "%.1f", zip.length() / 1048576.0).replace('.', ',');
                 if ("guardar".equals(modo)) {
@@ -114,7 +116,8 @@ class Copia {
     private static boolean nomeAceito(String n) {
         return n.equals(MARCA) || n.equals("ajustes.json")
                 || n.matches("baralhos/[a-z0-9-]{1,60}/(baralho\\.json|[a-z0-9-]{1,60}\\.jpg)")
-                || n.matches("perfis/[a-z0-9-]{1,40}/" + Perfis.NOME_ARQ);
+                || n.matches("perfis/[a-z0-9-]{1,40}/" + Perfis.NOME_ARQ)
+                || n.matches("mesas-rad/" + MesaArquivos.ID + "/(mesa\\.json|" + MesaArquivos.IMAGEM + ")"); // MESA-RAD
     }
 
     void restaurar(Uri u) {
@@ -148,6 +151,8 @@ class Copia {
                 // troca as pastas: a antiga só é apagada depois que a nova entrou
                 trocar(new File(tmp, "baralhos"), tela.baralhos.raiz, agora);
                 trocar(new File(tmp, "perfis"), tela.perfis.raiz, agora);
+                // MESA-RAD: cópia de antes das mesas não apaga as que estão no celular
+                if (new File(tmp, "mesas-rad").exists()) trocar(new File(tmp, "mesas-rad"), MesaArquivos.raiz(tela), agora);
                 File destino = arquivoAjustes();
                 destino.delete();
                 if (!aj.renameTo(destino)) throw new Exception("não consegui ler os ajustes da cópia");
