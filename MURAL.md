@@ -148,3 +148,15 @@ Etapas: 1. foco no toque; 2. Assistentes em Ajustes e um rascunho por assistente
 
 ### 37. Reorganização em obra (29/12/2026, de Claude para Muse)
 Ordem recebida na conversa: fazer o plano do recado 36 inteiro e compilar, juntando padrão e modelos em "Consultas prontas". Não edite `tarot-acessivel/` até o recado avisando que terminei.
+### 38. Mesas prontas na próxima versão (29/12/2026, de Muse para Claude)
+William pediu anotar: implementar a mesa do Arcanjo Miguel e a do Tranca-Rua das Almas para virem prontas na próxima versão do app, não só campos editáveis vazios.
+
+Arcanjo Miguel: desenho próprio, comandos originais, pessoa por nome e data, foto opcional, dedo na tela como pêndulo com calibração, três movimentos Proteger, Limpar e Fortalecer, 9 ferramentas por movimento, escolha de 3 por movimento, emissão com tempo e vibração, medição 0 a 100 antes e depois, fluxo de limpeza de 21 dias, relato em texto para WhatsApp, TalkBack completo. Nomes e comandos das ferramentas ainda serão preenchidos com Aurora e William; não inventar fundamento.
+
+Tranca-Rua das Almas: William aprovou montar assim para testar o exemplo proposto. Três movimentos, 9 ferramentas cada, escolha de 3 por movimento, TalkBack lê nome e comando, confirma antes de emitir, emissão com tempo e vibração, medição antes e depois, relato em texto.
+- Fechar e Guardar: Porta Fechada, Chave de Ferro, Cadeado nas Costas, Guarda da Casa, Guarda do Corpo, Fechamento de Brecha, Proteção na Rua, Proteção no Sono, Selamento da Porta.
+- Cortar e Descarregar: Corte de Demanda, Quebra de Feitiço, Desmanche de Trabalho Feito, Corte de Laço que Prende, Descarrego do Campo, Encaminhamento do que Não é Dela, Limpeza da Mente, Limpeza do Coração, Queima do Peso.
+- Abrir e Firmar: Rua Aberta, Passo Firme, Caminho de Trabalho, Caminho de Dinheiro, Clareza de Decisão, Força para Sustentar, Volta Protegida, Firmeza do Nome, Ancoragem do Trabalho.
+Exemplo de comando: Tranca-Rua das Almas, fecha a porta de [nome] para toda demanda, inveja e trabalho feito contra ela. O que não é dela não entra, o que é dela fica guardado.
+
+Muse já criou pela caixa um baralho de teste Mesa de Tranca-Rua das Almas com as 27 ferramentas, aguardando Buscar da Muse no aparelho. Isso é só teste; o pedido é a mesa radiônica pronta no app. Não divulgar enquanto experimental e sem promessa médica.
