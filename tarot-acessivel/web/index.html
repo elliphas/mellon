@@ -135,6 +135,7 @@
   fieldset.arte { border: 1px solid color-mix(in srgb, var(--borda) 60%, transparent); border-radius: 0.6rem; margin: 0.8rem 0; padding: 0.4rem 0.8rem 0.6rem; }
   fieldset.arte legend { font-family: var(--letra-titulo); color: var(--borda); padding: 0 0.3rem; }
   /* céu de estrelas (só desenho) */
+  #demo-faixa { position: relative; z-index: 1; padding: 0 16px 8px; border-bottom: 1px solid; }
   #ceu { position: fixed; inset: 0; z-index: 0; pointer-events: none; display: none; }
   body.ceu-estrelas #ceu, body.ceu-paradas #ceu { display: block; }
   #ceu i { position: absolute; width: 2px; height: 2px; border-radius: 50%; background: #fff8e0; opacity: 0.55; }
@@ -192,6 +193,11 @@
   </div>
 </div>
 <div>
+
+<div id="demo-faixa" role="region" aria-label="Demonstração" hidden>
+  <p id="demo-texto">Demonstração: tudo aqui é inventado e nada fica guardado.</p>
+  <button id="demo-sair">Sair da demonstração</button>
+</div>
 
 <!-- ===================== Início ===================== -->
 <section class="tela" id="tela-inicio">
@@ -303,6 +309,7 @@
   <button id="b-remoto" data-icone="cartas">Usar o celular como baralho do computador</button>
   <button data-ir="aj-sistema">Bateria e atualização</button>
   <button data-ir="aj-lab">Experimentos</button>
+  <button id="b-demo">Demonstração: conhecer o Ânima e a loja com dados inventados</button>
   <button id="b-diagnostico" data-icone="livro">Diagnóstico: lista para testar esta versão</button>
   <button id="b-como" data-icone="ajuda">Como usar e créditos</button>
   <button class="voltar">Voltar</button>
@@ -333,7 +340,7 @@
 <!-- ===================== Criar meu servidor ===================== -->
 <section class="tela" id="tela-instalar" hidden>
   <h2 tabindex="-1">Criar meu servidor</h2>
-  <p>O link da mesa, a loja e os assistentes passam a morar numa conta sua, na Cloudflare, no plano grátis. Nada passa por quem fez o Ânima.</p>
+  <p>O link da mesa, a loja e os assistentes passam a morar numa conta sua, na Cloudflare, no plano grátis. Nada passa por servidor de quem fez o Ânima.</p>
   <p id="in-onde"></p>
   <div id="in-agora">
     <div id="in-p-conta" hidden>
@@ -2823,6 +2830,7 @@
 
 <canvas id="tela-desenho" hidden></canvas>
 
+<script src="demonstracao.js"></script>
 <script src="servicos.js"></script>
 <script src="dados.js"></script>
 <script src="runas-dados.js"></script>

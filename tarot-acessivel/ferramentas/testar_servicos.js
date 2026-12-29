@@ -9,7 +9,7 @@ let feitos = 0; const ok = (c, nome, extra) => { assert(c, nome + (extra === und
     // o Android de mentira é o do navegador, mais a marca de que há uma ponte na hora em que servicos.js roda
     const abrir = async (antes, android) => {
       const c = await nav.newContext({ viewport: { width: 400, height: 900 }, locale: 'pt-BR' }), p = await c.newPage(); p.on('pageerror', (e) => erros.push(String(e)));
-      await p.addInitScript(([a, d]) => { if (!localStorage.getItem('teste')) { localStorage.setItem('teste', '1'); Object.entries(a).forEach(([k, v]) => localStorage.setItem(k, v)); } if (d) { let vezes = 0; Object.defineProperty(window, 'Android', { configurable: true, get: () => (++vezes > 3 ? undefined : { pc: d === 'pc' }) }); } }, [antes, android]);
+      await p.addInitScript(([a, d]) => { if (!localStorage.getItem('teste')) { localStorage.setItem('teste', '1'); Object.entries(a).forEach(([k, v]) => localStorage.setItem(k, v)); } if (d) { Object.defineProperty(window, 'Android', { configurable: true, value: { pc: d === 'pc' } }); } }, [antes, android]);
       await p.route('**/servicos.js', async (r) => { const x = await r.fetch(); await r.fulfill({ response: x, body: (await x.text()) + '\n;delete window.Android;' }); });
       await p.goto(url); await p.waitForTimeout(900); await p.evaluate(() => { window.__falas = []; const f = falar; falar = (x, u) => { window.__falas.push(x); f(x, u); }; }); return p;
     };
