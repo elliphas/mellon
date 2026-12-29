@@ -109,7 +109,7 @@ function clBiorritmo(v) {
     partes.push(c.nome + ', ciclo de ' + c.dias + ' dias, ' + c.tema + ': ' + clPorCento(pct) + ', ' + nivel + (Math.cos(ang) >= 0 ? ' e subindo' : ' e descendo') +
       (crit ? '. Dia crítico: o ciclo está cruzando o zero.' : '.'));
   });
-  partes.push('Positivo é a fase de alta, negativo a de baixa. Biorritmo é um jogo popular e não tem comprovação científica: use como curiosidade.');
+  partes.push('Positivo é a fase de alta, negativo a de baixa. Biorritmo é uma brincadeira popular e não tem comprovação científica: use como curiosidade.');
   return { titulo: 'Biorritmo', partes };
 }
 
@@ -275,7 +275,7 @@ const CL_MODOS = [
   { id: 'runas', nome: 'Oráculo do nome, em runas', desc: 'Cada letra do nome vira uma runa do Elder Futhark, com o significado das runas do primeiro nome.',
     campos: ['nome'], rotulos: { nome: 'Nome' }, botao: 'Ler o nome', calc: clNomeRunas },
   { id: 'dados', nome: 'Dados oraculares', desc: 'Três dados: um planeta, um signo e uma casa, para refletir sobre uma pergunta.',
-    campos: [], botao: 'Jogar os dados', calc: clDados },
+    campos: [], botao: 'Lançar os dados', calc: clDados },
   { id: 'sonhos', nome: 'Dicionário de sonhos', desc: 'Significado simbólico de um elemento do sonho. Sem número da sorte e sem palpite de aposta.',
     campos: ['busca'], botao: 'Procurar', calc: clSonhos }
 ];

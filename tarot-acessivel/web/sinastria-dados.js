@@ -60,7 +60,7 @@ const SND_SATURNO_COM = ['sol', 'lua', 'venus', 'marte', 'asc'];
 const SND_GENERICO = {
   conjuncao: (pa, pb, x, y) => `Contato direto: ${pa} de ${x} e ${pb} de ${y} se misturam. É um ponto de ligação forte, que pode ajudar muito ou pesar, conforme o resto dos mapas.`,
   fluxo: (pa, pb, x, y) => `Contato de fluxo: ${pa} de ${x} e ${pb} de ${y} se entendem com facilidade. Costuma ser um apoio natural, que não exige esforço.`,
-  tensao: (pa, pb, x, y) => `Contato de tensão: ${pa} de ${x} e ${pb} de ${y} puxam para lados diferentes. Costuma gerar atrito e também movimento. Pede conversa e jogo de cintura.`,
+  tensao: (pa, pb, x, y) => `Contato de tensão: ${pa} de ${x} e ${pb} de ${y} puxam para lados diferentes. Costuma gerar atrito e também movimento. Pede conversa e flexibilidade.`,
   oposicao: (pa, pb, x, y) => `Contato de oposição: ${pa} de ${x} e ${pb} de ${y} se olham de frente, como espelho. Atrai e incomoda. Pede equilíbrio entre os dois lados.`
 };
 

@@ -15,7 +15,7 @@ function oracIching() {
   });
   const r = icResultado(linhas);
   const jogadas = linhas.map((l, i) => 'Linha ' + (i + 1) + ': ' + icMoedas(l.caras) + ', soma ' + l.soma + ', ' + icNomeLinha(l.soma) + '.');
-  return { titulo: 'I Ching: hexagrama ' + r.h[0] + ', ' + r.h[3], partes: r.partes.concat('Jogadas, de baixo para cima. ' + jogadas.join(' ')) };
+  return { titulo: 'I Ching: hexagrama ' + r.h[0] + ', ' + r.h[3], partes: r.partes.concat('Linhas, de baixo para cima. ' + jogadas.join(' ')) };
 }
 
 // id -> [nome, o que aceita, função]

@@ -5,14 +5,14 @@
 
 // [grupo, [[id, nome, o que faz, nasce desligada]]]
 const CF_GRUPOS = [
-  ['Jogar', [
+  ['Consultar', [
     ['sorteio', 'Sortear cartas', 'Tira cartas de um baralho na conversa, sem gravar.'],
     ['oraculos', 'Outros oráculos', 'I Ching, Ogham, pêndulo, chakras e os outros que não são baralho.'],
     ['calculos', 'Mapa, sinastria e números', 'Mapa astral, sinastria, numerologia e os outros cálculos do app.'],
     ['mesa', 'Link da mesa', 'Cria o link para a pessoa ver as cartas no navegador.'],
     ['fotos', 'Fotos das cartas', 'Mostra na conversa as fotos das cartas, sempre com o nome escrito.'],
-    ['padrao', 'Padrão de jogo', 'Lê e muda o jogo que vale quando você só faz a pergunta.'],
-    ['modelos', 'Modelos de leitura', 'Jogos com nome, como amor ou trabalho, cada um com baralho, tiragem e tom.'],
+    ['padrao', 'Consulta de sempre', 'Lê e muda a consulta que vale quando você só faz a pergunta.'],
+    ['modelos', 'Consultas prontas', 'Consultas com nome, como amor ou trabalho, cada um com baralho, tiragem e tom.'],
     ['esclarecedora', 'Carta esclarecedora', 'Tira mais uma carta ligada a uma que já saiu, na mesma consulta.'],
     ['pergunta', 'Sugerir pergunta melhor', 'Antes de sortear, propõe outra forma de perguntar. Você decide.'],
     ['estudo', 'Modo estudo', 'Treina as cartas com você, sem gravar nada.']
@@ -58,8 +58,8 @@ const CF_GRUPOS = [
   ['Gerir o aplicativo pela conversa', [
     ['guardadas', 'Tiragens guardadas', 'Lê, corrige e apaga tiragens guardadas.'],
     ['gerir_baralhos', 'Baralhos', 'Cria baralho sem fotos, muda nomes e descrições das cartas, apaga carta ou baralho.'],
-    ['gerir_tiragens', 'Minhas tiragens', 'Cria, muda e apaga as suas tiragens, com o papel de cada posição, e joga com elas.'],
-    ['combos', 'Combos', 'Cria, muda e apaga combos, e joga um deles na conversa.'],
+    ['gerir_tiragens', 'Minhas tiragens', 'Cria, muda e apaga as suas tiragens, com o papel de cada posição, e tira cartas com elas.'],
+    ['combos', 'Combos', 'Cria, muda e apaga combos, e faz um deles na conversa.'],
     ['materiais', 'Material em PDF', 'Cria e corrige as páginas do material. O PDF é feito aqui no aparelho.'],
     ['cobrancas', 'Cobranças', 'Vê, cria, cancela e marca como recebida. A chave Pix e o token ficam aqui no aparelho.'],
     ['ajustes', 'Ajustes', 'Lê e muda aparência, sons, gestos e outros ajustes. Senhas e chaves ficam de fora.'],

@@ -285,7 +285,7 @@ async function muEspera() {
   const pedidos = []; for (const x of (la.pedidos || []).sort((a, b) => a.quando - b.quando)) { const p = await abrir(x); if (!p) continue; pedidos.push(x); f.push(p.frase); }
   const revisoes = []; for (const [id, e] of Object.entries(muCfg().env)) { const q = consultas.find((y) => y.id === id), r = q && (await muPedir('GET', '/api/consulta/' + id)).revisao; if (!r || r.quando === e.vista) continue; const a = r.cif ? await abrir(r) : null; if (!a) continue; revisoes.push({ q, r: Object.assign(a, { quando: r.quando }) }); f.push('Pôr a revisão na consulta de ' + csNomeDe(q) + ', ' + csData(q.data) + '.'); }
   const mem = await muMemNova(k); mem.forEach((x) => f.push({ agenda: 'Agenda', diario: 'Diário pessoal', significados: 'Significado de carta', modelos: 'Modelo de leitura' }[x.col] + ': ' + (x.apagado ? 'apagar um registro.' : (x.v.texto || x.v.nome || 'um registro').slice(0, 100) + (x.v.consulente ? ', ' + x.v.consulente : '') + '.')));
-  const lp = (await muPedir('GET', '/api/padrao')).padrao, foi = muCfg().padrao, padrao = lp && (!foi || foi.quando !== lp.quando) ? lp : null; if (padrao) f.push('Mudar o seu padrão de jogo. Ele é um só: vale também no Claude.');
+  const lp = (await muPedir('GET', '/api/padrao')).padrao, foi = muCfg().padrao, padrao = lp && (!foi || foi.quando !== lp.quando) ? lp : null; if (padrao) f.push('Mudar a sua consulta de sempre. Ela é uma só: vale também no Claude.');
   return { f, novas, caixa, pedidos, revisoes, mem, padrao };
 }
 function muDizer(t) { muMudar((c) => { c.resultado = fcHora(Date.now()) + ': ' + t; }); falar(t, true); if (telaAtual === 'muse') muDesenhar(); }

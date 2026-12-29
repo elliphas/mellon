@@ -132,7 +132,7 @@ function lpGuardarTiragens(l) {
 async function lpJogar(p, q, nota) {
   const jogos = lpJogos(p), l = jogos.map(lpJogo), ruim = l.find((x) => x.erro); if (ruim) throw new Error(ruim.erro);
   const c = await ljGarantirConsulta(p, q, nota), f = csConsulente(c.consulenteId) || { id: '', nome: '' };
-  if (csItensDe(c).some((x) => x.k === 'leitura')) { await ljAtualizar(); throw new Error('Este pedido já tem cartas. Para jogar outra vez, abra a consulta, em Mais opções.'); }
+  if (csItensDe(c).some((x) => x.k === 'leitura')) { await ljAtualizar(); throw new Error('Este pedido já tem cartas. Para tirar outra vez, abra a consulta, em Mais opções.'); }
   const t = jogos.map((j, k) => Object.assign(lpSortear(j, l[k], c, f), { data: Date.now() + k }));
   lpGuardarTiragens(t); if (!c.oraculos.includes('cartas')) c.oraculos.push('cartas'); csSalvarQ();
   await ljAtualizar(); if (telaAtual !== 'loja-pedido' || lj.pedido !== p.id) return;
@@ -196,10 +196,10 @@ async function lpTela(p, q, nota) {
   // cartas
   const jogos = aberto && !tem && !outro && !lpQual(p.servico) ? lpJogos(p).map(lpJogo) : [], ruim = jogos.find((j) => j.erro);
   ljPor('lq-jogar', !pode ? [] : [
-    outro && aberto && !tem && ljP('Este serviço usa ' + csNomeOraculo(o) + '. Jogue na consulta: o que sair fica guardado lá.'), outro && aberto && consulta('principal'),
-    ruim && ljP(ruim.erro + ' Mude em Consultar, Consultas prontas, ou jogue na consulta, em Mais opções.'),
-    jogos.length && !ruim && ljP('O seu padrão: ' + jogos.map((j) => j.nome).join(' e ') + '.'),
-    jogos.length && !ruim && ljBotao('Jogar o padrão', () => lpJogar(p, q, nota), 'principal')]);
+    outro && aberto && !tem && ljP('Este serviço usa ' + csNomeOraculo(o) + '. Tire na consulta: o que sair fica guardado lá.'), outro && aberto && consulta('principal'),
+    ruim && ljP(ruim.erro + ' Mude em Consultar, Consultas prontas, ou tire na consulta, em Mais opções.'),
+    jogos.length && !ruim && ljP('A sua consulta de sempre: ' + jogos.map((j) => j.nome).join(' e ') + '.'),
+    jogos.length && !ruim && ljBotao('Tirar a consulta de sempre', () => lpJogar(p, q, nota), 'principal')]);
   // mapa e cálculos
   let caixa = null, mostra = null, figura = null;
   if (x && !x.erro && !foi) {

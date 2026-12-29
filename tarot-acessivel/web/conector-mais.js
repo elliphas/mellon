@@ -96,7 +96,7 @@ const MM_MANDAR = 'anima.conectorMemoria';
 const MM_COLECOES = { agenda: true, diario: true, significados: false, modelos: false }; // true: vai cifrada
 const mmTudo = () => { const t = guardado(MM_CHAVE, {}); Object.keys(MM_COLECOES).forEach((c) => { t[c] = t[c] || {}; }); return t; };
 const mmVai = () => !!(!cnCel() && fcCofre() && guardado(MM_MANDAR, false));
-const mmVaiOuPadrao = (feito) => feito.startsWith('Padrão') || mmVai();
+const mmVaiOuPadrao = (feito) => feito.startsWith(PJ_SEMPRE) || mmVai();
 /** Agenda e diário são do perfil que os escreveu; os que vieram do Claude sem dono aparecem em todos. */
 const mmDaqui = (r) => !r.v || !r.v.perfil || r.v.perfil === perfilId;
 const mmLista = (col) => Object.entries(mmTudo()[col]).filter(([, r]) => !r.apagado && mmDaqui(r)).map(([id, r]) => Object.assign({}, r.v, { id }));
@@ -328,17 +328,23 @@ $('bd-significados').onclick = () => { sgBaralho = baralhoAberto; sgCarta = ''; 
 // ---------------------------------------------------------------- modelos de leitura (a tela de edição é a do padrão de jogo)
 function mdDesenhar() {
   const l = mmLista('modelos').sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')), ul = $('md-lista');
+  const marcada = l.find((m) => m.id === pjMarcada()), resumo = (m) => jogo(m.principal) + (m.apoio ? '; apoio: ' + jogo(m.apoio) : ''), por = (t, id) => { const li = document.createElement('li'); li.appendChild(botaoEl(t, () => { pjModelo = id; ir('padrao-jogo'); })); ul.appendChild(li); };
   $('md-vazio').hidden = l.length > 0; $('md-onde').textContent = mmOnde(); ul.innerHTML = '';
   const jogo = (j) => { const b = acharBaralho(j.baralho), t = TIRAGENS.find((x) => x.id === j.tiragem); return (b ? b.nome : 'baralho que não está aqui') + ', ' + (t ? t.nome : csPlural(j.quantidade, 'carta', 'cartas')); };
-  l.forEach((m) => { const li = document.createElement('li'); li.appendChild(botaoEl(m.nome + ': ' + jogo(m.principal) + (m.apoio ? '; apoio: ' + jogo(m.apoio) : ''), () => { pjModelo = m.id; ir('padrao-jogo'); })); ul.appendChild(li); });
+  // a de sempre vem primeiro: é uma das prontas, ou uma só dela
+  if (marcada) por(marcada.nome + ', a de sempre: ' + resumo(marcada), marcada.id); else por('A de sempre: ' + resumo(pjLer()), null);
+  l.filter((m) => m !== marcada).forEach((m) => por(m.nome + ': ' + resumo(m), m.id));
 }
-PREPARAR['modelos-jogo'] = () => mmAbrir('modelos-jogo', mdDesenhar);
+PREPARAR['modelos-jogo'] = async () => {
+  mmAbrir('modelos-jogo', mdDesenhar);
+  try { if (await pjSincronizar() === 'veio' && telaAtual === 'modelos-jogo') { mdDesenhar(); falar('A consulta de sempre mudou na conversa. Já está aqui.'); } } catch (e) { /* sem internet: fica a daqui */ }
+};
 $('b-modelos').onclick = () => ir('modelos-jogo');
 $('md-novo').onclick = () => { pjModelo = ''; ir('padrao-jogo'); };
 async function mdSalvar(principal, apoio, estilo) {
   const nome = $('pj-nome').value.trim(), id = cofreNormal(nome).replace(/ /g, '-').slice(0, 60);
-  if (!id) { falar('Escreva o nome do modelo.', true); $('pj-nome').focus(); return false; }
-  if (id !== pjModelo && mmPegar('modelos', id) && !(await perguntar('Já existe um modelo com esse nome. Trocar por este?', { sim: 'Trocar' }))) return false;
+  if (!id) { falar('Escreva o nome da consulta.', true); $('pj-nome').focus(); return false; }
+  if (id !== pjModelo && mmPegar('modelos', id) && !(await perguntar('Já existe uma consulta pronta com esse nome. Trocar por esta?', { sim: 'Trocar' }))) return false;
   if (pjModelo && pjModelo !== id) mmGravar('modelos', pjModelo, null);
   mmGravar('modelos', id, { nome, principal, apoio, estilo });
   pjModelo = id; pjMostrar();
@@ -346,8 +352,8 @@ async function mdSalvar(principal, apoio, estilo) {
 }
 $('pj-apagar').onclick = async () => {
   const m = pjModelo && mmPegar('modelos', pjModelo);
-  if (!m || !(await perguntar('Apagar o modelo ' + m.nome + '?', { sim: 'Apagar' }))) return;
-  mmGravar('modelos', pjModelo, null); falar('Modelo apagado.'); voltar();
+  if (!m || !(await perguntar('Apagar ' + m.nome + '?' + (pjMarcada() === pjModelo ? ' A consulta de sempre continua valendo, sem nome.' : ''), { sim: 'Apagar' }))) return;
+  mmGravar('modelos', pjModelo, null); falar('Consulta pronta apagada.'); voltar();
 };
 
 // ---------------------------------------------------------------- recado pronto, na consulta
@@ -387,7 +393,7 @@ const clLigado = () => !!(cnCel() || fcCofre() || Object.keys(cnEnviadas()).leng
 const prepararClaudeAntesMais = PREPARAR.claude;
 PREPARAR.claude = () => { prepararClaudeAntesMais(); $('cl-estado').textContent = clLigado() ? 'Ligado.' + (cnCel() ? ' Usa o conector do celular.' : '') : 'Desligado: nada foi para o Claude ainda. Para começar, crie a senha e copie o endereço em Ligação.'; };
 const prepararConfigAntesMais = PREPARAR.config;
-PREPARAR.config = () => { if (prepararConfigAntesMais) prepararConfigAntesMais(); $('b-modelos').hidden = !fnLigada('modelos'); $('b-claude').textContent = 'Claude: ' + (clLigado() ? 'ligado' : 'desligado'); $('b-muse').textContent = 'Muse: ' + (muAtiva() ? 'ligada' : 'desligada'); };
+PREPARAR.config = () => { if (prepararConfigAntesMais) prepararConfigAntesMais(); $('b-claude').textContent = 'Claude: ' + (clLigado() ? 'ligado' : 'desligado'); $('b-muse').textContent = 'Muse: ' + (muAtiva() ? 'ligada' : 'desligada'); };
 $('b-claude').onclick = () => ir('claude'); $('b-claude-funcoes').onclick = () => ir('aj-conector');
 $('cl-abrir').onclick = () => lpAbrirClaude();
 

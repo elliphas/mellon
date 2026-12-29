@@ -42,7 +42,7 @@ const TZ_SIGNOS = [
   ['Lamat', 'estrela, abundância, harmonia'],
   ['Muluc', 'água, oferenda, emoção, purificação'],
   ['Oc', 'cão, lealdade, guia, caminho'],
-  ['Chuen', 'macaco tecelão, arte, criatividade, jogo'],
+  ['Chuen', 'macaco tecelão, arte, criatividade, brincadeira'],
   ['Eb', 'estrada, escada, destino, esforço de cada passo'],
   ['Ben', 'junco, crescimento, autoridade, lar'],
   ['Ix', 'jaguar, magia, terra, força silenciosa'],

@@ -1,4 +1,4 @@
-// Teste das fichas, consultas, cálculos e padrão de jogo no conector do Claude: node tarot-acessivel/ferramentas/testar_conector_fichas.js [captura.jpg]
+// Teste das fichas, consultas, cálculos e consulta de sempre no conector do Claude: node tarot-acessivel/ferramentas/testar_conector_fichas.js [captura.jpg]
 // Roda conector/conector.js no Node, com um armazenamento de mentira, e o app no Chromium pelos botões da tela.
 // Não substitui o teste na Cloudflare nem no aparelho.
 const fs = require('fs'), os = require('os'), path = require('path'), http = require('http'), assert = require('assert');
@@ -234,13 +234,13 @@ class Guarda {
 
     // ---- padrão de jogo
     ok((await mcp('ler_padrao')).definido === false, 'sem padrão, o Claude sabe que não há');
-    await tela('config'); await p.click('#b-padrao-jogo'); await p.waitForTimeout(400);
+    await tela('modelos-jogo'); await p.click('#md-lista button'); await p.waitForTimeout(400);
     await p.selectOption('#pj-baralho', 'lenormand'); await p.selectOption('#pj-tiragem', ''); await p.fill('#pj-qtd', '40');
     await fala(/vai de 1 a 36/, () => p.click('#pj-salvar'));
     await p.fill('#pj-qtd', '10'); await p.click('#pj-apoio');
     await p.selectOption('#pja-baralho', 'bmeu'); await p.selectOption('#pja-tiragem', 'cinco'); await p.fill('#pj-estilo', 'direta');
     await p.evaluate(() => cnTirarBaralho('bmeu'));
-    await fala(/Pronto\. O padrão já pode ser jogado/, async () => { await p.click('#pj-salvar'); await p.click('#dlg-sim'); });
+    await fala(/Pronto\. A consulta de sempre já vale/, async () => { await p.click('#pj-salvar'); await p.click('#dlg-sim'); });
     if (process.argv[3]) await p.screenshot({ path: process.argv[3], type: 'jpeg', quality: 70, fullPage: true });
     const pd = await mcp('ler_padrao');
     ok(pd.principal.baralho === 'lenormand' && pd.principal.quantidade === 10 && pd.apoio.nome_baralho === 'Baralho Inventado' && pd.apoio.tiragem === 'cinco' && pd.estilo === 'direta', 'o padrão salvo no app chega ao conector, com o baralho próprio');
@@ -250,7 +250,7 @@ class Guarda {
     ok(/de 1 a 36/.test((await mcp('mudar_padrao', { principal: { quantidade: 50 } })).erro) && (await mcp('ler_padrao')).principal.quantidade === 10, 'padrão que não dá para jogar é recusado');
     const mp = await mcp('mudar_padrao', { principal: { quantidade: 7 }, sem_apoio: true });
     ok(mp.principal.baralho === 'lenormand' && mp.principal.quantidade === 7 && mp.apoio === 'sem apoio' && mp.estilo === 'direta', 'mudar pela conversa troca só o que foi dito');
-    await tela('inicio'); await fala(/O padrão mudou na conversa/, () => tela('padrao-jogo'));
+    await tela('inicio'); await fala(/A consulta de sempre mudou na conversa/, () => tela('padrao-jogo'));
     ok(await p.evaluate(() => $('pj-qtd').value === '7' && !$('pj-apoio').checked && $('pj-apoio-caixa').hidden), 'a mudança volta para o app');
 
     // ---- escolhas

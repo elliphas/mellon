@@ -420,6 +420,7 @@ $('cn-sem-claude').onchange = async () => {
 // ---------------------------------------------------------------- o padrão de jogo
 // Um só, para todos os perfis: {principal, apoio, estilo, quando (a versão do servidor), sujo (mudou aqui e ainda não foi)}. Vai na cópia.
 const PJ_CHAVE = 'tarot.padraoJogo';
+const PJ_SEMPRE = 'Consulta de sempre';
 const pjLer = () => guardado(PJ_CHAVE, null) || { principal: { baralho: 'rws', tiragem: 'tres', quantidade: 0, invertidas: false }, apoio: null, estilo: '', quando: 0 };
 /** Troca com o conector: o que mudou aqui vai; senão, o que mudou na conversa vem. Devolve 'foi', 'veio' ou ''. */
 async function pjSincronizar() {
@@ -444,25 +445,40 @@ function pjListas(pre, j) {
   $(pre + '-qtd').value = j.quantidade || 3; $(pre + '-invertidas').checked = !!j.invertidas;
   $(pre + '-qtd-caixa').hidden = !!t.value;
 }
+/** O id da consulta pronta marcada como a de sempre, ou ''. Se a de sempre mudou por outro lado (Claude, Muse, cópia), a marca não vale mais. */
+const PJ_QUAL = 'tarot.padraoQual';
+const pjMarcada = () => { const id = guardado(PJ_QUAL, ''); return id && pjIgual(mmPegar('modelos', id)) ? id : ''; };
+function pjIgual(m) {
+  const um = (j) => (j ? [j.baralho, j.tiragem || '', j.tiragem ? 0 : Number(j.quantidade) || 0, !!j.invertidas] : null), tudo = (x) => JSON.stringify([um(x.principal), um(x.apoio), (x.estilo || '').trim()]);
+  return !!m && tudo(m) === tudo(pjLer());
+}
+/** Guarda a de sempre e manda ao conector. Sem internet, fica marcada para a próxima vez, e avisa. */
+async function pjGravar(principal, apoio, estilo, qual) {
+  guardar(PJ_QUAL, qual || '');
+  guardar(PJ_CHAVE, { principal, apoio: apoio || null, estilo: estilo || '', quando: pjLer().quando, sujo: true });
+  pjMostrar();
+  try { await pjSincronizar(); } catch (e) { falar('Guardei aqui, mas não consegui mandar ao conector: ' + fcErro(e) + '. Vou tentar de novo quando esta tela abrir.', true); return false; }
+  if (telaAtual === 'padrao-jogo') pjMostrar();
+  return true;
+}
 let pjModelo = null; // null: o padrão; '' : modelo novo; id: o modelo que está na tela
 function pjMostrar() {
   const m = pjModelo ? mmPegar('modelos', pjModelo) : null, p = pjModelo === null ? pjLer() : m || { principal: { baralho: 'rws', tiragem: 'tres', quantidade: 0 }, apoio: null, estilo: '' };
-  $('pj-titulo').textContent = pjModelo === null ? 'Padrão de jogo no Claude' : m ? 'Modelo ' + m.nome : 'Novo modelo de leitura';
+  $('pj-titulo').textContent = pjModelo === null ? 'A consulta de sempre' : m ? m.nome : 'Nova consulta pronta';
   $('pj-ajuda').hidden = pjModelo !== null; $('pj-nome-caixa').hidden = pjModelo === null;
   $('pj-nome').value = m ? m.nome : '';
-  $('pj-salvar').textContent = pjModelo === null ? 'Salvar o padrão' : 'Salvar o modelo';
-  $('pj-apagar').hidden = !m;
+  $('pj-salvar').textContent = pjModelo === null ? 'Salvar a consulta de sempre' : 'Salvar';
+  $('pj-apagar').hidden = !m; $('pj-sempre').hidden = !m || pjMarcada() === pjModelo;
   pjListas('pj', p.principal); pjListas('pja', p.apoio || { baralho: 'rws', tiragem: '', quantidade: 3 });
   $('pj-apoio').checked = !!p.apoio; $('pj-apoio-caixa').hidden = !p.apoio;
   $('pj-estilo').value = p.estilo || '';
-  $('pj-estado').textContent = cnCel() ? 'Este computador usa o conector do celular. No Claude, vale o que está no celular; o que mudar aqui fica só aqui.' : pjModelo !== null ? 'Na conversa, peça a leitura com o nome do modelo.' : p.sujo ? 'Mudou aqui e ainda não foi para o conector.' : p.quando ? 'O conector está com este padrão.' : 'O conector ainda não tem um padrão seu. Sem ele, valem três cartas do tarot, sem apoio.';
+  $('pj-estado').textContent = m && pjMarcada() === pjModelo ? 'Esta é a sua consulta de sempre. O que você mudar aqui muda a de sempre também.' : cnCel() ? 'Este computador usa o conector do celular. No Claude, vale o que está no celular; o que mudar aqui fica só aqui.' : pjModelo !== null ? 'Na conversa, peça a consulta pelo nome dela.' : p.sujo ? 'Mudou aqui e ainda não foi para o conector.' : p.quando ? 'O conector está com ela.' : 'O conector ainda não tem a sua. Sem ele, valem três cartas do tarot, sem apoio.';
 }
 PREPARAR['padrao-jogo'] = async () => {
   pjMostrar();
   if (pjModelo !== null) return;
-  try { if (await pjSincronizar() === 'veio' && telaAtual === 'padrao-jogo') { pjMostrar(); falar('O padrão mudou na conversa com o Claude. Já está aqui.'); } } catch (e) { /* sem internet: fica o daqui */ }
+  try { if (await pjSincronizar() === 'veio' && telaAtual === 'padrao-jogo') { pjMostrar(); falar('A consulta de sempre mudou na conversa com o Claude. Já está aqui.'); } } catch (e) { /* sem internet: fica o daqui */ }
 };
-$('b-padrao-jogo').onclick = () => { pjModelo = null; ir('padrao-jogo'); };
 ['pj', 'pja'].forEach((pre) => { $(pre + '-tiragem').onchange = () => { $(pre + '-qtd-caixa').hidden = !!$(pre + '-tiragem').value; }; });
 $('pj-apoio').onchange = () => { $('pj-apoio-caixa').hidden = !$('pj-apoio').checked; };
 /** Lê um jogo da tela; null se não dá para jogar (já avisou). */
@@ -480,22 +496,30 @@ $('pj-salvar').onclick = async () => {
   if (cnMandandoBaralho) { falar('Ainda estou mandando um baralho. Espere terminar.', true); return; }
   const principal = pjDaTela('pj'), apoio = principal && $('pj-apoio').checked ? pjDaTela('pja') : null;
   if (!principal || ($('pj-apoio').checked && !apoio)) return;
-  if (pjModelo !== null) { if (await mdSalvar(principal, apoio, $('pj-estilo').value.trim())) await pjFaltam(principal, apoio, 'Modelo salvo'); return; }
-  guardar(PJ_CHAVE, { principal, apoio, estilo: $('pj-estilo').value.trim(), quando: pjLer().quando, sujo: true });
-  pjMostrar();
-  try { await pjSincronizar(); } catch (e) { falar('Guardei aqui, mas não consegui mandar ao conector: ' + fcErro(e) + '. Vou tentar de novo quando esta tela abrir.', true); return; }
-  if (telaAtual === 'padrao-jogo') pjMostrar();
-  await pjFaltam(principal, apoio, 'Padrão salvo');
+  const estilo = $('pj-estilo').value.trim();
+  if (pjModelo !== null) { const era = !!pjModelo && pjMarcada() === pjModelo; if (await mdSalvar(principal, apoio, estilo) && (!era || await pjGravar(principal, apoio, estilo, pjModelo))) await pjFaltam(principal, apoio, era ? 'Consulta de sempre salva' : 'Consulta pronta salva'); return; }
+  if (await pjGravar(principal, apoio, estilo)) await pjFaltam(principal, apoio, 'Consulta de sempre salva');
 };
-/** Baralho próprio só joga no Claude se já tiver sido mandado: oferece mandar. */
+/** Marca a consulta pronta que está na tela como a de sempre. A de sempre anterior, se só existia ali, vira uma consulta pronta: nada se perde. */
+$('pj-sempre').onclick = async () => {
+  const m = pjModelo && mmPegar('modelos', pjModelo); if (!m) return;
+  let fica = '';
+  if (guardado(PJ_CHAVE, null) && !pjMarcada() && !mmLista('modelos').some(pjIgual)) {
+    const { principal, apoio, estilo } = pjLer(); let n = 1; while (mmPegar('modelos', 'de-sempre-anterior' + (n > 1 ? '-' + n : ''))) n++;
+    fica = 'De sempre anterior' + (n > 1 ? ' ' + n : ''); mmGravar('modelos', 'de-sempre-anterior' + (n > 1 ? '-' + n : ''), { nome: fica, principal, apoio, estilo });
+  }
+  const foi = await pjGravar(m.principal, m.apoio, m.estilo, pjModelo); $('pj-titulo').focus();
+  if (foi) falar(m.nome + ' agora é a consulta de sempre.' + (fica ? ' A que valia antes ficou na lista, como ' + fica + '.' : ''), true);
+};
+/** Baralho próprio só vale no Claude se já tiver sido mandado: oferece mandar. */
 async function pjFaltam(principal, apoio, feito) {
   if (cnCel()) { falar(feito + ' neste computador. No Claude, vale o que está no celular.', true); return; }
   const faltam = Array.from(new Set([principal, apoio].filter(Boolean).map((j) => j.baralho))).map(acharBaralho).filter((b) => b && !b.embutido && !cnBaralhos()[b.id]);
   if (!faltam.length) { falar(feito + (mmVaiOuPadrao(feito) ? ', aqui e no conector.' : ' neste aparelho. Para o Claude ver, ligue o envio em Perfil e ajustes, Assistentes, Claude.'), true); return; }
-  if (!(await perguntar(feito + '. ' + faltam.map((b) => b.nome).join(' e ') + ' ainda não está no Claude, e sem isso não dá para jogar com ele lá. Mandar nomes, descrições e fotos das cartas agora?', { sim: 'Mandar' }))) return;
+  if (!(await perguntar(feito + '. ' + faltam.map((b) => b.nome).join(' e ') + ' ainda não está no Claude, e sem isso não dá para usar as cartas dele lá. Mandar nomes, descrições e fotos das cartas agora?', { sim: 'Mandar' }))) return;
   cnMandandoBaralho = true;
   falar('Mandando o baralho. Deixe o app aberto até eu avisar.', true);
-  try { for (const b of faltam) await cnMandarBaralho(b); falar(feito.startsWith('Padrão') ? 'Pronto. O padrão já pode ser jogado no Claude.' : 'Pronto. O baralho está no Claude.', true); }
+  try { for (const b of faltam) await cnMandarBaralho(b); falar(feito.startsWith(PJ_SEMPRE) ? 'Pronto. A consulta de sempre já vale no Claude.' : 'Pronto. O baralho está no Claude.', true); }
   catch (e) { falar('Não consegui mandar tudo: ' + fcErro(e) + '. Abra o baralho e toque em Deixar disponível no Claude para continuar.', true); }
   finally { cnMandandoBaralho = false; }
 }

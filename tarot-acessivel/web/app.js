@@ -532,7 +532,7 @@ PREPARAR.inicio = () => {
   $('inicio-baralho').textContent = 'Baralho em uso: ' + (b ? b.nome : '—') + '.';
   const andamento = leitura && !leitura.guardadaSo && leitura.cartas.some(Boolean);
   $('b-continuar').hidden = !andamento;
-  if (andamento) $('b-continuar').textContent = 'Voltar para a tiragem em andamento: ' + leitura.tiragem.nome + (leitura.cliente ? ', ' + leitura.cliente : '');
+  if (andamento) $('b-continuar').textContent = 'Continuar a tiragem: ' + leitura.tiragem.nome + (leitura.cliente ? ', ' + leitura.cliente : '');
 };
 $('b-nova').onclick = () => ir('escolha');
 $('b-continuar').onclick = () => { abrirMesa(leitura, false); };

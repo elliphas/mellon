@@ -424,8 +424,9 @@
     '<p class="ajuda" id="mr-liga-d">Mesas com cartas, lidas pelo movimento da mão, com o giroscópio do celular, ou do dedo na tela. As mesas entram na cópia de segurança; os atendimentos e as fotos das pessoas, não. Pode sair numa versão futura.</p>' +
     '<button id="mr-abrir" hidden>Abrir as mesas radiônicas</button>';
   $('lab-lista').after(caixa);
-  const aplicar = () => { $('mr-liga').checked = g.ligada; $('mr-abrir').hidden = !g.ligada; if (g.ligada) montarTela(); else { parar(); const t = $('tela-mesa-rad'); if (t) t.remove(); delete PREPARAR['mesa-rad']; if (window.MesaRadMotor.aoDesligar) window.MesaRadMotor.aoDesligar(); } };
-  $('mr-liga').onchange = () => { g.ligada = $('mr-liga').checked; const foi = gravar(); aplicar(); if (foi) falar('Mesas radiônicas, ' + (g.ligada ? 'ligadas. O botão para abrir está logo abaixo.' : 'desligadas.')); };
+  const bc = document.createElement('button'); bc.id = 'ct-mesas-rad'; bc.dataset.icone = 'mesa'; bc.hidden = true; bc.textContent = 'Mesas radiônicas: experimental'; bc.onclick = () => ir('mr-mesas'); $('b-combo').after(bc); // em Consultar
+  const aplicar = () => { $('mr-liga').checked = g.ligada; $('mr-abrir').hidden = bc.hidden = !g.ligada; if (g.ligada) montarTela(); else { parar(); const t = $('tela-mesa-rad'); if (t) t.remove(); delete PREPARAR['mesa-rad']; if (window.MesaRadMotor.aoDesligar) window.MesaRadMotor.aoDesligar(); } };
+  $('mr-liga').onchange = () => { g.ligada = $('mr-liga').checked; const foi = gravar(); aplicar(); if (foi) falar('Mesas radiônicas, ' + (g.ligada ? 'ligadas. O botão para abrir está logo abaixo e em Consultar.' : 'desligadas.')); };
   $('mr-abrir').onclick = () => ir('mr-mesas');
   aplicar();
 })();

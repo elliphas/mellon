@@ -48,7 +48,7 @@ function cbNome(nome) {
   partes.push('O ' + red + ' corresponde a ' + s[0] + ', ' + s[1] + '. ' + s[4]);
   const cam = CB_CAMINHOS.filter((c) => c[2] === total);
   if (cam.length) partes.push('O valor ' + total + ' é o da letra ' + cam[0][1] + ', carta ' + cbNomeArc(cam[0]) + '.');
-  partes.push('As letras latinas foram trocadas pelas hebraicas de som parecido: A é Aleph, B é Beth, C e K são Kaph, D é Daleth, E é Heh, G é Gimel, H é Cheth, I e J e Y são Yod, L é Lamed, M é Mem, N é Nun, O é Ayin, P e F são Peh, Q é Qoph, R é Resh, S e X são Samekh, T é Teth, U e V e W são Vav, Z é Zayin. É uma convenção minha, existem outras. É um jogo de reflexão, não uma previsão.');
+  partes.push('As letras latinas foram trocadas pelas hebraicas de som parecido: A é Aleph, B é Beth, C e K são Kaph, D é Daleth, E é Heh, G é Gimel, H é Cheth, I e J e Y são Yod, L é Lamed, M é Mem, N é Nun, O é Ayin, P e F são Peh, Q é Qoph, R é Resh, S e X são Samekh, T é Teth, U e V e W são Vav, Z é Zayin. É uma convenção minha, existem outras. É uma consulta de reflexão, não uma previsão.');
   return { titulo: 'Numerologia cabalística', partes };
 }
 

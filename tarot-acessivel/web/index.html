@@ -200,12 +200,11 @@
     <h1 tabindex="-1">Ânima</h1>
   </div>
   <p id="inicio-boas-vindas" class="boas-vindas"></p>
-  <button class="principal" id="b-consultar" data-icone="mesa">Consultar</button>
-  <button id="b-combo" data-icone="cartas" hidden>Combo completo</button>
+  <button id="b-consulta-aberta" data-icone="mesa" hidden>Continuar a consulta</button>
+  <button id="b-continuar" data-icone="mesa" hidden>Continuar a tiragem</button>
   <button id="b-agenda-hoje" data-icone="livro" hidden>Agenda</button>
+  <button class="principal" id="b-consultar" data-icone="mesa">Consultar</button>
   <button id="b-repetir" data-icone="cartas" hidden>Repetir</button>
-  <button id="b-continuar" data-icone="mesa" hidden>Voltar ao oráculo em andamento</button>
-  <button id="b-consulta-aberta" data-icone="mesa" hidden>Voltar para a consulta em andamento</button>
   <button id="b-consulentes" data-icone="perfil">Consulentes</button>
   <button id="b-inicio-baralhos" data-icone="baralho">Baralhos</button>
   <button id="b-inicio-loja" data-icone="link">Loja</button>
@@ -213,9 +212,19 @@
   <button id="b-nova" hidden>Cartas</button>
 </section>
 
+<!-- ===================== Consultar ===================== -->
+<section class="tela" id="tela-consultar" hidden>
+  <h2 tabindex="-1">Consultar</h2>
+  <button class="principal" id="cnv-jogar-agora" data-icone="cartas">Consulta rápida: sem ficha, e o que sair fica em Para mim</button>
+  <button id="ct-ficha" data-icone="perfil">Consulta com ficha: para uma pessoa, com um ou mais oráculos</button>
+  <button id="b-combo" data-icone="cartas" hidden>Combo completo: vários oráculos de uma vez</button>
+  <button id="b-modelos" data-icone="livro">Consultas prontas: baralho, tiragem e tom já escolhidos</button>
+  <button class="voltar">Voltar</button>
+</section>
+
 <!-- ===================== Um oráculo agora ===================== -->
 <section class="tela" id="tela-catalogo" hidden>
-  <h2 tabindex="-1">Jogar agora</h2>
+  <h2 tabindex="-1">Consulta rápida</h2>
   <p class="ajuda">Escolha um oráculo. O resultado fica guardado sozinho em Para mim.</p>
   <button id="b-ver-eu" data-icone="livro">Ver Para mim</button>
   <h3>Cartas e baralhos</h3>
@@ -231,7 +240,7 @@
   <h3>Tradições e outros oráculos</h3>
   <button id="b-cabala" data-icone="livro">Cabala</button>
   <button id="b-mais" data-icone="cartas">Mais oráculos</button>
-  <p class="ajuda">9 outros jogos de reflexão: rápidos, chakras, animais de poder, afirmações, pedras, palavras e mais.</p>
+  <p class="ajuda">9 outros oráculos para refletir: rápidos, chakras, animais de poder, afirmações, pedras, palavras e mais.</p>
   <button class="voltar">Voltar</button>
 </section>
 
@@ -244,8 +253,6 @@
   <button id="b-claude" data-icone="link">Claude</button>
   <button id="b-muse" data-icone="link">Muse</button>
   <h3>Mais</h3>
-  <button id="b-padrao-jogo" data-icone="cartas">Padrão de jogo</button>
-  <button id="b-modelos" data-icone="cartas">Modelos de leitura</button>
   <button id="b-remoto" data-icone="cartas">Usar o celular como baralho do computador</button>
   <button id="b-diagnostico" data-icone="livro">Diagnóstico: lista para testar esta versão</button>
   <button id="b-como" data-icone="ajuda">Como usar e créditos</button>
@@ -694,10 +701,10 @@
 
 <!-- ===================== Padrão de jogo no Claude ===================== -->
 <section class="tela" id="tela-padrao-jogo" hidden>
-  <h2 tabindex="-1" id="pj-titulo">Padrão de jogo no Claude</h2>
-  <p class="ajuda" id="pj-ajuda">O jogo que vale quando você só faz a pergunta na conversa. O que você disser lá troca só aquela vez. Também dá para mudar o padrão pela conversa, e ele aparece aqui.</p>
+  <h2 tabindex="-1" id="pj-titulo">A consulta de sempre</h2>
+  <p class="ajuda" id="pj-ajuda">Vale quando você não diz qual quer: nos pedidos de cartas da loja e na conversa com o Claude ou a Muse. O que você disser lá troca só aquela vez. Se mudar pela conversa, muda aqui também.</p>
   <p id="pj-estado"></p>
-  <div id="pj-nome-caixa" hidden><label for="pj-nome">Nome do modelo (por exemplo: amor, trabalho)</label>
+  <div id="pj-nome-caixa" hidden><label for="pj-nome">Nome desta consulta (por exemplo: amor, trabalho)</label>
   <input type="text" id="pj-nome" autocomplete="off" maxlength="60"></div>
   <h3>Tiragem principal</h3>
   <label for="pj-baralho">Baralho da principal</label>
@@ -721,19 +728,20 @@
   <h3>Leitura</h3>
   <label for="pj-estilo">Estilo da leitura (opcional, por exemplo: direta, sem rodeios, carta por carta e um resumo no fim)</label>
   <textarea id="pj-estilo" rows="3" maxlength="2000"></textarea>
-  <button class="principal" id="pj-salvar">Salvar o padrão</button>
-  <button id="pj-apagar" class="perigo" hidden>Apagar este modelo</button>
+  <button class="principal" id="pj-salvar">Salvar a consulta de sempre</button>
+  <button id="pj-sempre" hidden>Usar como a consulta de sempre</button>
+  <button id="pj-apagar" class="perigo" hidden>Apagar esta consulta pronta</button>
   <button class="voltar">Voltar</button>
 </section>
 
 <!-- ===================== Modelos, agenda, diário e significados (1.63) ===================== -->
 <section class="tela" id="tela-modelos-jogo" hidden>
-  <h2 tabindex="-1">Modelos de leitura</h2>
-  <p class="ajuda">Jogos com nome, cada um com o seu baralho, tiragem e tom. No Claude, peça: joga o modelo amor para a pessoa. Não escreva nome de consulente aqui.</p>
+  <h2 tabindex="-1">Consultas prontas</h2>
+  <p class="ajuda">Cada uma guarda o baralho, a tiragem e o tom. Uma delas é a de sempre: vale quando você não diz qual quer, nos pedidos de cartas da loja e na conversa com o Claude ou a Muse. Não escreva nome de consulente aqui.</p>
   <p id="md-onde" class="ajuda"></p>
-  <button class="principal" id="md-novo" data-icone="mais">Novo modelo</button>
-  <p id="md-vazio" class="ajuda">Nenhum modelo ainda.</p>
   <ul class="lista" id="md-lista"></ul>
+  <p id="md-vazio" class="ajuda">Só há a de sempre. Crie outras, como amor ou trabalho.</p>
+  <button class="principal" id="md-novo" data-icone="mais">Nova consulta pronta</button>
   <button class="voltar">Voltar</button>
 </section>
 
@@ -869,7 +877,6 @@
 <section class="tela" id="tela-consulta-nova" hidden>
   <h2 tabindex="-1" id="cnv-titulo">Nova consulta</h2>
   <div id="cnv-quem">
-    <button type="button" id="cnv-jogar-agora" data-icone="cartas">Jogar agora, sem ficha. O que sair fica em Para mim.</button>
     <button type="button" id="cnv-consulente-abrir" data-icone="perfil">Consulente: escolher</button>
     <dialog id="cnv-consulente-dialogo" aria-labelledby="cnv-consulente-dialogo-titulo">
       <h3 tabindex="-1" id="cnv-consulente-dialogo-titulo">Escolher consulente</h3>
@@ -1051,7 +1058,7 @@
 <!-- ===================== Combo completo ===================== -->
 <section class="tela" id="tela-combo" hidden>
   <h2 tabindex="-1" id="combo-titulo">Combo completo</h2>
-  <p class="ajuda explica">Joga em vários oráculos do Ânima para um consulente, com os dados da ficha e até 5 perguntas, e guarda tudo numa consulta. Cada combo diz o que sai sozinho (mapa, numerologia e outros cálculos), o que você joga e o que fica de fora.</p>
+  <p class="ajuda explica">Consulta vários oráculos do Ânima para um consulente, com os dados da ficha e até 5 perguntas, e guarda tudo numa consulta. Cada combo diz o que sai sozinho (mapa, numerologia e outros cálculos), o que você tira e o que fica de fora.</p>
   <div id="combo-retomar" class="caixa" hidden>
     <p id="combo-retomar-txt"></p>
     <button class="principal" id="combo-continuar">Continuar o combo</button>
@@ -1091,7 +1098,7 @@
     <p id="combo-conta" class="ajuda"></p>
     <button class="principal" id="combo-iniciar">Começar o combo</button>
     <h3>Várias pessoas de uma vez</h3>
-    <p class="ajuda explica">Para quando só chegam as perguntas. Cada pessoa precisa de um consulente já cadastrado, ou de um nome novo. Os passos automáticos de todo o lote saem primeiro; depois o combo para em cada coisa que você joga, pessoa por pessoa. Com o combo "Tudo automático, sem eu jogar", o lote inteiro sai sozinho. Usa o combo, o baralho e a tiragem escolhidos acima.</p>
+    <p class="ajuda explica">Para quando só chegam as perguntas. Cada pessoa precisa de um consulente já cadastrado, ou de um nome novo. Os passos automáticos de todo o lote saem primeiro; depois o combo para em cada coisa que você tira, pessoa por pessoa. Com o combo "Tudo automático", o lote inteiro sai sozinho. Usa o combo, o baralho e a tiragem escolhidos acima.</p>
     <div id="combo-lote"></div>
     <button id="combo-lote-mais">Adicionar pessoa ao lote</button>
     <button class="principal" id="combo-lote-rodar" hidden>Rodar o lote</button>
@@ -1104,7 +1111,7 @@
   <div id="combo-mini" hidden>
     <h3 tabindex="-1" id="mini-titulo"></h3>
     <p id="mini-sub"></p>
-    <button class="principal" id="mini-jogar">Jogar</button>
+    <button class="principal" id="mini-jogar">Tirar</button>
     <div id="mini-res" hidden>
       <h4 tabindex="-1" id="mini-res-titulo"></h4>
       <p id="mini-texto" style="white-space:pre-wrap"></p>
@@ -1135,7 +1142,7 @@
 <!-- ===================== Criar ou editar combo ===================== -->
 <section class="tela" id="tela-combo-modelo" hidden>
   <h2 tabindex="-1" id="cm-titulo">Criar combo</h2>
-  <p class="ajuda explica">Para cada oráculo, escolha: Automático (sai sozinho, sem você), Jogar eu mesmo (o combo para e deixa você jogar, com a pergunta já preenchida) ou Pular (não entra). O que sai de dados, como mapa e numerologia, só pode ser automático ou pular.</p>
+  <p class="ajuda explica">Para cada oráculo, escolha: Automático (sai sozinho, sem você), Com as minhas mãos (o combo para e deixa você tirar, com a pergunta já preenchida) ou Pular (não entra). O que sai de dados, como mapa e numerologia, só pode ser automático ou pular.</p>
   <label for="cm-nome">Nome do combo</label>
   <input type="text" id="cm-nome" autocomplete="off">
   <div id="cm-base-caixa">
@@ -1902,7 +1909,7 @@
   <label class="marca"><input type="checkbox" id="cf-falar-boas-vindas"> Falar "Bem-vindo(a) ao Ânima" ao abrir</label>
   <h3>Tela inicial</h3>
   <label class="marca"><input type="checkbox" id="cf-mostrar-repetir"> Mostrar o botão Repetir na tela inicial</label>
-  <p class="ajuda">Repetir joga de novo o último oráculo, sem passar pela ficha.</p>
+  <p class="ajuda">Repetir abre de novo o último oráculo, sem passar pela ficha.</p>
   <h3>Imagens dos resultados</h3>
   <label class="marca"><input type="checkbox" id="cf-imagens-abertas"> Mostrar as imagens dos resultados já abertas</label>
   <p class="ajuda">Desligado, cada resultado traz o botão Mostrar a imagem. O leitor de tela não lê as imagens de qualquer jeito.</p>
@@ -1915,7 +1922,7 @@
   <select id="cf-fundo">
     <option value="escuro">Roxo escuro</option>
     <option value="preto">Preto</option>
-    <option value="verde">Verde de mesa de jogo</option>
+    <option value="verde">Verde de mesa de cartas</option>
     <option value="vinho">Vinho</option>
     <option value="azul">Azul noite</option>
     <option value="claro">Creme claro</option>
@@ -2232,9 +2239,9 @@
 <!-- ===================== Como usar ===================== -->
 <section class="tela" id="tela-como" hidden>
   <h2 tabindex="-1">Como usar</h2>
-  <h3>Consultar e Jogar agora</h3>
-  <p>Consultar é para uma pessoa: escolha ou crie o consulente e marque os oráculos. Abre a consulta, onde cada oráculo é um botão, pendente até ser jogado. O resultado entra na consulta sozinho, com a pergunta que você escreveu. Dentro do oráculo, Outra jogada repete o oráculo e Voltar à consulta traz de volta. Em cada resultado há a Anotação, só sua, e o Recado, que vai no arquivo. Para a próxima consulta guarda um lembrete que aparece quando a mesma pessoa voltar. Mandar o arquivo gera um PDF com todas as consultas da pessoa, da mais nova para a mais antiga, com perguntas, imagens, textos e recados, sem as suas anotações, e abre o compartilhar do celular.</p>
-  <p>Jogar agora é para você, sem ficha: dentro de Consultar, toque em Jogar agora, escolha o oráculo e jogue. O que sair fica em Para mim, em Consulentes. Repetir, na tela inicial, abre de novo o último oráculo.</p>
+  <h3>Consultar</h3>
+  <p>Consultar é para uma pessoa: escolha ou crie o consulente e marque os oráculos. Abre a consulta, onde cada oráculo é um botão, pendente até ter resultado. O resultado entra na consulta sozinho, com a pergunta que você escreveu. Dentro do oráculo, Consultar de novo repete o oráculo e Voltar à consulta traz de volta. Em cada resultado há a Anotação, só sua, e o Recado, que vai no arquivo. Para a próxima consulta guarda um lembrete que aparece quando a mesma pessoa voltar. Mandar o arquivo gera um PDF com todas as consultas da pessoa, da mais nova para a mais antiga, com perguntas, imagens, textos e recados, sem as suas anotações, e abre o compartilhar do celular.</p>
+  <p>Consulta rápida é para você, sem ficha: em Consultar, toque em Consulta rápida e escolha o oráculo. O que sair fica em Para mim, em Consulentes. Repetir, na tela inicial, abre de novo o último oráculo.</p>
   <h3>Baralho em PDF</h3>
   <p>Dá para trazer um baralho de um arquivo PDF: o PDF de imprimir, com várias cartas por folha, ou um PDF com uma carta por página. Para um baralho novo: Adicionar um baralho, De um arquivo PDF, escolha o modelo das cartas (assim elas já vêm com os nomes) e toque em Criar. Para um baralho que já existe: na tela dele, Trazer as cartas de um arquivo PDF.</p>
   <p>O app lê o PDF e diz quantas cartas achou em cada página. As cartas entram na ordem em que aparecem: página por página, de cima para baixo e da esquerda para a direita. Por isso, o modelo de nomes precisa estar na mesma ordem do PDF; confira algumas cartas depois, ou mude o nome de cada uma na tela da carta.</p>
@@ -2307,7 +2314,7 @@
   <p>O Claude mostra como está e como vai ficar, e espera o seu sim. A mudança entra na loja quando você toca em Buscar do Claude. O app confere tudo com as mesmas regras das telas, e pergunta se algo for apagado ou se a loja tiver mudado nesse meio-tempo.</p>
   <p>Dá para mudar serviços, preços, ícones, pacotes, quantidade à escolha, cupons, perguntas frequentes, textos, prazos, cores e pausa. Imagens só aqui no app. Aprovar pagamento, saldo, devolução, chave Pix e token do bot não passam pelo Claude, nem nada dos seus clientes.</p>
   <h3>Responder um pedido da loja</h3>
-  <p>Abra a Loja, na tela inicial, e toque no pedido. Tudo se faz ali, sem abrir ficha nem consulta: elas se preenchem por trás. Em pedido de cartas, Jogar o padrão tira as cartas do seu padrão de jogo. Em mapa, sinastria e numerologia, o cálculo já vem feito com os dados que a pessoa mandou, com a imagem da roda e a explicação.</p>
+  <p>Abra a Loja, na tela inicial, e toque no pedido. Tudo se faz ali, sem abrir ficha nem consulta: elas se preenchem por trás. Em pedido de cartas, Tirar a consulta de sempre tira as cartas da consulta que você marcou assim, em Consultar, Consultas prontas. Em mapa, sinastria e numerologia, o cálculo já vem feito com os dados que a pessoa mandou, com a imagem da roda e a explicação.</p>
   <p>Escreva a resposta, ou toque em Pedir o texto ao Claude: o Ânima manda o que ele precisa, destrava o conector e deixa uma frase copiada. Converse, aprove, volte ao pedido e toque em Buscar do Claude: o texto cai no campo de resposta.</p>
   <p>Em Áudio da resposta, dá para gravar ou escolher um áudio, com até 10 minutos e 5 megabytes. Ele vai junto do texto, nunca no lugar dele, e o app pede que você ouça antes de publicar. Se a voz foi gerada por inteligência artificial, marque: a página diz isso a quem ouve.</p>
   <p>Conferir e publicar diz o que vai para a pessoa e avisa se faltar alguma imagem, como a roda do mapa. Só publica com o seu sim. Aceitar, recusar, abrir a consulta, pôr no rascunho e mandar um arquivo ficam em Mais opções deste pedido.</p>
@@ -2329,16 +2336,16 @@
   <p>O rascunho dela aparece no pedido, em Revisar o rascunho da Muse. Pode vir com um áudio de voz gerada, que você ouve ali e leva, troca ou apaga. A mudança que ela propõe na loja também espera: toque em Buscar da Muse, e o Ânima diz cada uma antes de publicar. As cartas são sorteadas pela loja: ela não escolhe nem inventa carta.</p>
   <p>Publicar é a permissão de maior risco. Ela manda a resposta direto para a pessoa e gasta os créditos. A loja mostra tudo antes e pede um código, mas não tem como conferir se você disse sim na conversa. O bot avisa cada publicação, e o limite é de 20 por dia. Se a chave vazar, revogue em Perfil e ajustes, Assistentes, Muse.</p>
   <h3>A caixa da Muse</h3>
-  <p>A Muse pode ter uma caixa no conector com as mesmas funções do Claude: jogar, calcular, fichas, consultas, agenda, gerir o app e a loja, e mais duas: Números da loja e Relatos de problemas. Fica em Perfil e ajustes, Assistentes, Muse. A chave, a senha e as funções são só dela, tudo vem desligado, e nada passa para a caixa do Claude.</p>
+  <p>A Muse pode ter uma caixa no conector com as mesmas funções do Claude: tirar cartas, calcular, fichas, consultas, agenda, gerir o app e a loja, e mais duas: Números da loja e Relatos de problemas. Fica em Perfil e ajustes, Assistentes, Muse. A chave, a senha e as funções são só dela, tudo vem desligado, e nada passa para a caixa do Claude.</p>
   <p>Ficha só vai se você marcar Autorizada para a Muse, na ficha, em Mais opções. Marque só depois de a pessoa autorizar: a Muse é da Meta, e o que ela ler fica lá. Quem veio da loja só pode ser marcado se aceitou na página o texto que fala da Muse. Desmarcar tira da caixa na hora.</p>
-  <p>O que ela pedir só entra em Buscar da Muse. O app diz a lista e pergunta antes. Descartar o que a Muse pediu joga fora. Se a chave vazar, toque em Revogar a chave da caixa: a caixa é apagada, e a do Claude continua.</p>
+  <p>O que ela pedir só entra em Buscar da Muse. O app diz a lista e pergunta antes. Descartar o que a Muse pediu apaga os pedidos sem fazer nada. Se a chave vazar, toque em Revogar a chave da caixa: a caixa é apagada, e a do Claude continua.</p>
   <h3>Fotos das cartas na resposta da loja</h3>
   <p>Quando o pedido tem uma consulta do Ânima, ou o rascunho do Claude traz as cartas, as tiragens vão junto com a resposta. A pessoa vê a foto de cada tiragem com o nome escrito em cada carta, a lista das cartas em texto e a leitura. O texto do final vem depois, juntando tudo. O Livro de leituras em PDF leva as mesmas fotos.</p>
   <p>Vai só a foto, os nomes das cartas e o recado de cada tiragem. Anotações, o nome que está na sua ficha e o resto da consulta não vão. No pedido, em Tiragens que vão junto, você muda a leitura de cada uma, tira uma tiragem ou desmarca Levar as imagens. Tiragem que já foi não vai de novo. A foto não vence: fica na página como o texto. Para tirar, use Tirar item, no pedido.</p>
   <h3>Runas e I Ching</h3>
   <p>Runas: dois baralhos que vêm no app, Elder Futhark (24 runas) e Futhark Mais Novo (16). Na tela Nova tiragem, escolha o baralho de runas e o texto de cada runa: curto, poético ou só o nome. Nove runas do Elder não invertem, porque o desenho é igual de cabeça para baixo; elas saem sempre em pé, mesmo com invertidas ligado. Para ler runas use Uma carta, Três cartas ou Três Nornes (passado, presente e futuro).</p>
-  <p>Mais oráculos: na tela inicial, um botão só reúne os oráculos rápidos (carta do dia, sim ou não, pêndulo e Ogham) e mais nove: chakras, animais de poder, cartas de afirmação, litomancia (pedras), livro das respostas, oráculo por palavra, astragalomancia (ossos), varetas chinesas e omikuji. Em cada um dá para ouvir, mandar o texto ou a imagem, guardar a consulta na sua lista e gerar um PDF para o consulente. O Caderno do consulente junta várias consultas guardadas num PDF só. Cada oráculo também tem um livreto em PDF com todos os textos. São jogos de reflexão, não previsões, e todos os textos são próprios do Ânima.</p>
-  <p>I Ching: na tela inicial, I Ching. Jogue três moedas seis vezes, no botão ou sacudindo o celular. Cada jogada dá uma linha, de baixo para cima, e o app fala qual foi. No fim ele diz o hexagrama, o texto, as linhas que mudam e o hexagrama para onde ele muda. As consultas ficam guardadas em Consultas anteriores. Os textos dos 64 hexagramas e das runas são curtos e próprios do Ânima.</p>
+  <p>Mais oráculos: na tela inicial, um botão só reúne os oráculos rápidos (carta do dia, sim ou não, pêndulo e Ogham) e mais nove: chakras, animais de poder, cartas de afirmação, litomancia (pedras), livro das respostas, oráculo por palavra, astragalomancia (ossos), varetas chinesas e omikuji. Em cada um dá para ouvir, mandar o texto ou a imagem, guardar a consulta na sua lista e gerar um PDF para o consulente. O Caderno do consulente junta várias consultas guardadas num PDF só. Cada oráculo também tem um livreto em PDF com todos os textos. São para refletir, não previsões, e todos os textos são próprios do Ânima.</p>
+  <p>I Ching: na tela inicial, I Ching. Lance três moedas seis vezes, no botão ou sacudindo o celular. Cada lance dá uma linha, de baixo para cima, e o app fala qual foi. No fim ele diz o hexagrama, o texto, as linhas que mudam e o hexagrama para onde ele muda. As consultas ficam guardadas em Consultas anteriores. Os textos dos 64 hexagramas e das runas são curtos e próprios do Ânima.</p>
   <h3>Créditos</h3>
   <p>Baralho que vem no app: Rider-Waite-Smith, desenhado por Pamela Colman Smith sob orientação de Arthur Edward Waite, publicado em 1909 pela Rider. Domínio público. Imagens digitalizadas tiradas da coleção tarot-json (licença MIT), que as obteve em data.totl.net.</p>
   <p>Petit Lenormand francês: baralho de cartomancia do fim do século XIX, 36 cartas com o número, o nome em francês e um texto em francês impressos na própria carta. Domínio público. Exemplar da Biblioteca Nacional da França (Gallica, btv1b10529584r), pelo Wikimedia Commons. Os nomes em português que o app escreve embaixo são os do baralho cigano e podem ser mudados.</p>
@@ -2376,12 +2383,12 @@
 <!-- ===================== I Ching ===================== -->
 <section class="tela" id="tela-iching" hidden>
   <h2 tabindex="-1">I Ching</h2>
-  <p class="ajuda">Pense na pergunta. Jogue as moedas seis vezes, no botão ou sacudindo o celular: cada jogada dá uma linha, de baixo para cima. No fim o app diz o hexagrama, o que ele conta e quais linhas mudam.</p>
+  <p class="ajuda">Pense na pergunta. Lance as moedas seis vezes, no botão ou sacudindo o celular: cada lance dá uma linha, de baixo para cima. No fim o app diz o hexagrama, o que ele conta e quais linhas mudam.</p>
   <div id="ic-pergunta-caixa">
     <label for="ic-pergunta">Pergunta (opcional)</label>
     <input type="text" id="ic-pergunta" autocomplete="off">
   </div>
-  <label class="marca" id="ic-sacudir-caixa"><input type="checkbox" id="ic-sacudir"> Sacudir o celular joga as moedas</label>
+  <label class="marca" id="ic-sacudir-caixa"><input type="checkbox" id="ic-sacudir"> Sacudir o celular lança as moedas</label>
   <label class="marca"><input type="checkbox" id="ic-modo-partes"> Leitura em partes (experimental)</label>
   <div id="ic-livro-caixa" hidden>
     <p class="ajuda">Se você tem o I Ching-VOX, do DOSVOX, pode carregar o zip dele. Os textos ficam só neste aparelho.</p>
@@ -2389,8 +2396,8 @@
     <button id="ic-livro-apagar" hidden>Apagar os textos deste aparelho</button>
     <input type="file" id="ic-livro-arquivo" accept=".zip,application/zip" hidden>
   </div>
-  <button class="principal" id="ic-jogar">Jogar as moedas: linha 1 de 6</button>
-  <h3 id="ic-linhas-titulo" hidden>Linhas jogadas, de baixo para cima</h3>
+  <button class="principal" id="ic-jogar">Lançar as moedas: linha 1 de 6</button>
+  <h3 id="ic-linhas-titulo" hidden>Linhas que saíram, de baixo para cima</h3>
   <ol id="ic-linhas" class="lista"></ol>
   <div id="ic-resultado" hidden>
     <h3 id="ic-res-titulo" tabindex="-1"></h3>
@@ -2424,7 +2431,7 @@
 <!-- ===================== Cálculos ===================== -->
 <section class="tela" id="tela-calculos" hidden>
   <h2 tabindex="-1">Cálculos e oráculos sem sorteio</h2>
-  <p class="ajuda">Respostas calculadas pela data ou pelo nome. Escolha um e preencha o que ele pedir. São jogos de reflexão, não previsões.</p>
+  <p class="ajuda">Respostas calculadas pela data ou pelo nome. Escolha um e preencha o que ele pedir. São para refletir, não previsões.</p>
   <h3>Escolha</h3>
   <ul id="cl-menu" class="lista"></ul>
   <div id="cl-painel" hidden>

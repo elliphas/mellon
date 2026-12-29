@@ -45,9 +45,9 @@ const ok = (c, nome, extra) => { assert(c, nome + (extra === undefined ? '' : ':
 
     // ---- cartas: jogar o padrão, sem abrir consulta
     const p1 = await pede('pergunta', 20, { pergunta: 'Mudo de casa?' }); await atualizar(); await abrirPedido(p1);
-    ok(/O seu padrão: Três cartas de/.test(await corpo()) && await p.isHidden('#lq-mais') && await p.isHidden('#lq-fotos-cx'), 'o pedido mostra o padrão, e o resto fica recolhido'); await a11y('pedido de cartas');
-    await fala(/Passado|1\./, () => b('Jogar o padrão').click()); await p.waitForTimeout(500);
-    ok(await em(() => telaAtual) === 'loja-pedido' && await em(() => document.activeElement.id) === 'lq-tiragens-d' && await p.locator('#lq-leituras textarea').count() === 1 && await b('Jogar o padrão').count() === 0, 'as cartas saem ali mesmo, uma vez só');
+    ok(/A sua consulta de sempre: Três cartas de/.test(await corpo()) && await p.isHidden('#lq-mais') && await p.isHidden('#lq-fotos-cx'), 'o pedido mostra o padrão, e o resto fica recolhido'); await a11y('pedido de cartas');
+    await fala(/Passado|1\./, () => b('Tirar a consulta de sempre').click()); await p.waitForTimeout(500);
+    ok(await em(() => telaAtual) === 'loja-pedido' && await em(() => document.activeElement.id) === 'lq-tiragens-d' && await p.locator('#lq-leituras textarea').count() === 1 && await b('Tirar a consulta de sempre').count() === 0, 'as cartas saem ali mesmo, uma vez só');
     ok(await em(() => consultas.length === 1 && consulentes.length === 1 && csItensDe(consultas[0]).length === 1 && !csAtiva()) && await em(() => { const c = consulentes[0]; return c.nome === 'Íris Inventada da Silva' && c.nasc === '1990-03-25' && c.hora === '14:30' && c.lugar === 'Olinda PE'; }), 'ficha e consulta se preenchem por trás, com o cadastro na ficha', await em(() => consulentes));
     ok((await dela(p1)).estado === 'aceito', 'jogar aceita o pedido');
 
@@ -70,7 +70,7 @@ const ok = (c, nome, extra) => { assert(c, nome + (extra === undefined ? '' : ':
 
     // ---- mapa: calculado sozinho
     const p2 = await pede('mapa', 80, { pergunta: 'E o trabalho?', nascimento: { nome: 'Íris Inventada da Silva', data: '1990-03-25', hora: '14:30', lugar: 'Olinda PE' } }); await atualizar(); await abrirPedido(p2); await p.waitForSelector('#lq-mapa img', { timeout: 20000 });
-    ok(/Sol em Áries/.test(await p.getAttribute('#lq-mapa img', 'alt')) && /Calculado com os dados do pedido/.test(await corpo()) && await p.isChecked('#lq-mapa-vai') && await b('Jogar o padrão').count() === 0, 'o mapa abre calculado, com a roda e a descrição'); await a11y('pedido de mapa'); await foto(p, 'app-pedido-mapa');
+    ok(/Sol em Áries/.test(await p.getAttribute('#lq-mapa img', 'alt')) && /Calculado com os dados do pedido/.test(await corpo()) && await p.isChecked('#lq-mapa-vai') && await b('Tirar a consulta de sempre').count() === 0, 'o mapa abre calculado, com a roda e a descrição'); await a11y('pedido de mapa'); await foto(p, 'app-pedido-mapa');
     const ler = b(/^Ler Mapa astral/); await ler.click(); ok(await p.isVisible('#lq-mapa-texto') && await ler.getAttribute('aria-expanded') === 'true' && /Leitura/.test(await p.innerText('#lq-mapa-texto')), 'a explicação abre ali mesmo');
     await fala(/Mandei o pedido/, () => b('Ajuda para escrever').click()); r = await mcp('pedidos_loja', { acao: 'ler', id: curto(p2) }); ok(/Sol em Áries, casa/.test(r.jogo.calculo.texto) && !/1990|março|14|Olinda|Íris|grau/.test(JSON.stringify(r.jogo)), 'ao Claude vão só signos, casas e aspectos', r.jogo);
     ok(/imagem da roda.*não vão por aqui/.test(JSON.stringify(await mcp('publicar_resposta_loja', { id: curto(p2), texto: 'x' }))) || /desligada/.test(JSON.stringify(await mcp('publicar_resposta_loja', { id: curto(p2), texto: 'x' }))), 'publicar pela conversa avisa da roda ou está desligado');

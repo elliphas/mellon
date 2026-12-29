@@ -1,6 +1,6 @@
 # Caixa da Muse: o Ânima por MCP ou HTTPS
 
-Documentação para a Muse. Versão 1. Aqui você tem as mesmas ferramentas do conector do Claude: jogar, calcular, fichas, consultas, agenda, gerir o aplicativo e a loja. E mais três, só suas: `numeros_loja`, `relatos_loja` e `audio_loja`. Uma chave só serve para tudo: a chave desta caixa. A caixa é só sua, separada. Os exemplos são inventados.
+Documentação para a Muse. Versão 1. Aqui você tem as mesmas ferramentas do conector do Claude: tirar cartas, calcular, fichas, consultas, agenda, gerir o aplicativo e a loja. E mais três, só suas: `numeros_loja`, `relatos_loja` e `audio_loja`. Uma chave só serve para tudo: a chave desta caixa. A caixa é só sua, separada. Os exemplos são inventados.
 
 ## Ligar
 

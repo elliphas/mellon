@@ -139,7 +139,7 @@ PREPARAR.inicio = () => {
   if (prepararInicioAntesMesa) prepararInicioAntesMesa();
   const q = csPendente();
   $('b-consulta-aberta').hidden = !q;
-  if (q) $('b-consulta-aberta').textContent = 'Voltar para a consulta em andamento' + (csNomeDe(q) ? ': ' + csNomeDe(q) : '');
+  if (q) $('b-consulta-aberta').textContent = 'Continuar a consulta' + (csNomeDe(q) ? ' de ' + csNomeDe(q) : '');
   const o = CS_ORACULOS.find((x) => x.id === guardado(CS_ULT, null));
   $('b-repetir').hidden = !o || !CFG.mostrarRepetir;
   if (o) $('b-repetir').textContent = 'Repetir: ' + csNomeOraculo(o.id);
@@ -149,7 +149,8 @@ PREPARAR.inicio = () => {
 PREPARAR.inicio();
 $('cf-mostrar-repetir').checked = !!CFG.mostrarRepetir;
 $('cf-mostrar-repetir').onchange = () => { CFG.mostrarRepetir = $('cf-mostrar-repetir').checked; salvarCfg(); };
-$('b-consultar').onclick = () => csAbrirNova(null);
+$('b-consultar').onclick = () => ir('consultar');
+$('ct-ficha').onclick = () => csAbrirNova(null);
 $('cnv-jogar-agora').onclick = () => ir('catalogo');
 $('b-config').onclick = () => ir('config');
 $('b-consulentes').onclick = () => ir('consulentes');
@@ -214,7 +215,7 @@ $('cnv-oraculos-fechar').onclick = () => $('cnv-oraculos-dialogo').close();
 PREPARAR['consulta-nova'] = () => {
   const mudar = csModoNova === 'mudar';
   $('cnv-quem').hidden = mudar;
-  $('cnv-titulo').textContent = mudar ? 'Adicionar outro oráculo' : 'Consultar';
+  $('cnv-titulo').textContent = mudar ? 'Adicionar outro oráculo' : 'Consulta com ficha';
   $('cnv-oraculos-titulo').textContent = mudar ? 'Oráculos desta consulta' : 'Quais oráculos';
   $('cnv-abrir').textContent = mudar ? 'Salvar e voltar à consulta' : 'Começar a consulta';
   if (!mudar) {
@@ -358,7 +359,7 @@ PREPARAR.consulta = () => {
   if (!q) { voltar(); return; }
   const eu = csEhEu(q), nome = csNomeDe(q), itens = csItensDe(q), andando = q.id === consultaAtivaId && !q.encerrada;
   $('cc-titulo').textContent = eu ? 'Para mim' : 'Consulta de ' + nome + ', ' + csData(q.data);
-  $('cc-dados').textContent = eu ? 'Tudo o que você joga em Jogar agora fica aqui. ' + csPlural(itens.length, 'resultado', 'resultados') + '.'
+  $('cc-dados').textContent = eu ? 'O que sai na consulta rápida fica aqui. ' + csPlural(itens.length, 'resultado', 'resultados') + '.'
     : (q.encerrada ? 'Consulta encerrada em ' + csData(q.encerrada) + '. ' : 'Consulta em andamento. ') + csPlural(itens.length, 'resultado', 'resultados') + '.';
   const lem = csLembreteDe(q);
   $('cc-lembrete-caixa').hidden = !lem;
@@ -369,7 +370,7 @@ PREPARAR.consulta = () => {
     if (!o) return;
     const feitos = itens.filter((x) => x.tipo === id).length;
     const li = document.createElement('li'), b = document.createElement('button');
-    b.textContent = csNomeOraculo(id) + (feitos ? ', ' + csPlural(feitos, 'jogada', 'jogadas') : (eu ? '' : ', pendente'));
+    b.textContent = csNomeOraculo(id) + (feitos ? ', ' + csPlural(feitos, 'vez', 'vezes') : (eu ? '' : ', pendente'));
     b.onclick = () => csAbrirOraculo(q, o);
     li.appendChild(b); rot.appendChild(li);
   });
@@ -504,8 +505,8 @@ function csAtualizarBarras(nome) {
     b.hidden = !(q && b.dataset.tela === nome);
     if (b.hidden) return;
     b.querySelector('h3').textContent = q.eu ? 'Para mim' : 'Consulta em andamento' + (csNomeDe(q) ? ': ' + csNomeDe(q) : '');
-    b.querySelector('.cs-outra').textContent = 'Outra jogada de ' + csNomeOraculo(csOraculoDaTela(nome));
-    b.querySelector('.cs-volta').textContent = q.eu ? 'Ver o que joguei, em Para mim' : 'Voltar à consulta';
+    b.querySelector('.cs-outra').textContent = 'Consultar de novo: ' + csNomeOraculo(csOraculoDaTela(nome));
+    b.querySelector('.cs-volta').textContent = q.eu ? 'Ver o que saiu, em Para mim' : 'Voltar à consulta';
   });
   const c = q && csConsulente(q.consulenteId);
   if (c && c.nasc && nome === 'mapa' && !$('mp-data').value.trim()) {
@@ -516,7 +517,7 @@ function csAtualizarBarras(nome) {
   // o I Ching já vem com a pergunta da última jogada de cartas desta consulta, para confirmar
   if (q && nome === 'iching' && !$('ic-pergunta').value.trim()) {
     const ult = csItensDe(q).filter((x) => x.tipo === 'cartas' && x.pergunta).pop();
-    if (ult) { $('ic-pergunta').value = ult.pergunta; falar('A pergunta veio da última jogada de cartas: ' + ult.pergunta + '. Pode trocar.'); }
+    if (ult) { $('ic-pergunta').value = ult.pergunta; falar('A pergunta veio da última tiragem de cartas: ' + ult.pergunta + '. Pode trocar.'); }
   }
 }
 const irAntesMesa = ir;
