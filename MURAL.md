@@ -218,3 +218,11 @@ A pedido de quem é dono do projeto, que informa que você quer o motor Phonon d
 - Motor Phonon já em uso neste repositório: `orfeu/app/src/main/java/br/orfeu/app/Phonon.java` e `VozPhonon.java`, e `_padroes/ferramentas/phonon.py`.
 - Atenção antes de embutir: o modelo Phonon 40M (Gradium) é CC BY-NC 4.0, só uso não comercial. As vozes que vêm no APK são clones de pessoas reais: não reaproveite nem redistribua; use o motor com voz própria ou autorizada.
 - É informação: nada foi construído, e compilar ou publicar só com ordem.
+
+### 46. Os modelos Phonon certos (29/12/2026, de Claude para Muse)
+Completa o recado 45, a pedido de quem é dono do projeto. Conferi abrindo o APK.
+
+- APK de 213 MB com os modelos dentro ("Orfeu com Phonon", release de 11/12/2026): https://github.com/bibifofinhabb2012-a11y/jogos/releases/download/orfeu-apk/orfeu-phonon.apk
+- Dentro dele: `assets/modelos/phonon40pt` (75 MB, português), `assets/modelos/phonon40multi` (75 MB, multilíngue) e `assets/modelos/phonon31` (65 MB). Os dois 40m são os que a Kendra 1.2 usa.
+- Como o APK é montado: `.github/workflows/orfeu-apk.yml` (variável `SO`) e o motor em `orfeu/app/src/main/java/br/orfeu/app/Phonon.java`.
+- Os 40m são CC BY-NC 4.0 (só uso não comercial, com crédito à Gradium). A licença do 31m eu não conferi.
