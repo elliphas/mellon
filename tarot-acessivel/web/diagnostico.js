@@ -22,6 +22,11 @@ const DIAG_LISTAS = {
       ['Começar a limpeza de 21 dias, marcar o dia de hoje e anotar. A primeira tela das mesas mostra em que dia está.', 'testado no navegador, com arquivos e movimento de mentira; aparelho, TalkBack e NVDA não testados'],
       ['Relato para mandar: copiar e colar no WhatsApp. Não leva preço, nascimento, foto nem anotação.', 'testado no navegador, com arquivos e movimento de mentira; aparelho, TalkBack e NVDA não testados'],
       ['Fazer e restaurar uma cópia de segurança: as mesas voltam, com imagens. Os atendimentos do celular continuam como estavam.', 'testado no navegador, com arquivos e movimento de mentira; aparelho, TalkBack e NVDA não testados']
+    ]],
+    ['Muse: só a caixa (mudou)', [
+      ['Loja, Ajustes da loja: não há mais Ponte da loja. Tudo da Muse fica em Claude, Caixa da Muse.', 'testado no navegador, com servidor local; aparelho, TalkBack e NVDA não testados'],
+      ['Se a chave antiga da ponte ainda vale, a Caixa da Muse diz o que ela pode e mostra um botão só: Apagar a chave antiga da ponte. Ele pergunta antes, diz o que some, e depois o aviso sai e o foco vai para o título.', 'testado no navegador, com servidor local; aparelho, TalkBack e NVDA não testados'],
+      ['O que a Muse pode fazer: a contagem diz quais faltam, com as da loja à parte. Ligar todas não liga as cinco da loja, e a fala diz os nomes. Cada uma se marca na lista.', 'testado no navegador, com servidor local; aparelho, TalkBack e NVDA não testados']
     ]]
   ],
   '1.80': [

@@ -193,7 +193,6 @@ function ir(nome, semPilha) {
   if (window.diarioGate && window.diarioGate(nome, semPilha)) return; // diário bloqueado: pede a senha antes (diario-bloqueio.js)
   if (dialogoAberto) dialogoAberto.close();
   if (telaAtual === 'sozinha' && nome !== 'sozinha') soloSair();
-  if (telaAtual === 'loja-ponte' && nome !== 'loja-ponte') pnEsquecer(); // a chave da ponte não fica na tela (loja-ponte.js)
   if (telaAtual === 'loja-pedido') lsSair(); // a gravação do áudio da resposta para e fica guardada (loja-audio.js)
   if (telaAtual === 'muse' && nome !== 'muse') muEsquecer(); // nem a chave da Muse (conector-muse.js)
   if (telaAtual === 'claude-celular' && nome !== 'claude-celular') cxEsquecer(); // nem o endereço nem a senha digitados (conector-celular.js)

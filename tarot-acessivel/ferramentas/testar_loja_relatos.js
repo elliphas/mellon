@@ -2,7 +2,7 @@
 // Servidor e Telegram de mentira, dados inventados. Não substitui a Cloudflare, a Muse, o aparelho nem o leitor de tela.
 const assert = require('assert'), path = require('path');
 const { chromium } = require('playwright');
-const { montar, WEB } = require('./loja_de_teste.js');
+const { montar, WEB, chaveDaPonte, areasDaPonte } = require('./loja_de_teste.js');
 const { servir, auditar } = require('../../_padroes/a11y/auditar.js');
 let feitos = 0;
 const ok = (c, nome, extra) => { assert(c, nome + (extra === undefined ? '' : ': ' + JSON.stringify(extra))); feitos++; console.log('ok: ' + nome); };
@@ -95,11 +95,11 @@ const NOVOS = '/api/ponte/relatos/novos', TRIAR = '/api/ponte/relatos/triar', DI
     await tela('loja-relatos'); await g.waitForFunction(() => /O botão sumiu/.test(document.getElementById('lr-lista').textContent)); ok(/De Íris Inventada/.test(await g.innerText('#lr-lista')), 'a tela mostra o texto, já aberto neste aparelho'); await a11y(g, 'tela-loja-relatos', 'relatos no app'); await foto(g, 'relatos-app');
     await fala(/Relato 1: resolvido/, () => g.click('button:text-is("Resolvido: relato 1")')); ok(guardado(1).estado === 'resolvido', 'mudar a situação pela tela');
     await fala(/Relato 1 apagado/, async () => { await g.click('button:text-is("Apagar: relato 1")'); await sim(); }); ok(!guardado(1), 'apagar pela tela');
-    await tela('loja-ponte'); await g.waitForSelector('#pn-painel:not([hidden])'); await fala(/Chave criada, ponte ligada/, async () => { await g.click('#pn-criar'); await sim(); }); const c = await g.inputValue('#pn-chave'); ok(!(await g.isChecked('#pn-relatos')) && (await muse(NOVOS, c)).status === 403, 'no app, relatos nascem desligados');
-    await fala(/pode ler os relatos novos/, async () => { await g.click('#pn-relatos'); await sim(); }); await a11y(g, 'tela-loja-ponte', 'ponte com relatos'); await foto(g, 'ponte-relatos');
+    await g.click('#lr-muse'); await g.waitForTimeout(400); ok(await g.evaluate(() => telaAtual) === 'muse', 'O que a Muse pode ler leva à Caixa da Muse');
+    const c = await chaveDaPonte(g); ok((await muse(NOVOS, c)).status === 403, 'a chave antiga só abre os números'); await areasDaPonte(g, ['gestao', 'relatos']);
     ok((await relata(iris, 'pelo app', 'outro')).status === 200 && (await muse(NOVOS, c)).relatos[0].texto === 'pelo app', 'a chave criada no app abre os relatos');
-    await fala(/Chave trocada/, async () => { await g.click('#pn-criar'); await sim(); }); const cn = await g.inputValue('#pn-chave'); ok((await muse(NOVOS, cn)).relatos[0].texto === 'pelo app' && (await dono('GET', '/ponte', null, app)).status === 401, 'trocada no app, continua abrindo');
-    await fala(/não pode mais ler os relatos/, () => g.click('#pn-relatos')); ok((await muse(NOVOS, cn)).status === 403 && (await muse('/api/ponte/gestao/resumo', cn)).status === 200, 'desmarcar tira só os relatos');
+    const cn = await chaveDaPonte(g); ok((await muse(NOVOS, cn)).relatos[0].texto === 'pelo app' && (await dono('GET', '/ponte', null, app)).status === 401, 'trocada no app, continua abrindo');
+    await areasDaPonte(g, ['gestao']); ok((await muse(NOVOS, cn)).status === 403 && (await muse('/api/ponte/gestao/resumo', cn)).status === 200, 'desmarcar tira só os relatos');
     await chamar('DELETE', '/api/eu', undefined, iris.auth); ok(![...guarda.m.keys()].some((k) => k.startsWith('r:' + iris.id)), 'quem apaga os dados leva os relatos');
     ok(!erros.length && !t.falhas.length, 'nenhum erro', [erros, t.falhas]);
     console.log('\n' + feitos + ' conferências, todas certas.');

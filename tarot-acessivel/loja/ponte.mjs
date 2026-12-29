@@ -167,7 +167,7 @@ export async function mudarCaixa(loja, { resumo, areas, pub, priv }) {
     const c = { h: resumo, areas: quer, desde: loja.agora(), pub: '', priv: '' };
     if (quer.includes('relatos')) {
       if (!(await seloPubServe(pub))) throw new Problema('Falta a chave dos relatos.');
-      if (p.pub && p.pub !== pub) throw new Problema('A ponte da loja lê os relatos com outra chave. Revogue ou troque a chave da ponte, em Ajustes da loja, e tente de novo.', 409);
+      if (p.pub && p.pub !== pub) throw new Problema('A ponte da loja lê os relatos com outra chave. Apague a chave antiga da ponte, no Ânima, em Claude, Caixa da Muse, e tente de novo.', 409);
       Object.assign(c, { pub, priv: selo(priv, 2000, 'A chave dos relatos') });
     }
     await loja.st.put('caixaMuse', c);

@@ -1,8 +1,8 @@
-// Teste das permissões da ponte com a Muse que mexem na loja (ajustes, pedidos, rascunhos, publicar): node tarot-acessivel/ferramentas/testar_loja_muse.js [pasta para as fotos]
+// Teste da chave antiga da ponte com a Muse, nas permissões que mexem na loja (ajustes, pedidos, rascunhos, publicar), e de Apagar a chave antiga, na Caixa da Muse: node tarot-acessivel/ferramentas/testar_loja_muse.js [pasta para as fotos]
 // Servidor e Telegram de mentira, dados inventados. Não substitui a Cloudflare, a Muse, o Telegram, o aparelho nem o leitor de tela.
 const assert = require('assert'), path = require('path');
 const { chromium } = require('playwright');
-const { montar, WEB } = require('./loja_de_teste.js');
+const { montar, WEB, chaveDaPonte, areasDaPonte } = require('./loja_de_teste.js');
 const { servir, auditar } = require('../../_padroes/a11y/auditar.js');
 let feitos = 0;
 const ok = (c, nome, extra) => { assert(c, nome + (extra === undefined ? '' : ': ' + JSON.stringify(extra))); feitos++; console.log('ok: ' + nome); };
@@ -35,17 +35,16 @@ const R = '/api/ponte';
     const c6 = (id) => id.slice(0, 6), mp = () => [...guarda.m.keys()].filter((k) => k.startsWith('mp:')).map((k) => k.slice(3)).sort();
 
     // ---- as permissões nascem desligadas
-    await tela('loja-ponte'); await p.waitForSelector('#pn-painel:not([hidden])'); await fala(/ponte ligada/, async () => { await p.click('#pn-criar'); await sim(); }); const chave = await p.inputValue('#pn-chave'); await p.click('#pn-pronto');
+    const chave = await chaveDaPonte(p);
     let vez = 0; const muse = (c, corpo, k) => { t.passar(2500); return chamar(corpo ? 'POST' : 'GET', R + c, corpo, k || chave, { 'cf-connecting-ip': '10.8.0.' + (vez++ & 255) }); };
-    for (const a of ['apresentacao', 'pedidos', 'rascunhos', 'publicar']) ok(!(await p.isChecked('#pn-' + a)), a + ' nasce desligada');
+    ok((await dono('GET', '')).ponte.areas.join() === 'gestao', 'só os números, no começo');
     const TODAS = [['/apresentacao/ajustes'], ['/apresentacao/propor', {}], ['/pedidos/abertos'], ['/pedidos/' + c6(p1)], ['/rascunhos/baralhos'], ['/rascunhos/sortear', {}], ['/rascunhos/guardar', {}], ['/publicar/resposta', {}]];
     for (const [c, b] of TODAS) ok((await muse(c, b)).status === 403, 'desligada, recusa ' + c.replace(/[a-f0-9]{6}$/, '...'));
     ok((await muse('/pedidos/abertos', null, 'ponte_' + selo.seloSorte(32))).status === 401 && (await dono('GET', '')).ponte.areas.join() === 'gestao', 'chave errada não entra, e a chave nova só tem gestão');
-    await a11y('ponte, permissões'); await foto('muse-permissoes');
-    await fala(/Ligue antes a permissão Pedidos/, async () => { await p.click('#pn-rascunhos'); await sim(); }); ok(!(await p.isChecked('#pn-rascunhos')), 'rascunhos exige Pedidos, e a caixa volta');
+    ok(!((await dono('POST', '/ponte', { fazer: 'areas', areas: ['gestao', 'rascunhos'] })).areas || []).includes('rascunhos'), 'rascunhos exige Pedidos');
 
     // ---- 1. ajustes: ler e propor
-    ok(/risco/i.test(await fala(/pode propor mudanças/, async () => { await p.click('#pn-apresentacao'); return sim(); })), 'a pergunta diz o risco');
+    await areasDaPonte(p, ['gestao', 'apresentacao']);
     let r = await muse('/apresentacao/ajustes'); ok(r.status === 200 && r.ajustes.prazo === 72 && r.opcoes.tema && !/teste@exemplo|Pessoa Teste|boasVindas|indicacao|imagens|"pix"/.test(JSON.stringify(r)), 'lê os ajustes, sem Pix, imagens nem brinde');
     for (const [m, nome] of [[{ pix: { chave: 'x' } }, 'chave Pix'], [{ imagens: {} }, 'imagens'], [{ indicacao: {} }, 'indicação'], [{ 'clientes/x/saldo': 1 }, 'saldo'], [{ prazo: 'dez' }, 'texto no lugar de número'], [{ pausada: 'não' }, 'texto no lugar de sim ou não'], [{ prazo: 9000 }, 'fora do limite'], [{ 'servicos/pergunta/segredo': 1 }, 'campo que não existe'], [{ 'servicos/pergunta': { nome: 'x' } }, 'trocar um item inteiro'], [{ 'servicos/novo1': { nome: 'N', preco: 1, tipo: 'pergunta', truque: 1 } }, 'item com campo estranho'], [{}, 'nada']]) ok((await muse('/apresentacao/propor', { mudar: m })).status === 400, 'não aceita: ' + nome);
     const mudar = { 'servicos/pergunta/preco': 33, saudacao: 'Boas-vindas de teste' }, preco0 = serv('pergunta').preco; r = await muse('/apresentacao/propor', { mudar }); ok(r.nada_foi_feito_ainda && r.mudancas.length === 2 && /^[a-f0-9]{6}$/.test(r.codigo) && !(await dono('GET', '')).ponte.mudancas.length, 'primeira etapa só mostra', r);
@@ -64,7 +63,7 @@ const R = '/api/ponte';
     l = (await dono('GET', '')).config; ok(l.faq.some((x) => x.id === 'nova1') && !l.faq.some((x) => x.id === faq0[0].id) && l.pacotes.find((x) => x.id === 'p20').valor === 2100, 'e entra tudo');
 
     // ---- 2. pedidos
-    await tela('loja-ponte'); await p.waitForSelector('#pn-painel:not([hidden])'); ok(/Meta/.test(await fala(/pode ler os pedidos.*2 pedidos foram.*1 ficou de fora/, async () => { await p.click('#pn-pedidos'); return sim(); })), 'ligar manda os de quem aceitou, e diz quem ficou de fora');
+    await areasDaPonte(p, ['gestao', 'apresentacao', 'pedidos']);
     ok(mp().join() === [p1, p2].sort().join(), 'quem aceitou só o texto antigo não vai', mp());
     const tudo = JSON.stringify([...guarda.m]); ok(!/mudar de casa|pergunta-da-noa|pergunta-da-lia/.test(tudo) && !tudo.includes(chave), 'no servidor, nenhuma pergunta legível nem a chave');
     r = await muse('/pedidos/abertos'); ok(r.pedidos.length === 2 && r.so_no_anima === 1 && r.pedidos.some((x) => x.nome === 'Íris Inventada' && x.pedido === c6(p1)) && !/casa|Lia/.test(JSON.stringify(r)), 'a lista traz nome, serviço e prazo, sem a pergunta', r);
@@ -75,7 +74,7 @@ const R = '/api/ponte';
     await em(async () => { consulentes.pop(); await pmFichaMudou(); }); ok(mp().length === 2, 'desmarcada, volta');
 
     // ---- 3. sortear e rascunho
-    await fala(/pode sortear/, async () => { await p.click('#pn-rascunhos'); await sim(); }); r = await muse('/rascunhos/baralhos'); ok(r.baralhos.some((b) => b.id === 'rws' && b.cartas === 78) && r.tiragens.length, 'lista os baralhos do app');
+    await areasDaPonte(p, ['gestao', 'apresentacao', 'pedidos', 'rascunhos']); r = await muse('/rascunhos/baralhos'); ok(r.baralhos.some((b) => b.id === 'rws' && b.cartas === 78) && r.tiragens.length, 'lista os baralhos do app');
     ok((await muse('/rascunhos/sortear', { pedido: c6(p1), cartas: ['m00'] })).status === 400 && (await muse('/rascunhos/sortear', { pedido: c6(p1), baralho: 'meu' })).status === 400 && (await muse('/rascunhos/sortear', { pedido: c6(p1), quantidade: 99 })).status === 400, 'não escolhe carta, nem baralho que não há');
     const s1 = (await muse('/rascunhos/sortear', { pedido: c6(p1), tiragem: 'tres', invertidas: true })).sorteio; ok(s1.cartas.length === 3 && new Set(s1.cartas.map((c) => c.nome)).size === 3, 'sorteia no servidor', s1); ok(!JSON.stringify([...guarda.m].filter(([k]) => k.startsWith('ms:'))).includes(s1.cartas[0].nome), 'o sorteio fica fechado');
     ok((await muse('/pedidos/' + c6(p1))).sorteios[0].id === s1.id, 'e aparece no pedido');
@@ -89,9 +88,8 @@ const R = '/api/ponte';
     ok(!['mp:', 'ms:', 'mr:'].some((k) => guarda.m.has(k + p1)) && (await muse('/pedidos/' + c6(p1))).status === 404, 'respondido, tudo dele sai da ponte');
 
     // ---- 4. publicar
-    await tela('loja-ponte'); await p.waitForSelector('#pn-painel:not([hidden])'); await fala(/Ligue antes o seu Telegram/, async () => { await p.click('#pn-publicar'); await sim(); }); ok(!(await p.isChecked('#pn-publicar')), 'sem o bot ligado, não dá para permitir publicar');
     const cod = await dono('POST', '/codigo', {}); await t.escrever(777, cod.comando); ok((await dono('GET', '')).telegram, 'bot ligado');
-    ok(/Não tem volta/.test(await fala(/pode publicar respostas/, async () => { await p.click('#pn-publicar'); return sim(); })), 'a pergunta diz que não tem volta');
+    await areasDaPonte(p, ['gestao', 'apresentacao', 'pedidos', 'rascunhos', 'publicar']);
     const s2 = (await muse('/rascunhos/sortear', { pedido: c6(p2), quantidade: 2 })).sorteio, resp = { pedido: c6(p2), texto: 'Resposta da ponte.', tiragens: [{ id: s2.id, leitura: 'Duas cartas.' }] };
     ok((await muse('/publicar/resposta', Object.assign({ confirmar: 'abcdef' }, resp))).nada_foi_feito_ainda, 'código inventado não publica'); r = await muse('/publicar/resposta', resp); ok(r.nada_foi_feito_ainda && r.sera_gasto === preco0 + ' créditos' && r.pergunta === 'pergunta-da-noa' && r.texto_do_final === resp.texto && r.tiragens[0].leitura === 'Duas cartas.', 'mostra pedido, gasto e resposta inteira', r);
     const antes = (await dono('GET', '')).pedidos.find((x) => x.id === p2); ok(antes.estado === 'novo', 'e nada foi publicado'); t.passar(31 * 60000); ok((await muse('/publicar/resposta', Object.assign({ confirmar: r.codigo }, resp))).nada_foi_feito_ainda, 'o código vence em 30 minutos');
@@ -107,9 +105,16 @@ const R = '/api/ponte';
     await agir({ acao: 'responder', id: p4, item: selo.seloSorte(6), selo: await selo.seloFechar(noa.pub, { texto: 'meu' }) }); ok((await muse('/publicar/resposta', r4)).status === 409, 'com rascunho começado no app, não publica'); await agir({ acao: 'descartar', id: p4 });
     for (const [k, v] of guarda.m) if (k.startsWith('lim:') && v.n === 1 && v.ate - t.loja.agora() > 3600000 * 20) { v.n = 20; guarda.m.set(k, v); } r = await muse('/publicar/resposta', r4); r = await muse('/publicar/resposta', Object.assign({ confirmar: r.codigo }, r4)); ok(r.status === 429 && (await dono('GET', '')).pedidos.find((x) => x.id === p4).estado === 'novo', 'passou de 20 publicações no dia: para', r);
     r = await muse('/rascunhos/guardar', r4); await muse('/rascunhos/guardar', Object.assign({ confirmar: r.codigo }, r4)); ok(guarda.m.has('mr:' + p4), 'outro rascunho');
-    await fala(/não pode mais ler pedidos/, () => p.click('#pn-pedidos')); ok(!mp().length && !guarda.m.has('mr:' + p4) && !(await p.isChecked('#pn-rascunhos')) && !(await p.isChecked('#pn-publicar')) && (await muse('/publicar/resposta', r4)).status === 403, 'desligar Pedidos apaga as cópias e desliga o que depende');
-    await fala(/pode ler os pedidos/, async () => { await p.click('#pn-pedidos'); await sim(); }); ok(mp().length === 1, 'ligar de novo manda de novo'); await fala(/Ponte desligada/, () => p.click('#pn-ligar')); ok(!mp().length && (await muse('/pedidos/abertos')).status === 401, 'ponte desligada: cópias apagadas e tudo recusado'); await fala(/Ponte ligada/, () => p.click('#pn-ligar')); await em(() => pmSincronizar()); ok(mp().length === 1, 'ligada, voltam');
-    await fala(/Chave da ponte revogada/, async () => { await p.click('#pn-revogar'); await sim(); }); ok(!mp().length && (await muse('/pedidos/abertos')).status === 401, 'revogada: nada fica');
+    await areasDaPonte(p, ['gestao', 'apresentacao']); ok(!mp().length && !guarda.m.has('mr:' + p4) && (await muse('/publicar/resposta', r4)).status === 403, 'sem Pedidos, as cópias saem');
+    await areasDaPonte(p, ['gestao', 'apresentacao', 'pedidos', 'rascunhos']); ok(mp().length === 1, 'com Pedidos de novo, voltam'); r = await muse('/rascunhos/guardar', r4); await muse('/rascunhos/guardar', Object.assign({ confirmar: r.codigo }, r4)); ok(guarda.m.has('mr:' + p4), 'e um rascunho à espera');
+
+    // ---- 5. apagar a chave antiga, na Caixa da Muse
+    ok(await p.locator('#la-ponte, #tela-loja-ponte').count() === 0, 'a tela e o botão da ponte saíram');
+    await tela('muse'); await p.waitForFunction(() => /ainda pode ler os números, propor mudanças na loja, ler os pedidos e deixar rascunhos/.test(document.getElementById('mu-ponte-d').textContent)); ok(/crie a caixa e ligue nela: Números da loja, Editar a loja e Pedidos da loja/.test(await p.innerText('#mu-ponte-d')), 'a caixa diz o que a chave antiga pode, e o que ligar antes'); await a11y('Caixa da Muse, com a chave antiga'); await foto('muse-chave-antiga');
+    await p.click('#mu-ponte-apagar'); await p.waitForSelector('#dialogo[open]'); ok(/1 rascunho/.test(await p.innerText('#dlg-texto')), 'a pergunta diz o que some'); await p.click('#dlg-nao'); await p.waitForTimeout(400); ok((await muse('/pedidos/abertos')).status === 200, 'desistiu: nada muda');
+    await ctx.setOffline(true); await fala(/Não consegui/, async () => { await p.click('#mu-ponte-apagar'); await sim(); }); ok(await p.isVisible('#mu-ponte-apagar'), 'sem internet, diz e o botão continua'); await ctx.setOffline(false);
+    await fala(/Chave antiga da ponte apagada/, async () => { await p.click('#mu-ponte-apagar'); await sim(); }); ok(!mp().length && !guarda.m.has('mr:' + p4) && (await muse('/pedidos/abertos')).status === 401, 'apagada: a chave morre e nada fica'); ok(await p.isHidden('#mu-ponte') && await em(() => document.activeElement.id) === 'mu-titulo' && !(await em(() => guardado(PN_HA, false) || guardado(PN_PAR, null))), 'o aviso some, o foco vai para o título, e nada sobra no aparelho'); await a11y('Caixa da Muse, sem a chave antiga');
+    await chaveDaPonte(p); await em((k) => localStorage.removeItem(k), 'anima.lojaPonte'); await tela('inicio'); await tela('muse'); await p.waitForSelector('#mu-ponte-apagar:visible'); ok(true, 'sem a marca no aparelho, a loja conta que há chave');
     ok((await chamar('DELETE', '/api/eu', {}, noa.auth)).ok && ![...guarda.m.keys()].some((k) => k.includes(p4)), 'quem apaga os dados some da ponte também');
     ok(!erros.length && !t.falhas.length, 'nenhum erro', [erros, t.falhas]);
     console.log('\n' + feitos + ' conferências, todas certas.');

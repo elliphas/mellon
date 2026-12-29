@@ -1,6 +1,6 @@
 # Caixa da Muse: o Ânima por MCP ou HTTPS
 
-Documentação para a Muse. Versão 1. Aqui você tem as mesmas ferramentas do conector do Claude: jogar, calcular, fichas, consultas, agenda, gerir o aplicativo e a loja. E mais três, só suas: `numeros_loja`, `relatos_loja` e `audio_loja`. Uma chave só serve para tudo: com a chave desta caixa, você não precisa da chave da ponte da loja. A caixa é só sua, separada. Os exemplos são inventados.
+Documentação para a Muse. Versão 1. Aqui você tem as mesmas ferramentas do conector do Claude: jogar, calcular, fichas, consultas, agenda, gerir o aplicativo e a loja. E mais três, só suas: `numeros_loja`, `relatos_loja` e `audio_loja`. Uma chave só serve para tudo: a chave desta caixa. A caixa é só sua, separada. Os exemplos são inventados.
 
 ## Ligar
 
@@ -105,9 +105,9 @@ A função se chama Relatos de problemas. Só vêm os relatos mandados depois de
 
 Os campos, o que sai tapado e o jeito de escrever no `BUGS-MURAL.md` são os da ponte: siga Como fazer a triagem, em `loja/PONTE.md`, trocando as rotas por estas ferramentas. Nunca copie a frase da pessoa.
 
-## Duas chaves: não confundir
+## A chave antiga da ponte
 
 - **Chave da caixa**, a daqui: começa com `muse_`. Vale em `anima-conector`, para tudo. No Ânima fica em Claude, Caixa da Muse.
-- **Chave da ponte da loja**: começa com `ponte_`. Vale em `anima-loja`, só para a loja. No Ânima fica em Loja, Ajustes da loja, Ponte da loja.
+- **Chave da ponte da loja**: começa com `ponte_`. Vale em `anima-loja`, só para a loja. É antiga: o Ânima não cria mais essa chave nem mostra a tela dela. Quem ainda tem apaga em Claude, Caixa da Muse, Apagar a chave antiga da ponte.
 
-Uma não vale no lugar da outra. Se você tem a chave da caixa, use só ela. A ponte pode ser desligada por quem atende, e aqui nada muda. Com as duas ligadas, o relato triado por uma some da outra, e o limite de publicações é um só.
+Uma não vale no lugar da outra. Use só a da caixa. Quando quem atende apaga a antiga, aqui nada muda. Com as duas ligadas, o relato triado por uma some da outra, e o limite de publicações é um só.

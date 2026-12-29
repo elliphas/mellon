@@ -97,7 +97,7 @@ const CF_MUSE = {
   loja_publicar: ['Deixar a Muse publicar respostas', 'Ligada, a Muse publica na página da pessoa a resposta que você aprovar na conversa, sem passar por aqui, e os créditos do pedido são gastos. Pode levar um áudio com voz gerada. O bot avisa cada uma. Precisa de Pedidos da loja e do seu Telegram ligado ao bot. Desligar revoga na hora.'],
   zerar: ['Zerar a caixa da Muse', 'Apaga do servidor tudo o que está na caixa dela, depois de você confirmar na conversa. Não toca na do Claude.']
 };
-// Só dela: o que antes só a ponte da loja dava. O conector pede à loja na hora, com uma permissão que só lê isto.
+// Só dela: o que antes a chave da ponte da loja dava. O conector pede à loja na hora, com uma permissão que só lê isto.
 const CF_SO_MUSE = [
   ['loja_numeros', 'Números da loja', 'Ligada, a Muse lê quantos pedidos há em cada situação e serviço, os prazos, o total de vendas e de créditos do mês e quantos pagamentos esperam conferência. Só contas somadas: nada de nome nem de cliente.'],
   ['loja_relatos', 'Relatos de problemas', 'Ligada, a Muse lê os relatos novos de Algo deu errado e marca como triados. Contato, link, código, data e o nome de quem escreveu saem tapados. A página avisa a pessoa antes de enviar, e relato mandado antes de ligar não vai.']

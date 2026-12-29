@@ -1,13 +1,33 @@
-// Ânima: os pedidos, os rascunhos e as mudanças da loja que passam pela ponte com a Muse. Carregado depois de loja-ponte.js. No servidor: loja/ponte-loja.mjs.
+// Ânima: os pedidos, os rascunhos e as mudanças da loja da Muse. Carregado depois de loja.js. No servidor: loja/ponte.mjs e loja/ponte-loja.mjs.
+//
+// A ponte da loja não tem mais tela: a Muse usa a caixa dela, no conector (conector-muse.js). Quem tinha uma chave da ponte continua com ela valendo, com as permissões de antes, até tocar em Apagar a chave antiga da ponte, na Caixa da Muse. Não dá para criar outra nem mudar as permissões.
 //
 // Regras:
-//   Só com a permissão Pedidos ligada na ponte. O app abre a pergunta aqui, monta o que pode ir e fecha para a chave da ponte (PN_PAR): o servidor guarda sem ler.
+//   Só com a chave antiga ainda valendo, e com a permissão Pedidos. O app abre a pergunta aqui, monta o que pode ir e fecha para a chave da ponte (PN_PAR): o servidor guarda sem ler.
 //   Vão: pergunta (ou a anotação, se veio por áudio) e as cartas que já saíram, com nome e posição. O nome, o serviço e o prazo a loja já tem.
 //   Não vão: áudio, contexto, nascimento, cálculo de mapa ou numerologia, contato, créditos, pagamento, leituras, anotações, fichas nem consultas.
 //   Fica de fora quem ainda não aceitou o texto que fala da Muse e quem está em Nunca mandar esta ficha. Marcou, a cópia sai do servidor na hora.
 //   Áudio que ela manda para uma resposta: loja-audio.js.
 //   Rascunho e mudança proposta ficam na loja até a pessoa decidir aqui. Nada disso entra sozinho.
 'use strict';
+
+// ---------------------------------------------------------------- a chave antiga da ponte
+const PN_PAR = 'anima.lojaPontePar', PN_HA = 'anima.lojaPonte'; // o par que abre relatos e pedidos, usado também pela caixa; e só a marca de que há uma chave na loja, nunca a chave
+let pnVisto = null; // o que a loja disse da chave antiga, na última vez
+const pnPedir = (metodo, corpo) => ljPedir(metodo, '/ponte', corpo);
+function pnSumiu() { pnVisto = null; localStorage.removeItem(PN_HA); }
+/** Pergunta à loja se ainda há chave antiga. Loja sem ponte (404): não há. */
+async function pnVer() {
+  if (!ljEu() || window.__lojaParada) return;
+  try { const d = await pnPedir('GET'); if (d.chave) { pnVisto = d; guardar(PN_HA, true); } else pnSumiu(); } catch (e) { if (e.status === 404) pnSumiu(); }
+}
+/** Apaga a chave antiga na loja, com as cópias, os rascunhos e as propostas que vieram por ela. O par fica se a caixa ainda abre relatos com ele. */
+async function pnApagar() {
+  try { await pnPedir('POST', { fazer: 'revogar' }); } catch (e) { if (e.status !== 404) throw e; }
+  pnSumiu(); if (!muCfg().ler) localStorage.removeItem(PN_PAR);
+}
+/** Ao tirar a loja deste aparelho: sem ele, ninguém poderia apagar a chave antiga. Loja sem ponte (404) e loja que já é de outro aparelho (401, a chave caiu lá) não atrapalham; sem internet, só se há chave. */
+async function pnLargar() { try { await pnPedir('POST', { fazer: 'revogar' }); } catch (e) { if (![401, 404].includes(e.status) && guardado(PN_HA, false)) throw e; } pnSumiu(); localStorage.removeItem(PN_PAR); }
 
 const PM_MAX = 100, PM_LOTE = 250000;
 const pmPonte = () => (lj.dados && lj.dados.ponte) || null; // loja antiga no ar não manda
@@ -43,7 +63,7 @@ function pmQuieto() { if (lj.dados) pmSincronizar().catch(() => {}); }
 /** Marcou ou desmarcou Nunca mandar esta ficha: acerta a loja na hora. Devolve o que dizer, se falhar. */
 async function pmFichaMudou() {
   if (!ljEu() || !guardado(PN_HA, false)) return '';
-  try { if (!lj.dados) lj.dados = await ljPedir('GET', ''); await pmSincronizar(); return ''; } catch (e) { return ' Não consegui acertar a ponte com a Muse agora: ' + e.message + ' Abra a Loja quando houver internet.'; }
+  try { if (!lj.dados) lj.dados = await ljPedir('GET', ''); await pmSincronizar(); return ''; } catch (e) { return ' Não consegui tirar os pedidos dela da chave antiga da ponte agora: ' + e.message + ' Abra a Loja quando houver internet.'; }
 }
 
 // ---------------------------------------------------------------- o rascunho, na tela do pedido
@@ -84,10 +104,4 @@ const pmAviso = () => pmMudancas().length && [ljEl('h3', {}, 'Mudanças proposta
     ljBotao('Publicar a proposta' + rot, () => pmDecidir(m, true), 'principal'), ljBotao('Recusar a proposta' + rot, () => pmDecidir(m, false)));
 })];
 
-// ---------------------------------------------------------------- as permissões, em Ponte da loja
-const pmLigouPedidos = async () => { await ljAtualizar(); await pmSincronizar(); const l = lj.dados.pedidos.filter(lcAberto), fora = l.filter(pmMotivo).length; return csPlural(l.length - fora, 'pedido foi', 'pedidos foram') + '.' + (fora ? ' ' + csPlural(fora, 'ficou', 'ficaram') + ' de fora: abra o pedido para saber por quê.' : ''); };
-pnPermissao('apresentacao', 'Deixar a Muse, que é da Meta, ler os ajustes da loja e propor mudanças? Ela lê serviços, preços, pacotes, cupons com os códigos, textos, prazos, cores e pausa. O risco: uma proposta ruim, se você publicar sem ler. Nada muda na loja sem você tocar em Publicar a proposta, em Loja. Chave Pix, imagens, pagamentos, saldos, devoluções e clientes não vão.', 'A Muse pode propor mudanças na loja.', 'A Muse não pode mais ler nem propor. As propostas que esperavam saíram.');
-pnPermissao('pedidos', 'Deixar a Muse, que é da Meta, ler os pedidos sem resposta? Vão o nome, a pergunta, o serviço, o prazo e as cartas que já saíram. São dados de outras pessoas, e o que ela ler fica também com a Meta: desligar depois não apaga. Contato, link, código, data e valor escritos na pergunta saem tapados, mas o app não reconhece tudo. Só vai pedido de quem aceitou o texto novo da página. Áudio, nascimento, contato e pagamento não vão.', 'A Muse pode ler os pedidos sem resposta.', 'A Muse não pode mais ler pedidos. As cópias e os rascunhos que você não abriu saíram da loja. Rascunhos e publicação desligaram junto.', pmLigouPedidos);
-pnPermissao('rascunhos', 'Deixar a Muse sortear cartas, guardar rascunhos e mandar áudio com voz gerada nos pedidos? O sorteio é feito pela loja, e ela não escolhe as cartas. O risco: a leitura é escrita por uma inteligência artificial e pode vir errada. Você revisa e ouve no pedido, a página diz que a voz foi gerada, e nada chega à pessoa antes de você publicar.', 'A Muse pode sortear e guardar rascunhos.', 'A Muse não pode mais guardar rascunhos. Os que você não abriu, e os áudios que esperavam, saíram da loja.');
-pnPermissao('publicar', 'Deixar a Muse publicar respostas? A resposta vai direto para a página da pessoa, na hora, e os créditos do pedido são gastos. Não tem volta. Se a permissão Rascunhos estiver ligada, pode levar um áudio com voz gerada. O risco: quem tiver a chave da ponte, ou a própria Muse por engano, consegue publicar em seu nome. Ela recebe a ordem de mostrar tudo e esperar o seu sim, mas a loja não tem como conferir se você disse sim. O bot avisa você de cada publicação, com até 20 por dia. Se não quiser esse risco, use só os rascunhos.', 'A Muse pode publicar respostas. O bot avisa cada uma.', 'A Muse não pode mais publicar.');
 pmQuieto();

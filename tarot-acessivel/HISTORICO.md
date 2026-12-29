@@ -473,3 +473,7 @@ Fases 1 (runas) e 6 (I Ching) de `PLANO.md` feitas no código (13/12/2026). Falt
 ## Arquivado do CONTEXTO.md em 2026-12-29
 
 **Livro de leituras na loja (27/12/2026), 1.67 publicada:**
+
+## Arquivado do CONTEXTO.md em 2026-12-29
+
+**Página da loja acolhedora (27/12/2026), 1.67 publicada:**
