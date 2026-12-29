@@ -40,6 +40,9 @@ const fingir = () => { try { delete Navigator.prototype.vibrate; } catch (e) { /
   await p.waitForTimeout(4500); await foto('3-inicio');
   ok('começa vazio', await p.evaluate(() => !historico.length && !consulentes.length && !consultas.length && BARALHOS.every((x) => x.embutido) && !CFG.chave && !CFG.mpToken && !CFG.oraculista && !ljEu() && AndroidMesaRad.mesaIds() === '[]'), await p.evaluate(() => [historico.length, consulentes.length, CFG.oraculista]));
   ok('vêm ligados só a mesa e o conector de teste; a loja não', await p.evaluate(() => SERVIDOR_MESA === SERVICOS_PADRAO.mesa && SERVIDOR_CONECTOR === SERVICOS_PADRAO.conector && SERVIDOR_LOJA === '' && TURN_CHAMADA === ''));
+  ok('com o padrão, só se fala com os dois servidores de teste', [...externos].every((u) => /^https:\/\/anima-(mesa|conector)\.valfenda-sam\.workers\.dev\//.test(u)), [...externos]);
+  // daqui em diante, o app de quem desligou os dois em Meus serviços
+  await p.evaluate(() => APARELHO.por('servicos', {})); await p.reload(); await pronto(); await escuta(); externos.clear();
   const proibido = /kendra/i;
   ok('nome de ninguém nas telas', !proibido.test(await p.evaluate(() => document.body.textContent.replace(/window\.\S+/g, ''))));
 
