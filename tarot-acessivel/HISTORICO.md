@@ -517,3 +517,13 @@ Fases 1 (runas) e 6 (I Ching) de `PLANO.md` feitas no código (13/12/2026). Falt
 **1.76 mandada compilar (28/12/2026):** ponte da Muse com as permissões de loja (privacidade 5). Próximo: ligar uma por vez e testar com página de teste; o servidor não confere o sim antes de ela publicar.
 
 **Muse na loja, com as permissões do conector (28/12/2026), em código, sem compilar nem publicar:**
+
+## Arquivado do CONTEXTO.md em 2026-12-29
+
+**1.78 mandada compilar (28/12/2026):** caixa própria da Muse no conector (chave, senha e funções dela; ficha só autorizada). Próximo: criar a caixa no app, ligar aos poucos e testar com ficha de teste.
+
+**Caixa da Muse no conector (28/12/2026), em código, sem compilar nem publicar:**
+
+**1.77 mandada compilar (28/12/2026):** app usa https://animaescuta.com.br (workers.dev segue valendo). Falta: no app, ligar o bot de novo para os links do Telegram irem pelo domínio novo.
+
+**Domínio animaescuta.com.br (28/12/2026):** DNS na Cloudflare; rota de domínio personalizado no `loja/wrangler.toml`, com o workers.dev mantido. Próximo: confirmar que responde, só então trocar `SERVIDOR_LOJA` no app e compilar.
