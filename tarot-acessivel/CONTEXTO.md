@@ -8,7 +8,8 @@
 - **Planos e testes:** `PLANO.md` (fases dos oráculos); testes do motor do mapa: `node tarot-acessivel/ferramentas/testar_mapa.js` e `testar_sinastria.js`.
 
 ## Estado Atual
-**Flyer de serviço ocasional (30/12/2026, recado 53), em código, sem compilar nem publicar:**
+**Versão 1.84 mandada compilar (30/12/2026):** flyer de serviço ocasional, com loja e conector junto. Não testada em aparelho, Cloudflare nem com a Muse de verdade.
+**Flyer de serviço ocasional (30/12/2026, recado 53), em código, vai na 1.84:**
 - Só serviço criado por quem atende, sempre opcional; os que já vêm na loja não têm (`LJ_REGRAS.deFabrica`). `img: {v, alt}` no serviço, texto alternativo obrigatório, até 500 letras. Aparece na entrada da loja e no pedido. Desligado o serviço, some da página; apagado, a imagem sai na limpeza. `editar_loja` não lê nem apaga o flyer.
 - App: `web/loja-flyer.js`, na edição do serviço. Muse: `flyer_loja`, com Editar a loja ligada; fica como sugestão (`loja/flyer.mjs`, `fl:` e `fb:`) até Usar este flyer e Guardar, ou Descartar.
 - O limite de 30 imagens agora conta só as sem uso.
