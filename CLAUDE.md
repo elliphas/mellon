@@ -20,6 +20,7 @@ Quem desenvolve e testa sou eu, cego: Android com TalkBack, Windows com NVDA, pt
   - `bug <app> <texto>`: registra o bug no `BUGS.md` do app (`bash _padroes/ferramentas/bug.sh <app> "texto"`), com versão e data.
   - `áudio`: frases curtas para TalkBack, sem tabelas, listas longas ou símbolos.
   - `fecha <app>`: atualiza o `CONTEXTO.md` (Estado Atual / Próximo Passo), depois roda `bash _padroes/ferramentas/fecha.sh <app> "mensagem"` (enxuga o `CONTEXTO.md`, commit `[skip ci]`, push na branch de trabalho). Recusa a `main`.
+  - `pausa o mural` / `volta o mural`: liga ou desliga na hora a troca de recados entre as assistentes (`bash mural/mural.sh pausar claude` ou `voltar claude`, no repositório privado `elliphas/guardado`; anexe-o se faltar).
   - `zoeira [leve|pesado|sem freio] [app|tudo]`: roast com gíria e palavrão. Skill `zoeira`. Autorizado zoar minha prática de oraculista e bruxaria e o Ânima; religião de outras pessoas nunca.
 
 ## Jeito de trabalhar (regra)
