@@ -23,7 +23,7 @@ jobs:
       RESUMO_DONO: ${{ secrets.CAIXA_RESUMO_DONO }}
       ROTINA_ID: ${{ secrets.CAIXA_ROTINA_ID }}
       ROTINA_TOKEN: ${{ secrets.CAIXA_ROTINA_TOKEN }}
-      EMAIL_DE: ${{ secrets.CAIXA_EMAIL_DE }}
+      EMAIL_DE: ${{ secrets.CAIXA_EMAIL_DE || 'campainha@animaescuta.com.br' }} # remetente, não é segredo
       EMAIL_MUSE: ${{ secrets.CAIXA_EMAIL_MUSE }}
       WRANGLER_SEND_METRICS: 'false'
     steps:
