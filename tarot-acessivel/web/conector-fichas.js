@@ -346,6 +346,7 @@ fcBotao('fc-senha', async () => {
   if (s === null) return '';
   if (!cofreSenhaServe(s)) return 'Senha curta. Use pelo menos ' + COFRE_MINIMO + ' letras ou números. Nada mudou.';
   if (await muIgualADela(s)) return 'Esta é a senha da Muse. A do Claude precisa ser outra. Nada mudou.';
+  if (await gpIgualADela(s)) return 'Esta é a senha do ChatGPT. A do Claude precisa ser outra. Nada mudou.';
   await fcEstado();
   const sal = cofreSal(), k = await cofreDerivar(s, sal), velho = fcCofre(), novo = { sal, prova: await cofreProva(k), k };
   // com a chave antiga, o servidor passa o que já está lá para a senha nova
@@ -410,11 +411,11 @@ $('cn-sem-claude').onchange = async () => {
   const c = csConsulente(csVendoC);
   if (!c) return;
   if ($('cn-sem-claude').checked) c.semClaude = true; else delete c.semClaude;
-  csSalvarC(); const muse = await pmFichaMudou() + (c.semClaude ? await muDesautorizar(c.id) : ''); if (c.semClaude) $('cn-muse').checked = false;
+  csSalvarC(); const muse = await pmFichaMudou() + (c.semClaude ? await muDesautorizar(c.id) + await gpDesautorizar(c.id) : ''); if (c.semClaude) $('cn-muse').checked = $('cn-gpt').checked = false;
   if (cnCel()) { falar('Guardado neste computador. Quem manda fichas é o celular: marque lá também, ou sincronize os perfis.' + muse); return; }
   const la = !!guardado(FC_FORAM, {})[c.id];
   if (!c.semClaude) { falar((fcOpc().mandar ? 'Esta ficha volta no próximo envio.' : 'Certo. O envio das fichas está desligado.') + muse); return; }
-  if (!la) { falar('Esta ficha não vai para o Claude nem para a Muse.' + muse); return; }
+  if (!la) { falar('Esta ficha não vai para o Claude, a Muse nem o ChatGPT.' + muse); return; }
   falar((await fcMandar(true) ? 'Esta ficha saiu do servidor.' : 'Não consegui tirar do servidor agora. Vou tentar de novo quando a tela inicial abrir.') + muse, true);
 };
 // ---------------------------------------------------------------- o padrão de jogo

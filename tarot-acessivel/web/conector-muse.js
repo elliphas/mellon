@@ -393,12 +393,12 @@ async function muMandarConsulta() {
     muNaConsulta(q); falar('Consulta na caixa da Muse. Peça a ela: abra a consulta de ' + csNomeDe(q) + '. Antes, destrave em Perfil e ajustes, Assistentes, Muse.', true);
   } catch (e) { falar('Não consegui enviar para a Muse: ' + fcErro(e) + '.', true); } finally { fcOcupado = false; }
 }
-/** Um botão só: se a consulta pode ir às duas, pergunta; senão, vai ao Claude. */
+/** Um botão só: se a consulta pode ir a mais de um assistente, pergunta; senão, vai ao Claude. */
 $('cc-ajuda').onclick = async () => {
   const q = consultas.find((x) => x.id === csVendoQ); if (!q) return;
-  if (!muCofre() || !muConsultaVai(q)) { await cnMandar(); return; }
-  const quem = !clLigado() ? 'muse' : await perguntar('Pedir ajuda a quem? A consulta vai com a pergunta, os resultados, os recados e as anotações. O que a Muse ler fica também com a Meta.', { entre: [['claude', 'Claude'], ['muse', 'Muse']] });
-  if (quem === 'muse') await muMandarConsulta(); else if (quem) await cnMandar();
+  const m = muCofre() && muConsultaVai(q), g = gpCofre() && gpConsultaVai(q), l = [(clLigado() || (!m && !g)) && ['claude', 'Claude'], m && ['muse', 'Muse'], g && ['gpt', 'ChatGPT']].filter(Boolean);
+  const quem = l.length === 1 ? l[0][0] : await perguntar('Pedir ajuda a quem? A consulta vai com a pergunta, os resultados, os recados e as anotações.' + (m ? ' O que a Muse ler fica também com a Meta.' : '') + (g ? ' O que o ChatGPT ler fica também com a OpenAI.' : ''), { entre: l });
+  if (quem === 'muse') await muMandarConsulta(); else if (quem === 'gpt') await gpMandarConsulta(); else if (quem) await cnMandar();
 };
 $('cc-muse-tirar').onclick = async () => {
   const q = consultas.find((x) => x.id === csVendoQ); if (!q || !(await perguntar('Tirar esta consulta da caixa da Muse? Aqui no aparelho ela continua, e o que a Muse já leu fica com a Meta.', { sim: 'Tirar' }))) return;
@@ -478,6 +478,7 @@ muBotao('mu-senha', async () => {
   const antes = muCofre(), s = await perguntar((antes ? 'Senha nova. A antiga deixa de valer. ' : '') + 'Precisa ser diferente da senha do Claude. Use pelo menos ' + COFRE_MINIMO + ' letras ou números. Maiúsculas, acentos e pontuação não contam. Não use senha de outro lugar: se você a escrever na conversa, ela fica com a Meta. Destravar por aqui evita escrever.', { campo: true, rotulo: 'Senha da Muse', sim: antes ? 'Trocar' : 'Criar' });
   if (s === null) return ''; if (!cofreSenhaServe(s)) return 'Senha curta. Use pelo menos ' + COFRE_MINIMO + ' letras ou números. Nada mudou.';
   if (await muIgualAoClaude(s)) return 'Esta é a senha do Claude. A da Muse precisa ser outra. Nada mudou.';
+  if (await gpIgualADela(s)) return 'Esta é a senha do ChatGPT. A da Muse precisa ser outra. Nada mudou.';
   await muEstado(); const velho = muCofre(), sal = cofreSal(), k = await cofreDerivar(s, sal), novo = { sal, prova: await cofreProva(k), k };
   await muPedir('PUT', '/api/cofre', Object.assign({ minutos: muCfg().minutos }, novo, velho ? { antiga: velho.k } : {})); muMudar((c) => { c.cofre = novo; });
   return (velho ? 'Senha da Muse trocada.' : 'Senha da Muse criada.') + ' Anote: o app não mostra de novo.';

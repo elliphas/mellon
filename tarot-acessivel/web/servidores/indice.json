@@ -1,0 +1,20 @@
+{
+ "mesaMarca": "https://mesa.anima.invalid",
+ "servidores": {
+  "mesa": {
+   "data": "2024-11-01",
+   "tamanho": 212740,
+   "versao": "b30fd7644719"
+  },
+  "loja": {
+   "data": "2024-11-01",
+   "tamanho": 369787,
+   "versao": "656f5bb8313a"
+  },
+  "conector": {
+   "data": "2024-11-01",
+   "tamanho": 896556,
+   "versao": "ed387a3a8bbf"
+  }
+ }
+}

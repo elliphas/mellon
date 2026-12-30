@@ -23,6 +23,7 @@
 //   PUT, DELETE /api/loja            os pedidos da loja sem resposta, numa lista só, já cifrada no aparelho; recusa se a função estiver desligada
 //   GET, PUT /api/funcoes           o que está ligado e desligado (web/funcoes-dados.js)
 //   /api/muse/<as mesmas do app>    a caixa da Muse, separada desta, com o segredo próprio dela (muse.mjs); e PUT ligar, GET estado, DELETE revogar
+//   /api/gpt/<as mesmas>, POST /gpt/mcp/<chave>   a caixa do ChatGPT, igual à da Muse e sem a loja
 //   POST   /muse/mcp, GET /muse/ferramentas, POST /muse/ferramentas/<nome>   a Muse, com a chave dela no cabeçalho
 //   GET, PUT, DELETE /api/memoria   agenda e diário (cifrados), significados e modelos (sem dado de ninguém, sem cifra); DELETE /api/memoria/<coleção>/<id> tira um
 // A chave é sorteada no próprio aparelho: quem a tem usa o conector. Sem senha criada, é o único segredo.
@@ -30,7 +31,7 @@
 // Enquanto está destravado, a chave do cofre fica guardada embrulhada com a chave do endereço, que não fica aqui.
 // Cada chave tem a sua caixa (Durable Object). Consultas e mesas somem sozinhas 30 dias depois do último envio.
 // Baralhos próprios ficam até a pessoa tirar pelo app.
-import { EMBUTIDOS, TIRAGENS, RUNAS_ELDER, RUNAS_NOVO, ORACULOS, consultarOraculo, CALCULOS, calcular, cofreNormal, cofreDerivar, cofreCifrar, cofreDecifrar, cofreConfere, CF_FUNCOES, cfFuncao, cfLigada, cfLimpar, CF_DA_MUSE, cfFuncaoMuse, cfFalaMuse, estCartas, estIrmas, estIrmasDe, estAssuntos, calcNascimento, ceuIso, ceuHora, ceuPartes, ceuRetorno, ceuAniversario } from './dados-gerados.mjs';
+import { EMBUTIDOS, TIRAGENS, RUNAS_ELDER, RUNAS_NOVO, ORACULOS, consultarOraculo, CALCULOS, calcular, cofreNormal, cofreDerivar, cofreCifrar, cofreDecifrar, cofreConfere, CF_FUNCOES, cfFuncao, cfLigada, cfLimpar, CF_DA_MUSE, cfFuncaoMuse, cfFalaMuse, CF_DO_GPT, cfComoGpt, cfFalaGpt, estCartas, estIrmas, estIrmasDe, estAssuntos, calcNascimento, ceuIso, ceuHora, ceuPartes, ceuRetorno, ceuAniversario } from './dados-gerados.mjs';
 import gerir from './gerir.mjs';
 import muse, { chaveMuse, rotaMuse } from './muse.mjs';
 
@@ -238,7 +239,8 @@ export class Caixa {
   async fetch(req) {
     const url = new URL(req.url), p = url.pathname;
     this.chave = req.headers.get('X-Chave') || ''; // cada caixa só recebe uma chave: a dela
-    this.muse = req.headers.get('X-Tipo') === 'muse'; // e é sempre do mesmo tipo
+    this.gpt = req.headers.get('X-Tipo') === 'gpt'; this.muse = this.gpt || req.headers.get('X-Tipo') === 'muse'; // e é sempre do mesmo tipo. A do ChatGPT é como a da Muse, sem a loja (muse.mjs)
+    if (this.gpt && p.startsWith('/loja')) return erro('não existe', 404);
     if (this.muse) { const r = await this.museEntrada(req, p, url); if (r) return r; }
     if (p === '/mcp') return this.mcp(req);
     if (p.startsWith('/cofre')) return this.cofre(req, p.slice(6));
@@ -524,7 +526,7 @@ export class Caixa {
     return json({ funcoes: await this.gravarFuncoes(d && d.ligadas) });
   }
   async gravarFuncoes(ligadas) {
-    const f = { ligadas: cfLimpar(ligadas, this.muse && CF_DA_MUSE), quando: Date.now() };
+    const f = { ligadas: cfLimpar(ligadas, this.gpt ? CF_DO_GPT : this.muse && CF_DA_MUSE), quando: Date.now() };
     await this.st.put('funcoes', f);
     for (const id of this.daLojaAqui()) if (!this.vale(f.ligadas, id)) await this.st.delete('j:' + id);
     return f;
@@ -688,7 +690,7 @@ export class Caixa {
     if (method === 'tools/list') return ok({ tools: this.muse ? this.museFerramentas() : FERRAMENTAS });
     if (method === 'tools/call') {
       const nome = params && params.name, a = (params && params.arguments) || {};
-      if (!FERRAMENTAS.some((f) => f.name === nome) && !(this.muse && this.museSoDela(nome))) return nao(-32602, 'ferramenta desconhecida');
+      if (!FERRAMENTAS.some((f) => f.name === nome) && !(this.muse && this.museSoDela(nome)) || (this.muse && !this.museTem(nome))) return nao(-32602, 'ferramenta desconhecida');
       if (this.muse) return ok(await this.museChamar(nome, a, async () => { const f = this.funcaoDe(nome); if (f) await this.exigirFuncao(f); return this[nome](a); }));
       try { if (FUNCAO_DA[nome]) await this.exigirFuncao(FUNCAO_DA[nome]); return ok(await this[nome](a)); } catch (e) { return ok(falhou(String((e && e.message) || e))); }
     }
@@ -697,7 +699,7 @@ export class Caixa {
 
   ferramentas() { return FERRAMENTAS; }
   funcaoDe(nome) { return (this.muse && this.museSoDela(nome)) || FUNCAO_DA[nome]; }
-  instrucoes() { return this.muse ? cfFalaMuse(INSTRUCOES) + this.museMais() : INSTRUCOES; }
+  instrucoes() { return this.gpt ? cfFalaGpt(cfComoGpt(INSTRUCOES)) + this.museMais() : this.muse ? cfFalaMuse(INSTRUCOES) + this.museMais() : INSTRUCOES; }
 
   async listar_baralhos() {
     const proprios = [];
@@ -1136,7 +1138,7 @@ export class Caixa {
     if (parecidas.length && !a.novo) throw new Error('Não há ficha com esse nome exato. Parecidas: ' + lista(parecidas) + '. Pergunte se é uma delas (consulente_id) ou alguém novo (novo=true).');
     return this.muse ? this.semFicha(nome) : { consulente: nome, novo: true };
   }
-  semFicha(nome) { throw new Error('Não há ficha autorizada para você com o nome ' + String(nome).slice(0, 120) + '. Peça à pessoa que atende para marcar, na ficha, Autorizada para a Muse. Sem isso, nada com esse nome fica guardado aqui.'); }
+  semFicha(nome) { throw new Error('Não há ficha autorizada para você com o nome ' + String(nome).slice(0, 120) + '. Peça à pessoa que atende para marcar, na ficha, ' + this.museDiz('Autorizada para a Muse') + '. Sem isso, nada com esse nome fica guardado aqui.'); }
 
   /** Dados de uma pessoa: os da ficha, com o que foi escrito por cima. */
   async pessoa(p) {
@@ -1378,17 +1380,17 @@ export default {
     const p = new URL(req.url).pathname;
     if (req.method === 'OPTIONS') return resposta(null, 204);
     if (p === '/') return resposta('anima-conector: conector do app Ânima para o Claude.', 200, { 'Content-Type': 'text/plain; charset=utf-8' });
-    const caixa = async (chave, caminho, daMuse) => {
-      const o = env.CAIXA.get(env.CAIXA.idFromName((daMuse ? 'muse:' : '') + await hash(chave)));
+    const caixa = async (chave, caminho, daMuse, tipo = 'muse') => { // tipo: muse ou gpt, cada um na sua caixa
+      const o = env.CAIXA.get(env.CAIXA.idFromName((daMuse ? tipo + ':' : '') + await hash(chave)));
       const r = new Request('https://caixa' + caminho, req);
-      r.headers.set('X-Chave', chave); r.headers.set('X-Tipo', daMuse ? 'muse' : ''); r.headers.set('X-Via', daMuse || '');
+      r.headers.set('X-Chave', chave); r.headers.set('X-Tipo', daMuse ? tipo : ''); r.headers.set('X-Via', daMuse || '');
       return o.fetch(r);
     };
     const dela = rotaMuse(p, req.headers.get('Authorization'));
     if (dela) {
-      if (!chaveMuse(dela.chave)) return erro('Acesso recusado.', 401);
+      if (!chaveMuse(dela.chave, dela.tipo)) return erro('Acesso recusado.', 401);
       if (dela.caminho === '/mcp' && req.method !== 'POST') return erro('use POST', 405);
-      return caixa(dela.chave, dela.caminho, dela.via);
+      return caixa(dela.chave, dela.caminho, dela.via, dela.tipo);
     }
     let m = p.match(/^\/mcp\/([^/]+)\/?$/);
     if (m) {
@@ -1396,12 +1398,12 @@ export default {
       if (req.method !== 'POST') return erro('use POST', 405);
       return caixa(m[1], '/mcp');
     }
-    m = p.match(/^\/api(\/muse)?(\/consulta\/[A-Za-z0-9_-]{1,40}|\/baralho\/[A-Za-z0-9_-]{1,40}(?:\/foto\/[A-Za-z0-9_-]{1,40})?|\/cofre(?:\/destravar|\/trancar|\/tempo)?|\/ficha\/[A-Za-z0-9_-]{1,40}|\/fichas|\/novas|\/ligar|\/estado|\/revogar|\/padrao|\/funcoes|\/loja(?:\/ajustes|\/publicar|\/numeros|\/relatos)?|\/(?:caixa|pedido)\/[A-Za-z0-9_-]{1,40}|\/retrato(?:\/[A-Za-z0-9_-]{1,40})?|\/memoria(?:\/[a-z]{1,20}\/[A-Za-z0-9_.-]{1,90})?)$/);
+    m = p.match(/^\/api(\/muse|\/gpt)?(\/consulta\/[A-Za-z0-9_-]{1,40}|\/baralho\/[A-Za-z0-9_-]{1,40}(?:\/foto\/[A-Za-z0-9_-]{1,40})?|\/cofre(?:\/destravar|\/trancar|\/tempo)?|\/ficha\/[A-Za-z0-9_-]{1,40}|\/fichas|\/novas|\/ligar|\/estado|\/revogar|\/padrao|\/funcoes|\/loja(?:\/ajustes|\/publicar|\/numeros|\/relatos)?|\/(?:caixa|pedido)\/[A-Za-z0-9_-]{1,40}|\/retrato(?:\/[A-Za-z0-9_-]{1,40})?|\/memoria(?:\/[a-z]{1,20}\/[A-Za-z0-9_.-]{1,90})?)$/);
     if (m) {
       const a = req.headers.get('Authorization') || '', chave = a.startsWith('Bearer ') ? a.slice(7) : '';
       if (!chaveValida(chave)) return erro('sem autorização', 401);
       const resto = m[2] + new URL(req.url).search;
-      return m[1] ? caixa('muse_' + await hash('muse:' + chave), resto, 'app') : caixa(chave, resto);
+      const tipo = m[1] && m[1].slice(1); return tipo ? caixa(tipo + '_' + await hash(tipo + ':' + chave), resto, 'app', tipo) : caixa(chave, resto);
     }
     return erro('não existe', 404);
   }

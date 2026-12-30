@@ -11,7 +11,7 @@ class Guarda {
   async put(k, v) { const l = typeof k === 'string' ? [[k, v]] : Object.entries(k); assert(l.length <= 128, 'a Cloudflare só grava 128 por vez'); for (const [a, b] of l) { this.confere(b); this.m.set(a, structuredClone(b)); } }
   async delete(k) { const l = [].concat(k); assert(l.length <= 128, 'a Cloudflare só apaga 128 por vez'); for (const a of l) this.m.delete(a); }
   async deleteAll() { this.m.clear(); }
-  async list({ prefix }) { return new Map([...this.m].filter(([k]) => k.startsWith(prefix)).sort((a, b) => (a[0] < b[0] ? -1 : 1)).map(([k, v]) => [k, structuredClone(v)])); }
+  async list({ prefix, startAfter, limit }) { return new Map([...this.m].filter(([k]) => k.startsWith(prefix) && (!startAfter || k > startAfter)).sort((a, b) => (a[0] < b[0] ? -1 : 1)).slice(0, limit || Infinity).map(([k, v]) => [k, structuredClone(v)])); }
   async getAlarm() { return this.alarme; }
   async setAlarm(t) { this.alarme = t; }
   async deleteAlarm() { this.alarme = null; }

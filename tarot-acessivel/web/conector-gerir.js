@@ -87,7 +87,7 @@ function gaJuntar(fica, some) {
   if (difere.length) partes.push('Na ficha juntada: ' + difere.join(', ') + '.');
   fica.notas = partes.filter(Boolean).join('\n\n');
   if (some.semClaude) fica.semClaude = true; // quem não podia ir continua sem ir
-  muJuntou(fica, some); // autorizada para a Muse, só se as duas estavam
+  gpJuntou(fica, some); muJuntou(fica, some); // autorizada para a Muse, só se as duas estavam
   fica.criado = Math.min(fica.criado || Date.now(), some.criado || Date.now());
   consultas.forEach((q) => { if (q.consulenteId === some.id) q.consulenteId = fica.id; });
   const passar = (h) => { if (h && h.consulenteId === some.id) { h.consulenteId = fica.id; if (h.cliente === some.nome) h.cliente = fica.nome; if (h.nomeCompleto === some.nome) h.nomeCompleto = fica.nome; } };
@@ -123,9 +123,9 @@ function gaApagarLa(ids) {
   if (fcCofre()) ids.filter((i) => i !== CS_EU).forEach((i) => cnPedir('DELETE', '/api/consulta/' + i).catch(() => {}));
 }
 const apagarConsulenteAntesGerir = csApagarConsulente;
-csApagarConsulente = function (c) { const ids = csConsultasDe(c.id).map((q) => q.id); apagarConsulenteAntesGerir(c); gaApagarLa(ids); muSaiu(c.id, ids); };
+csApagarConsulente = function (c) { const ids = csConsultasDe(c.id).map((q) => q.id); apagarConsulenteAntesGerir(c); gaApagarLa(ids); muSaiu(c.id, ids); gpSaiu(c.id, ids); };
 const apagarConsultaAntesGerir = csApagarConsulta;
-csApagarConsulta = function (q) { apagarConsultaAntesGerir(q); gaApagarLa([q.id]); muSaiu('', [q.id]); };
+csApagarConsulta = function (q) { apagarConsultaAntesGerir(q); gaApagarLa([q.id]); muSaiu('', [q.id]); gpSaiu('', [q.id]); };
 
 // ---------------------------------------------------------------- aplicar os pedidos
 const gaMesmo = (a, b) => JSON.stringify(a === undefined || a === null ? '' : a) === JSON.stringify(b === undefined || b === null ? '' : b);
@@ -140,7 +140,7 @@ const gaFalta = (oque) => { throw new GaErro(oque); };
  * antes: o que o Claude conhecia. Campo que ele não conhecia só entra direto se estiver vazio aqui.
  */
 async function gaCampos(p, oque, ler, por, nome, dizer) {
-  const [ele, dele] = p.deMuse ? ['a Muse', 'da Muse'] : ['o Claude', 'do Claude'], antes = p.antes || {}, muda = [], briga = [], livre = !p.antes, ver = dizer || ((c, v) => gaDizer(v)); // sem antes: é novo, nada a comparar
+  const [ele, dele] = p.deGpt ? ['o ChatGPT', 'do ChatGPT'] : p.deMuse ? ['a Muse', 'da Muse'] : ['o Claude', 'do Claude'], antes = p.antes || {}, muda = [], briga = [], livre = !p.antes, ver = dizer || ((c, v) => gaDizer(v)); // sem antes: é novo, nada a comparar
   Object.entries(p.valores).forEach(([c, v]) => { const a = ler(c); if (gaMesmo(a, v)) return; muda.push(c); if (!livre && !(c in antes ? gaMesmo(a, antes[c]) : gaVazio(a))) briga.push(c); });
   if (!muda.length) return 'nada';
   let troca = true;
@@ -175,8 +175,8 @@ function gaEstilo(m, e) {
   Object.assign(m.estilo, e, t ? { fundo: t.fundo, texto: t.texto, destaque: t.destaque } : {});
 }
 /** Baralho que o Claude já usa: vai de novo, com os nomes certos. */
-async function gaReenviar(id) { await muReenviar(id); const b = acharBaralho(id); if (!b || !cnBaralhos()[id] || cnMandandoBaralho) return; cnMandandoBaralho = true; try { await cnMandarBaralho(b); } catch (e) { /* o botão Atualizar no Claude continua lá */ } finally { cnMandandoBaralho = false; } }
-const gaPerguntar = (p, sim, extra) => perguntar((p.deMuse ? 'A Muse propôs: ' : 'O Claude pediu: ') + p.frase + (extra ? ' ' + extra : ''), { sim, nao: 'Não fazer' });
+async function gaReenviar(id) { await muReenviar(id); await gpReenviar(id); const b = acharBaralho(id); if (!b || !cnBaralhos()[id] || cnMandandoBaralho) return; cnMandandoBaralho = true; try { await cnMandarBaralho(b); } catch (e) { /* o botão Atualizar no Claude continua lá */ } finally { cnMandandoBaralho = false; } }
+const gaPerguntar = (p, sim, extra) => perguntar((p.deGpt ? 'O ChatGPT pediu: ' : p.deMuse ? 'A Muse propôs: ' : 'O Claude pediu: ') + p.frase + (extra ? ' ' + extra : ''), { sim, nao: 'Não fazer' });
 function gaCobranca(p) {
   const l = [leituraNaMesa, leitura].concat(historico).find((h) => h && (h.cobrancas || []).some((c) => c.id === p.alvo));
   return l ? { l, c: l.cobrancas.find((c) => c.id === p.alvo) } : gaFalta('essa cobrança não está mais aqui');
@@ -213,7 +213,7 @@ const GA_OPS = {
     if (antes.data) { const t = gaTempo(antes.data); antes.data = Math.floor(t / 60000) === Math.floor(q.data / 60000) ? q.data : t; } // o Claude conhece até o minuto
     antes.consulenteId = antes.consulenteId ? gaFicha(antes.consulenteId) : q.consulenteId;
     antes.encerrada = !!q.encerrada;
-    const r = await gaCampos({ valores: v, antes, deMuse: p.deMuse }, 'a consulta de ' + csNomeDe(q) + ', ' + csData(q.data), (k) => (k === 'encerrada' ? !!q.encerrada : q[k]), (k, x) => {
+    const r = await gaCampos({ valores: v, antes, deMuse: p.deMuse, deGpt: p.deGpt }, 'a consulta de ' + csNomeDe(q) + ', ' + csData(q.data), (k) => (k === 'encerrada' ? !!q.encerrada : q[k]), (k, x) => {
       if (k === 'encerrada') { q.encerrada = x ? Date.now() : 0; if (x && consultaAtivaId === q.id) csDefinirAtiva(null); return; }
       if (k === 'data') { const d = x - q.data; historico.forEach((h) => { if (h.consultaId === q.id) h.data += d; }); q.itens.forEach((i) => { i.data += d; }); }
       if (k === 'consulenteId') { const de = csConsulente(q.consulenteId), para = csConsulente(x); historico.forEach((h) => { if (h.consultaId !== q.id) return; h.consulenteId = x; if (!h.cliente || (de && h.cliente === de.nome)) h.cliente = para.nome; if (!h.nomeCompleto || (de && h.nomeCompleto === de.nome)) h.nomeCompleto = para.nome; }); }
@@ -256,7 +256,7 @@ const GA_OPS = {
   'baralho.cartas': async (p) => {
     const b = gaBaralho(p.alvo), carta = (ch) => acharCarta(b, ch.split('|')[0]), v = Object.fromEntries(Object.entries(p.valores).filter(([ch]) => carta(ch)));
     if (!Object.keys(v).length) gaFalta('essas cartas não estão mais no baralho');
-    const r = await gaCampos({ valores: v, antes: p.antes, deMuse: p.deMuse }, b.nome, (ch) => carta(ch)[ch.split('|')[1]], (ch, x) => { const [id, campo] = ch.split('|'); carta(ch)[campo] = x; if (b.embutido) (nomesEmbutidos[b.id] = nomesEmbutidos[b.id] || {})[id] = x; }, (ch) => carta(ch).nome + ', ' + (ch.endsWith('|nome') ? 'nome' : 'descrição'));
+    const r = await gaCampos({ valores: v, antes: p.antes, deMuse: p.deMuse, deGpt: p.deGpt }, b.nome, (ch) => carta(ch)[ch.split('|')[1]], (ch, x) => { const [id, campo] = ch.split('|'); carta(ch)[campo] = x; if (b.embutido) (nomesEmbutidos[b.id] = nomesEmbutidos[b.id] || {})[id] = x; }, (ch) => carta(ch).nome + ', ' + (ch.endsWith('|nome') ? 'nome' : 'descrição'));
     if (b.embutido) guardar('tarot.nomesEmbutidos', nomesEmbutidos); else salvarBaralho(b);
     carregarBaralhos(); if (!b.embutido) await gaReenviar(p.alvo); return r;
   },
@@ -377,7 +377,7 @@ async function gaReceberPedidos(l, caixa = GA_CLAUDE) {
   const f = [], fizemos = [], conta = { recusado: 0, outro: 0, desligada: 0, ruim: 0, deLa: 0 }, parados = new Set(), cel = !!cnCel();
   for (const x of l.sort((a, b) => a.quando - b.quando)) {
     let p; try { p = await cofreDecifrar(caixa.k(), x.cif); } catch (e) { conta.ruim++; continue; }
-    if (caixa.muse) p.deMuse = true; else delete p.deMuse;
+    if (caixa.muse) p.deMuse = true; else delete p.deMuse; if (caixa.gpt) p.deGpt = true; else delete p.deGpt;
     // no conector do celular, este computador só aplica o que é das consultas que ele mandou; e o celular deixa essas para cá
     const de = gaDaConsulta(p), minha = cel && cnMinha(de);
     if (cel ? !minha : cnDeComputador(de)) { conta.deLa++; continue; }

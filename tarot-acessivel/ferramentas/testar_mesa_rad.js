@@ -183,7 +183,7 @@ async function telasDaMesa(p, { ate, auditoria }) {
   const volta = async () => { await p.locator('section.tela:not([hidden]) > .voltar').click(); await p.waitForTimeout(60); }, campo = (t) => p.locator('section.tela:not([hidden])').getByLabel(t, { exact: false }).first();
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
   await ok('primeira vez: as duas mesas de fábrica já existem, com desenho descrito e sem comando inventado', async () => {
-    await p.click('#mr-liga'); await p.click('#mr-abrir'); await p.waitForTimeout(150); assert.strictEqual(await p.evaluate(() => document.activeElement.textContent), 'Mesas radiônicas'); await auditoria(p, 'mesas', 'tela-mr-mesas');
+    await p.evaluate(() => ir('mr-mesas')); await p.waitForTimeout(150); assert.strictEqual(await p.evaluate(() => document.activeElement.textContent), 'Mesas radiônicas'); await auditoria(p, 'mesas', 'tela-mr-mesas');
     await bot('Tranca-Rua').click(); assert(/26 cartas sem comando/.test(await corpo())); assert(/portão de ferro/.test(await p.getAttribute('#tela-mr-mesa .mr-img', 'alt'))); await foto('tranca'); await auditoria(p, 'Tranca-Rua', 'tela-mr-mesa'); await volta();
     await bot('Mesa do Arcanjo Miguel').click(); assert(/espada dourada/.test(await p.getAttribute('#tela-mr-mesa .mr-img', 'alt'))); assert(/27 cartas sem comando; 27 cartas sem tempo/.test(await corpo())); await bot('Proteger, 9').click(); assert.strictEqual(await bot('Proteger, 9').getAttribute('aria-expanded'), 'true'); assert(await p.locator('.mr-carta:visible').count() === 9); await foto('mesa'); await auditoria(p, 'uma mesa', 'tela-mr-mesa');
   });
@@ -253,7 +253,7 @@ async function telasDaMesa(p, { ate, auditoria }) {
   });
   await ok('foto da pessoa guarda à parte, troca sem deixar sobra e some com a ficha', async () => {
     for (let i = 0; i < 2; i++) { await p.locator('#tela-mr-at input[type=file]').setInputFiles({ name: 'a.png', mimeType: 'image/png', buffer: png }); await p.waitForTimeout(250); } assert.strictEqual(await p.evaluate(() => Object.keys(__mesasRadTeste.pastas.pessoas).length), 1); assert.strictEqual(await p.getAttribute('#tela-mr-at .mr-img', 'alt'), 'Foto de Pessoa Teste');
-    await p.evaluate(() => { csApagarConsulente(consulentes[0]); ir('aj-lab'); }); await p.click('#mr-liga'); await p.click('#mr-liga'); assert.strictEqual(await p.evaluate(() => Object.keys(__mesasRadTeste.pastas.pessoas).length), 0); await p.click('#mr-abrir'); await bot('ficha apagada').click(); await bot('Apagar este atendimento').click(); await dlg(); await volta(); await p.waitForTimeout(50); assert.strictEqual(await tela(), 'aj-lab');
+    await p.evaluate(() => { csApagarConsulente(consulentes[0]); ir('consultar'); MesaRadMotor.aoDesligar(); MesaRadMotor.aoLigar(); }); assert.strictEqual(await p.evaluate(() => Object.keys(__mesasRadTeste.pastas.pessoas).length), 0); await p.click('#ct-mesas-rad'); await bot('ficha apagada').click(); await bot('Apagar este atendimento').click(); await dlg(); await volta(); await p.waitForTimeout(50); assert.strictEqual(await tela(), 'consultar');
   });
 }
 
@@ -276,12 +276,12 @@ async function tela() {
   const auditoria = async (p, rotulo, t) => { const r = await p.evaluate((x) => { const a = auditar(x); return a.falhas.concat(a.avisos, auditarDocumento()); }, t); assert.deepStrictEqual(r, [], rotulo); };
 
   const p = await abrir((x) => x.addInitScript(ponteDeMentira, { fitas, dedos: Object.fromEntries(Object.keys(DEDOS).map((k) => [k, DEDOS[k](20)])) }));
-  await ok('desligada de fábrica: sem tela, só a chave em Experimentos', async () => {
-    assert(!(await p.$('#tela-mesa-rad')) && !(await p.$('[id^=tela-mr-]'))); await p.evaluate(() => ir('aj-lab')); assert(!(await p.isVisible('#mr-abrir'))); await auditoria(p, 'experimentos', 'tela-aj-lab');
+  await ok('disponível de fábrica, com o botão em Consultar e sem chave em Experimentos', async () => {
+    assert(await p.$('#tela-mesa-rad')); assert(!(await p.$('#mr-liga'))); await p.evaluate(() => ir('consultar')); assert(await p.isVisible('#ct-mesas-rad')); await auditoria(p, 'consultar', 'tela-consultar');
   });
   await telasDaMesa(p, { ate, texto, auditoria });
   await ok('ligar mostra o botão, e a tela abre com o foco no título', async () => {
-    await p.click('#mr-abrir'); await p.click('text=Leitura do movimento: caminho'); await p.waitForTimeout(200);
+    await p.click('#ct-mesas-rad'); await p.click('text=Leitura do movimento: caminho'); await p.waitForTimeout(200);
     assert.strictEqual(await p.evaluate(() => document.activeElement.textContent), 'Leitura do movimento');
     assert(/prontos/.test(await texto(p, 'mr-estado'))); assert(!(await p.evaluate(() => __mr.ligado))); await auditoria(p, 'mesa', 'tela-mesa-rad');
   });
@@ -345,15 +345,14 @@ async function tela() {
   await ok('sensor mudo: avisa em vez de travar', async () => { await p.click('#mr-ler'); await p.evaluate(() => { __mr.mudo = true; }); await ate(p, () => /parou de mandar/.test(document.getElementById('mr-estado').textContent)); await p.evaluate(() => { __mr.mudo = false; }); });
   await ok('app fora da frente: avisa; sair da tela solta o sensor', async () => {
     await p.click('#mr-ler'); await p.evaluate(() => window.mesaRadParou()); assert(/saiu da frente/.test(await texto(p, 'mr-estado')));
-    await p.click('#mr-ler'); await p.click('#tela-mesa-rad .voltar'); await p.waitForTimeout(50); assert(!(await p.evaluate(() => __mr.ligado))); assert.strictEqual(await p.evaluate(() => telaAtual), 'mr-mesas'); await p.click('#tela-mr-mesas .voltar'); assert.strictEqual(await p.evaluate(() => telaAtual), 'aj-lab');
+    await p.click('#mr-ler'); await p.click('#tela-mesa-rad .voltar'); await p.waitForTimeout(50); assert(!(await p.evaluate(() => __mr.ligado))); assert.strictEqual(await p.evaluate(() => telaAtual), 'mr-mesas'); await p.click('#tela-mr-mesas .voltar'); assert.strictEqual(await p.evaluate(() => telaAtual), 'consultar');
   });
   await ok('nada no localStorage, em CFG nem na cópia de segurança', async () => assert(!/mesa-?rad|mr-|Arcanjo|anima-mesa/i.test(await p.evaluate(() => JSON.stringify(localStorage) + JSON.stringify(CFG) + ajustesParaCopia()))));
-  await ok('desligar tira a tela', async () => { await p.click('#mr-liga'); assert(!(await p.$('#tela-mesa-rad'))); assert(!(await p.evaluate(() => 'mesa-rad' in PREPARAR))); });
   await ok('sem erro de JavaScript', () => assert.deepStrictEqual(p.erros, []));
 
   const s = await abrir();
   await ok('sem sensor: aviso claro, sem botões de leitura', async () => {
-    await s.evaluate(() => ir('aj-lab')); await s.click('#mr-liga'); await s.click('#mr-abrir'); await s.click('text=Leitura do movimento: caminho'); assert(/Não achei sensor/.test(await texto(s, 'mr-estado'))); assert(!(await s.isVisible('#mr-ler'))); await s.selectOption('#mr-caminho', 'D'); assert(/só existe no aplicativo/.test(await texto(s, 'mr-estado'))); assert(!(await s.isVisible('#mr-ler'))); await auditoria(s, 'sem sensor', 'tela-mesa-rad');
+    await s.evaluate(() => ir('mr-mesas')); await s.click('text=Leitura do movimento: caminho'); assert(/Não achei sensor/.test(await texto(s, 'mr-estado'))); assert(!(await s.isVisible('#mr-ler'))); await s.selectOption('#mr-caminho', 'D'); assert(/só existe no aplicativo/.test(await texto(s, 'mr-estado'))); assert(!(await s.isVisible('#mr-ler'))); await auditoria(s, 'sem sensor', 'tela-mesa-rad');
   });
   const c = await abrir(async (x) => { await x.route('**/app.js', async (r) => { const f = await r.fetch(); await r.fulfill({ response: f, body: (await f.text()) + '\nA.pc = true;' }); }); });
   await ok('no computador não existe', async () => { assert(!(await c.$('#mr-liga'))); assert(!(await c.evaluate(() => 'MesaRadMotor' in window || 'mesaRadImportada' in window))); });

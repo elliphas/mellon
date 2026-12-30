@@ -36,6 +36,7 @@
     window.SERVICOS_PADRAO = { mesa: 'https://anima-mesa.valfenda-sam.workers.dev', conector: 'https://anima-conector.valfenda-sam.workers.dev' };
     const s = window.APARELHO.ler('servicos') || window.SERVICOS_PADRAO, limpo = (u) => (/^https:\/\/[^\s]+$/.test(u || '') ? u.replace(/\/+$/, '') : '');
     window.__servidorMesa = limpo(s.mesa); window.__servidorLoja = limpo(s.loja); window.__servidorConector = limpo(s.conector); window.__turnChamada = limpo(s.turn);
+    window.SERVICOS = { ler: () => window.APARELHO.ler('servicos') || window.SERVICOS_PADRAO, por: (o) => window.APARELHO.por('servicos', o), texto: 'Baralhos, tiragens, oráculos e fichas funcionam sem nada daqui. Nesta fase de teste, o link da mesa e os assistentes vêm ligados ao servidor de quem convidou você: o que você mandar por eles passa por lá. Dá para trocar pelos seus servidores, ou apagar o endereço para desligar. Para criar um servidor seu, use o Ânima do Android ou do computador, em Meus serviços, e escreva os endereços aqui. Cada endereço começa com https.' };
     window.MesaRadProntas = { LISTA: [], imagem: () => '' }; // nada pronto de outra pessoa
     // as fotos de quem usa passam pelo sw.js: espera ele assumir, se já houver fotos
     if (sw && !sw.controller && (GUARDA.listar('baralhos/').length || GUARDA.listar('perfis/').length)) await Promise.race([new Promise((ok) => sw.addEventListener('controllerchange', ok, { once: true })), new Promise((ok) => setTimeout(ok, 4000))]);

@@ -1,4 +1,4 @@
-// Mesas radiônicas (EXPERIMENTAL): as mesas, as cartas, o atendimento, a emissão, a limpeza e o relato.
+// Mesas radiônicas: as mesas, as cartas, o atendimento, a emissão, a limpeza e o relato.
 // Como tirar tudo: no começo de mesa-rad.js. O modelo e o formato do arquivo: mesa-rad-dados.js. A leitura do movimento: MesaRadMotor.
 //
 // Guardado: cada mesa em files/mesas-rad/ID (MesaArquivos.java); os atendimentos em mesa-rad.json, com o resto do experimento:
@@ -116,7 +116,6 @@
     tirarSobras(id);
     if (faltam) avisos.push(faltam + (faltam === 1 ? ' imagem não veio ou não abriu.' : ' imagens não vieram ou não abriram.'));
     const n = D.todasAsCartas(mesa).length, t = 'Mesa ' + mesa.nome + ' recebida, com ' + mesa.movimentos.length + (mesa.movimentos.length === 1 ? ' movimento e ' : ' movimentos e ') + n + (n === 1 ? ' carta.' : ' cartas.');
-    if (!g.ligada) { falar(t + ' Para abrir, ligue Mesas radiônicas em Perfil e ajustes, Computador, atualização e ajuda, Experimentos.', true); return; }
     S.mesaId = id; S.avisos = avisos; ir('mr-mesa');
     falar(t + (avisos.length ? ' Há ' + avisos.length + (avisos.length === 1 ? ' aviso' : ' avisos') + ' na tela.' : ''), true);
   };
@@ -191,7 +190,7 @@
   TELAS['mr-mesas'] = () => {
     salvarJa(); carregar(); S.avisos = null;
     const ats = doPerfil().slice().reverse(), hoje = D.dataDe(new Date());
-    return ['Mesas radiônicas', p('Experimental. Duas mesas vêm prontas para você completar: a do Arcanjo Miguel e a de Tranca-Rua das Almas. Dá para editar, duplicar e apagar. O que está em branco espera você escrever.'),
+    return ['Mesas radiônicas', p('Duas mesas vêm prontas para você completar: a do Arcanjo Miguel e a de Tranca-Rua das Almas. Dá para editar, duplicar e apagar. O que está em branco espera você escrever.'),
       sub('Suas mesas'), mesas.length ? lista(mesas.map((x) => botao(x.mesa.nome, () => { S.mesaId = x.id; S.avisos = null; ir('mr-mesa'); }))) : ajuda('Nenhuma mesa.'),
       botao('Criar uma mesa', async () => {
         const nome = await perguntar('Nome da mesa nova', { campo: true, rotulo: 'Nome', sim: 'Criar' }); if (!nome) return;
@@ -458,5 +457,5 @@
   function desmontar() { pararEmissao(); salvarJa(); gravarNota(); montadas.splice(0).forEach((e) => e.remove()); Object.keys(TELAS).forEach((n) => delete PREPARAR[n]); }
   document.addEventListener('visibilitychange', () => { if (document.hidden) { salvarJa(); gravarNota(); } });
   K.aoLigar = montar; K.aoDesligar = desmontar;
-  if (g.ligada) montar();
+  montar();
 })();

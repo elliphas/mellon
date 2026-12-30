@@ -100,6 +100,10 @@ class Ponte {
     @JavascriptInterface public String copiaAjustes() { return tela.copia.ajustes(); }
 
     // diário: bloqueio (Cofre) e cópia só do diário (Copia)
+    @JavascriptInterface public boolean lojaCopiaComecar(String nome) { return tela.lojaCopia.comecar(nome); }
+    @JavascriptInterface public boolean lojaCopiaParte(String base64) { return tela.lojaCopia.parte(base64); }
+    @JavascriptInterface public String lojaCopiaLer(double pos, int n) { return tela.lojaCopia.ler((long) pos, n); }
+    @JavascriptInterface public void lojaCopiaFim(String acao) { tela.lojaCopia.fim(acao); }
     @JavascriptInterface public String cofreEstado(String perfil) { return tela.cofre.estado(perfil); }
     @JavascriptInterface public boolean cofreDefinir(String perfil, String senha, String modo) { return tela.cofre.definir(perfil, senha, modo); }
     @JavascriptInterface public boolean cofreModo(String perfil, String modo) { return tela.cofre.mudarModo(perfil, modo); }
@@ -111,6 +115,8 @@ class Ponte {
     @JavascriptInterface public String diarioConteudo() { return tela.copia.diarioConteudo(); }
     /** Mercado Pago (cobrança automática): resposta em window.mpResposta(pedido, status, texto). */
     @JavascriptInterface public void mercadoPago(String pedido, String metodo, String caminho, String corpo, String token) { MercadoPago.pedir(tela, pedido, metodo, caminho, corpo, token); }
+    /** Criar meu servidor, na conta da Cloudflare de quem usa: resposta em window.cfResposta(pedido, status, texto). */
+    @JavascriptInterface public void cloudflare(String pedido, String metodo, String caminho, String tipo, String corpo, String token) { NuvemDaPessoa.pedir(tela, pedido, metodo, caminho, tipo, corpo, token); }
     /** Abre um endereço https no navegador (link de pagamento, painel do Mercado Pago). */
     @JavascriptInterface public void abrirNavegador(String url) {
         if (url == null || !url.startsWith("https://")) return;

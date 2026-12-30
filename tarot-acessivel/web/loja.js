@@ -11,7 +11,7 @@
 const SERVIDOR_LOJA = typeof window.__servidorLoja === 'string' ? window.__servidorLoja : 'https://animaescuta.com.br';
 const LJ_CHAVE = 'anima.loja', LJ_FICHAS = 'anima.lojaFichas'; // {chave, pub, priv} e {cliente: {ficha, perfil}}
 const lj = { dados: null, quando: 0, pedido: '', cliente: '', item: null, abertos: new Map(), refs: {}, textos: {}, indo: false };
-const ljEu = () => { const c = guardado(LJ_CHAVE, null); return c && c.ligada ? c : null; };
+const ljEu = () => { const c = guardado(LJ_CHAVE, null); return c && c.ligada && SERVIDOR_LOJA ? c : null; };
 const ljReais = (c) => 'R$ ' + (c / 100).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+,)/g, '.');
 const ljCred = (n) => csPlural(n, 'crédito', 'créditos');
 const ljCusto = (n) => (n ? ljCred(n) : 'sem custo');
@@ -27,7 +27,7 @@ async function ljPedir(metodo, caminho, corpo) {
   const bin = corpo instanceof Uint8Array, eu = guardado(LJ_CHAVE, null);
   let r;
   try { r = await fetch(SERVIDOR_LOJA + '/api/dono' + caminho, { method: metodo, cache: 'no-store', headers: Object.assign({ Authorization: 'Bearer ' + (eu ? eu.chave : '') }, corpo ? { 'Content-Type': bin ? 'application/octet-stream' : 'application/json' } : {}), body: corpo ? (bin ? corpo : JSON.stringify(corpo)) : undefined }); } catch (e) { throw new Error('Sem resposta da loja. Confira a internet e tente de novo.'); }
-  if (/^\/(audio|resposta)\//.test(caminho) && r.ok) return new Uint8Array(await r.arrayBuffer());
+  if (/^\/(audio|resposta|copia\/parte)\//.test(caminho) && metodo === 'GET' && r.ok) return new Uint8Array(await r.arrayBuffer());
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw Object.assign(new Error(j.erro || 'A loja respondeu ' + r.status + '. Tente de novo.'), { status: r.status });
   return j;
@@ -105,11 +105,12 @@ const LJ_TELAS = {};
 // ---------------------------------------------------------------- a primeira tela
 LJ_TELAS.loja = () => {
   const eu = ljEu(), d = lj.dados;
+  $('lj-sem-servidor').hidden = !!SERVIDOR_LOJA; if (!SERVIDOR_LOJA) { $('lj-ligar-caixa').hidden = $('lj-painel').hidden = true; $('lj-estado').textContent = 'Ainda não há uma loja neste aparelho.'; return; }
   $('lj-ligar-caixa').hidden = !!eu; $('lj-painel').hidden = !eu || !d;
   if (!eu) { $('lj-estado').textContent = 'A loja está desligada neste aparelho.'; $('lj-pix-vai').textContent = CFG.pixChave ? 'Ao ligar, a chave Pix, o nome e a cidade que estão em Perfil e ajustes, Pagamentos e arquivo, Pagamentos saem deste aparelho e ficam no servidor da loja. Ele precisa deles para montar o código que o cliente paga. O cliente vê a chave ao pagar.' : 'Falta a chave Pix. Ponha em Perfil e ajustes, Pagamentos e arquivo, Pagamentos. Ao ligar, ela sai deste aparelho e fica no servidor da loja, que monta o código que o cliente paga.'; return; }
   if (!d) { $('lj-estado').textContent = 'Buscando.'; return; }
   const c = d.config, compras = d.compras.filter((x) => x.estado === 'avisou'), ped = ljPedidosAbertos(), dep = d.depoimentos.filter((x) => x.estado === 'novo');
-  $('lj-estado').textContent = (!c.pix ? 'Falta a chave Pix: a loja ainda não abre. Veja em Ajustes da loja.' : c.pausada ? 'Loja em pausa.' + (c.volta ? ' Volta em ' + ljDia(c.volta) + '.' : '') : 'Loja aberta.') + ' ' + csPlural(ped.length, 'pedido', 'pedidos') + ' sem resposta, ' + csPlural(compras.length, 'compra', 'compras') + ' para conferir.' + (d.telegram ? '' : ' Seu Telegram ainda não está ligado ao bot.');
+  $('lj-estado').textContent = (!c.pix ? 'Falta a chave Pix: a loja ainda não abre. Veja em Ajustes da loja.' : c.pausada ? 'Loja em pausa.' + (c.volta ? ' Volta em ' + ljDia(c.volta) + '.' : '') : 'Loja aberta.') + ' ' + csPlural(ped.length, 'pedido', 'pedidos') + ' sem resposta, ' + csPlural(compras.length, 'compra', 'compras') + ' para conferir.' + (d.telegram ? '' : ' Seu Telegram ainda não está ligado ao bot.') + (d.avisoUso ? ' ' + d.avisoUso : '');
   ljPor('lj-esperando', [
     ped.length && ljEl('h3', {}, 'Pedidos sem resposta'),
     ped.length && ljLista(ped.map(ljBotaoPedido)), // por prazo: o que vence antes vem primeiro
@@ -638,7 +639,7 @@ ljTravar('la-encerrar', async () => {
 ljTravar('la-esquecer', async () => { if (!(await perguntar('Tirar a loja só deste aparelho? Ela continua no ar. Para voltar a cuidar dela, ligue de novo com o token do bot.', { sim: 'Tirar daqui' }))) return; if (guardado(LC_CRED, null)) await lcRevogar(); await muLojaSair(); await pnLargar(); ljEsquecer(); falar('Tirei deste aparelho. A loja continua no ar.'); });
 
 Object.keys(LJ_TELAS).forEach((t) => { PREPARAR[t] = () => ljAbrir(t); });
-$('b-inicio-loja').onclick = () => ir('loja');
+$('b-inicio-loja').onclick = () => ir('loja'); $('lj-tenho').onclick = () => { ir('servicos'); setTimeout(() => $('sv-loja').focus(), 180); };
 const prepararInicioAntesLoja = PREPARAR.inicio;
 PREPARAR.inicio = () => {
   prepararInicioAntesLoja(); ljBotaoInicio(); if (LC_ENVIOS.some((e) => !lcVai(e.id))) lcQuieto(); // ainda por tirar do conector

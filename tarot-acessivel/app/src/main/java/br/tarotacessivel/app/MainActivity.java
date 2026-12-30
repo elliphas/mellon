@@ -57,6 +57,7 @@ public class MainActivity extends ComponentActivity {
     Perfis perfis;
     Atualizar atualizar;
     Copia copia;
+    LojaCopia lojaCopia;
     Cofre cofre;
     Remoto remoto;
     /** Chamada de som ou vídeo com o consulente em andamento: a página não pausa com o app escondido. */
@@ -88,6 +89,7 @@ public class MainActivity extends ComponentActivity {
         sozinha = new Sozinha(this);
         atualizar = new Atualizar(this);
         copia = new Copia(this);
+        lojaCopia = new LojaCopia(this);
         cofre = new Cofre(this);
         remoto = new Remoto(this);
 

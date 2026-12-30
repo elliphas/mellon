@@ -6,40 +6,16 @@
   const instalado = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
 
   // ------------------------------------------------------------ o que não existe aqui sai das telas (continua na página, fora delas, porque os scripts mexem nele)
-  const fora = el('div', { id: 'ip-fora', hidden: true }); document.body.append(fora);
-  /** Tira o elemento e o que é dele: o rótulo, a explicação ligada a ele e a caixa de marcar inteira. */
-  function tirar(...ids) {
-    ids.forEach((id) => {
-      const e = document.getElementById(id) || document.querySelector('[data-ir="' + id + '"]'); if (!e || fora.contains(e)) return;
-      const r = e.closest('label.marca') || e; document.querySelectorAll('label[for="' + id + '"]').forEach((l) => fora.append(l));
-      (e.getAttribute('aria-describedby') || '').split(' ').forEach((d) => { const x = d && document.getElementById(d); if (x) fora.append(x); });
-      fora.append(r);
-    });
-  }
-  const tituloFora = (tela, re) => document.querySelectorAll('#tela-' + tela + ' h3').forEach((h) => { if (re.test(h.textContent)) fora.append(h); });
-  const topico = (re) => document.querySelectorAll('#tela-como > h3').forEach((h) => { if (!re.test(h.textContent)) return; const c = h.nextElementSibling; h.hidden = true; if (c && c.classList.contains('topico-corpo')) fora.append(c); fora.append(h); });
+  const fora = svFora, tirar = svTirar, tituloFora = svTituloFora, topico = svTopico;
 
   tirar('b-remoto', 'b-diagnostico', 'bar-sincronizar', 'sp-titulo', 'sp-explica', 'sp-sincronizar', 'sp-copiar', 'sp-estado', 'bd-sozinha', 'bd-visivel', 'cf-mp-token', 'cf-mp-testar', 'cf-mp-obter', 'cf-cobranca-jeito', 'dbl-digital-caixa', 'cs-mandar');
   topico(/^O que mudou de lugar|^Fotografar sem ajuda/);
   document.querySelectorAll('option[value="mp"]').forEach((o) => o.remove()); if (CFG.cobrancaJeito === 'mp') { CFG.cobrancaJeito = 'pix'; salvarCfg(); }
   if (!navigator.vibrate) { tirar('cf-vibrar', 'cf-vibracao'); document.querySelectorAll('[data-ir="aj-sons"], #aj-sons-titulo').forEach((e) => { e.lastChild.textContent = 'Sons'; }); }
   const labAntes = PREPARAR['aj-lab']; PREPARAR['aj-lab'] = () => { labAntes(); ['vozKendra', 'atualiza'].concat(navigator.vibrate ? [] : 'vibraBotao').forEach((k) => { const c = document.getElementById('lab-' + k), d = document.getElementById('lab-' + k + '-d'); if (c) c.closest('label').remove(); if (d) d.remove(); }); };
-  if (!ANIMA_SITE.pdf) { tirar('bd-pdf'); topico(/^Baralho em PDF/); $('ip-fora').append(...document.querySelectorAll('.ip-so-pdf')); }
-  // sem endereço em Meus serviços, nada de loja, assistentes ou link
-  if (!SERVIDOR_LOJA) { tirar('b-inicio-loja'); topico(/loja/i); }
-  if (!SERVIDOR_CONECTOR) { tirar('cfg-b-assistentes', 'b-claude', 'b-muse', 'fc-buscar', 'cs-claude-buscar', 'cc-claude-buscar', 'cc-muse-buscar', 'cc-claude-tirar', 'cc-muse-tirar', 'cn-sem-claude-caixa', 'cc-ajuda', 'bd-claude', 'bd-claude-tirar', 'bd-muse-caixa'); tituloFora('baralho', /^Claude$/); topico(/Claude|Muse/); }
-  if (!SERVIDOR_MESA) {
-    tirar('m-link-caixa'); topico(/link|Chamada|Conversa por escrito/i);
-    const p = el('p', { class: 'ajuda', texto: 'Para o consulente ver a mesa pelo navegador dele, é preciso um servidor seu, em Perfil e ajustes, Meus serviços.' }); document.getElementById('painel-consulente').append(p);
-  }
-  const semTela = (re) => { for (let i = BA_TELAS.length; i--;) if (re.test(BA_TELAS[i])) BA_TELAS.splice(i, 1); }; if (!SERVIDOR_LOJA) semTela(/^loja/); if (!SERVIDOR_CONECTOR) semTela(/^(claude|muse|aj-conector|cfg-assistentes)/); // a busca também não acha
-  if (!SERVIDOR_CONECTOR) {
-    // nas explicações, sai a frase que fala dos assistentes; o que a pessoa escreveu não é mexido
-    $('pj-ajuda').textContent = 'O baralho, a tiragem e o tom que você mais usa.';
-    const limpar = (r) => r.querySelectorAll('p.ajuda, #tela-como p, #tela-consultar p').forEach((p) => { if (p.children.length || !/Claude|Muse/.test(p.textContent)) return; p.textContent = p.textContent.split(/(?<=[.!?])\s+/).filter((f) => !/Claude|Muse/.test(f)).join(' '); });
-    limpar(document); const irAntes = ir; ir = function (...a) { const r = irAntes.apply(this, a); limpar($('tela-' + telaAtual)); return r; };
-  }
-  if (!SERVIDOR_MESA) { tirar('am-som-chamada', 'am-som-entrou'); }
+  if (!ANIMA_SITE.pdf) { tirar('bd-pdf'); topico(/^Baralho em PDF/); fora.append(...document.querySelectorAll('.ip-so-pdf')); }
+  // sem endereço em Meus serviços, nada de loja
+  if (!SERVIDOR_LOJA) { tirar('b-inicio-loja'); topico(/loja/i); svSemTela(/^loja/); } // o resto é com servicos-tela.js
 
   // ------------------------------------------------------------ voz do Ânima (a do iPhone), para quem não usa o VoiceOver
   const vozes = () => speechSynthesis.getVoices().filter((v) => /^pt/i.test(v.lang)).sort((a, b) => (/BR/i.test(b.lang) ? 1 : 0) - (/BR/i.test(a.lang) ? 1 : 0) || a.name.localeCompare(b.name));
@@ -94,8 +70,8 @@
   document.querySelector('#tela-aj-copia h2').after(el('p', { texto: 'Os dados ficam só neste aparelho. Se ele se perder ou o ícone do Ânima for apagado, só a cópia traz tudo de volta. Guarde em Arquivos, no iCloud, ou mande para você.' }));
 
   // ------------------------------------------------------------ telas próprias
-  $('cfg-grupos').append(el('button', { type: 'button', 'data-icone': 'engrenagem', texto: 'Este iPhone: jeito de usar, voz e sensor de movimento', onclick: () => ir('ip-aparelho') }), el('button', { type: 'button', 'data-icone': 'link', texto: 'Meus serviços: link da mesa, loja e assistentes', onclick: () => ir('ip-servicos') }));
-  BA_TELAS.push('ip-aparelho', 'ip-servicos');
+  $('cfg-grupos').append(el('button', { type: 'button', 'data-icone': 'engrenagem', texto: 'Este iPhone: jeito de usar, voz e sensor de movimento', onclick: () => ir('ip-aparelho') }));
+  BA_TELAS.push('ip-aparelho');
   let cartas = null; window.addEventListener('ip-cartas', (e) => { cartas = e.detail; if (telaAtual === 'ip-aparelho') espaco(); });
   async function espaco() {
     const e = navigator.storage && navigator.storage.estimate ? await navigator.storage.estimate().catch(() => null) : null, sem = !navigator.serviceWorker || !navigator.serviceWorker.controller;
@@ -115,14 +91,6 @@
   $('ip-voz-ouvir').onclick = () => dizer('A carta é O Sol.', true);
   $('ip-sensor').onclick = async () => { await SENSOR_PEDIR(true); PREPARAR['ip-aparelho'](); if ($('ip-sensor').hidden) document.querySelector('#tela-ip-aparelho h2').focus(); };
   $('ip-instalar-2').onclick = () => instalar();
-
-  const SERVICOS = ['mesa', 'loja', 'conector', 'turn'];
-  PREPARAR['ip-servicos'] = () => { const s = ap('servicos') || window.SERVICOS_PADRAO; SERVICOS.forEach((k) => { $('ip-s-' + k).value = s[k] || ''; }); };
-  $('ip-s-guardar').onclick = async () => {
-    const s = {};
-    for (const k of SERVICOS) { const c = $('ip-s-' + k), v = c.value.trim(); if (!v) continue; let u = null; try { u = new URL(v); } catch (e) { /* abaixo */ } if (!u || u.protocol !== 'https:' || u.search || u.hash || u.username) { falar('Este endereço não serve: ' + v + '. Ele precisa começar com https e não ter nada depois do caminho.', true); c.focus(); return; } s[k] = u.href.replace(/\/+$/, ''); }
-    await APARELHO.por('servicos', s); falar('Guardado. Abrindo de novo.', true); setTimeout(() => A.recarregar(), 1200);
-  };
 
   // ------------------------------------------------------------ onde o jeito do iPhone é outro
   $('cs-guardar').textContent = 'Fazer cópia de segurança';

@@ -15,7 +15,7 @@ function ajustesParaCopia() {
   const o = {};
   for (let i = 0; i < localStorage.length; i++) {
     const k = localStorage.key(i);
-    if (/^anima\.(conector|loja)/.test(k)) continue; // o endereço, as chaves do cofre e da loja e o que foi mandado não saem do aparelho
+    if (/^anima\.(conector|loja|servicos|instalar)/.test(k)) continue; // o endereço, as chaves do cofre e da loja e o que foi mandado não saem do aparelho
     let v = localStorage.getItem(k);
     if (/^tarot\.cfg(@|$)/.test(k)) {
       try { const c = JSON.parse(v); if (c && typeof c === 'object') { delete c.chave; delete c.mpToken; v = JSON.stringify(c); } } catch (e) { /* fica como está */ }
@@ -65,7 +65,7 @@ window.copiaRestaurada = (ok, erro) => {
   // a chave do Gemini deste celular continua (ela não vai nas cópias)
   const mpToken = CFG.mpToken || '';
   const chave = CFG.chave || '', ultima = localStorage.getItem('anima.ultimaCopia');
-  const conector = Object.entries(localStorage).filter(([k]) => /^anima\.(conector|loja)/.test(k));
+  const conector = Object.entries(localStorage).filter(([k]) => /^anima\.(conector|loja|servicos|instalar)/.test(k));
   const daLoja = CF_FUNCOES.filter((f) => f.soAqui && fnLigada(f.id)).map((f) => f.id); // cópia antiga não religa o que é da loja
   localStorage.clear();
   if (ultima) localStorage.setItem('anima.ultimaCopia', ultima);

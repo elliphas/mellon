@@ -32,7 +32,7 @@ const DIAG_LISTAS = {
       ['Nada é publicado sem Conferir e publicar.', 'testado no navegador; aparelho, TalkBack e NVDA não testados']
     ]],
     // MESA-RAD (experimental): ao tirar a mesa, apague esta área também
-    ['Mesas radiônicas prontas (experimental)', [
+    ['Mesas radiônicas prontas', [
       ['Ligar em Experimentos e abrir em Consultar: há duas mesas, a do Arcanjo Miguel e a de Tranca-Rua das Almas, cada uma com desenho descrito.', 'testado no navegador; aparelho, TalkBack e NVDA não testados'],
       ['A mesa que você já tinha editado continua igual.', 'testado no navegador; aparelho, TalkBack e NVDA não testados'],
       ['Emitir uma carta: o app lê o nome e o comando e pergunta antes. Carta em branco diz que está sem comando e dá para emitir.', 'testado no navegador; aparelho, TalkBack e NVDA não testados'],
@@ -42,7 +42,7 @@ const DIAG_LISTAS = {
   ],
   '1.81': [
     // MESA-RAD (experimental): ao tirar a mesa, apague esta área também
-    ['Mesas radiônicas completas (experimental)', [
+    ['Mesas radiônicas completas', [
       ['Ajustes, Experimentos, Mesas radiônicas: ligar e tocar em Abrir as mesas radiônicas. A Mesa do Arcanjo Miguel já está lá, com 27 cartas, e diz o que falta preencher.', 'testado no navegador, com arquivos e movimento de mentira; aparelho, TalkBack e NVDA não testados'],
       ['Editar esta mesa: mudar nome, descrição, preço, comando, tempo e toques da vibração. Sair e voltar: ficou guardado.', 'testado no navegador, com arquivos e movimento de mentira; aparelho, TalkBack e NVDA não testados'],
       ['Escolher o desenho da mesa e a imagem de uma carta, e escrever a descrição: o TalkBack lê a sua descrição ao passar pela imagem.', 'testado no navegador, com arquivos e movimento de mentira; aparelho, TalkBack e NVDA não testados'],
@@ -86,7 +86,7 @@ const DIAG_LISTAS = {
       ['Desligar Relatos de problemas: a página para de avisar e a Muse para de ler. Revogar a chave da caixa: a loja também esquece a permissão.', 'testado com servidor de mentira; Cloudflare e Muse não testados']
     ]],
     // MESA-RAD (experimental): ao tirar a mesa, apague esta área também
-    ['Mesa do Arcanjo Miguel, dedo na tela (experimental)', [
+    ['Mesa do Arcanjo Miguel, dedo na tela', [
       ['Experimentos, Mesa do Arcanjo Miguel, Caminho da leitura: escolher Dedo na tela. A tela explica como usar com o TalkBack e como sair. Falta calibrar.', 'testado no navegador com área de mentira; a área de verdade, o TalkBack e o aparelho não testados'],
       ['TalkBack ligado, tocar em Calibrar: abre a área, e a instrução é falada. Apoiar um dedo, ouvir Área do dedo e deixar parado: vibra, calibra e diz o tremor.', 'testado no navegador com área de mentira; a área de verdade, o TalkBack e o aparelho não testados'],
       ['Começar a leitura, apoiar, esperar e deslizar sem levantar: para cima e para baixo, de lado e em círculo nos dois sentidos. Cada um é dito certo, com clareza e velocidade.', 'testado no navegador com área de mentira; a área de verdade, o TalkBack e o aparelho não testados'],
@@ -137,7 +137,7 @@ const DIAG_LISTAS = {
   ],
   // MESA-RAD (experimental): ao tirar a mesa, apague esta área (ver mesa-rad.js)
   '1.74': [
-    ['Mesa do Arcanjo Miguel, teste do sensor (experimental)', [
+    ['Mesa do Arcanjo Miguel, teste do sensor', [
       ['Ajustes, Experimentos: Mesa do Arcanjo Miguel começa desligada. Ligar: aparece o botão Abrir a mesa do Arcanjo Miguel. Desligar: ele some.', 'testado no navegador com sensor de mentira; aparelho, sensor real e TalkBack não testados'],
       ['Abrir a mesa: o foco cai no título. A situação diz que o giroscópio e o acelerômetro estão prontos, sem precisar tocar em nada.', 'testado no navegador com sensor de mentira; aparelho, sensor real e TalkBack não testados'],
       ['Apoiar o cotovelo e o antebraço, celular baixo e solto na mão. Tocar em Calibrar e ficar parado: vibra e fala no começo e no fim, e diz o tamanho do tremor.', 'testado no navegador com sensor de mentira; aparelho, sensor real e TalkBack não testados'],
