@@ -10,7 +10,7 @@ const RAIZ = path.join(__dirname, '..', '..');
 async function rodarApp(browser, chave, cfg) {
   const arquivo = path.join(RAIZ, cfg.entrada);
   const srv = await servir(path.dirname(arquivo));
-  const ctx = await browser.newContext({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 1, locale: 'pt-BR' });
+  const ctx = await browser.newContext({ viewport: { width: 412, height: 915 }, deviceScaleFactor: 1, locale: 'pt-BR', bypassCSP: true });
   const p = await ctx.newPage();
   const errosJs = [];
   p.on('pageerror', (e) => errosJs.push(String(e).split('\n')[0]));

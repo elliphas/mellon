@@ -6,5 +6,6 @@ module.exports = {
   'cena-falada': { nome: 'Linear Video', entrada: 'cena-falada/web/index.html', modo: 'secoes', seletor: 'section.tela', prefixo: 'tela-', nav: 'mostrar', preparo: "P = novoProjeto('Projeto de teste'); desenharAbas();", rigido: true },
   'orfeu': { nome: 'Orfeu', entrada: 'orfeu/web/index.html', modo: 'dinamico', raiz: 'tela', nav: 'ir', nomes: 'Object.keys(TELAS)', rigido: true },
   'figurinhas': { nome: 'Figurinhas Acessíveis', entrada: 'figurinhas/web/index.html', modo: 'dinamico', raiz: 'tela', nav: 'ir', nomes: 'Object.keys(TELAS)', rigido: true },
-  'radio-uv5r': { nome: 'Rádio Acessível', entrada: 'radio-uv5r/web/index.html', modo: 'secoes', seletor: 'section.tela', prefixo: 'tela-', nav: 'mostrar', rigido: true }
+  'radio-uv5r': { nome: 'Rádio Acessível', entrada: 'radio-uv5r/web/index.html', modo: 'secoes', seletor: 'section.tela', prefixo: 'tela-', nav: 'mostrar', rigido: true },
+  'caixa-meninas': { nome: 'Caixa das Meninas', entrada: 'caixa-meninas/web/index.html', modo: 'dinamico', raiz: 'tela', nav: 'ir', nomes: 'Object.keys(TELAS)', rigido: true }
 };

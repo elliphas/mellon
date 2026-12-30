@@ -1,0 +1,80 @@
+name: Caixa das Meninas - servidor
+
+# Publica a caixa (Worker + Durable Object, plano grátis da Cloudflare). Só manual: nunca publica sozinho.
+# Segredos do repositório: CLOUDFLARE_API_TOKEN (o mesmo do Ânima) e CAIXA_RESUMO_DONO (o app mostra e copia).
+# Opcionais, para as campainhas: CAIXA_ROTINA_ID e CAIXA_ROTINA_TOKEN (Claude), CAIXA_EMAIL_DE e CAIXA_EMAIL_MUSE (Muse).
+# O app usa o endereço escrito em Rede.java (SERVIDOR). Não altera DNS.
+on:
+  workflow_dispatch:
+
+concurrency: caixa-meninas-servidor
+
+permissions:
+  contents: read
+
+jobs:
+  publicar:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: caixa-meninas/servidor
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      RESUMO_DONO: ${{ secrets.CAIXA_RESUMO_DONO }}
+      ROTINA_ID: ${{ secrets.CAIXA_ROTINA_ID }}
+      ROTINA_TOKEN: ${{ secrets.CAIXA_ROTINA_TOKEN }}
+      EMAIL_DE: ${{ secrets.CAIXA_EMAIL_DE }}
+      EMAIL_MUSE: ${{ secrets.CAIXA_EMAIL_MUSE }}
+      WRANGLER_SEND_METRICS: 'false'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Conferir os segredos
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ]; then echo "::error::Falta o segredo CLOUDFLARE_API_TOKEN no repositório."; exit 1; fi
+          if ! printf '%s' "$RESUMO_DONO" | tr -d '[:space:]' | grep -qE '^[a-f0-9]{64}$'; then echo "::error::Falta o segredo CAIXA_RESUMO_DONO, ou ele não é o código de 64 letras e números que o app copia em Mais, Servidor."; exit 1; fi
+      - name: Testar
+        run: node ../testes/testar_servidor.mjs
+      - name: Achar a conta
+        run: |
+          api=https://api.cloudflare.com/client/v4
+          h="Authorization: Bearer $CLOUDFLARE_API_TOKEN"
+          conta=$(curl -sS -H "$h" "$api/accounts?per_page=5" | jq -r '.result[0].id // empty')
+          if [ -z "$conta" ]; then conta=$(curl -sS -H "$h" "$api/memberships" | jq -r '.result[0].account.id // empty'); fi
+          if [ -z "$conta" ]; then echo "::error::O token não enxerga nenhuma conta."; exit 1; fi
+          echo "::add-mask::$conta"
+          echo "CLOUDFLARE_ACCOUNT_ID=$conta" >> "$GITHUB_ENV"
+          echo "SUBDOMINIO=$(curl -sS -H "$h" "$api/accounts/$conta/workers/subdomain" | jq -r '.result.subdomain // empty')" >> "$GITHUB_ENV"
+      - name: Ligar o e-mail da Muse, se os dois segredos existirem
+        run: |
+          if [ -n "$EMAIL_DE" ] && [ -n "$EMAIL_MUSE" ]; then
+            printf '\n[[send_email]]\nname = "EMAIL"\n' >> wrangler.toml
+          else
+            echo "::notice::Sem CAIXA_EMAIL_DE e CAIXA_EMAIL_MUSE: a Muse não recebe campainha por e-mail."
+          fi
+          if [ -z "$ROTINA_ID" ] || [ -z "$ROTINA_TOKEN" ]; then echo "::notice::Sem CAIXA_ROTINA_ID e CAIXA_ROTINA_TOKEN: o Claude não é acordado."; fi
+      - run: npm install --no-audit --no-fund
+      - name: Publicar
+        run: npx wrangler deploy
+      - name: Guardar os segredos no servidor
+        run: |
+          arq="$RUNNER_TEMP/segredos.json"
+          trap 'rm -f "$arq"' EXIT
+          (umask 077; jq -n '[["RESUMO_DONO",env.RESUMO_DONO],["ROTINA_ID",env.ROTINA_ID],["ROTINA_TOKEN",env.ROTINA_TOKEN],["EMAIL_DE",env.EMAIL_DE],["EMAIL_MUSE",env.EMAIL_MUSE]]
+            | map(select((.[1] // "") != "") | {(.[0]): (.[1] | gsub("\\s"; ""))}) | add' > "$arq")
+          npx wrangler secret bulk "$arq"
+      - name: Conferir de ponta a ponta
+        run: |
+          url="https://caixa-meninas.$SUBDOMINIO.workers.dev"
+          for i in $(seq 1 18); do if curl -fsS "$url/" 2>/dev/null | grep -q caixa-meninas; then break; fi; sleep 10; done
+          curl -fsS "$url/" | grep -q caixa-meninas || { echo "::error::O servidor não respondeu em $url."; exit 1; }
+          falsa=$(openssl rand -hex 32)
+          for p in "mcp/claude_$falsa" muse/ferramentas dono/estado; do
+            m=GET; case "$p" in mcp/*) m=POST ;; esac
+            c=$(curl -s -o /dev/null -w '%{http_code}' -X "$m" "$url/$p" -H "Authorization: Bearer ${p%%/*}_$falsa")
+            [ "$c" = 401 ] || { echo "::error::Uma chave inventada devia ser recusada, e o servidor respondeu $c."; exit 1; }
+          done
+          grep -q "$url" ../app/src/main/java/br/caixameninas/app/Rede.java || echo "::warning::O endereço no app (Rede.java, SERVIDOR) não é $url. Dá para trocar no app, em Mais, Servidor."
+          echo "Caixa no ar: $url" | tee -a "$GITHUB_STEP_SUMMARY"

@@ -22,6 +22,8 @@ on:
       - "Gerar APK do Linear Video (Cena Falada)"
       - "Linear Video para Windows (editor e webcam)"
       - "Buscar imagens no Wikimedia Commons"
+      - "Gerar APK do Caixa das Meninas"
+      - "Caixa das Meninas - servidor"
       - "Gerar APK do Dobi"
       - "Gerar APK da Voz do DOSVOX"
       - "Gerar APK do Argus"
