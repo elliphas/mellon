@@ -2,7 +2,7 @@
 // A, o celular apoiado na mão, com o sensor; D, o dedo na tela, numa área que o Android abre por cima da página (AreaDedo.java).
 // As mesas, as cartas, a emissão e os atendimentos ficam em mesa-rad-mesas.js, que usa a leitura daqui por MesaRadMotor.
 // O modelo e o formato do arquivo de uma mesa ficam explicados em mesa-rad-dados.js.
-// Desligada de fábrica: liga em Perfil e ajustes, Computador, atualização e ajuda, Experimentos; aí aparece em Consultar. No computador não existe. Não usa o pêndulo sorteado de oraculos.js.
+// Aparece em Consultar. No computador não existe. Não usa o pêndulo sorteado de oraculos.js.
 //
 // PARA TIRAR TUDO:
 //   1. Apague web/mesa-rad*.js, MesaRadionica.java, MesaArquivos.java e AreaDedo.java (app/src/main/java/br/tarotacessivel/app),
@@ -23,8 +23,8 @@
 
   // ------------------------------------------------------------ guardado: { ligada, caminho, ajustes: { 'classificar.piso': 0.05 }, testes: [{ caminho, texto, resumo }] }
   // e, de mesa-rad-mesas.js: atendimentos, fotos (de quem é cada foto), prontas (as de fábrica que já entraram: { miguel, tranca }), modelo (até a 1.81, a mesa em branco já foi criada), passo (da medida)
-  const g = { ligada: false, caminho: 'A', ajustes: {}, testes: [], atendimentos: [], fotos: {}, prontas: {}, modelo: false, passo: 10 };
-  try { const v = JSON.parse(N.ler() || '{}'); g.ligada = v.ligada === true; if ((M.FABRICA.caminhos[v.caminho] || {}).feito) g.caminho = v.caminho; if (v.ajustes && typeof v.ajustes === 'object') g.ajustes = v.ajustes; if (Array.isArray(v.testes)) g.testes = v.testes; if (Array.isArray(v.atendimentos)) g.atendimentos = v.atendimentos; if (v.fotos && typeof v.fotos === 'object') g.fotos = v.fotos; g.modelo = v.modelo === true; if (v.prontas && typeof v.prontas === 'object') g.prontas = v.prontas; if ([1, 5, 10].includes(v.passo)) g.passo = v.passo; } catch (e) { /* arquivo ruim: começa do zero */ }
+  const g = { ligada: true, caminho: 'A', ajustes: {}, testes: [], atendimentos: [], fotos: {}, prontas: {}, modelo: false, passo: 10 };
+  try { const v = JSON.parse(N.ler() || '{}'); if ((M.FABRICA.caminhos[v.caminho] || {}).feito) g.caminho = v.caminho; if (v.ajustes && typeof v.ajustes === 'object') g.ajustes = v.ajustes; if (Array.isArray(v.testes)) g.testes = v.testes; if (Array.isArray(v.atendimentos)) g.atendimentos = v.atendimentos; if (v.fotos && typeof v.fotos === 'object') g.fotos = v.fotos; g.modelo = v.modelo === true; if (v.prontas && typeof v.prontas === 'object') g.prontas = v.prontas; if ([1, 5, 10].includes(v.passo)) g.passo = v.passo; } catch (e) { /* arquivo ruim: começa do zero */ }
   const gravar = () => { let foi = false; try { foi = N.guardar(JSON.stringify(g)); } catch (e) { /* cai no aviso */ } if (!foi) falar('Não consegui guardar. Pode faltar espaço no celular.', true); return foi; };
 
   // ------------------------------------------------------------ o que se ajusta na tela (o resto está em FABRICA)
@@ -309,7 +309,7 @@
   // ------------------------------------------------------------ tela (só existe com a mesa ligada)
   const TELA = `
   <h2 tabindex="-1">Leitura do movimento</h2>
-  <p>Experimental. Aqui se escolhe o caminho, se testa e se ajusta a leitura que as mesas usam. Ela vem do movimento da sua mão ou do seu dedo, sem sorteio.</p>
+  <p>Aqui se escolhe o caminho, se testa e se ajusta a leitura que as mesas usam. Ela vem do movimento da sua mão ou do seu dedo, sem sorteio.</p>
   <h3>Caminho da leitura</h3>
   <label for="mr-caminho">Como ler o movimento</label>
   <select id="mr-caminho" aria-describedby="mr-caminhos"></select>
@@ -418,15 +418,7 @@
     };
   }
 
-  // ------------------------------------------------------------ Ajustes, Experimentos
-  const caixa = document.createElement('div');
-  caixa.innerHTML = '<label class="marca"><input type="checkbox" id="mr-liga" aria-describedby="mr-liga-d"> Mesas radiônicas (experimental)</label>' +
-    '<p class="ajuda" id="mr-liga-d">Mesas com cartas, lidas pelo movimento da mão, com o giroscópio do celular, ou do dedo na tela. As mesas entram na cópia de segurança; os atendimentos e as fotos das pessoas, não. Pode sair numa versão futura.</p>' +
-    '<button id="mr-abrir" hidden>Abrir as mesas radiônicas</button>';
-  $('lab-lista').after(caixa);
-  const bc = document.createElement('button'); bc.id = 'ct-mesas-rad'; bc.dataset.icone = 'mesa'; bc.hidden = true; bc.textContent = 'Mesas radiônicas: experimental'; bc.onclick = () => ir('mr-mesas'); $('b-combo').after(bc); // em Consultar
-  const aplicar = () => { $('mr-liga').checked = g.ligada; $('mr-abrir').hidden = bc.hidden = !g.ligada; if (g.ligada) montarTela(); else { parar(); const t = $('tela-mesa-rad'); if (t) t.remove(); delete PREPARAR['mesa-rad']; if (window.MesaRadMotor.aoDesligar) window.MesaRadMotor.aoDesligar(); } };
-  $('mr-liga').onchange = () => { g.ligada = $('mr-liga').checked; const foi = gravar(); aplicar(); if (foi) falar('Mesas radiônicas, ' + (g.ligada ? 'ligadas. O botão para abrir está logo abaixo e em Consultar.' : 'desligadas.')); };
-  $('mr-abrir').onclick = () => ir('mr-mesas');
-  aplicar();
+  // ------------------------------------------------------------ em Consultar, para todo mundo (é um oráculo como os outros)
+  const bc = document.createElement('button'); bc.id = 'ct-mesas-rad'; bc.dataset.icone = 'mesa'; bc.textContent = 'Mesas radiônicas'; bc.onclick = () => ir('mr-mesas'); $('b-combo').after(bc);
+  montarTela();
 })();
