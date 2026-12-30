@@ -9,7 +9,7 @@
 'use strict';
 
 const LCP = 'anima.lojaCopia', LCP_MARCA = 'ANIMALOJA1\n', LCP_SEMANA = 7 * 864e5; // LCP fica fora da cópia de segurança do Ânima (copia.js, anima.loja...)
-const LCP_CONTA = ['c', 'a', 'n', 'l', 'o', 'p', 'x', 'i', 'u', 'd', 'r', 'g', 'v', 'img', 'imq'];
+const LCP_CONTA = ['c', 'a', 'n', 'l', 'o', 'p', 'x', 'i', 'u', 'd', 'r', 'g', 'v', 'img', 'imq', 'imp'];
 const lcp = { indo: false };
 const lcpCfg = () => guardado(LCP, null) || {};
 const lcpPor = (o) => guardar(LCP, Object.assign(lcpCfg(), o));

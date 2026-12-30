@@ -200,7 +200,7 @@ function muQuieto(agora) {
 
 // ---------------------------------------------------------------- a loja
 const MU_LOJA = ['loja', 'loja_ajustes', 'loja_publicar', 'loja_numeros', 'loja_relatos'], MU_ROTA = { loja: '/api/loja', loja_ajustes: '/api/loja/ajustes', loja_publicar: '/api/loja/publicar', loja_numeros: '/api/loja/numeros', loja_relatos: '/api/loja/relatos' };
-const MU_AREA = { loja_numeros: 'gestao', loja_relatos: 'relatos', loja: 'rascunhos', loja_ajustes: 'apresentacao' }; // os nomes que a loja usa, os mesmos da ponte e na mesma ordem. De rascunhos, a caixa só usa o áudio; de apresentacao, só o flyer sugerido
+const MU_AREA = { loja_numeros: 'gestao', loja_relatos: 'relatos', loja: 'rascunhos', loja_ajustes: 'apresentacao' }; // os nomes que a loja usa, os mesmos da ponte e na mesma ordem. De rascunhos, a caixa só usa o áudio; de apresentacao, só o flyer
 const muLojaVai = (id) => !!(muCofre() && ljEu() && muLigada(id) && (id !== 'loja_publicar' || muLigada('loja')));
 async function muMontarLoja() {
   const abertos = lj.dados.pedidos.filter(lcAberto).sort((a, b) => a.prazo - b.prazo), vao = abertos.filter((p) => !pmMotivo(p)).slice(0, LC_MAX), filtro = muFiltro(), pedidos = [];
@@ -221,7 +221,7 @@ async function muCredencial() {
 async function muRevogarPublicar() { if (ljEu() && muCfg().cred) await ljAgir({ acao: 'credencialMuse' }); muMudar((c) => { delete c.cred; }); if (lj.dados) lj.dados.museConector = false; }
 const muSemFlyer = () => !!lj.dados && !lj.dados.flyers; // loja antiga no ar: ainda não conhece o flyer
 const muAreas = () => Object.keys(MU_AREA).filter((id) => muLojaVai(id) && !(id === 'loja_ajustes' && muSemFlyer())).map((id) => MU_AREA[id]);
-/** A permissão de ler números e relatos, de mandar áudio de resposta e de sugerir flyer, com as áreas ligadas agora. O par que abre os relatos é o mesmo da ponte (PN_PAR), porque a página fecha uma cópia só; a parte particular vai trancada com esta permissão. */
+/** A permissão de ler números e relatos, de mandar áudio de resposta e de sugerir e publicar flyer, com as áreas ligadas agora. O par que abre os relatos é o mesmo da ponte (PN_PAR), porque a página fecha uma cópia só; a parte particular vai trancada com esta permissão. */
 async function muLeitura() {
   const areas = muAreas(), l = muCfg().ler, quer = areas.join();
   if (l && l.areas === quer && (lj.dados.museCaixa || []).join() === quer) return { chave: l.chave };
@@ -545,7 +545,7 @@ async function muPermitir(id) {
   if (!muCofre()) return nao('Crie a senha da Muse primeiro, em Perfil e ajustes, Assistentes, Muse.'); if (!ljEu()) return nao('Ligue a loja primeiro, em Loja, na tela inicial.');
   if (!lj.dados) { try { lj.dados = await ljPedir('GET', ''); } catch (e) { return nao('Não consegui falar com a loja: ' + fcErro(e) + '. Nada mudou.'); } }
   if (id === 'loja') return !!(await perguntar('Deixar a Muse ler os pedidos da loja? Vão o nome, a pergunta, o serviço, o prazo e as cartas que já saíram, só de quem aceitou na página o texto que fala da Muse. São dados de outras pessoas, e o que ela ler fica também com a Meta. Contato, link, código, data e valor são tapados antes, mas o app não reconhece tudo.', { sim: 'Ligar' }));
-  if (id === 'loja_ajustes') return !!(await perguntar('Deixar a Muse editar a loja? Vão os serviços, os preços, os pacotes, os cupons, as perguntas frequentes, os textos, os prazos e as cores. Ela propõe, e só entra quando você buscar aqui. Pode também sugerir a imagem de um serviço que você criou, e você vê antes de usar. Não vão clientes, pedidos, saldos, chave Pix nem o token do bot.', { sim: 'Ligar' }));
+  if (id === 'loja_ajustes') return !!(await perguntar('Deixar a Muse editar a loja? Vão os serviços, os preços, os pacotes, os cupons, as perguntas frequentes, os textos, os prazos e as cores. Ela propõe, e só entra quando você buscar aqui. Pode também sugerir o flyer de um serviço que você criou. Ele vai para a página quando você usar aqui, ou direto, quando você disser sim à Muse na conversa. Não vão clientes, pedidos, saldos, chave Pix nem o token do bot.', { sim: 'Ligar' }));
   if (MU_AREA[id] && !lj.dados.museCaixa) return nao('A loja que está no ar ainda não conhece esta função. É preciso publicar a loja nova. Nada mudou.');
   if (id === 'loja_numeros') return !!(await perguntar('Deixar a Muse ler os números da loja? Vão só contas somadas: pedidos por situação e serviço, prazos, vendas e créditos do mês e pagamentos para conferir. Nada de nome nem de cliente. Em mês de uma venda só, o total é o valor dela. O que ela ler fica também com a Meta.', { sim: 'Ligar' }));
   if (id === 'loja_relatos') return !!(await perguntar('Deixar a Muse ler os relatos novos de problemas? Vai o que a pessoa escreveu, com contato, link, código e data tapados, mas o app não reconhece tudo. A página avisa a pessoa antes de enviar. Os relatos que já chegaram sem esse aviso não vão. Ela só pode marcar como triado. O que ela ler fica também com a Meta.', { sim: 'Ligar' }));

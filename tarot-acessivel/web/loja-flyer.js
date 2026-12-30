@@ -1,7 +1,7 @@
 // Ânima: o flyer de cada serviço da loja, na edição do serviço (tela-loja-item). Carregado depois de loja.js. No servidor: loja/flyer.mjs e guardarImagem (loja/loja.js).
 //   Só em serviço que a pessoa criou, para uma ocasião, e sempre opcional. Nos que já vêm na loja, a parte do flyer não aparece (LJ_REGRAS.deFabrica).
 //   Escolher, escrever o texto alternativo e tirar, como a foto e a capa (Aparência). A página só muda em Guardar.
-//   O que a Muse sugere espera na loja, à parte. Usar traz para o formulário, com o texto dela para conferir; Descartar apaga. Nada disso vai para a página sozinho.
+//   O que a Muse sugere espera na loja, à parte. Usar traz para o formulário, com o texto dela para conferir; Descartar apaga. Ela também publica o que espera, quando a pessoa diz sim na conversa (loja/flyer.mjs).
 'use strict';
 
 const FL_TAM = [1080, 1920]; // cabe um flyer em pé, no formato de status
@@ -54,5 +54,6 @@ ljTravar('li-flyer-descartar', async () => {
 function flJuntar(o) {
   if ($('li-flyer-cx').hidden) return {};
   const alt = $('li-flyer-alt').value.trim(); if (flImg && !alt) { $('li-flyer-alt').focus(); throw new Error('Escreva o texto alternativo do flyer.'); }
-  o.img = flImg && { v: flImg.v, alt }; return flDe ? { flyer: flDe } : {};
+  const ja = lj.item.x && lj.item.x.img; if (flImg ? !(ja && ja.v === flImg.v && ja.alt === alt) : ja) o.img = flImg && { v: flImg.v, alt }; // só vai se mudou aqui: a Muse pode ter publicado outro com esta tela aberta
+  return flDe ? { flyer: flDe } : {};
 }

@@ -91,7 +91,7 @@ O arquivo não se escreve letra por letra numa conversa: chame por programa, em 
 
 ## Flyer de um serviço da loja
 
-`flyer_loja` sugere a imagem de um serviço ocasional, com o texto alternativo. Precisa da função Editar a loja e da caixa destravada.
+`flyer_loja` sugere a imagem de um serviço ocasional, com o texto alternativo, e publica quando a pessoa disser que pode. Precisa da função Editar a loja e da caixa destravada.
 
 O arquivo não se escreve letra por letra numa conversa: chame por programa, em `POST /muse/ferramentas/flyer_loja`.
 
@@ -106,13 +106,36 @@ O arquivo não se escreve letra por letra numa conversa: chame por programa, em 
 ```
 
 - **Só serviço ocasional**, criado por quem atende para uma ocasião. Os que já vêm na loja (Runas, Mapa astral e os outros) não têm flyer: a loja recusa e diz por quê. `ver` sem `servico` lista só os que podem ter.
-- **É só sugestão.** A página não muda. Quem atende vê a imagem e o texto no Ânima, em Loja, dentro do serviço, e escolhe Usar este flyer ou Descartar. Não diga que o flyer está no ar antes de `ver` mostrar em `na_pagina`.
+- **`mandar` é só sugestão.** A página não muda. Quem atende vê a imagem e o texto no Ânima, em Loja, dentro do serviço, e escolhe Usar este flyer ou Descartar, ou revê com você e diz que pode publicar. Não diga que o flyer está no ar antes de `ver` mostrar em `na_pagina`.
 - `servico`: o `id` que vem em `editar_loja`, `acao` `ler`. Serviço que você acabou de propor só existe depois que a pessoa publicar.
-- `acao`: `mandar`, `ver` (sem `servico`, mostra todos os ocasionais) ou `apagar` (só a sua sugestão; o que está na página, só a pessoa tira).
-- JPEG, PNG ou WebP, até 5 megabytes. O Ânima diminui para caber em 1080 por 1920 pontos.
+- `acao`: `mandar`, `ver` (sem `servico`, mostra todos os ocasionais), `apagar` (só a sua sugestão; o que está na página, só a pessoa tira) ou `publicar` (abaixo).
+- JPEG, PNG ou WebP, até 5 megabytes. Quando a pessoa usa pelo Ânima, ele diminui para caber em 1080 por 1920 pontos. Em `publicar`, a imagem vai como está: mande já nesse tamanho, de preferência em JPEG e com menos de 1 megabyte, e sem dados da câmera.
 - `alt` é obrigatório, até 500 letras. Escreva nele tudo o que está escrito na imagem: há quem só ouça a página. Confira se nome e preço batem com os do serviço.
 - Uma sugestão por serviço. Outra troca a anterior. Se a função for desligada, as sugestões somem.
 - Não ponha no flyer nome, foto nem história de cliente.
+
+Publicar, em duas etapas, sem mandar a imagem de novo. Serve para qualquer sugestão que ainda espera, também as mandadas antes de isto existir:
+
+```json
+{ "acao": "publicar", "servico": "s1a2b3c4" }
+```
+
+```json
+{ "resultado": { "nada_foi_publicado_ainda": true, "servico": "s1a2b3c4", "nome": "Consulta de Ano-Novo", "preco": 40,
+  "sugestao": { "id": "0a1b2c3d4e5f", "texto_alternativo": "...", "formato": "PNG", "tamanho_kb": 820 },
+  "na_pagina": null, "codigo": "a1b2c3", "aviso": "..." } }
+```
+
+Mostre à pessoa o flyer e o texto alternativo inteiro. Só depois do sim dela aos dois, chame de novo:
+
+```json
+{ "acao": "publicar", "servico": "s1a2b3c4", "confirmar": "a1b2c3" }
+```
+
+- Volta `"publicado": true`, e a página muda na hora. O que estava na página é trocado.
+- Um sim a um flyer não vale para outro: cada serviço tem o seu código e o seu sim.
+- Se a sugestão, o serviço ou o que está na página mudar entre as duas chamadas, o código deixa de valer e nada é publicado: mostre de novo.
+- Se a pessoa pedir para mudar a imagem ou o texto, use `mandar` outra vez e recomece.
 
 ## Relatos de problemas
 

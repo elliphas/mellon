@@ -13,7 +13,7 @@ import { Problema } from './contas.mjs';
 
 const ID = '[a-f0-9]{12}', TIPOS = {
   c: ID, a: '[a-f0-9]{64}', n: '[a-f0-9]{10}', l: ID + ':[a-z0-9-]{1,80}', o: ID + ':' + ID, p: ID + ':' + ID, x: ID, i: ID, u: '[A-Z0-9-]{1,40}:[a-z0-9]{1,40}',
-  d: ID + ':' + ID, r: ID + ':' + ID, g: ID, v: ID, img: ID, imq: ID
+  d: ID + ':' + ID, r: ID + ':' + ID, g: ID, v: ID, img: ID, imq: ID, imp: ID + ':\\d'
 };
 const PREFIXOS = Object.keys(TIPOS), SOLTAS = ['cfg', 'hoje', 'fechado', 'rn'], SERVE = new RegExp('^(?:' + SOLTAS.join('|') + '|' + PREFIXOS.map((k) => k + ':' + TIPOS[k]).join('|') + ')$');
 const PARTE = new RegExp('^f:' + ID + ':' + ID + ':' + ID + ':\\d{1,3}$'), PAGINA = 2500000;
