@@ -5,6 +5,15 @@
 // ou, se não houver, a mais nova que existir.
 // Cada item: [texto, aviso]. O aviso diz o que já foi conferido e onde.
 const DIAG_LISTAS = {
+  '1.85': [
+    ['Todas as fichas autorizadas e consulta já feita', [
+      ['Em Assistentes, Muse, Todas as fichas autorizadas vem desligada. Ao ligar, o app avisa que nomes e dados vão para a Meta e pergunta antes.', 'testado no navegador, com servidor local; aparelho, TalkBack e NVDA não testados'],
+      ['Com ela ligada, a ficha nova já aparece com Autorizada para a Muse marcada, sem perguntar.', 'testado no navegador, com servidor local; aparelho, TalkBack e NVDA não testados'],
+      ['Desmarcar uma ficha tira só ela, e a tela da Muse diz quem ficou de fora.', 'testado no navegador, com servidor local; aparelho, TalkBack e NVDA não testados'],
+      ['No ChatGPT, a mesma opção existe, separada, e não leva clientes da loja.', 'testado no navegador, com servidor local; ChatGPT de verdade não testado'],
+      ['Pedir à Muse que registre uma consulta já feita, com data, cartas e leitura: depois de Buscar da Muse, ela aparece na ficha na data certa, com as mesmas cartas.', 'testado com servidor de mentira; Cloudflare e Muse não testados']
+    ]]
+  ],
   '1.84': [
     ['Flyer e novidades', [
       ['Na loja, ao editar um serviço criado por você, dá para escolher o flyer, escrever o texto alternativo, guardar e tirar.', 'testado no navegador; não testado no aparelho nem na Cloudflare'],

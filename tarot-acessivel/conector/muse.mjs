@@ -6,7 +6,7 @@
 //   Chave que o app não ativou, ou que foi revogada, é recusada sem dizer o motivo, e nada é gravado.
 // O que muda para a Muse:
 //   Toda função nasce desligada e só se liga no app. Na conversa, só dá para desligar.
-//   Ficha e consulta só entram com a marca autorizada, que o app põe quando a pessoa que atende marcou aquela ficha. O servidor não lê a ficha: quem decide é o app, e isto segura um engano dele.
+//   Ficha e consulta só entram com a marca autorizada, que o app põe quando a pessoa que atende autorizou aquela ficha, uma a uma ou em Todas as fichas autorizadas. O servidor não lê a ficha: quem decide é o app, e isto segura um engano dele.
 //   Consulta e lembrete com nome só para quem já tem ficha autorizada aqui.
 //   Apagar pede duas etapas também na agenda, no diário, nos significados, nos modelos e na mesa.
 //   Quatro ferramentas são só dela. numeros_loja e relatos_loja dão o que antes só a ponte da loja dava. O conector pede à loja na hora, com uma permissão que o app cria, a loja confere e esta caixa guarda cifrada. A chave da ponte não entra nisto.
@@ -20,7 +20,7 @@ import { CF_DA_MUSE, CF_DO_GPT, cfComoGpt, cfFalaGpt, cfFuncaoMuse, cfDaMuse, cf
 const POR_MINUTO = 60, POR_DIA = 1500, REG_DIAS = 90, REG_MAX = 300;
 export const chaveMuse = (c, tipo = 'muse') => (tipo === 'gpt' ? /^gpt_[a-f0-9]{64}$/ : /^muse_[a-f0-9]{64}$/).test(c || '');
 const APAGA = { agenda: 'o lembrete', diario: 'a entrada do diário', modelos: 'o modelo de leitura', significados: 'o significado da carta', apagar_mesa: 'o link da mesa' };
-const MAIS = ' Esta é a caixa da Muse. Só estão aqui as fichas que quem atende marcou como autorizadas para você: ficha que falta não é erro, não pergunte de quem é nem procure outro caminho. O trecho [fora: ...] foi tirado de propósito: não tente adivinhar. O que você lê fica também com a Meta: leia só o que o pedido precisa e não copie para outra conversa, arquivo ou memória. Ligar função só no Ânima.';
+const MAIS = ' Esta é a caixa da Muse. Só estão aqui as fichas que quem atende autorizou para você: ficha que falta não é erro, não pergunte de quem é nem procure outro caminho. O trecho [fora: ...] foi tirado de propósito: não tente adivinhar. O que você lê fica também com a Meta: leia só o que o pedido precisa e não copie para outra conversa, arquivo ou memória. Ligar função só no Ânima.';
 
 // {nome: função que a libera}
 const SO_DELA = new Map([['numeros_loja', 'loja_numeros'], ['relatos_loja', 'loja_relatos'], ['audio_loja', 'loja'], ['flyer_loja', 'loja_ajustes']]);

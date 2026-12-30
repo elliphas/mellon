@@ -8,6 +8,12 @@
 - **Planos e testes:** `PLANO.md` (fases dos oráculos); testes do motor do mapa: `node tarot-acessivel/ferramentas/testar_mapa.js` e `testar_sinastria.js`.
 
 ## Estado Atual
+**Consulta já feita e Todas as fichas autorizadas (30/12/2026), em código, não publicado nem compilado:**
+- Conector 1.14.0: `criar_consulta` e `criar_fila` aceitam `ja_feita` (`conferirJaFeita`, em `conector.js`), nas três caixas. Exige data, baralho e todas as cartas; recusa carta inexistente, repetida, a menos, e a mesma consulta mandada duas vezes. Nada é sorteado. Só precisa publicar o conector: o app de hoje já recebe.
+- App: `todas`, em `MU_CFG` e `GP_CFG`, desligada de fábrica, vale em todos os perfis. De fora: `fora` (desmarcadas), Nunca mandar, e cliente da loja sem o aceite da privacidade 5 (`muSemAceite`; no ChatGPT, todo cliente da loja). A caixa do Claude nunca teve marca por ficha. Vale na próxima versão, 1.85 (a lista do diagnóstico já é a 1.85).
+- Privacidade da loja: não mudou. O texto fala de pedidos, e não diz que a ficha e o histórico podem ir à Muse. Decidir se entra uma frase, o que faria uma privacidade 6, com novo aceite.
+- Teste: `node tarot-acessivel/ferramentas/testar_conector_ja_feita.js`. Não testado: Cloudflare, Muse, ChatGPT, aparelho, TalkBack e NVDA.
+- **Próximo Passo:** com ordem, publicar o conector e compilar a 1.85, com a linha em `novidades.txt`.
 **Flyer da Muse publica direto depois do sim (30/12/2026), em código, não publicado:** `flyer_loja`, acao `publicar`, em duas etapas, com a sugestão guardada (também as já pendentes), na mesma função Editar a loja.
 - O código sai na loja (`publicarFlyer`, em `loja/flyer.mjs`) e deixa de valer se mudar a sugestão, o serviço ou o que está na página. A imagem vai como veio, até 5 MB, sem diminuir; o que passa de 1 MB fica em pedaços (`imp:`), que entram na cópia da loja.
 - Basta publicar loja e conector, a loja primeiro. No app só mudaram os textos da função e o Guardar do serviço, que não tira mais um flyer publicado com a tela aberta: valem na próxima versão.

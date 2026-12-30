@@ -86,10 +86,10 @@ function cfLimpar(ligadas, lista) { const o = {}; (lista || CF_FUNCOES).forEach(
 // A caixa da Muse (conector/muse.mjs, web/conector-muse.js) usa esta lista, com interruptores próprios: lá, todas nascem desligadas e só se ligam no aparelho.
 const CF_MUSE_FORA = ['livro', 'audio', 'copia']; // são só do aplicativo: não há o que a Muse fazer
 const CF_MUSE = {
-  fichas: ['Ler fichas', 'Lista e lê as fichas que você autorizou, uma a uma. As outras não existem para ela.'],
-  consultas: ['Criar consultas', 'Faz a consulta na conversa, só para quem tem ficha autorizada ou para você.'],
+  fichas: ['Ler fichas', 'Lista e lê as fichas que você autorizou. As outras não existem para ela.'],
+  consultas: ['Criar consultas', 'Faz a consulta na conversa, ou registra uma que já foi feita, com as cartas que saíram, só para quem tem ficha autorizada.'],
   fila: ['Fila de atendimentos', 'Cria as consultas de várias pessoas de uma vez, todas com ficha autorizada.'],
-  editar_ficha: ['Criar e corrigir fichas', 'Pede uma ficha nova ou a correção de uma autorizada. Só entra quando você buscar. A nova entra sem autorização: quem marca é você.'],
+  editar_ficha: ['Criar e corrigir fichas', 'Pede uma ficha nova ou a correção de uma autorizada. Só entra quando você buscar. A nova só fica autorizada se você marcar, ou se Todas as fichas autorizadas estiver ligada.'],
   guardadas: ['Tiragens guardadas', 'Lê, corrige e apaga tiragens guardadas, só as suas e as de ficha autorizada.'],
   cobrancas: ['Cobranças', 'Vê, cria, cancela e marca como recebida, só em tiragem que ela pode ver. A chave Pix e o token ficam aqui no aparelho.'],
   loja: ['Pedidos da loja', 'Ligada, ficam na caixa dela, cifrados com a senha dela, o nome, a pergunta, o serviço, o prazo e as cartas que já saíram. Só pedidos sem resposta, e só de quem aceitou na página o texto que fala da Muse. Contato, link, código, data e valor saem tapados. Não vão áudio, contexto, nascimento, cálculo nem pagamento. Com o rascunho, ela pode mandar um áudio com voz gerada, que você ouve no pedido antes de publicar.'],

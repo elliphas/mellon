@@ -13,7 +13,10 @@ const corta = (de, ate, para) => { const a = um(de), b = s.indexOf(ate, a); if (
 // ---- o que a caixa do ChatGPT não tem: a loja e a ponte antiga
 s = s.slice(um("'use strict';"));
 corta('// ---------------------------------------------------------------- a loja\n', '// ---------------------------------------------------------------- buscar o que ela pediu', '// a loja não entra nesta caixa: quem compra aceitou, na página, um texto que não fala do ChatGPT\nconst muLojaVai = () => false, muRevogarNaLoja = async () => {}, muMandarLoja = async () => {}, muLojaDesligar = () => {};\n\n');
-corta('/** Quem veio da loja só pode ser marcado', '/** Tira a autorização, e tudo', `/** Quem veio da loja não pode ser marcado: o texto que a pessoa aceitou na página não fala do ChatGPT. */
+corta('/** Com Todas ligada, quem é da loja', '/** Guarda o que se sabe do aceite', `/** Com Todas ligada, quem é da loja fica de fora: o texto que a pessoa aceitou na página não fala do ChatGPT. */
+const muSemAceite = (c) => !!muLer().semAceite[c.id] || Object.values(guardado(LJ_FICHAS, {})).some((v) => v.ficha === c.id);
+const MU_LOJA_FORA = 'clientes da loja, porque o texto que aceitaram na página não fala do ChatGPT';
+/** Quem veio da loja não pode ser marcado: o texto que a pessoa aceitou na página não fala do ChatGPT. */
 async function muFalta(c) {
   if (c.semClaude) return 'esta ficha está em Nunca mandar esta ficha';
   return Object.values(guardado(LJ_FICHAS, {})).some((v) => v.perfil === perfilId && v.ficha === c.id) ? 'esta pessoa é cliente da loja, e o texto que ela aceitou lá não fala do ChatGPT' : '';

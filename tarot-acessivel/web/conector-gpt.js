@@ -5,7 +5,7 @@
 const GP_CFG = 'anima.conectorGpt';
 const GP_FORA = '[fora: outra pessoa]', GP_SINASTRIA = '[fora: sinastria, porque tem dados de outra pessoa]', GP_TAPADO = /\[fora: /;
 const GP_BUSCAR = 'Buscar do ChatGPT';
-const gpCfg = () => Object.assign({ dona: '', ativa: false, cofre: null, minutos: 30, zerado: 0, ligadas: {}, fnQuando: 0, fnSujo: false, aut: {}, tirar: {}, opc: {}, memoria: false, fichas: {}, retratos: {}, env: {}, baralhos: {}, loja: {}, padrao: null, resultado: '' }, guardado(GP_CFG, {}));
+const gpCfg = () => Object.assign({ dona: '', ativa: false, cofre: null, minutos: 30, zerado: 0, ligadas: {}, fnQuando: 0, fnSujo: false, aut: {}, todas: 0, fora: {}, semAceite: {}, tirar: {}, opc: {}, memoria: false, fichas: {}, retratos: {}, env: {}, baralhos: {}, loja: {}, padrao: null, resultado: '' }, guardado(GP_CFG, {}));
 /** Lê, muda e guarda de uma vez, para duas esperas não se atropelarem. */
 function gpMudar(f) { const c = gpCfg(); f(c); guardar(GP_CFG, c); return c; }
 const gpAtiva = () => !cnCel() && gpCfg().ativa;
@@ -22,7 +22,10 @@ async function gpPedir(metodo, caminho, corpo) {
 }
 
 // ---------------------------------------------------------------- quem está autorizado
-const gpAutorizada = (c) => !!(c && !c.semClaude && gpCfg().aut[c.id]);
+let gpLido = { bruto: null, c: null };
+/** A configuração só para ler, sem abrir de novo se nada mudou: é perguntada ficha por ficha. */
+function gpLer() { const bruto = localStorage.getItem(chaveReal(GP_CFG)); if (!gpLido.c || gpLido.bruto !== bruto) gpLido = { bruto, c: gpCfg() }; return gpLido.c; }
+function gpAutorizada(c) { if (!c || c.semClaude) return false; const m = gpLer(); return !!(m.aut[c.id] || (m.todas && !m.fora[c.id] && !gpSemAceite(c))); }
 const gpNomes = (t) => csSemAcento(t).replace(/\s+/g, ' ').trim();
 /** Todas as fichas, de todos os perfis deste aparelho. */
 function gpTodas() {
@@ -95,9 +98,9 @@ async function gpFnTrocar() {
   return 'veio';
 }
 async function gpMandarFichas(k) {
-  const o = gpOpc(), vao = o.mandar ? consulentes.filter(gpAutorizada) : [], ids = new Set(vao.map((c) => c.id)), filtro = gpFiltro(); let foram = 0, sairam = 0;
+  const o = gpOpc(), vao = o.mandar ? consulentes.filter(gpAutorizada) : [], ids = new Set(vao.map((c) => c.id)), valem = new Set(gpTodas().filter(gpAutorizada).map((c) => c.id)), filtro = gpFiltro(); let foram = 0, sairam = 0;
   for (const [id, v] of Object.entries(gpCfg().fichas)) {
-    if (v.p === perfilId ? ids.has(id) : perfis.some((p) => p.id === v.p) && gpCfg().aut[id]) continue;
+    if (v.p === perfilId ? ids.has(id) : perfis.some((p) => p.id === v.p) && valem.has(id)) continue;
     await gpPedir('DELETE', '/api/ficha/' + id); gpMudar((c) => { delete c.fichas[id]; }); sairam++;
   }
   for (const c of vao) {
@@ -166,8 +169,8 @@ let gpFila = Promise.resolve();
 function gpSincronizar() { const r = gpFila.then(gpTrocar); gpFila = r.catch(() => {}); return r; }
 async function gpTrocar() {
   if (!gpAtiva()) return null;
-  // marcada em Nunca mandar por outro caminho, como a sincronia dos perfis, ou apagada: a autorização cai de vez
-  const valem = new Set(gpTodas().filter((c) => !c.semClaude).map((c) => c.id)), caem = Object.keys(gpCfg().aut).filter((id) => !valem.has(id));
+  // marcada em Nunca mandar por outro caminho, como a sincronia dos perfis, apagada, ou sem Todas as fichas autorizadas: a autorização cai de vez, e o que é da pessoa sai
+  gpAnotarAceite(); const valem = new Set(gpTodas().filter(gpAutorizada).map((c) => c.id)), caem = Object.keys(Object.assign({}, gpCfg().aut, gpCfg().fichas)).filter((id) => !valem.has(id));
   if (caem.length) gpMudar((c) => caem.forEach((id) => { delete c.aut[id]; c.tirar[id] = true; }));
   await gpFuncoes();
   if (!(await gpGarantir())) { if (ljEu() && !gpCofre()) await gpRevogarNaLoja(); return null; } // zerada pela conversa: a loja não fica com permissão solta
@@ -263,32 +266,44 @@ async function gpDescartar() {
 }
 
 // ---------------------------------------------------------------- a ficha
+/** Com Todas ligada, quem é da loja fica de fora: o texto que a pessoa aceitou na página não fala do ChatGPT. */
+const gpSemAceite = (c) => !!gpLer().semAceite[c.id] || Object.values(guardado(LJ_FICHAS, {})).some((v) => v.ficha === c.id);
+const GP_LOJA_FORA = 'clientes da loja, porque o texto que aceitaram na página não fala do ChatGPT';
 /** Quem veio da loja não pode ser marcado: o texto que a pessoa aceitou na página não fala do ChatGPT. */
 async function gpFalta(c) {
   if (c.semClaude) return 'esta ficha está em Nunca mandar esta ficha';
   return Object.values(guardado(LJ_FICHAS, {})).some((v) => v.perfil === perfilId && v.ficha === c.id) ? 'esta pessoa é cliente da loja, e o texto que ela aceitou lá não fala do ChatGPT' : '';
 }
-/** Tira a autorização, e tudo o que é dessa pessoa sai da caixa. Devolve o que dizer, se falhar. */
+/** Guarda o que se sabe do aceite de cada ficha da loja. */
+function gpAnotarAceite() {
+  const m = {}, t = new Map(gpTodas().map((c) => [c.id, c])); Object.values(guardado(LJ_FICHAS, {})).forEach((v) => { const c = t.get(v.ficha); if (c) m[c.id] = gpSemAceite(c); });
+  if (Object.keys(m).some((id) => gpLer().semAceite[id] !== m[id])) gpMudar((c) => { Object.assign(c.semAceite, m); });
+}
+/** Tira a autorização, e tudo o que é dessa pessoa sai da caixa. Fica de fora também de Todas, até ser marcada de novo; quem está em Nunca mandar já fica por isso. Devolve o que dizer, se falhar. */
 async function gpDesautorizar(cid) {
-  if (!gpCfg().aut[cid]) return '';
-  gpMudar((c) => { delete c.aut[cid]; if (c.ativa) c.tirar[cid] = true; }); if (!gpAtiva() || !gpCofre()) return '';
+  const nunca = (csConsulente(cid) || {}).semClaude; if (!gpCfg().aut[cid] && !gpCfg().todas) return '';
+  gpMudar((c) => { delete c.aut[cid]; if (!nunca) c.fora[cid] = true; if (c.ativa) c.tirar[cid] = true; }); if (!gpAtiva() || !gpCofre()) return '';
   try { await gpSincronizar(); return ''; } catch (e) { return ' Não consegui tirar da caixa do ChatGPT agora: ' + fcErro(e) + '. Vou tentar de novo quando a tela inicial abrir.'; }
 }
-function gpJuntou(fica, some) { const a = gpCfg().aut; if (!a[fica.id] && !a[some.id]) return; const as2 = a[fica.id] && a[some.id] && !fica.semClaude; gpMudar((c) => { delete c.aut[some.id]; c.tirar[some.id] = true; if (!as2) { delete c.aut[fica.id]; c.tirar[fica.id] = true; } }); gpQuieto(true); }
+function gpJuntou(fica, some) {
+  const m = gpCfg(), vai = (x) => !!(m.aut[x.id] || (m.todas && !m.fora[x.id] && !gpSemAceite(x))), fora = m.fora[fica.id] || m.fora[some.id], preso = m.semAceite[some.id]; if (!vai(fica) && !vai(some) && !fora && !preso) return;
+  const as2 = vai(fica) && vai(some) && !fica.semClaude;
+  gpMudar((c) => { delete c.aut[some.id]; delete c.fora[some.id]; delete c.semAceite[some.id]; c.tirar[some.id] = true; if (preso) c.semAceite[fica.id] = true; if (!as2) { if (fora) c.fora[fica.id] = true; delete c.aut[fica.id]; c.tirar[fica.id] = true; } }); gpQuieto(true);
+}
 /** Apagada aqui: sai da caixa também. */
 function gpSaiu(cid, ids) {
   if (!guardado(GP_CFG, null)) return;
-  if (cid && gpCfg().aut[cid]) { gpMudar((c) => { delete c.aut[cid]; c.tirar[cid] = true; }); gpQuieto(true); }
+  if (cid && (gpCfg().aut[cid] || gpCfg().fichas[cid])) { gpMudar((c) => { delete c.aut[cid]; delete c.fora[cid]; c.tirar[cid] = true; }); gpQuieto(true); }
   if (gpAtiva()) ids.filter((i) => i !== CS_EU).forEach((i) => gpPedir('DELETE', '/api/consulta/' + i).then(() => gpMudar((c) => { delete c.env[i]; })).catch(() => {}));
 }
 const prepararConsulenteAntesGpt = PREPARAR.consulente;
 PREPARAR.consulente = () => { prepararConsulenteAntesGpt(); const c = csConsulente(csVendoC); $('cn-gpt-caixa').hidden = !gpAtiva(); $('cn-gpt').checked = gpAutorizada(c); };
 $('cn-gpt').onchange = async () => {
   const c = csConsulente(csVendoC), quer = $('cn-gpt').checked; if (!c) return;
-  if (!quer) { const erro = await gpDesautorizar(c.id); falar('Autorização tirada. O ChatGPT não lê mais esta ficha. O que ele já leu continua com a OpenAI.' + erro, true); return; }
+  if (!quer) { const erro = await gpDesautorizar(c.id); falar('Autorização tirada. O ChatGPT não lê mais esta ficha' + (gpCfg().todas ? ', mesmo com Todas as fichas autorizadas ligada' : '') + '. O que ele já leu continua com a OpenAI.' + erro, true); return; }
   $('cn-gpt').checked = false; const nao = await gpFalta(c); if (nao) { falar('Não marquei: ' + nao + '.', true); return; }
-  if (!(await perguntar('Marcar ' + c.nome + ' como ficha autorizada para o ChatGPT? Marque só se a pessoa autorizou você a mostrar os dados dela para a inteligência artificial da OpenAI. Podem ir o nome e o que você ligar em Perfil e ajustes, Assistentes, ChatGPT: nascimento, anotações, perguntas, consultas e lembretes. O que o ChatGPT ler fica também com a OpenAI, e desmarcar depois não apaga lá.', { sim: 'A pessoa autorizou', nao: 'Não marcar' }))) { $('cn-gpt').focus(); return; }
-  gpMudar((x) => { x.aut[c.id] = Date.now(); delete x.tirar[c.id]; }); if (csVendoC === c.id) $('cn-gpt').checked = true;
+  if (!gpCfg().todas && !(await perguntar('Marcar ' + c.nome + ' como ficha autorizada para o ChatGPT? Marque só se a pessoa autorizou você a mostrar os dados dela para a inteligência artificial da OpenAI. Podem ir o nome e o que você ligar em Perfil e ajustes, Assistentes, ChatGPT: nascimento, anotações, perguntas, consultas e lembretes. O que o ChatGPT ler fica também com a OpenAI, e desmarcar depois não apaga lá.', { sim: 'A pessoa autorizou', nao: 'Não marcar' }))) { $('cn-gpt').focus(); return; }
+  gpMudar((x) => { x.aut[c.id] = Date.now(); delete x.fora[c.id]; delete x.tirar[c.id]; }); if (csVendoC === c.id) $('cn-gpt').checked = true;
   if (!gpOpc().mandar || !gpCofre()) { falar('Autorizada. Nada foi ainda: falta ligar Mandar as fichas autorizadas, em Perfil e ajustes, Assistentes, ChatGPT.', true); return; }
   try { await gpSincronizar(); falar('Autorizada. A ficha já está na caixa do ChatGPT.', true); } catch (e) { falar('Autorizada, mas não consegui mandar agora: ' + fcErro(e) + '. Vou tentar de novo quando a tela inicial abrir.', true); }
 };
@@ -343,12 +358,13 @@ const gpLista = (l) => (l.length > 1 ? l.slice(0, -1).join(', ') + ' e ' : '') +
 /** As desligadas, com as da loja à parte: Ligar todas não liga estas. */
 const gpFaltam = () => { const l = CF_DO_GPT.filter((f) => !gpLigada(f.id)), nome = (f) => cfDoGpt(f.id).nome; return { loja: l.filter((f) => f.soAqui).map(nome), outras: l.filter((f) => !f.soAqui).map(nome) }; };
 function gpDesenhar() {
-  const c = gpCfg(), ativa = gpAtiva(), o = gpOpc(), e = gpUltimo, aberto = !!(ativa && c.cofre && e && e.aberto_ate > Date.now()), n = CF_DO_GPT.filter((f) => gpLigada(f.id)).length, cel = !!cnCel(), aut = consulentes.filter(gpAutorizada).length;
+  const c = gpCfg(), ativa = gpAtiva(), o = gpOpc(), e = gpUltimo, aberto = !!(ativa && c.cofre && e && e.aberto_ate > Date.now()), n = CF_DO_GPT.filter((f) => gpLigada(f.id)).length, cel = !!cnCel(), aut = consulentes.filter(gpAutorizada).length, fora = c.todas ? consulentes.filter((x) => !gpAutorizada(x)).map((x) => x.nome) : [];
   $('gp-estado').textContent = cel ? 'Este computador usa o conector do celular. A caixa do ChatGPT se cuida no aparelho em que ela foi criada.' : !ativa ? 'Desligada. O ChatGPT não tem acesso a nada por aqui.' : 'Ligada desde ' + new Date(c.desde).toLocaleDateString('pt-BR') + '. ' + csPlural(n, 'função ligada', 'funções ligadas') + ', de ' + CF_DO_GPT.length + '. ' + (gpFaltam().loja.length ? 'Da loja, faltam: ' + gpLista(gpFaltam().loja) + '. ' : '') + csPlural(aut, 'ficha autorizada', 'fichas autorizadas') + ' neste perfil.' + (e || !c.cofre ? '' : ' Não consegui falar com o servidor agora.');
   $('gp-criar').hidden = ativa || cel; $('gp-corpo').hidden = !ativa;
   $('gp-senha-estado').textContent = !c.cofre ? 'Ainda não há senha. Sem ela, nada de ninguém vai para o ChatGPT.' : !e ? 'Senha criada.' : e.bloqueado ? 'Bloqueado por 3 senhas erradas. Toque em Liberar e destravar.' : aberto ? 'Destravado até ' + fcHora(e.aberto_ate) + '.' : 'Trancado.';
   $('gp-senha').textContent = c.cofre ? 'Trocar a senha do ChatGPT' : 'Criar a senha do ChatGPT';
   $('gp-tempo').value = String(c.minutos); $('gp-destravar').hidden = !c.cofre; $('gp-destravar').textContent = (e && e.bloqueado ? 'Liberar e destravar por ' : 'Destravar por ') + FC_TEMPOS[c.minutos]; $('gp-trancar').hidden = !aberto;
+  $('gp-todas').checked = !!c.todas; $('gp-todas-fora').hidden = !fora.length; $('gp-todas-fora').textContent = fora.length ? 'De fora neste perfil: ' + fora.slice(0, 8).join(', ') + (fora.length > 8 ? ' e mais ' + (fora.length - 8) : '') + '.' : '';
   $('gp-mandar').checked = o.mandar; $('gp-partes').hidden = !o.mandar; ['nasc', 'notas', 'historico'].forEach((k) => { $('gp-' + k).checked = o[k]; }); $('gp-memoria').checked = c.memoria; $('gp-retrato').checked = o.retrato;
   const l = Object.keys(c.fichas).length; $('gp-foram').textContent = l ? csPlural(l, 'ficha está', 'fichas estão') + ' na caixa do ChatGPT.' : 'Nenhuma ficha na caixa do ChatGPT.';
   $('gp-resultado').textContent = c.resultado ? 'Última busca, ' + c.resultado : '';
@@ -394,7 +410,18 @@ const gpEnvio = (id, texto, por, saiu) => { $(id).onchange = async () => {
   try { gpMudar((c) => por(c, quer)); gpDesenhar(); if (saiu && !quer) await saiu(); const r = await gpSincronizar(); falar(quer ? 'Ligado. Já foi para a caixa do ChatGPT' + (id === 'gp-mandar' && r ? ': ' + csPlural(r.total, 'ficha autorizada', 'fichas autorizadas') : '') + '.' : 'Desligado. Saiu da caixa do ChatGPT, e aqui continua.', true); } catch (e) { falar((quer ? 'Ligado, mas não consegui mandar agora: ' : 'Desligado, mas não consegui tirar agora: ') + fcErro(e) + '. Vou tentar de novo quando a tela inicial abrir.', true); } finally { fcOcupado = false; gpDesenhar(); }
 }; };
 const gpPorOpc = (k) => (c, v) => { c.opc[perfilId] = Object.assign({}, c.opc[perfilId], { [k]: v }); };
-gpEnvio('gp-mandar', () => 'Mandar as fichas autorizadas deste perfil? Hoje ' + (consulentes.filter(gpAutorizada).length ? 'são ' + consulentes.filter(gpAutorizada).slice(0, 6).map((c) => c.nome).join(', ') + (consulentes.filter(gpAutorizada).length > 6 ? ' e mais ' + (consulentes.filter(gpAutorizada).length - 6) : '') : 'não há nenhuma marcada') + '. São dados de outras pessoas, e o que o ChatGPT ler fica também com a OpenAI. Vai o nome; o resto você liga abaixo.', gpPorOpc('mandar'));
+$('gp-todas').onchange = async () => {
+  const quer = $('gp-todas').checked, volta = (t) => { $('gp-todas').checked = !quer; if (t) falar(t, true); else $('gp-todas').focus(); };
+  if (fcOcupado) return volta('Ainda estou mandando ou buscando. Espere terminar.');
+  if (!(await perguntar(quer ? 'Autorizar todas as fichas para o ChatGPT? Vale para as de agora e as que você criar depois, em todos os perfis deste aparelho, sem marcar uma a uma. Os nomes e os dados dos consulentes, com o que você ligar nesta tela, vão para a OpenAI, a empresa dona do ChatGPT. O que o ChatGPT ler fica também com a OpenAI, e desligar depois não apaga lá. Ligue só se as pessoas autorizaram. Ficam de fora as fichas que você desmarcar, as que estão em Nunca mandar esta ficha e ' + GP_LOJA_FORA + '.'
+    : 'Desligar Todas as fichas autorizadas? Voltam a valer só as que você marcou uma a uma. As outras saem da caixa do ChatGPT, com o que o ChatGPT fez para elas e você ainda não buscou.', { sim: quer ? 'Autorizar todas' : 'Desligar' }))) return volta('');
+  fcOcupado = true;
+  try {
+    gpMudar((c) => { c.todas = quer ? Date.now() : 0; if (quer) c.tirar = Object.fromEntries(Object.entries(c.tirar).filter(([id]) => c.fora[id])); }); gpDesenhar(); const r = await gpSincronizar(), n = consulentes.filter(gpAutorizada).length;
+    falar(!quer ? 'Desligado. ' + csPlural(n, 'ficha continua autorizada', 'fichas continuam autorizadas') + ' neste perfil.' : 'Todas autorizadas: ' + csPlural(n, 'ficha', 'fichas') + ' neste perfil.' + (r && gpOpc().mandar ? ' Já foram para a caixa do ChatGPT.' : ' Nada foi ainda: falta ' + (gpCofre() ? '' : 'criar a senha do ChatGPT e ') + 'ligar Mandar as fichas autorizadas, logo abaixo.'), true);
+  } catch (e) { falar((quer ? 'Autorizadas, mas não consegui mandar agora: ' : 'Desligado, mas não consegui tirar agora: ') + fcErro(e) + '. Vou tentar de novo quando a tela inicial abrir.', true); } finally { fcOcupado = false; gpDesenhar(); }
+};
+gpEnvio('gp-mandar', () => 'Mandar as fichas autorizadas deste perfil? Hoje ' + (consulentes.filter(gpAutorizada).length ? 'são ' + consulentes.filter(gpAutorizada).slice(0, 6).map((c) => c.nome).join(', ') + (consulentes.filter(gpAutorizada).length > 6 ? ' e mais ' + (consulentes.filter(gpAutorizada).length - 6) : '') : 'não há nenhuma autorizada') + '. São dados de outras pessoas, e o que o ChatGPT ler fica também com a OpenAI. Vai o nome; o resto você liga abaixo.', gpPorOpc('mandar'));
 ['nasc', 'notas', 'historico'].forEach((k) => gpEnvio('gp-' + k, null, gpPorOpc(k)));
 gpEnvio('gp-memoria', () => 'Mandar a agenda, o diário pessoal, os significados e os modelos? O que cita quem não está em ficha autorizada fica de fora, mas eu só reconheço nomes que têm ficha. O que o ChatGPT ler fica também com a OpenAI.', (c, v) => { c.memoria = v; }, () => gpPedir('DELETE', '/api/memoria'));
 gpEnvio('gp-retrato', () => 'Mandar os ajustes, os baralhos, as suas tiragens, os combos, os materiais, as tiragens guardadas e as cobranças deste perfil? Tiragem e cobrança, só as suas e as de ficha autorizada. O que o ChatGPT ler fica também com a OpenAI.', gpPorOpc('retrato'));
@@ -403,9 +430,9 @@ gpBotao('gp-descartar', gpDescartar);
 $('gp-atualizar').onclick = async () => { await gpMostrar(); falar(gpUltimo ? 'Atualizado.' : 'Não consegui falar com o servidor agora.', true); };
 gpBotao('gp-zerar', async () => { if (!(await perguntar('Zerar a caixa do ChatGPT? Saem do servidor a senha dele, as fichas, as consultas, os baralhos e o que ele pediu e você não buscou. A chave continua valendo, sem nada para ler. Neste aparelho e na caixa do Claude, nada muda.', { sim: 'Zerar' }))) return ''; await gpRevogarNaLoja().catch(() => {}); const r = await gpPedir('DELETE', '/api/cofre'); gpEsquecerEnvios(r.zerado); return 'Caixa do ChatGPT zerada. A do Claude não mudou.'; });
 gpBotao('gp-revogar', async () => {
-  if (!(await perguntar('Revogar a chave da caixa? Ela perde o acesso na hora, e a caixa dele é apagada inteira, com o que você não buscou. Neste aparelho e na caixa do Claude, nada muda. As fichas continuam marcadas como autorizadas, para o caso de você criar outra chave.', { sim: 'Revogar' }))) return '';
+  if (!(await perguntar('Revogar a chave da caixa? Ela perde o acesso na hora, e a caixa dele é apagada inteira, com o que você não buscou. Neste aparelho e na caixa do Claude, nada muda. As fichas continuam autorizadas como estão, para o caso de você criar outra chave.', { sim: 'Revogar' }))) return '';
   await gpRevogarNaLoja().catch((e) => { throw new Error('a loja não respondeu para revogar as permissões da caixa, ' + fcErro(e)); });
-  await gpPedir('DELETE', '/api/revogar'); const aut = gpCfg().aut; localStorage.removeItem(GP_CFG); gpMudar((c) => { c.aut = aut; }); gpEsquecer(); gpUltimo = null; return 'Chave da caixa revogada. A caixa do ChatGPT foi apagada.';
+  await gpPedir('DELETE', '/api/revogar'); const { aut, todas, fora, semAceite } = gpCfg(); localStorage.removeItem(GP_CFG); gpMudar((c) => { Object.assign(c, { aut, todas, fora, semAceite }); }); gpEsquecer(); gpUltimo = null; return 'Chave da caixa revogada. A caixa do ChatGPT foi apagada.';
 }, 'gp-criar');
 // ---------------------------------------------------------------- o que o ChatGPT pode fazer
 $('gp-funcoes').onclick = () => ir('gpt-funcoes');

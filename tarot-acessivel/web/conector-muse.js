@@ -5,6 +5,7 @@
 // Regras:
 //   Tudo nasce desligado: a caixa, cada função, cada envio e cada ficha.
 //   Ficha, consulta, tiragem, cobrança e lembrete só vão se a pessoa estiver marcada em Autorizada para a Muse. Nunca mandar esta ficha vale mais, e tira a marca.
+//   Todas as fichas autorizadas (todas), desligada de fábrica, dispensa a marca: vale para as de agora e as novas, em todos os perfis. Ficam de fora as desmarcadas à mão (fora), as em Nunca mandar e quem é da loja e não aceitou o texto (semAceite guarda a última resposta, para valer sem internet e depois de a loja sair do aparelho).
 //   Texto que cita quem não está autorizado vai com o nome tapado (MU_FORA); material, diário e modelo que cita fica de fora inteiro. Só reconhece quem tem ficha.
 //   Sinastria não vai: tem dados de outra pessoa.
 //   O que a Muse pediu só entra em Buscar da Muse, depois de a lista ser mostrada e aceita.
@@ -16,7 +17,7 @@
 const MU_CFG = 'anima.conectorMuse';
 const MU_FORA = '[fora: outra pessoa]', MU_SINASTRIA = '[fora: sinastria, porque tem dados de outra pessoa]', MU_TAPADO = /\[fora: /;
 const MU_BUSCAR = 'Buscar da Muse';
-const muCfg = () => Object.assign({ dona: '', ativa: false, cofre: null, minutos: 30, zerado: 0, ligadas: {}, fnQuando: 0, fnSujo: false, aut: {}, tirar: {}, opc: {}, memoria: false, fichas: {}, retratos: {}, env: {}, baralhos: {}, loja: {}, padrao: null, resultado: '' }, guardado(MU_CFG, {}));
+const muCfg = () => Object.assign({ dona: '', ativa: false, cofre: null, minutos: 30, zerado: 0, ligadas: {}, fnQuando: 0, fnSujo: false, aut: {}, todas: 0, fora: {}, semAceite: {}, tirar: {}, opc: {}, memoria: false, fichas: {}, retratos: {}, env: {}, baralhos: {}, loja: {}, padrao: null, resultado: '' }, guardado(MU_CFG, {}));
 /** Lê, muda e guarda de uma vez, para duas esperas não se atropelarem. */
 function muMudar(f) { const c = muCfg(); f(c); guardar(MU_CFG, c); return c; }
 const muAtiva = () => !cnCel() && muCfg().ativa;
@@ -33,7 +34,10 @@ async function muPedir(metodo, caminho, corpo) {
 }
 
 // ---------------------------------------------------------------- quem está autorizado
-const muAutorizada = (c) => !!(c && !c.semClaude && muCfg().aut[c.id]);
+let muLido = { bruto: null, c: null };
+/** A configuração só para ler, sem abrir de novo se nada mudou: é perguntada ficha por ficha. */
+function muLer() { const bruto = localStorage.getItem(chaveReal(MU_CFG)); if (!muLido.c || muLido.bruto !== bruto) muLido = { bruto, c: muCfg() }; return muLido.c; }
+function muAutorizada(c) { if (!c || c.semClaude) return false; const m = muLer(); return !!(m.aut[c.id] || (m.todas && !m.fora[c.id] && !muSemAceite(c))); }
 const muNomes = (t) => csSemAcento(t).replace(/\s+/g, ' ').trim();
 /** Todas as fichas, de todos os perfis deste aparelho. */
 function muTodas() {
@@ -106,9 +110,9 @@ async function muFnTrocar() {
   return 'veio';
 }
 async function muMandarFichas(k) {
-  const o = muOpc(), vao = o.mandar ? consulentes.filter(muAutorizada) : [], ids = new Set(vao.map((c) => c.id)), filtro = muFiltro(); let foram = 0, sairam = 0;
+  const o = muOpc(), vao = o.mandar ? consulentes.filter(muAutorizada) : [], ids = new Set(vao.map((c) => c.id)), valem = new Set(muTodas().filter(muAutorizada).map((c) => c.id)), filtro = muFiltro(); let foram = 0, sairam = 0;
   for (const [id, v] of Object.entries(muCfg().fichas)) {
-    if (v.p === perfilId ? ids.has(id) : perfis.some((p) => p.id === v.p) && muCfg().aut[id]) continue;
+    if (v.p === perfilId ? ids.has(id) : perfis.some((p) => p.id === v.p) && valem.has(id)) continue;
     await muPedir('DELETE', '/api/ficha/' + id); muMudar((c) => { delete c.fichas[id]; }); sairam++;
   }
   for (const c of vao) {
@@ -177,8 +181,8 @@ let muFila = Promise.resolve();
 function muSincronizar() { const r = muFila.then(muTrocar); muFila = r.catch(() => {}); return r; }
 async function muTrocar() {
   if (!muAtiva()) return null;
-  // marcada em Nunca mandar por outro caminho, como a sincronia dos perfis, ou apagada: a autorização cai de vez
-  const valem = new Set(muTodas().filter((c) => !c.semClaude).map((c) => c.id)), caem = Object.keys(muCfg().aut).filter((id) => !valem.has(id));
+  // marcada em Nunca mandar por outro caminho, como a sincronia dos perfis, apagada, ou sem Todas as fichas autorizadas: a autorização cai de vez, e o que é da pessoa sai
+  muAnotarAceite(); const valem = new Set(muTodas().filter(muAutorizada).map((c) => c.id)), caem = Object.keys(Object.assign({}, muCfg().aut, muCfg().fichas)).filter((id) => !valem.has(id));
   if (caem.length) muMudar((c) => caem.forEach((id) => { delete c.aut[id]; c.tirar[id] = true; }));
   await muFuncoes();
   if (!(await muGarantir())) { if (ljEu() && !muCofre()) await muRevogarNaLoja(); return null; } // zerada pela conversa: a loja não fica com permissão solta
@@ -340,6 +344,13 @@ async function muDescartar() {
 }
 
 // ---------------------------------------------------------------- a ficha
+/** Com Todas ligada, quem é da loja e não aceitou o texto que fala da Muse fica de fora até aceitar. Sem saber, fica de fora. */
+function muSemAceite(c) {
+  const cids = Object.entries(guardado(LJ_FICHAS, {})).filter(([, v]) => v.ficha === c.id).map(([cid]) => cid), antes = muLer().semAceite[c.id];
+  if (!cids.length) return !!antes; if (!lj.dados) return antes !== false;
+  return cids.map(ljClienteDe).some((x) => x && !(x.privacidade >= LJ_PRIVACIDADE_MUSE));
+}
+const MU_LOJA_FORA = 'clientes da loja que ainda não aceitaram na página o texto que fala da Muse';
 /** Quem veio da loja só pode ser marcado se aceitou, na página, o texto que fala da Muse. Devolve o motivo, ou vazio. */
 async function muFalta(c) {
   if (c.semClaude) return 'esta ficha está em Nunca mandar esta ficha';
@@ -348,27 +359,36 @@ async function muFalta(c) {
   const nao = cids.map(ljClienteDe).some((x) => x && !(x.privacidade >= LJ_PRIVACIDADE_MUSE));
   return nao ? 'na página da loja, a pessoa ainda não aceitou o texto que fala da Muse. A página pede isso ao abrir' : '';
 }
-/** Tira a autorização, e tudo o que é dessa pessoa sai da caixa. Devolve o que dizer, se falhar. */
+/** Guarda o que se sabe do aceite de cada ficha da loja. */
+function muAnotarAceite() {
+  const m = {}, t = new Map(muTodas().map((c) => [c.id, c])); Object.values(guardado(LJ_FICHAS, {})).forEach((v) => { const c = t.get(v.ficha); if (c) m[c.id] = muSemAceite(c); });
+  if (Object.keys(m).some((id) => muLer().semAceite[id] !== m[id])) muMudar((c) => { Object.assign(c.semAceite, m); });
+}
+/** Tira a autorização, e tudo o que é dessa pessoa sai da caixa. Fica de fora também de Todas, até ser marcada de novo; quem está em Nunca mandar já fica por isso. Devolve o que dizer, se falhar. */
 async function muDesautorizar(cid) {
-  if (!muCfg().aut[cid]) return '';
-  muMudar((c) => { delete c.aut[cid]; if (c.ativa) c.tirar[cid] = true; }); if (!muAtiva() || !muCofre()) return '';
+  const nunca = (csConsulente(cid) || {}).semClaude; if (!muCfg().aut[cid] && !muCfg().todas) return '';
+  muMudar((c) => { delete c.aut[cid]; if (!nunca) c.fora[cid] = true; if (c.ativa) c.tirar[cid] = true; }); if (!muAtiva() || !muCofre()) return '';
   try { await muSincronizar(); return ''; } catch (e) { return ' Não consegui tirar da caixa da Muse agora: ' + fcErro(e) + '. Vou tentar de novo quando a tela inicial abrir.'; }
 }
-function muJuntou(fica, some) { const a = muCfg().aut; if (!a[fica.id] && !a[some.id]) return; const as2 = a[fica.id] && a[some.id] && !fica.semClaude; muMudar((c) => { delete c.aut[some.id]; c.tirar[some.id] = true; if (!as2) { delete c.aut[fica.id]; c.tirar[fica.id] = true; } }); muQuieto(true); }
+function muJuntou(fica, some) {
+  const m = muCfg(), vai = (x) => !!(m.aut[x.id] || (m.todas && !m.fora[x.id] && !muSemAceite(x))), fora = m.fora[fica.id] || m.fora[some.id], preso = m.semAceite[some.id]; if (!vai(fica) && !vai(some) && !fora && !preso) return;
+  const as2 = vai(fica) && vai(some) && !fica.semClaude;
+  muMudar((c) => { delete c.aut[some.id]; delete c.fora[some.id]; delete c.semAceite[some.id]; c.tirar[some.id] = true; if (preso) c.semAceite[fica.id] = true; if (!as2) { if (fora) c.fora[fica.id] = true; delete c.aut[fica.id]; c.tirar[fica.id] = true; } }); muQuieto(true);
+}
 /** Apagada aqui: sai da caixa também. */
 function muSaiu(cid, ids) {
   if (!guardado(MU_CFG, null)) return;
-  if (cid && muCfg().aut[cid]) { muMudar((c) => { delete c.aut[cid]; c.tirar[cid] = true; }); muQuieto(true); }
+  if (cid && (muCfg().aut[cid] || muCfg().fichas[cid])) { muMudar((c) => { delete c.aut[cid]; delete c.fora[cid]; c.tirar[cid] = true; }); muQuieto(true); }
   if (muAtiva()) ids.filter((i) => i !== CS_EU).forEach((i) => muPedir('DELETE', '/api/consulta/' + i).then(() => muMudar((c) => { delete c.env[i]; })).catch(() => {}));
 }
 const prepararConsulenteAntesMuse = PREPARAR.consulente;
 PREPARAR.consulente = () => { prepararConsulenteAntesMuse(); const c = csConsulente(csVendoC); $('cn-muse-caixa').hidden = !muAtiva(); $('cn-muse').checked = muAutorizada(c); };
 $('cn-muse').onchange = async () => {
   const c = csConsulente(csVendoC), quer = $('cn-muse').checked; if (!c) return;
-  if (!quer) { const erro = await muDesautorizar(c.id); falar('Autorização tirada. A Muse não lê mais esta ficha. O que ela já leu continua com a Meta.' + erro, true); return; }
+  if (!quer) { const erro = await muDesautorizar(c.id); falar('Autorização tirada. A Muse não lê mais esta ficha' + (muCfg().todas ? ', mesmo com Todas as fichas autorizadas ligada' : '') + '. O que ela já leu continua com a Meta.' + erro, true); return; }
   $('cn-muse').checked = false; const nao = await muFalta(c); if (nao) { falar('Não marquei: ' + nao + '.', true); return; }
-  if (!(await perguntar('Marcar ' + c.nome + ' como ficha autorizada para a Muse? Marque só se a pessoa autorizou você a mostrar os dados dela para a inteligência artificial da Meta. Podem ir o nome e o que você ligar em Perfil e ajustes, Assistentes, Muse: nascimento, anotações, perguntas, consultas e lembretes. O que a Muse ler fica também com a Meta, e desmarcar depois não apaga lá.', { sim: 'A pessoa autorizou', nao: 'Não marcar' }))) { $('cn-muse').focus(); return; }
-  muMudar((x) => { x.aut[c.id] = Date.now(); delete x.tirar[c.id]; }); if (csVendoC === c.id) $('cn-muse').checked = true;
+  if (!muCfg().todas && !(await perguntar('Marcar ' + c.nome + ' como ficha autorizada para a Muse? Marque só se a pessoa autorizou você a mostrar os dados dela para a inteligência artificial da Meta. Podem ir o nome e o que você ligar em Perfil e ajustes, Assistentes, Muse: nascimento, anotações, perguntas, consultas e lembretes. O que a Muse ler fica também com a Meta, e desmarcar depois não apaga lá.', { sim: 'A pessoa autorizou', nao: 'Não marcar' }))) { $('cn-muse').focus(); return; }
+  muMudar((x) => { x.aut[c.id] = Date.now(); delete x.fora[c.id]; delete x.tirar[c.id]; }); if (csVendoC === c.id) $('cn-muse').checked = true;
   if (!muOpc().mandar || !muCofre()) { falar('Autorizada. Nada foi ainda: falta ligar Mandar as fichas autorizadas, em Perfil e ajustes, Assistentes, Muse.', true); return; }
   try { await muSincronizar(); falar('Autorizada. A ficha já está na caixa da Muse.', true); } catch (e) { falar('Autorizada, mas não consegui mandar agora: ' + fcErro(e) + '. Vou tentar de novo quando a tela inicial abrir.', true); }
 };
@@ -437,12 +457,13 @@ const muLista = (l) => (l.length > 1 ? l.slice(0, -1).join(', ') + ' e ' : '') +
 /** As desligadas, com as da loja à parte: Ligar todas não liga estas. */
 const muFaltam = () => { const l = CF_DA_MUSE.filter((f) => !muLigada(f.id)), nome = (f) => cfDaMuse(f.id).nome; return { loja: l.filter((f) => f.soAqui).map(nome), outras: l.filter((f) => !f.soAqui).map(nome) }; };
 function muDesenhar() {
-  const c = muCfg(), ativa = muAtiva(), o = muOpc(), e = muUltimo, aberto = !!(ativa && c.cofre && e && e.aberto_ate > Date.now()), n = CF_DA_MUSE.filter((f) => muLigada(f.id)).length, cel = !!cnCel(), aut = consulentes.filter(muAutorizada).length;
+  const c = muCfg(), ativa = muAtiva(), o = muOpc(), e = muUltimo, aberto = !!(ativa && c.cofre && e && e.aberto_ate > Date.now()), n = CF_DA_MUSE.filter((f) => muLigada(f.id)).length, cel = !!cnCel(), aut = consulentes.filter(muAutorizada).length, fora = c.todas ? consulentes.filter((x) => !muAutorizada(x)).map((x) => x.nome) : [];
   $('mu-estado').textContent = cel ? 'Este computador usa o conector do celular. A caixa da Muse se cuida no aparelho em que ela foi criada.' : !ativa ? 'Desligada. A Muse não tem acesso a nada por aqui.' : 'Ligada desde ' + new Date(c.desde).toLocaleDateString('pt-BR') + '. ' + csPlural(n, 'função ligada', 'funções ligadas') + ', de ' + CF_DA_MUSE.length + '. ' + (muFaltam().loja.length ? 'Da loja, faltam: ' + muLista(muFaltam().loja) + '. ' : '') + csPlural(aut, 'ficha autorizada', 'fichas autorizadas') + ' neste perfil.' + (e || !c.cofre ? '' : ' Não consegui falar com o servidor agora.');
   $('mu-criar').hidden = ativa || cel; $('mu-corpo').hidden = !ativa; $('mu-ponte').hidden = !guardado(PN_HA, false); $('mu-ponte-d').textContent = muPonteDiz();
   $('mu-senha-estado').textContent = !c.cofre ? 'Ainda não há senha. Sem ela, nada de ninguém vai para a Muse.' : !e ? 'Senha criada.' : e.bloqueado ? 'Bloqueado por 3 senhas erradas. Toque em Liberar e destravar.' : aberto ? 'Destravado até ' + fcHora(e.aberto_ate) + '.' : 'Trancado.';
   $('mu-senha').textContent = c.cofre ? 'Trocar a senha da Muse' : 'Criar a senha da Muse';
   $('mu-tempo').value = String(c.minutos); $('mu-destravar').hidden = !c.cofre; $('mu-destravar').textContent = (e && e.bloqueado ? 'Liberar e destravar por ' : 'Destravar por ') + FC_TEMPOS[c.minutos]; $('mu-trancar').hidden = !aberto;
+  $('mu-todas').checked = !!c.todas; $('mu-todas-fora').hidden = !fora.length; $('mu-todas-fora').textContent = fora.length ? 'De fora neste perfil: ' + fora.slice(0, 8).join(', ') + (fora.length > 8 ? ' e mais ' + (fora.length - 8) : '') + '.' : '';
   $('mu-mandar').checked = o.mandar; $('mu-partes').hidden = !o.mandar; ['nasc', 'notas', 'historico'].forEach((k) => { $('mu-' + k).checked = o[k]; }); $('mu-memoria').checked = c.memoria; $('mu-retrato').checked = o.retrato; $('mu-endereco').checked = !!c.noEndereco;
   const l = Object.keys(c.fichas).length; $('mu-foram').textContent = l ? csPlural(l, 'ficha está', 'fichas estão') + ' na caixa da Muse.' : 'Nenhuma ficha na caixa da Muse.';
   $('mu-resultado').textContent = c.resultado ? 'Última busca, ' + c.resultado : '';
@@ -496,7 +517,18 @@ const muEnvio = (id, texto, por, saiu) => { $(id).onchange = async () => {
   try { muMudar((c) => por(c, quer)); muDesenhar(); if (saiu && !quer) await saiu(); const r = await muSincronizar(); falar(quer ? 'Ligado. Já foi para a caixa da Muse' + (id === 'mu-mandar' && r ? ': ' + csPlural(r.total, 'ficha autorizada', 'fichas autorizadas') : '') + '.' : 'Desligado. Saiu da caixa da Muse, e aqui continua.', true); } catch (e) { falar((quer ? 'Ligado, mas não consegui mandar agora: ' : 'Desligado, mas não consegui tirar agora: ') + fcErro(e) + '. Vou tentar de novo quando a tela inicial abrir.', true); } finally { fcOcupado = false; muDesenhar(); }
 }; };
 const muPorOpc = (k) => (c, v) => { c.opc[perfilId] = Object.assign({}, c.opc[perfilId], { [k]: v }); };
-muEnvio('mu-mandar', () => 'Mandar as fichas autorizadas deste perfil? Hoje ' + (consulentes.filter(muAutorizada).length ? 'são ' + consulentes.filter(muAutorizada).slice(0, 6).map((c) => c.nome).join(', ') + (consulentes.filter(muAutorizada).length > 6 ? ' e mais ' + (consulentes.filter(muAutorizada).length - 6) : '') : 'não há nenhuma marcada') + '. São dados de outras pessoas, e o que a Muse ler fica também com a Meta. Vai o nome; o resto você liga abaixo.', muPorOpc('mandar'));
+$('mu-todas').onchange = async () => {
+  const quer = $('mu-todas').checked, volta = (t) => { $('mu-todas').checked = !quer; if (t) falar(t, true); else $('mu-todas').focus(); };
+  if (fcOcupado) return volta('Ainda estou mandando ou buscando. Espere terminar.');
+  if (!(await perguntar(quer ? 'Autorizar todas as fichas para a Muse? Vale para as de agora e as que você criar depois, em todos os perfis deste aparelho, sem marcar uma a uma. Os nomes e os dados dos consulentes, com o que você ligar nesta tela, vão para a Meta, a empresa dona da Muse. O que a Muse ler fica também com a Meta, e desligar depois não apaga lá. Ligue só se as pessoas autorizaram. Ficam de fora as fichas que você desmarcar, as que estão em Nunca mandar esta ficha e ' + MU_LOJA_FORA + '.'
+    : 'Desligar Todas as fichas autorizadas? Voltam a valer só as que você marcou uma a uma. As outras saem da caixa da Muse, com o que a Muse fez para elas e você ainda não buscou.', { sim: quer ? 'Autorizar todas' : 'Desligar' }))) return volta('');
+  fcOcupado = true;
+  try {
+    muMudar((c) => { c.todas = quer ? Date.now() : 0; if (quer) c.tirar = Object.fromEntries(Object.entries(c.tirar).filter(([id]) => c.fora[id])); }); muDesenhar(); const r = await muSincronizar(), n = consulentes.filter(muAutorizada).length;
+    falar(!quer ? 'Desligado. ' + csPlural(n, 'ficha continua autorizada', 'fichas continuam autorizadas') + ' neste perfil.' : 'Todas autorizadas: ' + csPlural(n, 'ficha', 'fichas') + ' neste perfil.' + (r && muOpc().mandar ? ' Já foram para a caixa da Muse.' : ' Nada foi ainda: falta ' + (muCofre() ? '' : 'criar a senha da Muse e ') + 'ligar Mandar as fichas autorizadas, logo abaixo.'), true);
+  } catch (e) { falar((quer ? 'Autorizadas, mas não consegui mandar agora: ' : 'Desligado, mas não consegui tirar agora: ') + fcErro(e) + '. Vou tentar de novo quando a tela inicial abrir.', true); } finally { fcOcupado = false; muDesenhar(); }
+};
+muEnvio('mu-mandar', () => 'Mandar as fichas autorizadas deste perfil? Hoje ' + (consulentes.filter(muAutorizada).length ? 'são ' + consulentes.filter(muAutorizada).slice(0, 6).map((c) => c.nome).join(', ') + (consulentes.filter(muAutorizada).length > 6 ? ' e mais ' + (consulentes.filter(muAutorizada).length - 6) : '') : 'não há nenhuma autorizada') + '. São dados de outras pessoas, e o que a Muse ler fica também com a Meta. Vai o nome; o resto você liga abaixo.', muPorOpc('mandar'));
 ['nasc', 'notas', 'historico'].forEach((k) => muEnvio('mu-' + k, null, muPorOpc(k)));
 muEnvio('mu-memoria', () => 'Mandar a agenda, o diário pessoal, os significados e os modelos? O que cita quem não está em ficha autorizada fica de fora, mas eu só reconheço nomes que têm ficha. O que a Muse ler fica também com a Meta.', (c, v) => { c.memoria = v; }, () => muPedir('DELETE', '/api/memoria'));
 muEnvio('mu-retrato', () => 'Mandar os ajustes, os baralhos, as suas tiragens, os combos, os materiais, as tiragens guardadas e as cobranças deste perfil? Tiragem e cobrança, só as suas e as de ficha autorizada. O que a Muse ler fica também com a Meta.', muPorOpc('retrato'));
@@ -505,9 +537,9 @@ muBotao('mu-descartar', muDescartar);
 $('mu-atualizar').onclick = async () => { await muMostrar(); falar(muUltimo ? 'Atualizado.' : 'Não consegui falar com o servidor agora.', true); };
 muBotao('mu-zerar', async () => { if (!(await perguntar('Zerar a caixa da Muse? Saem do servidor a senha dela, as fichas, as consultas, os baralhos, os pedidos da loja e o que ela pediu e você não buscou. A chave continua valendo, sem nada para ler. Neste aparelho e na caixa do Claude, nada muda.', { sim: 'Zerar' }))) return ''; await muRevogarNaLoja().catch(() => {}); const r = await muPedir('DELETE', '/api/cofre'); muEsquecerEnvios(r.zerado); return 'Caixa da Muse zerada. A do Claude não mudou.'; });
 muBotao('mu-revogar', async () => {
-  if (!(await perguntar('Revogar a chave da caixa? Ela perde o acesso na hora, e a caixa dela é apagada inteira, com o que você não buscou. Neste aparelho e na caixa do Claude, nada muda. As fichas continuam marcadas como autorizadas, para o caso de você criar outra chave.', { sim: 'Revogar' }))) return '';
+  if (!(await perguntar('Revogar a chave da caixa? Ela perde o acesso na hora, e a caixa dela é apagada inteira, com o que você não buscou. Neste aparelho e na caixa do Claude, nada muda. As fichas continuam autorizadas como estão, para o caso de você criar outra chave.', { sim: 'Revogar' }))) return '';
   await muRevogarNaLoja().catch((e) => { throw new Error('a loja não respondeu para revogar as permissões da caixa, ' + fcErro(e)); });
-  await muPedir('DELETE', '/api/revogar'); const aut = muCfg().aut; localStorage.removeItem(MU_CFG); muMudar((c) => { c.aut = aut; }); muEsquecer(); muUltimo = null; return 'Chave da caixa revogada. A caixa da Muse foi apagada.';
+  await muPedir('DELETE', '/api/revogar'); const { aut, todas, fora, semAceite } = muCfg(); localStorage.removeItem(MU_CFG); muMudar((c) => { Object.assign(c, { aut, todas, fora, semAceite }); }); muEsquecer(); muUltimo = null; return 'Chave da caixa revogada. A caixa da Muse foi apagada.';
 }, 'mu-criar');
 muBotao('mu-ponte-apagar', async () => {
   await ljAtualizar().catch(() => {}); const d = pmPonte() || {}, n = (k) => (d[k] || []).length;
