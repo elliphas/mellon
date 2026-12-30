@@ -9,7 +9,7 @@ let falhas = 0; const ok = async (nome, fn) => { try { await fn(); console.log('
   const em = (f, a) => p.evaluate(f, a), botoes = (t) => em((x) => { ir(x, true); return Array.from(document.querySelectorAll('#tela-' + x + ' button')).filter((e) => e.offsetParent && !e.matches('.voltar')).map((e) => (e.getAttribute('aria-label') || e.textContent).trim().split(':')[0]); }, t);
   await ok('tela inicial: só o que se usa, nesta ordem', async () => { assert.deepStrictEqual(await botoes('inicio'), ['Consultar', 'Consulentes', 'Baralhos', 'Loja', 'Perfil e ajustes']); });
   await ok('Consultar e Perfil e ajustes', async () => {
-    assert.deepStrictEqual(await botoes('consultar'), ['Consulta rápida', 'Consulta com ficha', 'Consultas prontas']);
+    assert.deepStrictEqual(await botoes('consultar'), ['Consulta rápida', 'Consulta com ficha', 'Mesas radiônicas', 'Consultas prontas']);
     assert.deepStrictEqual(await botoes('config'), ['Perfil e assinatura', 'Assistentes', 'Aparência e sons', 'Mesa de cartas e gestos', 'Pagamentos e arquivo', 'Segurança e cópias', 'Meus serviços', 'Computador, atualização e ajuda']);
   });
   await ok('nomes antigos de tela continuam abrindo', async () => { assert.deepStrictEqual(await em(() => ['ajustes', 'claude-fichas', 'padrao-jogo', 'modelos-jogo'].map((t) => { ir(t, true); return telaAtual; })), ['config', 'claude', 'padrao-jogo', 'modelos-jogo']); });
