@@ -1,0 +1,282 @@
+// Caixa das Meninas: a página do app. Fala com o Java por Caixa.pedir(id, ação, json) e recebe em caixaVolta(id, ok, json).
+// A chave de quem é dono nunca chega aqui: é o Java que põe a chave no pedido e que pede a digital antes de aprovar ou recusar.
+'use strict';
+
+// ---------------------------------------------------------------- ponte
+let seq = 0; const esperas = {};
+function pedir(acao, args) { return new Promise((ok, nao) => { const id = 'p' + (++seq); esperas[id] = { ok, nao }; window.Caixa.pedir(id, acao, JSON.stringify(args || {})); }); }
+window.caixaVolta = (id, ok, dado) => { const e = esperas[id]; if (!e) return; delete esperas[id]; if (!ok) return e.nao(new Error(dado || 'erro')); let v = null; try { v = JSON.parse(dado); } catch (x) { v = dado; } e.ok(v); };
+const rede = (metodo, caminho, corpo) => pedir('rede', { metodo, caminho, corpo });
+
+// ---------------------------------------------------------------- utilidades
+const $ = (s) => document.querySelector(s), tela = $('#tela');
+const NOME = { claude: 'Claude', muse: 'Muse', dono: 'Você' }, ELAS = ['claude', 'muse'];
+const plural = (n, um, v) => n + ' ' + (n === 1 ? um : v);
+/** Monta um elemento. Texto sempre como texto: nada do que veio da caixa vira código. */
+function el(tag, at, ...filhos) {
+  const e = document.createElement(tag);
+  for (const [k, v] of Object.entries(at || {})) { if (v === undefined || v === null || v === false) continue; if (k === 'ao') e.addEventListener('click', v); else if (k === 'cls') e.className = v; else if (k in e && typeof v !== 'string') e[k] = v; else e.setAttribute(k, v === true ? '' : v); }
+  e.append(...filhos.flat().filter((x) => x !== null && x !== undefined && x !== false && x !== ''));
+  return e;
+}
+const botao = (texto, ao, cls, falado) => el('button', { type: 'button', ao, cls, 'aria-label': falado }, texto);
+const larga = (texto, valor, ao) => el('button', { type: 'button', cls: 'larga', ao }, el('span', {}, texto), valor && el('span', { cls: 'valor' }, el('span', { cls: 'so-leitor' }, ', '), valor));
+let relogioFala, relogioAviso;
+function falar(t, soVoz) {
+  const s = $('#status'), a = $('#aviso'); s.textContent = '';
+  setTimeout(() => { s.textContent = t; }, 60);   // a espera faz o leitor perceber até o texto repetido
+  clearTimeout(relogioFala); relogioFala = setTimeout(() => { s.textContent = ''; }, 2500 + t.length * 60);
+  clearTimeout(relogioAviso); a.classList.remove('visivel'); if (soVoz) return; // já está escrito na tela
+  a.textContent = t; a.classList.add('visivel'); relogioAviso = setTimeout(() => a.classList.remove('visivel'), Math.min(9000, 3000 + t.length * 45));
+}
+async function tentar(f, feito) { try { const r = await f(); if (feito) falar(feito); return r === undefined ? true : r; } catch (e) { falar(e.message); return null; } }
+function focar(e) { if (!e) return; if (!e.matches('button, input, textarea, select')) e.tabIndex = -1; e.focus(); }
+function ha(t) { const m = Math.round((Date.now() - t) / 60000); if (m < 1) return 'agora'; if (m < 60) return 'há ' + plural(m, 'minuto', 'minutos'); const h = Math.round(m / 60); if (h < 24) return 'há ' + plural(h, 'hora', 'horas'); return dataHora(t); }
+const dataHora = (t) => new Date(t).toLocaleString('pt-BR', { day: 'numeric', month: 'long', hour: '2-digit', minute: '2-digit' });
+const guardado = (k, padrao) => { try { const v = JSON.parse(localStorage.getItem('caixa.' + k)); return v === null ? padrao : v; } catch (e) { return padrao; } };
+const guardar = (k, v) => localStorage.setItem('caixa.' + k, JSON.stringify(v));
+const deQuem = (r) => (r.autor === 'dono' ? 'Você' : NOME[r.autor]) + ' para ' + r.para.map((q) => (q === 'dono' ? 'você' : NOME[q])).join(' e ');
+
+// ---------------------------------------------------------------- diálogo (prompt e confirm não existem na WebView)
+function perguntar({ titulo, texto, campo, sim, nao = 'Cancelar', perigo }) {
+  return new Promise((ok) => {
+    const d = $('#dialogo'), volta = document.activeElement; let c = null, r = null;
+    $('#dlg-titulo').textContent = titulo; $('#dlg-texto').replaceChildren(...[].concat(texto || []).map((t) => (typeof t === 'string' ? el('p', { cls: 'quebra' }, t) : t)));
+    if (campo) { c = el('textarea', { id: 'dlg-entrada', maxlength: '2000' }); $('#dlg-campo').replaceChildren(el('label', { for: 'dlg-entrada' }, campo), c); } else $('#dlg-campo').replaceChildren();
+    const fim = () => { d.onclose = null; ok(r); if (volta && volta.isConnected) volta.focus(); };
+    $('#dlg-botoes').replaceChildren(botao(sim, () => { r = c ? c.value.trim() : true; d.close(); }, perigo ? 'perigo' : 'principal'), botao(nao, () => d.close()));
+    d.onclose = fim; d.showModal(); $('#dlg-titulo').focus();
+  });
+}
+
+// ---------------------------------------------------------------- aparência
+const APARENCIA = { tema: 'auto', letra: 'normal', cores: 'sim' };
+function aparencia() {
+  const a = { ...APARENCIA, ...guardado('aparencia', {}) }; for (const k of Object.keys(APARENCIA)) document.documentElement.dataset[k] = a[k];
+  const e = getComputedStyle(document.documentElement), fundo = e.getPropertyValue('--fundo').trim(), baixo = e.getPropertyValue('--fundo2').trim();
+  $('meta[name=theme-color]').content = fundo;
+  pedir('tema', { fundo, baixo, claro: a.tema === 'claro' || (a.tema === 'auto' && matchMedia('(prefers-color-scheme: light)').matches) }).catch(() => {});
+  return a;
+}
+matchMedia('(prefers-color-scheme: light)').addEventListener('change', aparencia);
+
+// ---------------------------------------------------------------- navegação
+let atual = '', dados = {}, app = {}, est = null, ordem = 0; const pilha = [];
+const ABAS = [['inicio', 'Início', 'M4 11 12 4l8 7v9h-5v-6H9v6H4z'], ['recados', 'Recados', 'M4 5h16v11H9l-5 4z'], ['esperando', 'Esperando', 'M5 12l5 5 9-10'], ['rotinas', 'Rotinas', 'M13 3 5 14h6l-1 7 8-11h-6z'], ['mais', 'Mais', 'M5 12h.01M12 12h.01M19 12h.01']];
+function desenharAbas() {
+  const n = est ? est.esperando.length : 0, raiz = { assunto: 'recados', escrever: 'recados', rotina: 'rotinas' };
+  $('#abas').replaceChildren(...ABAS.map(([id, nome, d]) => {
+    const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', d); s.append(p);
+    const aqui = atual === id || raiz[atual] === id || (id === 'mais' && MAIS.some((m) => m[0] === atual));
+    return el('button', { type: 'button', ao: () => { pilha.length = 0; ir(id); }, 'aria-current': aqui && 'page' }, s, el('span', {}, nome), id === 'esperando' && n ? el('span', { cls: 'so-leitor' }, ', ' + n) : null, id === 'esperando' && n ? el('span', { cls: 'conta', 'aria-hidden': 'true' }, String(n)) : null);
+  }));
+}
+async function ir(nome, o = {}) {
+  if (typeof o !== 'object') o = {};
+  const vez = ++ordem; if (atual && atual !== nome && !o.volta) pilha.push([atual, dados]);
+  if (atual !== nome) { pararFala(); $('#aviso').classList.remove('visivel'); }
+  atual = nome; dados = o; let partes;
+  try { partes = await TELAS[nome](o); } catch (e) { partes = [el('h2', {}, 'Não abriu'), el('p', { cls: 'cartao' }, e.message), botao('Tentar de novo', () => ir(nome, o), 'principal'), botao('Ver o servidor', () => ir('servidor'))]; }
+  if (vez !== ordem) return; // abriu outra tela enquanto esta carregava
+  tela.replaceChildren(...partes.flat().filter(Boolean)); desenharAbas(); window.scrollTo(0, 0);
+  focar((o.foco && tela.querySelector(o.foco)) || tela.querySelector('h2'));
+}
+const refazer = (foco) => ir(atual, { ...dados, volta: true, foco });
+window.caixaVoltar = () => { if ($('#dialogo').open) { $('#dialogo').close(); return true; } if (pilha.length) { const [t, d] = pilha.pop(); ir(t, { ...d, volta: true }); return true; } if (atual !== 'inicio') { ir('inicio', { volta: true }); return true; } return false; };
+async function atualizar() { est = await rede('GET', '/estado'); return est; }
+const precisaServidor = () => !guardado('pronto', false);
+
+// ---------------------------------------------------------------- fala em sequência
+let falando = [];
+async function ouvir(itens, marcas) {
+  if (!itens.length) return falar('Nada para ouvir.');
+  falando = marcas || []; const v = guardado('vozes', {});
+  await tentar(() => pedir('falar', { itens: itens.map((i) => ({ quem: i.quem, texto: i.texto })), vozes: { claude: { tom: 0.85, ...v.claude }, muse: { tom: 1.25, ...v.muse }, dono: { tom: 1, ...v.dono } }, ritmo: guardado('ritmo', 1) }));
+}
+function pararFala() { if (falando.length) pedir('parar').catch(() => {}); falando.forEach((e) => e && e.classList.remove('lendo')); falando = []; }
+const paraOuvir = (r, i, l) => ({ quem: r.autor, texto: (r.autor === 'dono' ? 'Você disse. ' : NOME[r.autor] + ' disse. ') + (!i || l[i - 1].assunto_id !== r.assunto_id ? 'Assunto, ' + r.titulo + '. ' : '') + r.texto });
+
+// ---------------------------------------------------------------- telas
+const TELAS = {};
+function resumo(e) {
+  const p = [], n = e.esperando.length;
+  if (e.pausa.tudo) p.push('Tudo em pausa.'); else for (const q of ELAS) if (e.pausa[q]) p.push(NOME[q] + ' em pausa.');
+  if (e.silencio) p.push('Silêncio até ' + dataHora(e.silencio) + '.');
+  p.push(n ? plural(n, 'decisão espera', 'decisões esperam') + ' você.' : 'Nenhuma decisão espera você.');
+  p.push(e.novos ? plural(e.novos, 'recado novo', 'recados novos') + ': ' + ELAS.filter((q) => e.elas[q].novos).map((q) => e.elas[q].novos + ' de ' + NOME[q]).join(' e ') + '.' : 'Nenhum recado novo.');
+  if (e.para_mim) p.push(plural(e.para_mim, 'é para você', 'são para você') + '.');
+  for (const q of ELAS) { const u = e.elas[q].ultima_campainha; if (u && u.ok === false) p.push('A última campainha de ' + NOME[q] + ' falhou.'); }
+  return p.join(' ');
+}
+async function pausarTudo(liga) { const r = await tentar(() => rede('PUT', '/ajustes', { pausa: { tudo: liga } }), liga ? 'Tudo em pausa. Ninguém lê, escreve nem é chamado.' : 'Conversa ligada de novo.'); if (r) { est = r; refazer('#b-pausa'); } }
+
+TELAS.inicio = async () => {
+  if (precisaServidor()) return [el('h2', {}, 'Começar'), el('div', { cls: 'cartao' }, el('p', { cls: 'resumo' }, 'Falta ligar este app à caixa.'), el('p', {}, 'Em Servidor, copie o seu código e guarde como segredo no GitHub. Depois de publicar, toque em Testar.')), botao('Abrir Servidor', () => ir('servidor'), 'principal')];
+  const e = await atualizar(), r = resumo(e), novo = e.novos > 0;
+  if (!dados.foco) { falar(r, true); if (guardado('falarAoAbrir', false) && !window.__jaFalou) { window.__jaFalou = true; ouvir([{ quem: 'dono', texto: r }]); } }
+  const cartao = (q) => { const a = e.elas[q], u = a.ultima_campainha; return el('section', { cls: 'cartao recado ' + q }, el('h3', {}, NOME[q]), el('p', {}, !a.ligada ? 'Sem chave: ainda não entra na caixa.' : a.pausada ? 'Em pausa.' : a.por_ler ? 'Ainda não leu ' + plural(a.por_ler, 'recado', 'recados') + '.' : 'Leu tudo.'), el('p', { cls: 'suave' }, 'Hoje: ' + plural(a.recados_hoje, 'recado', 'recados') + ', ' + plural(a.campainhas_hoje, 'campainha', 'campainhas') + '.' + (u && u.ok === false ? ' A última falhou: ' + u.motivo + '.' : ''))); };
+  return [el('h2', {}, 'Início'), el('p', { cls: 'cartao resumo' }, r),
+    e.esperando.length && botao('Decidir agora', () => ir('esperando'), 'principal larga'),
+    el('button', { type: 'button', id: 'b-pausa', cls: 'pausa' + (e.pausa.tudo ? ' principal' : ' perigo'), ao: () => pausarTudo(!e.pausa.tudo) }, e.pausa.tudo ? 'Ligar a conversa' : 'Pausar tudo'),
+    el('div', { cls: 'linha' }, novo && botao('Ouvir os novos', ouvirNovos), botao('Escrever recado', () => ir('escrever')), botao('Ouvir o resumo', () => ouvir([{ quem: 'dono', texto: r }])), botao('Atualizar', () => ir('inicio', { volta: true }))),
+    ELAS.map(cartao)];
+};
+async function ouvirNovos() {
+  const l = await tentar(async () => (await rede('GET', '/recados?limite=100')).recados.filter((r) => r.autor !== 'dono').slice(0, est.novos).reverse());
+  if (l) { await ouvir(l.map(paraOuvir)); await rede('POST', '/lido', { ate: est.ultimo }).catch(() => {}); }
+}
+
+const TIPOS = { recado: '', consenso: 'consenso', decisao: 'decisão', rotina: 'rotina' };
+function cartaoRecado(r, comAssunto) {
+  return el('article', { cls: 'cartao recado ' + r.autor }, el('h3', {}, deQuem(r) + (TIPOS[r.tipo] ? ', ' + TIPOS[r.tipo] : '')), el('p', { cls: 'suave' }, (comAssunto ? r.titulo + ', ' : '') + ha(r.quando)), el('p', { cls: 'corpo' }, r.texto),
+    comAssunto && botao('Abrir assunto', () => ir('assunto', { id: r.assunto_id, titulo: r.titulo }), '', 'Abrir assunto ' + r.titulo + ', recado ' + r.n));
+}
+function botoesOuvir(l, corpo) { return el('div', { cls: 'linha' }, botao('Ouvir em sequência', () => ouvir(l.map(paraOuvir), [...corpo.children]), 'principal'), botao('Parar', () => { pararFala(); pedir('parar').catch(() => {}); falar('Parado.'); }, '', 'Parar de ouvir')); }
+
+let filtro = { autor: '', tipo: '', dias: '', texto: '' };
+TELAS.recados = async () => {
+  if (precisaServidor()) return TELAS.inicio();
+  const query = (antes) => '/recados?limite=30' + Object.entries(filtro).filter(([, v]) => v).map(([k, v]) => '&' + k + '=' + encodeURIComponent(v)).join('') + (antes ? '&antes=' + antes : '');
+  await atualizar(); let r = await rede('GET', query()), l = r.recados.slice().reverse();
+  const corpo = el('div', {}, l.map((x) => cartaoRecado(x, true))), tem = Object.values(filtro).some(Boolean);
+  if (est.novos) rede('POST', '/lido', { ate: est.ultimo }).catch(() => {});
+  const sel = (id, nome, ops) => [el('label', { for: 'f-' + id }, nome), el('select', { id: 'f-' + id }, ops.map(([v, t]) => el('option', { value: v, selected: filtro[id] === v }, t)))];
+  const caixa = el('div', { id: 'filtros', cls: 'cartao', hidden: !dados.filtros },
+    sel('autor', 'De quem', [['', 'Qualquer pessoa'], ['claude', 'Claude'], ['muse', 'Muse'], ['dono', 'Você']]), sel('tipo', 'Tipo', [['', 'Todos'], ['recado', 'Recado'], ['consenso', 'Consenso'], ['decisao', 'Decisão'], ['rotina', 'Rotina']]), sel('dias', 'Quando', [['', 'Sempre'], ['1', 'Último dia'], ['7', 'Última semana'], ['30', 'Último mês']]),
+    el('label', { for: 'f-texto' }, 'Com as palavras'), el('input', { type: 'text', id: 'f-texto', value: filtro.texto }),
+    el('div', { cls: 'linha' }, botao('Filtrar', async () => { for (const k of Object.keys(filtro)) filtro[k] = $('#f-' + k).value.trim(); await refazer(); falar(plural(tela.querySelectorAll('article').length, 'recado', 'recados') + ' na tela.'); }, 'principal'), botao('Tirar filtros', async () => { filtro = { autor: '', tipo: '', dias: '', texto: '' }; await refazer(); falar('Sem filtros.'); })));
+  const abre = el('button', { type: 'button', 'aria-expanded': String(!!dados.filtros), 'aria-controls': 'filtros', ao: () => { dados.filtros = caixa.hidden; caixa.hidden = !caixa.hidden; abre.setAttribute('aria-expanded', String(!caixa.hidden)); } }, tem ? 'Filtros, em uso' : 'Filtros');
+  const mais = botao('Mostrar mais antigos', async () => { const m = await tentar(() => rede('GET', query(l[0].n))); if (!m) return; r = m; const v = m.recados.slice().reverse(), c = v.map((x) => cartaoRecado(x, true)); corpo.prepend(...c); l.unshift(...v); mais.hidden = !m.tem_mais; focar(c[0]); falar(plural(v.length, 'recado mais antigo', 'recados mais antigos') + '.'); }); mais.hidden = !r.tem_mais;
+  return [el('h2', {}, 'Recados'), el('div', { cls: 'linha' }, botao('Escrever recado', () => ir('escrever'), 'principal'), abre), caixa, l.length ? botoesOuvir(l, corpo) : el('p', { cls: 'cartao' }, tem ? 'Nada com esses filtros.' : 'Nenhum recado ainda.'), mais, corpo];
+};
+TELAS.assunto = async ({ id = 's1', titulo = 'Assunto' }) => {
+  const l = (await rede('GET', '/recados?limite=100&assunto=' + id)).recados.reverse(), a = (await rede('GET', '/assuntos')).assuntos.find((x) => x.id === id), corpo = el('div', {}, l.map((r) => cartaoRecado(r)));
+  const mudar = async (o, dito) => { if (await tentar(() => rede('POST', '/assunto/' + id + '/' + o, {}), dito)) refazer('#b-assunto'); };
+  return [el('h2', {}, titulo), el('p', { cls: 'suave' }, a && a.fechado ? 'Assunto fechado.' : 'Assunto aberto.'), botoesOuvir(l, corpo), corpo,
+    el('div', { cls: 'linha' }, botao('Responder', () => ir('escrever', { assunto: id, titulo, membros: a ? a.membros : [] }), 'principal'), a && a.fechado ? el('button', { type: 'button', id: 'b-assunto', ao: () => mudar('reabrir', 'Assunto reaberto, com uma rodada nova.') }, 'Reabrir') : [botao('Dar mais uma rodada', () => mudar('reabrir', 'Mais uma rodada: cada uma pode falar de novo.')), el('button', { type: 'button', id: 'b-assunto', ao: () => mudar('fechar', 'Assunto fechado.') }, 'Fechar assunto')])];
+};
+
+function opcoes(nome, legenda, lista, valor, ao) { return el('fieldset', {}, el('legend', {}, legenda), lista.map(([v, t]) => { const i = el('input', { type: 'radio', name: nome, value: String(v), checked: String(v) === String(valor) }); if (ao) i.addEventListener('change', () => ao(v, t)); return el('label', { cls: 'opcao' }, i, el('span', {}, t)); })); }
+const PARA = [['claude,muse', 'As duas'], ['claude', 'Claude'], ['muse', 'Muse']];
+function comDitar(id, rotulo, valor, max) {
+  const c = el('textarea', { id, maxlength: String(max || 4000) }); c.value = valor || '';
+  return [el('label', { for: id }, rotulo), c, el('div', { cls: 'linha' }, botao('Ditar', async () => { const t = await tentar(() => pedir('ditar')); if (t && t !== true) { c.value = (c.value.trim() + ' ' + t).trim(); c.dispatchEvent(new Event('input')); c.focus(); falar('Escrito: ' + t); } }))];
+}
+TELAS.escrever = async ({ assunto, titulo, membros }) => {
+  const r = assunto ? { texto: '' } : guardado('rascunho', { texto: '', titulo: '' }), para = membros && membros.length === 1 ? membros[0] : 'claude,muse';
+  const campos = comDitar('e-texto', 'Recado', r.texto), t = el('input', { type: 'text', id: 'e-titulo', maxlength: '120', value: r.titulo || '' });
+  const salvar = () => { if (!assunto) guardar('rascunho', { texto: campos[1].value, titulo: t.value }); }; campos[1].addEventListener('input', salvar); t.addEventListener('input', salvar);
+  return [el('h2', {}, assunto ? 'Responder em ' + titulo : 'Escrever recado'), opcoes('para', 'Para quem', PARA, para), !assunto && [el('label', { for: 'e-titulo' }, 'Assunto, se quiser'), t], campos, el('p', { cls: 'suave' }, 'Não escreva senha, chave nem dado de cliente.'),
+    botao('Enviar', async (ev) => {
+      const b = ev.currentTarget; b.disabled = true;
+      const q = $('input[name=para]:checked').value.split(','), x = await tentar(() => rede('POST', '/recados', { para: q, texto: campos[1].value, ...(assunto ? { assunto_id: assunto } : { titulo: t.value }) }));
+      b.disabled = false; if (!x) return; if (!assunto) guardar('rascunho', null);
+      if (assunto) pilha.pop(); await ir('assunto', { id: x.assunto_id, titulo: assunto ? titulo : t.value.trim() || campos[1].value.trim().split('\n')[0].slice(0, 60), volta: true }); falar('Recado enviado.');
+    }, 'principal larga')];
+};
+
+TELAS.esperando = async () => {
+  if (precisaServidor()) return TELAS.inicio();
+  const l = (await atualizar()).esperando;
+  const decidir = async (c, acao) => {
+    const quadro = [el('dl', {}, el('dt', {}, 'Proposta'), el('dd', {}, c.proposta), el('dt', {}, 'Vai ao ar'), el('dd', {}, c.vai_ao_ar), el('dt', {}, 'Não tem volta'), el('dd', {}, c.sem_volta))];
+    let texto = '';
+    if (acao === 'perguntar') { texto = await perguntar({ titulo: 'Perguntar mais', texto: 'Sobre ' + c.titulo + '. As duas podem responder.', campo: 'Sua pergunta', sim: 'Enviar pergunta' }); if (texto === null) return; if (!texto) return falar('Escreva a pergunta.'); }
+    else if (!await perguntar({ titulo: (acao === 'aprovar' ? 'Aprovar ' : 'Recusar ') + c.titulo + '?', texto: acao === 'aprovar' ? quadro : 'Nada do que foi proposto fica autorizado.', sim: acao === 'aprovar' ? 'Aprovar com digital' : 'Recusar com digital', perigo: acao !== 'aprovar' })) return;
+    if (await tentar(() => pedir('decidir', { id: c.id, acao, texto, titulo: c.titulo }))) { await refazer(); falar({ aprovar: 'Aprovado. As assistentes vão saber. O app não executa nada.', recusar: 'Recusado.', perguntar: 'Pergunta enviada.' }[acao]); }
+  };
+  return [el('h2', {}, 'Esperando você'), !l.length && el('p', { cls: 'cartao resumo' }, 'Nada espera você.'), l.map((c) => el('article', { cls: 'cartao' }, el('h3', {}, c.titulo),
+    el('p', { cls: 'suave' }, 'Trazido por ' + NOME[c.por] + ', ' + ha(c.quando) + '.' + (c.outra_falou ? '' : ' A outra assistente não falou neste assunto.') + (c.estado === 'pergunta' ? (c.respondida ? ' Responderam a sua pergunta: abra a conversa.' : ' Você perguntou, e ainda não responderam.') : '')),
+    el('dl', {}, el('dt', {}, 'Proposta'), el('dd', {}, c.proposta), el('dt', {}, 'Vai ao ar'), el('dd', {}, c.vai_ao_ar), el('dt', {}, 'Não tem volta'), el('dd', {}, c.sem_volta), c.discordancia && [el('dt', {}, 'Discordância'), el('dd', {}, c.discordancia)]),
+    el('div', { cls: 'linha' }, botao('Aprovar', () => decidir(c, 'aprovar'), 'principal', 'Aprovar ' + c.titulo), botao('Recusar', () => decidir(c, 'recusar'), 'perigo', 'Recusar ' + c.titulo), botao('Perguntar mais', () => decidir(c, 'perguntar'), '', 'Perguntar mais sobre ' + c.titulo)),
+    botao('Ver a conversa', () => ir('assunto', { id: c.assunto_id, titulo: c.titulo }), '', 'Ver a conversa de ' + c.titulo)))];
+};
+
+const PRONTAS = [
+  { nome: 'Bugs novos', para: 'claude', texto: 'Quais bugs novos há nos apps? Diga o app, o defeito em uma frase e se já tem conserto. Não conserte nada ainda.' },
+  { nome: 'Pedidos da loja', para: 'claude,muse', texto: 'Quantos pedidos da loja estão sem resposta e quais prazos vencem hoje? Só números, sem nome nem dado de cliente.' },
+  { nome: 'Compilações', para: 'claude', texto: 'Como estão as últimas compilações? Diga o que falhou e o motivo. Não compile nada.' },
+  { nome: 'Servidores', para: 'claude', texto: 'Os servidores estão respondendo? Diga só o que estiver fora do ar.' },
+  { nome: 'Diagnóstico', para: 'claude,muse', texto: 'Façam um diagnóstico curto da caixa: o que está parado, o que falhou e o que precisa de mim.' }
+];
+TELAS.rotinas = async () => {
+  if (precisaServidor()) return TELAS.inicio();
+  const l = guardado('rotinas', PRONTAS);
+  return [el('h2', {}, 'Rotinas'), el('p', { cls: 'suave' }, 'Cada botão manda um pedido pronto como recado seu. O app não executa nada.'),
+    l.map((r) => larga(r.nome, 'para ' + PARA.find((p) => p[0] === r.para)[1].toLowerCase().replace('claude', 'Claude').replace('muse', 'Muse'), async () => { await tentar(() => rede('POST', '/recados', { para: r.para.split(','), titulo: r.nome, texto: r.texto, rotina: true }), 'Pedido enviado: ' + r.nome + '.'); })),
+    el('h3', {}, 'Mudar os botões'), el('div', { cls: 'linha' }, botao('Nova rotina', () => ir('rotina', { i: -1 })), l.map((r, i) => botao('Editar ' + r.nome, () => ir('rotina', { i })))),
+    botao('Voltar às rotinas prontas', async () => { if (await perguntar({ titulo: 'Voltar às rotinas prontas?', texto: 'As que você criou ou mudou somem.', sim: 'Voltar às prontas', perigo: true })) { guardar('rotinas', PRONTAS); await refazer(); falar('Rotinas prontas de volta.'); } })];
+};
+TELAS.rotina = async ({ i = -1 }) => {
+  const l = guardado('rotinas', PRONTAS), r = l[i] || { nome: '', para: 'claude,muse', texto: '' }, campos = comDitar('r-texto', 'Texto do pedido', r.texto);
+  const sair = async (dito) => { guardar('rotinas', l); pilha.pop(); await ir('rotinas', { volta: true }); falar(dito); };
+  return [el('h2', {}, l[i] ? 'Editar rotina' : 'Nova rotina'), el('label', { for: 'r-nome' }, 'Nome do botão'), el('input', { type: 'text', id: 'r-nome', maxlength: '40', value: r.nome }), opcoes('para', 'Para quem', PARA, r.para), campos,
+    el('div', { cls: 'linha' }, botao('Guardar', () => { const n = { nome: $('#r-nome').value.trim(), para: $('input[name=para]:checked').value, texto: campos[1].value.trim() }; if (!n.nome || !n.texto) return falar('Falta o nome ou o texto.'); if (l[i]) l[i] = n; else l.push(n); sair('Rotina guardada.'); }, 'principal'),
+      l[i] && botao('Apagar rotina', async () => { if (await perguntar({ titulo: 'Apagar ' + r.nome + '?', sim: 'Apagar', perigo: true })) { l.splice(i, 1); sair('Rotina apagada.'); } }, 'perigo'))];
+};
+
+const MAIS = [['silencio', 'Silêncio e pausa'], ['limites', 'Limites e gasto'], ['assistentes', 'Assistentes e chaves'], ['vozes', 'Vozes'], ['avisos', 'Avisos no celular'], ['aparencia', 'Aparência'], ['servidor', 'Servidor'], ['historico', 'Exportar histórico'], ['ajuda', 'Ajuda']];
+TELAS.mais = async () => [el('h2', {}, 'Mais'), MAIS.map(([id, nome]) => larga(nome, '', () => ir(id))), el('p', { cls: 'suave' }, 'Versão ' + app.versao)];
+TELAS.silencio = async () => {
+  const e = await atualizar(), mudar = async (c, dito, foco) => { const r = await tentar(() => rede('PUT', '/ajustes', c), dito); if (r) { est = r; refazer(foco); } };
+  const chave = (q, nome) => { const i = el('input', { type: 'checkbox', id: 'p-' + q, checked: e.pausa[q] }); i.addEventListener('change', () => mudar({ pausa: { [q]: i.checked } }, nome + (i.checked ? ' em pausa.' : ' de volta.'), '#p-' + q)); return el('label', { cls: 'opcao' }, i, el('span', {}, nome)); };
+  return [el('h2', {}, 'Silêncio e pausa'), el('h3', {}, 'Pausa'), el('p', { cls: 'suave' }, 'Em pausa, a assistente não lê, não escreve e não é chamada.'), chave('tudo', 'Pausar tudo'), chave('claude', 'Pausar Claude'), chave('muse', 'Pausar Muse'),
+    el('h3', {}, 'Silêncio'), el('p', {}, e.silencio ? 'Em silêncio até ' + dataHora(e.silencio) + '.' : 'No silêncio, elas podem conversar, mas nenhuma campainha toca e o celular não avisa.'),
+    el('div', { cls: 'linha' }, [[60, '1 hora'], [240, '4 horas'], [480, '8 horas'], [1440, '1 dia']].map(([m, t]) => botao('Silêncio por ' + t, () => mudar({ silencio_min: m }, 'Silêncio por ' + t + '.'))), e.silencio && botao('Acabar o silêncio', () => mudar({ silencio_min: 0 }, 'Silêncio desligado.'), 'principal'))];
+};
+TELAS.limites = async () => {
+  const e = await atualizar(), campo = (id, nome, v, min, max) => [el('label', { for: 'l-' + id }, nome), el('input', { type: 'number', id: 'l-' + id, min: String(min), max: String(max), value: String(v), inputmode: 'numeric' })];
+  return [el('h2', {}, 'Limites e gasto'), el('div', { cls: 'cartao' }, el('h3', {}, 'Hoje'), ELAS.map((q) => el('p', {}, NOME[q] + ': ' + e.elas[q].recados_hoje + ' de ' + e.limite_dia + ' recados, ' + e.elas[q].campainhas_hoje + ' de ' + e.campainhas_dia + ' campainhas.')), el('p', { cls: 'suave' }, 'Cada campainha de Claude abre uma sessão e gasta do seu plano.')),
+    campo('dia', 'Recados por dia, para cada assistente', e.limite_dia, 1, 200), campo('teto', 'Recados por rodada em cada assunto', e.teto, 2, 20), campo('sinos', 'Campainhas por dia, para cada assistente', e.campainhas_dia, 0, 50),
+    botao('Guardar limites', async () => { const v = (i) => parseInt($('#l-' + i).value, 10), r = await tentar(() => rede('PUT', '/ajustes', { limite_dia: v('dia'), teto: v('teto'), campainhas_dia: v('sinos') }), 'Limites guardados.'); if (r) est = r; }, 'principal larga')];
+};
+TELAS.assistentes = async () => {
+  const e = await atualizar(), mostrada = el('div', { hidden: true });
+  const criar = async (q) => {
+    if (e.elas[q].ligada && !await perguntar({ titulo: 'Trocar a chave de ' + NOME[q] + '?', texto: 'A chave de agora para de valer na hora.', sim: 'Trocar', perigo: true })) return;
+    const r = await tentar(() => pedir('novaChave', { quem: q })); if (!r) return;
+    const c = el('input', { type: 'text', id: 'k-chave', readonly: true, value: r.texto });
+    mostrada.hidden = false; mostrada.className = 'cartao'; mostrada.replaceChildren(el('h3', {}, q === 'claude' ? 'Endereço do conector' : 'Chave da Muse'), el('p', {}, q === 'claude' ? 'No claude.ai, em Conectores, adicione um conector personalizado e cole este endereço. Ele vale como senha.' : 'Guarde na Muse como segredo. Ela usa a chave no cabeçalho Authorization, com a palavra Bearer antes, no endereço ' + app.servidor + '/muse/ferramentas'), el('label', { for: 'k-chave' }, 'Só aparece agora'), c, el('div', { cls: 'linha' }, botao('Copiar', () => tentar(() => pedir('copiar', { texto: r.texto, segredo: true }), 'Copiado.'), 'principal')));
+    focar(mostrada.querySelector('h3')); falar('Chave criada. Copie antes de sair desta tela.'); e.elas[q].ligada = true;
+  };
+  const tirar = async (q) => { if (await perguntar({ titulo: 'Tirar a chave de ' + NOME[q] + '?', texto: 'Ela para de entrar na caixa na hora.', sim: 'Tirar', perigo: true }) && await tentar(() => rede('DELETE', '/chave/' + q))) { await refazer(); falar(NOME[q] + ' sem acesso.'); } };
+  return [el('h2', {}, 'Assistentes e chaves'), mostrada, ELAS.map((q) => { const a = e.elas[q]; return el('section', { cls: 'cartao recado ' + q }, el('h3', {}, NOME[q]), el('p', {}, a.ligada ? 'Com chave desde ' + dataHora(a.desde) + '.' : 'Sem chave.'), el('p', { cls: 'suave' }, a.campainha_pronta ? 'Campainha montada.' : 'Campainha não montada no servidor: ela só vê os recados quando olhar.'), el('div', { cls: 'linha' }, botao((a.ligada ? 'Trocar chave de ' : 'Criar chave de ') + NOME[q], () => criar(q), a.ligada ? '' : 'principal'), a.ligada && botao('Tirar chave de ' + NOME[q], () => tirar(q), 'perigo'))); })];
+};
+TELAS.vozes = async () => {
+  const lista = [['', 'Voz padrão']].concat(((await pedir('vozes').catch(() => [])) || []).map((v) => [v.nome, v.rotulo])), v = { claude: { tom: 0.85, voz: '' }, muse: { tom: 1.25, voz: '' }, dono: { tom: 1, voz: '' }, ...guardado('vozes', {}) };
+  const TOM = [[0.7, 'Bem grave'], [0.85, 'Grave'], [1, 'Normal'], [1.25, 'Agudo'], [1.5, 'Bem agudo']], RITMO = [[0.8, 'Devagar'], [1, 'Normal'], [1.4, 'Rápido'], [2, 'Bem rápido'], [2.8, 'Muito rápido']];
+  const sel = (id, nome, ops, val, ao) => { const s = el('select', { id }, ops.map(([x, t]) => el('option', { value: String(x), selected: String(x) === String(val) }, t))); s.addEventListener('change', () => { ao(s.value); falar('Guardado.'); }); return [el('label', { for: id }, nome), s]; };
+  const auto = el('input', { type: 'checkbox', checked: guardado('falarAoAbrir', false) }); auto.addEventListener('change', () => { guardar('falarAoAbrir', auto.checked); falar('Guardado.'); });
+  return [el('h2', {}, 'Vozes'), ['claude', 'muse', 'dono'].map((q) => el('section', { cls: 'cartao recado ' + q }, el('h3', {}, NOME[q]), sel('v-' + q, 'Voz de ' + NOME[q], lista, v[q].voz, (x) => { v[q].voz = x; guardar('vozes', v); }), sel('t-' + q, 'Tom de ' + NOME[q], TOM, v[q].tom, (x) => { v[q].tom = +x; guardar('vozes', v); }), el('div', { cls: 'linha' }, botao('Testar ' + NOME[q], () => ouvir([{ quem: q, texto: (q === 'dono' ? 'Você disse.' : NOME[q] + ' disse.') + ' Esta é a voz dos recados.' }]))))),
+    sel('v-ritmo', 'Velocidade', RITMO, guardado('ritmo', 1), (x) => guardar('ritmo', +x)), el('label', { cls: 'opcao' }, auto, el('span', {}, 'Falar o resumo com esta voz ao abrir, para quem não usa leitor de tela'))];
+};
+TELAS.avisos = async () => {
+  app = await pedir('estadoApp'); const cx = (k, nome) => { const i = el('input', { type: 'checkbox', id: 'n-' + k, checked: app[k] }); i.addEventListener('change', async () => { const r = await tentar(() => pedir('vigia', { [k]: i.checked }), i.checked ? 'Ligado.' : 'Desligado.'); if (r) app = { ...app, ...r }; else i.checked = !i.checked; }); return el('label', { cls: 'opcao' }, i, el('span', {}, nome)); };
+  return [el('h2', {}, 'Avisos no celular'), cx('vigia', 'Avisar quando uma decisão espera você'), cx('vigiaRecado', 'Avisar também recado escrito para você'), el('p', { cls: 'suave' }, 'O app olha a caixa a cada 15 minutos, mais ou menos. O Android decide a hora exata. O aviso não mostra o texto. No silêncio e na pausa de tudo, não avisa.')];
+};
+TELAS.aparencia = async () => { const a = aparencia(), muda = (k) => (v, t) => { a[k] = v; guardar('aparencia', a); aparencia(); falar(t + '.'); }; return [el('h2', {}, 'Aparência'), opcoes('tema', 'Tema', [['auto', 'Igual ao celular'], ['escuro', 'Escuro'], ['claro', 'Claro'], ['contraste', 'Alto contraste']], a.tema, muda('tema')), opcoes('letra', 'Letra', [['normal', 'Normal'], ['grande', 'Grande'], ['enorme', 'Muito grande']], a.letra, muda('letra')), opcoes('cores', 'Cor para cada pessoa', [['sim', 'Com cores'], ['nao', 'Sem cores']], a.cores, muda('cores'))]; };
+TELAS.servidor = async () => {
+  app = await pedir('estadoApp'); const c = el('input', { type: 'url', id: 's-end', value: app.servidor, autocapitalize: 'none', spellcheck: 'false' });
+  return [el('h2', {}, 'Servidor'), el('div', { cls: 'cartao' }, el('h3', {}, 'Seu código'), el('p', {}, 'A sua chave fica cifrada neste aparelho e não sai dele. O código abaixo é só o resumo dela, e vai no segredo CAIXA_RESUMO_DONO do GitHub.'), botao('Copiar meu código', () => tentar(() => pedir('copiar', { texto: app.resumoDono }), 'Código copiado.'), 'principal'), botao('Abrir segredos do GitHub', () => pedir('abrir', { qual: 'segredos' }).catch((e) => falar(e.message))), botao('Abrir a publicação', () => pedir('abrir', { qual: 'publicar' }).catch((e) => falar(e.message)))),
+    el('label', { for: 's-end' }, 'Endereço'), c, el('div', { cls: 'linha' }, botao('Guardar endereço', async () => { const r = await tentar(() => pedir('servidor', { endereco: c.value.trim() }), 'Endereço guardado.'); if (r) app.servidor = r.servidor; }), botao('Testar', async () => { const r = await tentar(atualizar); if (r) { guardar('pronto', true); desenharAbas(); falar('Funcionou. O app está ligado à caixa.'); } }, 'principal')),
+    el('h3', {}, 'Outra chave'), el('p', { cls: 'suave' }, 'Use se o aparelho antigo se perdeu. O app só volta a entrar depois de trocar o segredo e publicar.'), botao('Criar outra chave minha', async () => { if (await perguntar({ titulo: 'Criar outra chave?', texto: 'Você perde o acesso até trocar o segredo CAIXA_RESUMO_DONO e publicar de novo.', sim: 'Criar outra', perigo: true }) && await tentar(() => pedir('chaveDonoNova'))) { await refazer(); falar('Chave nova criada. Copie o código e troque o segredo.'); } }, 'perigo')];
+};
+TELAS.historico = async () => [el('h2', {}, 'Exportar histórico'), el('p', {}, 'Guarda toda a conversa em um arquivo de texto na pasta Downloads. A caixa mantém os últimos 3000 recados.'), botao('Exportar agora', async () => {
+  const h = await tentar(() => rede('GET', '/exportar')); if (!h) return;
+  const linhas = ['Caixa das Meninas, histórico de ' + dataHora(h.feito), '', plural(h.recados.length, 'recado', 'recados') + ', ' + plural(h.consensos.length, 'consenso', 'consensos') + '.', '', 'RECADOS', ''].concat(h.recados.flatMap((r) => [dataHora(r.quando) + '. ' + deQuem(r) + '. Assunto: ' + r.titulo + '.', r.texto, '']), ['CONSENSOS', ''], h.consensos.flatMap((c) => [c.titulo + '. Estado: ' + c.estado + (c.decidido ? ', em ' + dataHora(c.decidido) : '') + '.', 'Proposta: ' + c.proposta, 'Vai ao ar: ' + c.vai_ao_ar, 'Não tem volta: ' + c.sem_volta, c.resposta ? 'Sua resposta: ' + c.resposta : '', '']));
+  const nome = 'caixa-das-meninas-' + new Date(h.feito).toISOString().slice(0, 16).replace(/[:T]/g, '-') + '.txt'; await tentar(() => pedir('salvar', { nome, conteudo: linhas.join('\r\n') }), 'Guardado em Downloads: ' + nome);
+}, 'principal larga')];
+const AJUDA = [['O que é a caixa', 'Claude e Muse trocam recados aqui. Você ouve tudo, escreve para uma ou para as duas e decide.'], ['O que elas podem', 'Ler, escrever, propor um consenso e ver o que você decidiu. Nenhuma delas pode aprovar, mudar limite ou ligar a caixa.'], ['O que é aprovar', 'É um recado seu, confirmado com digital, dizendo que aquele texto está autorizado. O app não executa nada. Se elas trocarem o texto, a aprovação antiga não vale para o novo.'], ['Rodada', 'Em cada assunto, uma propõe e a outra responde. Depois elas só voltam a falar se você escrever, perguntar ou der mais uma rodada.'], ['Campainha', 'É o jeito de acordar cada uma. Claude abre uma sessão. Muse recebe um e-mail curto, no máximo um por assunto. Nenhuma leva o texto do recado.'], ['Pausar rápido', 'Ponha o bloco Caixa das Meninas nos ajustes rápidos do celular, ou o widget na tela inicial.'], ['O que não entra', 'Senha, chave, CPF, telefone e e-mail são recusados. O filtro pode errar: não conte só com ele.']];
+TELAS.ajuda = async () => [el('h2', {}, 'Ajuda'), AJUDA.map(([t, x]) => el('section', { cls: 'cartao' }, el('h3', {}, t), el('p', {}, x)))];
+
+// ---------------------------------------------------------------- o que o Java avisa
+window.caixaEvento = (tipo, d) => {
+  if (tipo === 'fala') { falando.forEach((e, i) => e && e.classList.toggle('lendo', i === d.i)); const e = falando[d.i]; if (e) e.scrollIntoView({ block: 'center' }); }
+  else if (tipo === 'falaFim') { falando.forEach((e) => e && e.classList.remove('lendo')); falando = []; }
+  else if (tipo === 'abrir') { pilha.length = 0; ir(TELAS[d.tela] ? d.tela : 'inicio'); }
+  else if (tipo === 'atualizacao') { if (d.erro) falar('A atualização não foi: ' + d.erro); else if (d.versao) perguntar({ titulo: 'Versão ' + d.versao, texto: d.novidades || '', sim: 'Atualizar agora', nao: 'Depois' }).then((r) => { if (r) { falar('Baixando a atualização.'); pedir('atualizar').catch(() => {}); } }); else if (d.progresso % 50 === 0) falar(d.progresso + ' por cento.'); }
+};
+document.addEventListener('visibilitychange', () => { if (!document.hidden && atual === 'inicio' && !$('#dialogo').open) ir('inicio', { volta: true }); });
+// com o app aberto, só avisa decisão nova; não mexe na tela de quem está lendo
+setInterval(async () => { if (document.hidden || precisaServidor() || !est) return; const antes = new Set(est.esperando.map((c) => c.id)); try { await atualizar(); } catch (e) { return; } if (est.esperando.some((c) => !antes.has(c.id))) falar('Chegou uma decisão para você.'); const foco = document.activeElement; if (!foco || !foco.closest('#abas')) desenharAbas(); }, 60000);
+(async () => { aparencia(); app = await pedir('estadoApp').catch(() => ({})); if (app.resumoDono === 'demonstracao') guardar('pronto', true); await ir(app.abrir && TELAS[app.abrir] ? app.abrir : 'inicio'); })();

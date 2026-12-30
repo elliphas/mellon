@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Caixa das Meninas</string>
+    <string name="widget_nome">Pausar as meninas</string>
+    <string name="widget_ajuda">Um botão para pausar ou ligar a conversa entre as assistentes.</string>
+</resources>
