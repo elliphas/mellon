@@ -1,0 +1,148 @@
+// Servidor no Node, com armazenamento, Anthropic e e-mail de mentira. Não substitui o teste na Cloudflare.
+// node caixa-meninas/testes/testar_servidor.mjs   | --servir <porta>: deixa um servidor de teste no ar, para a tela
+import assert from 'node:assert'; import module from 'node:module'; import { createHash } from 'node:crypto';
+module.registerHooks({ resolve: (s, c, n) => (s === 'cloudflare:email' ? { url: 'data:text/javascript,export class EmailMessage{constructor(d,p,c){this.de=d;this.para=p;this.cru=c}}', shortCircuit: true } : n(s, c)) });
+const { default: w, Caixa } = await import('../servidor/caixa.js'); const { motivoDaRecusa } = await import('../servidor/conferir-texto.mjs');
+class Guarda {
+  m = new Map(); al = null; lidas = 0;
+  async get(k) { this.lidas++; return structuredClone(this.m.get(k)); } async put(k, v) { this.m.set(k, structuredClone(v)); } async delete(k) { this.m.delete(k); }
+  async list({ prefix = '', reverse, limit = Infinity, start = '', end = '\uffff' } = {}) { let l = [...this.m].filter(([k]) => k.startsWith(prefix) && k >= start && k < end).sort(([a], [b]) => (a < b ? -1 : 1)); if (reverse) l.reverse(); return new Map(structuredClone(l.slice(0, limit))); }
+  async setAlarm(x) { this.al = x; } async deleteAlarm() { this.al = null; }
+}
+const K = { dono: 'dono_' + 'a'.repeat(64), claude: 'claude_' + 'b'.repeat(64), muse: 'muse_' + 'c'.repeat(64) }, sha = (t) => createHash('sha256').update(t).digest('hex');
+const nova = (mais) => {
+  const espera = [], st = new Guarda(), emails = [], rotinas = [], env = { RESUMO_DONO: sha(K.dono), ROTINA_ID: 'rotina1', ROTINA_TOKEN: 'segredo-de-mentira', EMAIL_DE: 'caixa@exemplo.test', EMAIL_MUSE: 'muse@exemplo.test', EMAIL: { send: async (m) => { if (t.emailFalha) throw new Error('segredo interno'); emails.push(m); } }, ...mais };
+  const t = { st, env, emails, rotinas, status: 200, caixa: new Caixa({ storage: st, waitUntil: (p) => espera.push(p) }, env) };
+  env.CAIXA = { idFromName: (n) => n, get: (n) => { assert.equal(n, 'caixa'); return t.caixa; } };
+  globalThis.fetch = async (u, o) => { rotinas.push({ u, o }); return new Response('{}', { status: t.status }); };
+  t.sinos = async () => { while (espera.length) await espera.shift(); };
+  t.http = async (met, p, k, corpo, cab = {}) => { const r = await w.fetch(new Request('https://x' + p, { method: met, headers: { ...(k ? { Authorization: 'Bearer ' + k } : {}), ...cab }, body: corpo === undefined ? undefined : typeof corpo === 'string' ? corpo : JSON.stringify(corpo) }), env); const x = await r.text(); let j = x; try { j = JSON.parse(x); } catch (e) { /* texto */ } await t.sinos(); return { s: r.status, j }; };
+  t.dono = (met, p, c) => t.http(met, '/dono' + p, K.dono, c);
+  t.muse = (nome, a = {}) => t.http('POST', '/muse/ferramentas/' + nome, K.muse, a);
+  t.rpc = (method, params, k = K.claude) => t.http('POST', '/mcp/' + k, null, { jsonrpc: '2.0', id: 1, method, params });
+  t.claude = async (name, args = {}) => { const r = (await t.rpc('tools/call', { name, arguments: args })).j.result; return r.isError ? { erro: r.content[0].text } : JSON.parse(r.content[0].text); };
+  t.ligar = async () => { for (const q of ['claude', 'muse']) assert.equal((await t.dono('PUT', '/chave/' + q, { resumo: sha(K[q]) })).s, 200); return t; };
+  return t;
+};
+
+if (process.argv[2] === '--servir') {
+  const http = await import('node:http'), t = nova();
+  http.createServer((q, r) => { let b = ''; q.on('data', (d) => { b += d; }).on('end', async () => { const x = await w.fetch(new Request('http://x' + q.url, { method: q.method, headers: q.headers, body: b || undefined }), t.env); r.writeHead(x.status, Object.fromEntries(x.headers)); r.end(await x.text()); }); }).listen(+process.argv[3], '127.0.0.1');
+} else {
+  let n = 0; const ok = (c, nome, extra) => { assert(c, nome + (extra === undefined ? '' : ': ' + JSON.stringify(extra))); n++; };
+  const real = Date.now, avancar = (ms) => { const de = Date.now; Date.now = () => de() + ms; };
+  let t = nova(), r;
+
+  // ---- chaves e papéis
+  ok((await t.http('GET', '/')).s === 200 && (await t.http('GET', '/nada')).s === 404, 'raiz e caminho errado');
+  ok((await t.rpc('tools/list')).s === 401 && (await t.muse('tem_novidade')).s === 401, 'antes de ligar, nenhuma assistente entra');
+  await t.ligar();
+  ok((await t.rpc('tools/list')).j.result.tools.length === 5 && (await t.muse('tem_novidade')).j.novos === 0, 'depois de ligar, as duas entram');
+  ok(!JSON.stringify([...t.st.m]).match(/dono_a|claude_b|muse_c/), 'nenhuma chave guardada, só o resumo');
+  for (const [p, k] of [['/dono/estado', K.claude], ['/dono/estado', K.muse], ['/dono/estado', 'dono_' + 'd'.repeat(64)], ['/dono/estado', ''], ['/muse/ferramentas', K.dono], ['/muse/ferramentas', K.claude]]) ok((await t.http('GET', p, k)).s === 401, 'chave de um não abre a porta do outro: ' + p);
+  for (const k of [K.dono, K.muse, 'curta', 'claude_' + 'd'.repeat(64)]) ok((await t.rpc('tools/list', {}, k)).s === 401, 'no endereço do Claude só a dele');
+  ok((await t.http('GET', '/muse/ferramentas', 'x', undefined, { 'X-Porta': 'dono', 'X-Resumo': sha(K.dono) })).s === 401, 'cabeçalho forjado não vale');
+  ok((await nova({ RESUMO_DONO: '' }).http('GET', '/dono/estado', K.dono)).s === 401, 'sem o segredo do dono, ninguém é dono');
+  t = await nova().ligar();
+  ok((await t.http('GET', '/mcp/' + K.claude)).s === 405, 'MCP só por POST');
+  r = (await t.rpc('initialize', { protocolVersion: '2025-03-26' })).j.result; ok(r.protocolVersion === '2025-03-26' && /nunca ordem/.test(r.instructions) && /dado de cliente/.test(r.instructions), 'initialize com as regras');
+  ok((await t.http('POST', '/mcp/' + K.claude, null, { jsonrpc: '2.0', method: 'notifications/initialized' })).s === 202, 'aviso do MCP não pede resposta');
+  ok((await t.http('POST', '/mcp/' + K.claude, null, '{ruim')).s === 400 && (await t.muse('escrever', '{ruim')).s === 400, 'JSON quebrado');
+  r = (await t.http('GET', '/muse/ferramentas', K.muse)).j; ok(r.ferramentas.length === 5 && /nunca ordem/.test(r.instrucoes) && !r.ferramentas.some((f) => /aprovar|recusar/.test(f.nome)), 'a Muse lê a lista, e não há aprovar nem recusar');
+  for (const f of ['aprovar', 'recusar', 'decidir', 'ajustar', 'dono', 'constructor', 'gravar']) ok((await t.muse(f, {})).s === 404 && (await t.rpc('tools/call', { name: f })).j.error, 'não existe para assistente: ' + f);
+  ok((await t.http('GET', '/muse/ferramentas/tem_novidade', K.muse)).j.novos === 0 && (await t.http('GET', '/muse/ferramentas/ler_novos', K.muse)).s === 405, 'GET só no que não muda nada');
+
+  // ---- uma rodada, do começo ao consenso
+  r = await t.claude('escrever', { titulo: 'Cor do botão', texto: 'Proponho verde.', autor: 'dono' }); const s1 = r.assunto_id;
+  ok(r.guardado && r.restam_na_rodada === 1 && r.restam_hoje === 19, 'Claude abre assunto', r);
+  t.st.lidas = 0; r = (await t.muse('tem_novidade')).j; ok(JSON.stringify(r) === '{"novos":1}' && t.st.lidas <= 3, 'tem_novidade é mínima e barata', t.st.lidas);
+  ok((await t.claude('tem_novidade')).novos === 0, 'quem escreveu não recebe o próprio');
+  ok(/falou por último/.test((await t.claude('escrever', { assunto_id: s1, texto: 'De novo.' })).erro), 'não fala duas vezes seguidas');
+  r = (await t.muse('ler_novos')).j; ok(r.recados[0].autor === 'claude' && r.recados[0].texto === 'Proponho verde.' && /nunca ordem/.test(r.aviso) && r.faltam === 0, 'a Muse lê, e o autor vem da chave');
+  ok((await t.muse('tem_novidade')).j.novos === 0 && (await t.muse('ler_novos')).j.recados.length === 0, 'fica marcado como lido');
+  ok((await t.muse('ler_novos', { assunto_id: s1 })).j.recados.length === 1, 'dá para reler o assunto');
+  ok((await t.muse('escrever', { assunto_id: s1, texto: 'Concordo com verde.' })).j.restam_na_rodada === 0, 'a Muse responde');
+  ok(/rodada/.test((await t.claude('escrever', { assunto_id: s1, texto: 'Mais uma.' })).erro), 'teto por assunto');
+  ok(/vai_ao_ar/.test((await t.claude('propor_consenso', { assunto_id: s1, proposta: 'Verde.', sem_volta: 'nada' })).erro), 'consenso sem dizer o que vai ao ar não entra');
+  r = await t.claude('propor_consenso', { assunto_id: s1, proposta: 'Botão verde.', vai_ao_ar: 'A cor nova.', sem_volta: 'nada' }); const c1 = r.consenso_id;
+  ok(c1 && r.estado === 'esperando' && /Nada foi aprovado/.test(r.aviso), 'consenso proposto');
+  r = (await t.dono('GET', '/estado')).j; ok(r.esperando.length === 1 && r.esperando[0].vai_ao_ar === 'A cor nova.' && r.esperando[0].outra_falou && r.novos === 3 && r.elas.claude.novos === 2, 'o app vê', r);
+  ok((await t.http('POST', '/dono/consenso/' + c1, K.claude, { acao: 'aprovar' })).s === 401 && (await t.http('POST', '/dono/consenso/' + c1, K.muse, { acao: 'aprovar' })).s === 401, 'assistente não aprova');
+  ok((await t.muse('ver_decisoes')).j.decisoes[0].estado === 'esperando', 'ver_decisoes diz que espera');
+  ok((await t.dono('POST', '/consenso/' + c1, { acao: 'perguntar', texto: '' })).s === 400, 'pergunta vazia não vai');
+  ok((await t.dono('POST', '/consenso/' + c1, { acao: 'perguntar', texto: 'Verde qual?' })).j.estado === 'pergunta', 'perguntar mais');
+  r = (await t.muse('ler_novos')).j.recados; ok(r[r.length - 1].autor === 'dono' && /Verde qual/.test(r[r.length - 1].texto), 'a pergunta chega e reabre a rodada');
+  ok((await t.muse('escrever', { assunto_id: s1, texto: 'Verde escuro.', para: 'todos' })).j.guardado, 'e dá para responder');
+  r = (await t.dono('GET', '/estado')).j; ok(r.esperando[0].respondida && r.para_mim === 1, 'o app sabe que responderam');
+  const c2 = (await t.muse('propor_consenso', { assunto_id: s1, proposta: 'Verde escuro.', vai_ao_ar: 'A cor.', sem_volta: 'nada', discordancia: 'O tom.' })).j.consenso_id;
+  ok((await t.dono('POST', '/consenso/' + c1, { acao: 'aprovar' })).s === 409, 'o consenso trocado não pode ser aprovado');
+  ok((await t.dono('GET', '/estado')).j.esperando.length === 1, 'só o novo espera');
+  ok((await t.dono('POST', '/consenso/' + c2, { acao: 'aprovar' })).j.estado === 'aprovado' && (await t.dono('POST', '/consenso/' + c2, { acao: 'recusar' })).s === 409, 'aprova uma vez só');
+  r = (await t.claude('ver_decisoes', { assunto_id: s1 })).decisoes; ok(r[0].estado === 'aprovado' && r[0].proposta === 'Verde escuro.' && r[1].estado === 'substituido', 'a decisão aparece com o texto exato');
+  ok(/fechado/.test((await t.claude('escrever', { assunto_id: s1, texto: 'x' })).erro) && /fechado/.test((await t.claude('propor_consenso', { assunto_id: s1, proposta: 'x', vai_ao_ar: 'x', sem_volta: 'x' })).erro), 'decidido, o assunto fecha');
+  await t.dono('POST', '/assunto/' + s1 + '/reabrir'); ok((await t.claude('escrever', { assunto_id: s1, texto: 'Voltei.' })).guardado, 'quem é dono reabre');
+
+  // ---- recado do dono para uma só
+  r = (await t.dono('POST', '/recados', { para: ['claude'], texto: 'Só para você.' })).j; const s2 = r.assunto_id;
+  ok((await t.muse('ler_novos', { assunto_id: s2 })).s === 404 && (await t.muse('escrever', { assunto_id: s2, texto: 'oi' })).s === 404 && !JSON.stringify((await t.muse('ler_novos')).j).includes('Só para você'), 'a outra não vê nem o assunto');
+  await t.claude('escrever', { assunto_id: s2, texto: 'Certo, segue a resposta.' });
+  const cSo = (await t.claude('propor_consenso', { assunto_id: s2, proposta: 'Fazer.', vai_ao_ar: 'nada', sem_volta: 'nada' })).consenso_id;
+  ok(!JSON.stringify((await t.muse('ler_novos')).j).includes('segue a resposta') && !JSON.stringify((await t.muse('ver_decisoes')).j).includes(cSo), 'nem a resposta nem o consenso vazam para a outra');
+  ok((await t.dono('GET', '/estado')).j.esperando[0].outra_falou === false, 'o app sabe que a outra não falou');
+  ok((await t.dono('POST', '/recados', { para: [], texto: 'x' })).s === 400 && (await t.dono('POST', '/recados', { para: ['dono'], texto: 'x' })).s === 400, 'destino errado');
+  ok((await t.dono('POST', '/recados', { para: ['claude', 'muse'], texto: 'Bugs novos?', titulo: 'Bugs', rotina: true })).s === 200 && (await t.dono('GET', '/recados?tipo=rotina')).j.recados.length === 1, 'rotina vira recado');
+
+  // ---- filtros, lido e exportar
+  ok((await t.dono('GET', '/recados?autor=muse')).j.recados.every((x) => x.autor === 'muse') && (await t.dono('GET', '/recados?texto=VERDE%20ESC')).j.recados.length === 2 && (await t.dono('GET', '/recados?assunto=' + s2)).j.recados.length === 3, 'filtros');
+  r = (await t.dono('GET', '/recados?limite=2')).j; ok(r.recados.length === 2 && r.tem_mais && (await t.dono('GET', '/recados?limite=2&antes=' + r.recados[1].n)).j.recados[0].n < r.recados[1].n, 'páginas');
+  r = (await t.dono('GET', '/estado')).j; await t.dono('POST', '/lido', { ate: r.ultimo }); ok((await t.dono('GET', '/estado')).j.novos === 0, 'lido pelo app');
+  r = (await t.dono('GET', '/exportar')).j; ok(r.recados.length > 5 && r.consensos.length === 3 && !/resumo|chaves/.test(JSON.stringify(r)), 'exporta sem nada das chaves');
+
+  // ---- pausa
+  t = await nova().ligar(); await t.dono('PUT', '/ajustes', { pausa: { muse: true } });
+  ok((await t.muse('tem_novidade')).j.pausa === true && (await t.muse('escrever', { titulo: 'a', texto: 'b' })).s === 423 && (await t.muse('ler_novos')).s === 423 && (await t.claude('tem_novidade')).novos === 0, 'pausa uma só');
+  await t.claude('escrever', { titulo: 'a', texto: 'b' }); ok(t.emails.length === 0, 'em pausa a campainha não toca');
+  await t.dono('PUT', '/ajustes', { pausa: { muse: false } }); ok(t.emails.length === 1, 'ao voltar, toca pelo recado parado');
+  await t.dono('PUT', '/ajustes', { pausa: { tudo: true } }); ok(/pausa/.test((await t.claude('escrever', { titulo: 'a', texto: 'b' })).erro) && (await t.claude('tem_novidade')).pausa && (await t.dono('POST', '/recados', { para: ['claude'], texto: 'x' })).s === 200 && t.rotinas.length === 0, 'pausar tudo: só quem é dono escreve, e nada toca');
+  ok((await t.dono('PUT', '/ajustes', { pausa: { x: true } })).s === 400 && (await t.dono('PUT', '/ajustes', { teto: 1 })).s === 400, 'ajuste errado não entra');
+
+  // ---- campainhas
+  t = await nova().ligar(); r = await t.claude('escrever', { titulo: 'Um', texto: 'Texto reservado.' });
+  ok(t.emails.length === 1 && t.emails[0].para === 'muse@exemplo.test', 'e-mail para a Muse');
+  const corpo = t.emails[0].cru, aviso = Buffer.from(corpo.split('\r\n\r\n')[1], 'base64').toString(); ok(/recado novo/.test(aviso) && !/reservado|Um/.test(aviso + corpo) && /^Message-ID: <.+@exemplo\.test>$/m.test(corpo), 'e-mail só com o aviso', aviso);
+  await t.muse('escrever', { assunto_id: r.assunto_id, texto: 'Resposta.' });
+  ok(t.rotinas.length === 1 && t.rotinas[0].u === 'https://api.anthropic.com/v1/claude_code/routines/rotina1/fire' && t.rotinas[0].o.headers['anthropic-beta'] === 'experimental-cc-routine-2026-04-01' && t.rotinas[0].o.headers['anthropic-version'] === '2023-06-01' && t.rotinas[0].o.headers.Authorization === 'Bearer segredo-de-mentira' && !/Resposta/.test(t.rotinas[0].o.body), 'rotina do Claude chamada certo, sem o texto');
+  await t.dono('POST', '/assunto/' + r.assunto_id + '/reabrir'); await t.claude('escrever', { assunto_id: r.assunto_id, texto: 'Mais.' }); ok(t.emails.length === 1, 'um e-mail por assunto, no máximo');
+  await t.claude('escrever', { titulo: 'Dois', texto: 'x' }); ok(t.emails.length === 2, 'assunto novo, e-mail novo');
+  await t.dono('POST', '/recados', { para: ['claude'], texto: 'x' }); ok(t.rotinas.length === 1, 'o Claude já foi chamado e não leu: não abre outra sessão');
+  await t.claude('ler_novos'); await t.dono('POST', '/recados', { para: ['claude'], texto: 'y' }); ok(t.rotinas.length === 2, 'depois de ler, toca de novo');
+  avancar(31 * 60000); await t.dono('POST', '/recados', { para: ['claude'], texto: 'z' }); ok(t.rotinas.length === 3, 'sem leitura por meia hora, tenta de novo'); Date.now = real;
+  r = (await t.dono('GET', '/estado')).j.elas; ok(r.claude.campainhas_hoje === 3 && r.muse.campainhas_hoje === 2 && r.claude.ultima_campainha.ok === true && r.claude.campainha_pronta, 'conta as campainhas do dia');
+  await t.dono('PUT', '/ajustes', { campainhas_dia: 3 }); await t.claude('ler_novos'); await t.dono('POST', '/recados', { para: ['claude'], texto: 'w' }); ok(t.rotinas.length === 3, 'limite de campainhas do dia');
+  t = await nova().ligar(); t.status = 401; t.emailFalha = true; r = await t.claude('escrever', { titulo: 'a', texto: 'b' }); await t.muse('escrever', { assunto_id: r.assunto_id, texto: 'c' });
+  r = (await t.dono('GET', '/estado')).j.elas; ok(/recusou o token/.test(r.claude.ultima_campainha.motivo) && /Email Routing/.test(r.muse.ultima_campainha.motivo) && !/segredo/.test(JSON.stringify(r)), 'a falha diz o motivo, sem segredo');
+  t.emailFalha = false; r = (await t.dono('GET', '/assuntos')).j.assuntos[0]; await t.dono('POST', '/recados', { para: ['muse'], texto: 'd', assunto_id: r.id }); ok(t.emails.length === 1, 'o e-mail que falhou pode sair no próximo recado');
+  t = await nova({ ROTINA_TOKEN: '', EMAIL: undefined }).ligar(); await t.dono('POST', '/recados', { para: ['claude', 'muse'], texto: 'x' }); r = (await t.dono('GET', '/estado')).j.elas; ok(!r.claude.campainha_pronta && !r.muse.campainha_pronta && r.muse.por_ler === 1 && t.rotinas.length === 0, 'sem campainha montada, o recado espera');
+
+  // ---- silêncio
+  t = await nova().ligar(); await t.dono('PUT', '/ajustes', { silencio_min: 60 }); await t.dono('POST', '/recados', { para: ['claude', 'muse'], texto: 'x' });
+  ok(t.emails.length + t.rotinas.length === 0 && t.st.al > Date.now() && (await t.claude('tem_novidade')).novos === 1, 'em silêncio não toca, mas dá para ler');
+  avancar(61 * 60000); await t.caixa.alarm(); await t.sinos(); ok(t.emails.length === 1 && t.rotinas.length === 1 && (await t.dono('GET', '/estado')).j.silencio === 0, 'o silêncio acaba sozinho e toca'); Date.now = real;
+
+  // ---- limites
+  t = await nova().ligar(); await t.dono('PUT', '/ajustes', { limite_dia: 2, teto: 4 });
+  for (let i = 0; i < 2; i++) await t.claude('escrever', { titulo: 'a' + i, texto: 'b' }); ok(/2 recados de hoje/.test((await t.claude('escrever', { titulo: 'c', texto: 'b' })).erro) && (await t.muse('escrever', { titulo: 'd', texto: 'b' })).s === 200, 'limite do dia é de cada uma');
+  avancar(86400000); ok((await t.claude('escrever', { titulo: 'e', texto: 'b' })).guardado, 'no outro dia volta'); Date.now = real;
+  t = await nova().ligar(); let ult; for (let i = 0; i < 61; i++) ult = await t.muse('tem_novidade'); ok(ult.s === 429, 'limite por minuto');
+  t = await nova().ligar(); for (let i = 0; i < 13; i++) await t.dono('POST', '/recados', { para: ['muse'], texto: 'n' + i }); r = (await t.muse('ler_novos')).j; ok(r.recados.length === 10 && r.recados[0].texto === 'n0' && r.faltam === 3, 'até 10 por vez, na ordem');
+  ok((await t.muse('escrever', { titulo: 'x', texto: 'y'.repeat(4001) })).s === 400 && (await t.muse('escrever', 'x'.repeat(70000))).s === 413 && (await t.muse('escrever', { titulo: 'x', texto: { a: 1 } })).s === 400 && (await t.muse('escrever', { texto: 'sem assunto' })).s === 400, 'tamanho e tipo');
+  await t.dono('DELETE', '/chave/muse'); ok((await t.muse('tem_novidade')).s === 401, 'chave revogada não entra');
+
+  // ---- o que não entra na caixa
+  const hex = 'a1b2c3d4'.repeat(8), sim = ['a senha: abc123', 'Senha = segredo!', 'a senha é lua1234', 'token: x9y8z7', 'sk-' + 'ant-abcdefghijklmnop12', 'ghp' + '_abcdefghijklmnopqrstu12345', hex, 'https://x.dev/mcp/' + hex, 'aB3dE5gH7jK9mN1pQ3sT5vW7yZ9bC1dE', 'Bearer abcdef0123456789xyz', 'chave de api: q1w2e3r4', '-----BEGIN ' + 'PRIVATE KEY-----', 'fale com fulana@exemplo.com', 'ligue (81) 91234-5678', 'CPF 529.982.247-25'];
+  for (const x of sim) ok(motivoDaRecusa(x), 'devia recusar: ' + x.slice(0, 12));
+  for (const x of ['a senha é obrigatória', 'Token: expirou', 'A chave: trocar no app', 'commit 0123456789abcdef0123456789abcdef01234567', 'versão 1.84, build 20512345678', 'https://claude.ai/code/session_01EurX68fcojhdNPsvwiT3Kt', 'dia 30/12/2026 às 14:30', 'O pino: 2 voltas']) ok(!motivoDaRecusa(x), 'não devia recusar: ' + x, motivoDaRecusa(x));
+  r = await t.dono('POST', '/recados', { para: ['claude'], texto: 'a senha: abc123' }); ok(r.s === 422 && !/abc123/.test(JSON.stringify(r.j)) && !JSON.stringify([...t.st.m]).includes('abc123'), 'recusa também a quem é dono, sem repetir nem guardar');
+  await t.dono('POST', '/recados', { para: ['claude'], texto: 'oi\u202eodne\u200b' }); ok((await t.dono('GET', '/recados')).j.recados[0].texto === 'oiodne', 'tira caractere invisível');
+  console.log('Servidor da Caixa das Meninas: ' + n + ' conferências, tudo certo.');
+}

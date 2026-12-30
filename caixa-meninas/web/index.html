@@ -1,0 +1,26 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-tema="auto">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self' file:; style-src 'self' file: 'unsafe-inline'; img-src 'self' file: data:; base-uri 'none'; form-action 'none'">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#17121f">
+<title>Caixa das Meninas</title>
+<link rel="stylesheet" href="estilo.css">
+</head>
+<body>
+<header><h1>Caixa das Meninas</h1></header>
+<main id="tela"></main>
+<nav id="abas" aria-label="Telas"></nav>
+<div id="status" class="so-leitor" aria-live="polite" aria-atomic="true"></div>
+<div id="aviso" class="aviso" aria-hidden="true"></div>
+<dialog id="dialogo" aria-labelledby="dlg-titulo">
+  <h2 id="dlg-titulo" tabindex="-1"></h2>
+  <div id="dlg-texto"></div>
+  <div id="dlg-campo"></div>
+  <div class="linha" id="dlg-botoes"></div>
+</dialog>
+<script src="demonstracao.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
