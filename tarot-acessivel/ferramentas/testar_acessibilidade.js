@@ -97,10 +97,10 @@ const CENARIOS = [
   { rotulo: 'conector do celular, sem ligar', tela: 'claude-celular', preparo: 'A.pc = true; localStorage.removeItem(CN_CEL);' },
   { rotulo: 'conector do celular, ligado e sem senha', tela: 'claude-celular', preparo: "A.pc = true; guardar(CN_CEL, { chave: 'x', marca: '0000', zerado: 0 });" },
   { rotulo: 'Claude, com o conector do celular', tela: 'claude', preparo: 'cxDesenhar();' },
-  { rotulo: 'fichas, com o conector do celular', tela: 'claude-fichas', preparo: 'cxDesenhar();' },
+  { rotulo: 'fichas, com o conector do celular', tela: 'claude', preparo: 'cxDesenhar();' },
   { rotulo: 'baralho próprio, com o conector do celular', tela: 'baralho', preparo: "baralhoAberto = 'meu-teste';" },
   { rotulo: 'funções, com o conector do celular', tela: 'aj-conector', preparo: '' },
-  { rotulo: 'fichas, com o conector próprio', tela: 'claude-fichas', preparo: 'delete A.pc; localStorage.removeItem(CN_CEL); cxDesenhar();' },
+  { rotulo: 'fichas, com o conector próprio', tela: 'claude', preparo: 'delete A.pc; localStorage.removeItem(CN_CEL); cxDesenhar();' },
   { rotulo: 'loja ligada', tela: 'loja', preparo: 'semearLoja();' },
   { rotulo: 'loja, depoimentos', tela: 'loja-depoimentos', preparo: 'semearLoja();' },
   { rotulo: 'loja, relatos de problemas', tela: 'loja-relatos', preparo: 'semearLoja();' },
@@ -154,6 +154,8 @@ const CENARIOS = [
     }, nome);
     if (abriu) { naoAbriu.push(nome + ': ' + abriu); continue; }
     await p.waitForTimeout(120);
+    // as telas da mesa radiônica sem nada escolhido voltam sozinhas (são conferidas com estado em testar_mesa_rad.js)
+    if (/^mr-/.test(nome) && await p.evaluate((n) => document.getElementById('tela-' + n).hidden, nome)) continue;
     const r = await conferir(nome);
     totalFalhas += r.falhas.length; totalAvisos += r.avisos.length;
     if (r.falhas.length || r.avisos.length) {
