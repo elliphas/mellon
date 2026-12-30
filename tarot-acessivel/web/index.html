@@ -792,7 +792,7 @@
 <section class="tela" id="tela-muse" hidden>
   <h2 tabindex="-1" id="mu-titulo">Muse</h2>
   <p id="mu-estado"></p>
-  <p class="ajuda">A Muse é a assistente de inteligência artificial da Meta. Aqui ela tem uma caixa no conector só dela, com chave, senha e funções próprias. A do Claude não muda, e uma não lê a outra. O risco: a Meta é outra empresa. O que a Muse ler fica também com ela, e desligar depois não apaga lá. Por isso tudo vem desligado, e só vai a ficha que você marcar como autorizada.</p>
+  <p class="ajuda">A Muse é a assistente de inteligência artificial da Meta. Aqui ela tem uma caixa no conector só dela, com chave, senha e funções próprias. A do Claude não muda, e uma não lê a outra. O risco: a Meta é outra empresa. O que a Muse ler fica também com ela, e desligar depois não apaga lá. Por isso tudo vem desligado, e só vai ficha que você autorizar.</p>
   <button id="mu-criar" class="principal">Criar a caixa e a chave</button>
   <div id="mu-corpo" hidden>
     <h3>Buscar</h3>
@@ -801,8 +801,11 @@
     <p id="mu-resultado"></p>
     <button id="mu-descartar">Descartar o que a Muse pediu</button>
     <h3>O que pode ler</h3>
+    <label class="marca"><input type="checkbox" id="mu-todas" aria-describedby="mu-todas-d"> Todas as fichas autorizadas</label>
+    <p class="ajuda" id="mu-todas-d">Vale para as de agora e as novas, sem marcar uma a uma. Os nomes e os dados dos consulentes vão para a Meta. Para deixar alguém de fora, desmarque Autorizada para a Muse na ficha, em Mais opções.</p>
+    <p class="ajuda" id="mu-todas-fora" hidden></p>
     <label class="marca"><input type="checkbox" id="mu-mandar" aria-describedby="mu-mandar-d"> Mandar as fichas autorizadas</label>
-    <p class="ajuda" id="mu-mandar-d">Só as que você marcar, uma a uma: abra a ficha, Mais opções, Autorizada para a Muse. Nome de quem não está autorizado sai tapado dos textos, mas só reconheço quem tem ficha. Sinastria não vai.</p>
+    <p class="ajuda" id="mu-mandar-d">Todas, com a opção de cima, ou só as que você marcar: abra a ficha, Mais opções, Autorizada para a Muse. Nome de quem não está autorizado sai tapado dos textos, mas só reconheço quem tem ficha. Sinastria não vai.</p>
     <div id="mu-partes" role="group" aria-label="O que vai de cada ficha" hidden>
       <label class="marca"><input type="checkbox" id="mu-nasc"> Com data, hora e lugar de nascimento</label>
       <label class="marca"><input type="checkbox" id="mu-notas"> Com as minhas anotações</label>
@@ -869,7 +872,7 @@
 <section class="tela" id="tela-gpt" hidden>
   <h2 tabindex="-1" id="gp-titulo">ChatGPT</h2>
   <p id="gp-estado"></p>
-  <p class="ajuda">O ChatGPT é o assistente de inteligência artificial da OpenAI. Aqui ele tem uma caixa no conector só dele, com chave, senha e funções próprias. As outras caixas não mudam, e uma não lê a outra. A loja não entra nesta: o texto que os clientes aceitaram não fala do ChatGPT. O risco: a OpenAI é outra empresa. O que o ChatGPT ler fica também com a OpenAI, e desligar depois não apaga lá. Por isso tudo vem desligado, e só vai a ficha que você marcar como autorizada.</p>
+  <p class="ajuda">O ChatGPT é o assistente de inteligência artificial da OpenAI. Aqui ele tem uma caixa no conector só dele, com chave, senha e funções próprias. As outras caixas não mudam, e uma não lê a outra. A loja não entra nesta: o texto que os clientes aceitaram não fala do ChatGPT. O risco: a OpenAI é outra empresa. O que o ChatGPT ler fica também com a OpenAI, e desligar depois não apaga lá. Por isso tudo vem desligado, e só vai ficha que você autorizar.</p>
   <button id="gp-criar" class="principal">Criar a caixa e o endereço</button>
   <div id="gp-corpo" hidden>
     <h3>Buscar</h3>
@@ -878,8 +881,11 @@
     <p id="gp-resultado"></p>
     <button id="gp-descartar">Descartar o que o ChatGPT pediu</button>
     <h3>O que pode ler</h3>
+    <label class="marca"><input type="checkbox" id="gp-todas" aria-describedby="gp-todas-d"> Todas as fichas autorizadas</label>
+    <p class="ajuda" id="gp-todas-d">Vale para as de agora e as novas, sem marcar uma a uma. Os nomes e os dados dos consulentes vão para a OpenAI. Para deixar alguém de fora, desmarque Autorizada para o ChatGPT na ficha, em Mais opções.</p>
+    <p class="ajuda" id="gp-todas-fora" hidden></p>
     <label class="marca"><input type="checkbox" id="gp-mandar" aria-describedby="gp-mandar-d"> Mandar as fichas autorizadas</label>
-    <p class="ajuda" id="gp-mandar-d">Só as que você marcar, uma a uma: abra a ficha, Mais opções, Autorizada para o ChatGPT. Nome de quem não está autorizado sai tapado dos textos, mas só reconheço quem tem ficha. Sinastria não vai.</p>
+    <p class="ajuda" id="gp-mandar-d">Todas, com a opção de cima, ou só as que você marcar: abra a ficha, Mais opções, Autorizada para o ChatGPT. Nome de quem não está autorizado sai tapado dos textos, mas só reconheço quem tem ficha. Sinastria não vai.</p>
     <div id="gp-partes" role="group" aria-label="O que vai de cada ficha" hidden>
       <label class="marca"><input type="checkbox" id="gp-nasc"> Com data, hora e lugar de nascimento</label>
       <label class="marca"><input type="checkbox" id="gp-notas"> Com as minhas anotações</label>
@@ -2625,11 +2631,12 @@
   <p>Na Loja, Uso do servidor diz quanto falta para o limite grátis, e o bot avisa antes. Cópia da loja guarda tudo num arquivo com senha, também sozinha, uma vez por semana, e serve para levar a loja a outro servidor.</p>
   <p>Para conhecer sem mexer no que é seu, abra a demonstração em Perfil e ajustes, Computador, atualização e ajuda.</p>
   <h3>A caixa do ChatGPT</h3>
-  <p>O ChatGPT, da OpenAI, também pode ter uma caixa no conector, com chave, senha e funções próprias, diferentes das do Claude e das da Muse. Fica em Perfil e ajustes, Assistentes, ChatGPT, e nasce toda desligada. As regras são as da Muse: só vai a ficha que você marcar como autorizada para ele, e o que ele pedir só entra em Buscar do ChatGPT, depois do seu sim.</p>
+  <p>O ChatGPT, da OpenAI, também pode ter uma caixa no conector, com chave, senha e funções próprias, diferentes das do Claude e das da Muse. Fica em Perfil e ajustes, Assistentes, ChatGPT, e nasce toda desligada. As regras são as da Muse: só vai ficha que você autorizar para ele, e o que ele pedir só entra em Buscar do ChatGPT, depois do seu sim.</p>
   <p>A loja não entra: o texto que os clientes aceitaram não fala do ChatGPT. Para ligar, é preciso um plano do ChatGPT que aceite conector próprio, e isso se faz no site dele. O endereço é secreto: quem tiver entra na caixa.</p>
   <h3>A caixa da Muse</h3>
   <p>A Muse pode ter uma caixa no conector com as mesmas funções do Claude: tirar cartas, calcular, fichas, consultas, agenda, gerir o app e a loja, e mais duas: Números da loja e Relatos de problemas. Fica em Perfil e ajustes, Assistentes, Muse. A chave, a senha e as funções são só dela, tudo vem desligado, e nada passa para a caixa do Claude.</p>
-  <p>Ficha só vai se você marcar Autorizada para a Muse, na ficha, em Mais opções. Marque só depois de a pessoa autorizar: a Muse é da Meta, e o que ela ler fica lá. Quem veio da loja só pode ser marcado se aceitou na página o texto que fala da Muse. Desmarcar tira da caixa na hora.</p>
+  <p>Ficha só vai se você autorizar. Dá para marcar Autorizada para a Muse em cada ficha, em Mais opções, ou ligar uma vez Todas as fichas autorizadas, na tela da Muse, que vale também para as novas. Autorize só o que as pessoas autorizaram: a Muse é da Meta, e o que ela ler fica lá. Quem veio da loja só vai se aceitou na página o texto que fala da Muse. Desmarcar uma ficha tira da caixa na hora, e ela fica de fora mesmo com todas ligadas. A caixa do ChatGPT tem a mesma opção, sem os clientes da loja.</p>
+  <p>Consulta que você já fez também pode entrar pela conversa: diga a data, o baralho, as cartas que saíram, em ordem, e a leitura. Nada é sorteado, e carta que não existe no baralho é recusada. Vale para o Claude e o ChatGPT.</p>
   <p>O que ela pedir só entra em Buscar da Muse. O app diz a lista e pergunta antes. Descartar o que a Muse pediu apaga os pedidos sem fazer nada. Se a chave vazar, toque em Revogar a chave da caixa: a caixa é apagada, e a do Claude continua.</p>
   <h3>Fotos das cartas na resposta da loja</h3>
   <p>Quando o pedido tem uma consulta do Ânima, ou o rascunho do Claude traz as cartas, as tiragens vão junto com a resposta. A pessoa vê a foto de cada tiragem com o nome escrito em cada carta, a lista das cartas em texto e a leitura. O texto do final vem depois, juntando tudo. O Livro de leituras em PDF leva as mesmas fotos.</p>
