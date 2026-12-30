@@ -1,2 +1,3 @@
+Na tela Vozes dá para escolher o motor de voz, como o Kendra, e o app avisa quando o motor recusa o texto.
 Novo nome: Valfenda. Tela Servidores: loja, conector, mesa e caixa no ar ou o motivo da queda, tempo de resposta, última publicação, aviso quando cair e pedido de publicar com a digital.
 Primeira versão: recados entre as assistentes, decisões com digital, rotinas, silêncio, limites, vozes e pausa rápida.

@@ -1,6 +1,8 @@
 package br.caixameninas.app;
 
 import android.content.Context;
+import android.content.Intent;
+import android.content.pm.ResolveInfo;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
 import android.speech.tts.Voice;
@@ -13,7 +15,7 @@ import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
 
-/** Lê recados em sequência com a voz do sistema: uma voz e um tom para cada pessoa. */
+/** Lê recados em sequência: um motor de voz à escolha (o do sistema ou outro instalado), uma voz e um tom para cada pessoa. */
 class Fala {
     interface Ouvinte { void comecou(int item); void acabou(); }
     private static final int PEDACO = 3000;
@@ -24,11 +26,15 @@ class Fala {
     private int estado = 1; // 1 abrindo, 0 pronta, -1 falhou
     private volatile String ultimo = "";
     private int leva = 0;
+    private String motor = ""; // vazio: o motor do sistema
 
     Fala(Context c, Ouvinte o) { this.c = c; ouvinte = o; }
 
     /** Na linha principal. Abre a voz só quando alguém pede. */
-    private void pronta(Runnable r) {
+    private void pronta(String pedido, Runnable r) {
+        // o Android trocaria um motor ausente pelo padrão sem avisar
+        String quer = instalado(pedido) ? pedido : "";
+        if (!quer.equals(motor) && estado != 1) { fechar(); motor = quer; }
         if (tts != null && estado != 1) { r.run(); return; }
         espera.add(r);
         if (tts != null) return;
@@ -45,14 +51,31 @@ class Fala {
             List<Runnable> l = new ArrayList<>(espera);
             espera.clear();
             for (Runnable x : l) x.run();
-        });
+        }, motor.isEmpty() ? null : motor);
+    }
+
+    private boolean instalado(String pacote) {
+        if (pacote.isEmpty()) return true;
+        try { c.getPackageManager().getPackageInfo(pacote, 0); return true; } catch (Exception e) { return false; }
+    }
+
+    /** Os motores de voz instalados, para a tela Vozes. */
+    void motores(Volta v) {
+        JSONArray a = new JSONArray();
+        try {
+            for (ResolveInfo i : c.getPackageManager().queryIntentServices(new Intent(TextToSpeech.Engine.INTENT_ACTION_TTS_SERVICE), 0))
+                a.put(new JSONObject().put("pacote", i.serviceInfo.packageName).put("nome", i.loadLabel(c.getPackageManager()).toString()));
+        } catch (Exception e) { /* fica só o do sistema */ }
+        v.ok(a.toString());
     }
 
     interface Volta { void ok(String json); void erro(String m); }
 
     void falar(JSONObject a, Volta v) {
-        pronta(() -> {
-            if (estado != 0) { v.erro("A voz do sistema não abriu. Confira o conversor de texto em voz do Android."); return; }
+        String pedido = a.optString("motor");
+        pronta(pedido, () -> {
+            if (estado != 0) { v.erro("A voz não abriu. Confira o motor escolhido em Vozes e o conversor de texto em voz do Android."); return; }
+            if (!instalado(pedido)) { v.erro("O motor de voz escolhido não está mais instalado. Escolha outro em Vozes."); return; }
             try {
                 tts.stop();
                 JSONArray itens = a.getJSONArray("itens");
@@ -76,7 +99,7 @@ class Fala {
                     JSONObject o = vozes == null ? null : vozes.optJSONObject(p[2]);
                     voz(o == null ? "" : o.optString("voz"));
                     tts.setPitch(o == null ? 1f : (float) o.optDouble("tom", 1));
-                    tts.speak(p[1], TextToSpeech.QUEUE_ADD, null, p[0]);
+                    if (tts.speak(p[1], TextToSpeech.QUEUE_ADD, null, p[0]) != TextToSpeech.SUCCESS) { v.erro("O motor de voz recusou o texto. Escolha outro em Vozes."); return; }
                 }
                 v.ok("{}");
             } catch (Exception e) { v.erro("Não consegui ler em voz alta."); }
@@ -95,8 +118,8 @@ class Fala {
         return l;
     }
 
-    void vozes(Volta v) {
-        pronta(() -> {
+    void vozes(JSONObject pedido, Volta v) {
+        pronta(pedido.optString("motor"), () -> {
             JSONArray a = new JSONArray();
             if (estado == 0) {
                 int n = 0;

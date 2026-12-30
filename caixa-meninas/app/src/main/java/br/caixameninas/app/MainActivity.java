@@ -203,7 +203,8 @@ public class MainActivity extends Activity {
             case "servidor": ok(id, obj("servidor", Rede.guardarServidor(this, a.getString("endereco")))); return;
             case "copiar": h.post(() -> { copiar(a.optString("texto"), a.optBoolean("segredo")); ok(id, "{}"); }); return;
             case "falar": h.post(() -> fala.falar(a, volta(id))); return;
-            case "vozes": h.post(() -> fala.vozes(volta(id))); return;
+            case "vozes": h.post(() -> fala.vozes(a, volta(id))); return;
+            case "motores": h.post(() -> fala.motores(volta(id))); return;
             case "parar": h.post(() -> { fala.parar(); ok(id, "{}"); }); return;
             case "ditar": h.post(() -> ditar(id)); return;
             case "vigia": h.post(() -> avisos(id, a)); return;
