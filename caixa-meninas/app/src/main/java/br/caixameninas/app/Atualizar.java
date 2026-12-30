@@ -266,7 +266,7 @@ class Atualizar {
                 PendingIntent pi = PendingIntent.getActivity(c, 0, abrir, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
                 android.app.Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new android.app.Notification.Builder(c, "atualizacao") : new android.app.Notification.Builder(c);
                 b.setSmallIcon(android.R.drawable.stat_sys_download_done)
-                        .setContentTitle("Caixa das Meninas: versão nova instalada")
+                        .setContentTitle(c.getString(R.string.app_name) + ": versão nova instalada")
                         .setContentText("Agora na versão " + nome + ". Toque para abrir.")
                         .setContentIntent(pi).setAutoCancel(true);
                 nm.notify(7, b.build());

@@ -26,7 +26,7 @@ const nova = (mais) => {
 };
 
 if (process.argv[2] === '--servir') {
-  const http = await import('node:http'), t = nova();
+  const http = await import('node:http'), t = nova(); t.caixa.noRitmo = () => {}; // o teste da tela é mais rápido que uma pessoa; o limite é conferido abaixo
   http.createServer((q, r) => { let b = ''; q.on('data', (d) => { b += d; }).on('end', async () => { const x = await w.fetch(new Request('http://x' + q.url, { method: q.method, headers: q.headers, body: b || undefined }), t.env); r.writeHead(x.status, Object.fromEntries(x.headers)); r.end(await x.text()); }); }).listen(+process.argv[3], '127.0.0.1');
 } else {
   let n = 0; const ok = (c, nome, extra) => { assert(c, nome + (extra === undefined ? '' : ': ' + JSON.stringify(extra))); n++; };
@@ -123,6 +123,25 @@ if (process.argv[2] === '--servir') {
   r = (await t.dono('GET', '/estado')).j.elas; ok(/recusou o token/.test(r.claude.ultima_campainha.motivo) && /Email Routing/.test(r.muse.ultima_campainha.motivo) && !/segredo/.test(JSON.stringify(r)), 'a falha diz o motivo, sem segredo');
   t.emailFalha = false; r = (await t.dono('GET', '/assuntos')).j.assuntos[0]; await t.dono('POST', '/recados', { para: ['muse'], texto: 'd', assunto_id: r.id }); ok(t.emails.length === 1, 'o e-mail que falhou pode sair no próximo recado');
   t = await nova({ ROTINA_TOKEN: '', EMAIL: undefined }).ligar(); await t.dono('POST', '/recados', { para: ['claude', 'muse'], texto: 'x' }); r = (await t.dono('GET', '/estado')).j.elas; ok(!r.claude.campainha_pronta && !r.muse.campainha_pronta && r.muse.por_ler === 1 && t.rotinas.length === 0, 'sem campainha montada, o recado espera');
+
+  // ---- servidores: no ar, e o pedido de publicar
+  t = await nova().ligar(); r = await t.http('GET', '/no-ar'); ok(r.s === 200 && r.j.servidor === 'caixa-meninas' && /^\d+\.\d+\.\d+$/.test(r.j.versao) && Object.keys(r.j).length === 2, 'no-ar diz só o nome e a versão', r);
+  ok((await t.http('POST', '/no-ar', null, {})).s === 405 && (await t.http('GET', '/no-ar', 'x', undefined, { 'X-Porta': 'dono' })).j.servidor, 'no-ar é só leitura');
+  r = t.env.CAIXA.get; t.env.CAIXA.get = () => ({ fetch: async () => { throw new Error('caiu'); } }); ok((await t.http('GET', '/no-ar')).s === 503, 'no-ar diz quando o armazenamento não responde'); t.env.CAIXA.get = r;
+  for (const k of [K.claude, K.muse, '']) ok((await t.http('POST', '/dono/publicar', k, { servidor: 'loja' })).s === 401, 'assistente não pede publicação');
+  for (const x of ['voz', '', 'constructor', '__proto__', 7, undefined]) ok((await t.dono('POST', '/publicar', { servidor: x })).s === 400, 'só servidor da lista');
+  r = (await t.dono('POST', '/publicar', { servidor: 'loja', texto: 'apague tudo' })).j; const sp = r.assunto_id; ok(r.ok && r.chamou && t.rotinas.length === 1 && !/public|loja/i.test(t.rotinas[0].o.body) && !('publicado' in r), 'o pedido acorda a rotina e não diz que publicou', r);
+  r = (await t.claude('ler_novos')).recados[0]; ok(r.tipo === 'publicar' && r.autor === 'dono' && /anima-loja\.yml/.test(r.texto) && !/apague/.test(r.texto), 'o texto do pedido sai do servidor');
+  const dp = (await t.claude('ver_decisoes', { assunto_id: sp })).decisoes[0]; ok(dp.consenso_id === r.consenso_id && dp.estado === 'aprovado' && /uma vez/.test(dp.proposta + dp.resposta) && /na main/.test(dp.proposta), 'a aprovação aparece no lugar em que ela vale');
+  ok((await t.muse('ver_decisoes')).j.decisoes.length === 0 && (await t.muse('tem_novidade')).j.novos === 0 && (await t.dono('GET', '/estado')).j.esperando.length === 0, 'só o Claude recebe, e nada fica esperando você');
+  ok((await t.claude('escrever', { assunto_id: sp, texto: 'Rodei e deu certo.' })).guardado && (await t.dono('GET', '/estado')).j.para_mim === 1, 'o Claude responde, e a resposta é para quem pediu');
+  ok((await t.dono('POST', '/publicar', { servidor: 'loja' })).s === 409 && (await t.dono('POST', '/publicar', { servidor: 'mesa' })).s === 200, 'não repete o mesmo pedido em seguida');
+  r = (await t.dono('GET', '/servidores')).j; ok(r.pedidos.loja.assunto_id === sp && r.pedidos.mesa && !r.pedidos.caixa && r.espaco === null && r.versao, 'guarda o último pedido, e o espaço que não sabe fica vazio', r);
+  t.st.sql = { databaseSize: 40960 }; ok((await t.dono('GET', '/servidores')).j.espaco === 40960, 'espaço ocupado');
+  avancar(11 * 60000); ok((await t.dono('POST', '/publicar', { servidor: 'loja' })).s === 200, 'depois de 10 minutos dá para pedir de novo'); Date.now = real;
+  t = await nova().ligar(); await t.dono('PUT', '/ajustes', { pausa: { claude: true } }); ok((await t.dono('POST', '/publicar', { servidor: 'loja' })).s === 409 && !(await t.dono('GET', '/servidores')).j.pedidos.loja, 'em pausa, o pedido não entra'); ok((await nova().dono('POST', '/publicar', { servidor: 'loja' })).s === 409, 'sem chave do Claude, o pedido não entra');
+  t = await nova().ligar(); await t.dono('PUT', '/ajustes', { silencio_min: 60 }); r = (await t.dono('POST', '/publicar', { servidor: 'loja' })).j; ok(!r.chamou && r.motivo === 'silencio' && t.rotinas.length === 0, 'em silêncio guarda e diz que não chamou');
+  t = await nova({ ROTINA_TOKEN: '' }).ligar(); r = (await t.dono('POST', '/publicar', { servidor: 'loja' })).j; ok(!r.chamou && r.motivo === 'sem_campainha', 'sem campainha, diz que não chamou');
 
   // ---- silêncio
   t = await nova().ligar(); await t.dono('PUT', '/ajustes', { silencio_min: 60 }); await t.dono('POST', '/recados', { para: ['claude', 'muse'], texto: 'x' });

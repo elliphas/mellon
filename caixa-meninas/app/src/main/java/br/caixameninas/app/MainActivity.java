@@ -45,14 +45,14 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * Caixa das Meninas: a página de web/ num WebView. A página pede por Caixa.pedir(id, ação, json) e recebe em caixaVolta(id, ok, json).
- * Aprovar e recusar só saem por decidir(), depois da digital ou da senha do aparelho: a rota comum da página recusa esses pedidos.
+ * A página de web/ num WebView. A página pede por Caixa.pedir(id, ação, json) e recebe em caixaVolta(id, ok, json).
+ * Aprovar, recusar e pedir publicação só saem por decidir e publicar, depois da digital ou da senha do aparelho: a rota comum da página recusa esses pedidos.
  */
 public class MainActivity extends Activity {
     private static final int DITAR = 21, SENHA = 22, AVISOS = 23;
     private static final String REPO = "https://github.com/elliphas/mellon/";
     private final Handler h = new Handler(Looper.getMainLooper());
-    private final ExecutorService fila = Executors.newFixedThreadPool(3);
+    private final ExecutorService fila = Executors.newFixedThreadPool(6);
     private FrameLayout moldura;
     private WebView web;
     private Fala fala;
@@ -157,13 +157,13 @@ public class MainActivity extends Activity {
                 String resumo;
                 try { resumo = Cofre.resumo(Cofre.dono(this)); } catch (Exception e) { resumo = ""; }
                 ok(id, obj("servidor", Rede.servidor(this), "resumoDono", resumo, "versao", getPackageManager().getPackageInfo(getPackageName(), 0).versionName,
-                        "vigia", p.getBoolean("vigia", false), "vigiaRecado", p.getBoolean("vigiaRecado", false), "abrir", tela));
+                        "vigia", p.getBoolean("vigia", false), "vigiaRecado", p.getBoolean("vigiaRecado", false), "vigiaServidor", p.getBoolean("vigiaServidor", false), "enderecos", Servidores.enderecos(this), "abrir", tela));
                 return;
             }
             case "rede": {
                 String metodo = a.getString("metodo"), caminho = a.getString("caminho");
                 if (!metodo.matches("GET|POST|PUT|DELETE") || !caminho.startsWith("/") || caminho.contains("..")) throw new Exception("Pedido desconhecido.");
-                if (!metodo.equals("GET") && (caminho.contains("consenso") || caminho.contains("%") || (caminho.contains("chave") && !metodo.equals("DELETE")))) throw new Exception("Isto só sai com a sua confirmação.");
+                if (!metodo.equals("GET") && (caminho.contains("consenso") || caminho.contains("publicar") || caminho.contains("%") || (caminho.contains("chave") && !metodo.equals("DELETE")))) throw new Exception("Isto só sai com a sua confirmação.");
                 JSONObject r = Rede.pedir(this, metodo, caminho, a.optJSONObject("corpo"));
                 if (r.has("elas")) Vigia.viu(this, r);
                 ok(id, r);
@@ -175,6 +175,20 @@ public class MainActivity extends Activity {
                 Runnable manda = () -> fila.execute(() -> { try { ok(id, Rede.pedir(this, "POST", "/consenso/" + cons, obj("acao", oque, "texto", a.optString("texto")))); } catch (Exception e) { falhou(id, e.getMessage()); } });
                 if (oque.equals("perguntar")) manda.run();
                 else h.post(() -> confirmar((oque.equals("aprovar") ? "Aprovar: " : "Recusar: ") + a.optString("titulo"), manda, m -> falhou(id, m)));
+                return;
+            }
+            case "conferir": {
+                JSONObject r = Servidores.conferir(this, servidor(a));
+                Servidores.viu(this, r);
+                ok(id, r);
+                return;
+            }
+            case "publicacao": ok(id, Servidores.publicacao(servidor(a))); return;
+            case "endereco": ok(id, obj("endereco", Servidores.guardar(this, servidor(a), a.getString("endereco")))); return;
+            case "publicar": {
+                String qual = servidor(a);
+                Runnable manda = () -> fila.execute(() -> { try { ok(id, Rede.pedir(this, "POST", "/publicar", obj("servidor", qual))); } catch (Exception e) { falhou(id, e.getMessage()); } });
+                h.post(() -> confirmar("Pedir para publicar: " + Sinal.nome(qual), manda, m -> falhou(id, m)));
                 return;
             }
             case "novaChave": {
@@ -197,13 +211,22 @@ public class MainActivity extends Activity {
             case "tema": h.post(() -> { tema(a); ok(id, "{}"); }); return;
             case "atualizar": atualizador.baixar(); ok(id, "{}"); return;
             case "abrir": {
-                String u = REPO + ("segredos".equals(a.getString("qual")) ? "settings/secrets/actions" : "actions/workflows/caixa-meninas-servidor.yml");
+                String qual = a.getString("qual");
+                if (qual.equals("anima")) {
+                    Intent i = getPackageManager().getLaunchIntentForPackage("br.tarotacessivel.app");
+                    if (i == null) throw new Exception("O Ânima não está instalado neste celular.");
+                    h.post(() -> { startActivity(i); ok(id, "{}"); });
+                    return;
+                }
+                String u = REPO + (qual.equals("fluxo") ? "actions/workflows/" + Sinal.fluxo(servidor(a)) : qual.equals("segredos") ? "settings/secrets/actions" : "actions/workflows/caixa-meninas-servidor.yml");
                 h.post(() -> { try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(u))); ok(id, "{}"); } catch (Exception e) { falhou(id, "Não achei um navegador."); } });
                 return;
             }
             default: throw new Exception("Pedido desconhecido.");
         }
     }
+
+    private static String servidor(JSONObject a) throws Exception { String s = a.getString("id"); if (!Sinal.existe(s)) throw new Exception("Servidor desconhecido."); return s; }
 
     // ------------------------------------------------------------------ digital, ou a senha do aparelho
     interface Negado { void motivo(String m); }
@@ -215,10 +238,10 @@ public class MainActivity extends Activity {
         if (Build.VERSION.SDK_INT < 28) {
             depoisDaSenha = sim;
             senhaNegada = () -> nao.motivo("Não confirmado. Nada mudou.");
-            startActivityForResult(km.createConfirmDeviceCredentialIntent("Caixa das Meninas", titulo), SENHA);
+            startActivityForResult(km.createConfirmDeviceCredentialIntent(getString(R.string.app_name), titulo), SENHA);
             return;
         }
-        BiometricPrompt.Builder b = new BiometricPrompt.Builder(this).setTitle("Caixa das Meninas").setSubtitle(titulo);
+        BiometricPrompt.Builder b = new BiometricPrompt.Builder(this).setTitle(getString(R.string.app_name)).setSubtitle(titulo);
         if (Build.VERSION.SDK_INT >= 30) b.setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG | BiometricManager.Authenticators.DEVICE_CREDENTIAL);
         else if (Build.VERSION.SDK_INT == 29) b.setDeviceCredentialAllowed(true);
         else b.setNegativeButton("Cancelar", getMainExecutor(), (d, w) -> nao.motivo("Não confirmado. Nada mudou."));
@@ -256,7 +279,7 @@ public class MainActivity extends Activity {
     }
 
     private void avisos(String id, JSONObject a) {
-        boolean liga = a.optBoolean("vigia") || a.optBoolean("vigiaRecado");
+        boolean liga = a.optBoolean("vigia") || a.optBoolean("vigiaRecado") || a.optBoolean("vigiaServidor");
         if (liga && Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             idAvisos = id;
             pedidoAvisos = a;
@@ -264,11 +287,11 @@ public class MainActivity extends Activity {
             return;
         }
         SharedPreferences.Editor e = Rede.pref(this).edit();
-        for (String k : new String[]{"vigia", "vigiaRecado"}) if (a.has(k)) e.putBoolean(k, a.optBoolean(k));
+        for (String k : new String[]{"vigia", "vigiaRecado", "vigiaServidor"}) if (a.has(k)) e.putBoolean(k, a.optBoolean(k));
         e.apply();
         Vigia.agendar(this);
         SharedPreferences p = Rede.pref(this);
-        ok(id, obj("vigia", p.getBoolean("vigia", false), "vigiaRecado", p.getBoolean("vigiaRecado", false)));
+        ok(id, obj("vigia", p.getBoolean("vigia", false), "vigiaRecado", p.getBoolean("vigiaRecado", false), "vigiaServidor", p.getBoolean("vigiaServidor", false)));
     }
 
     @Override public void onRequestPermissionsResult(int pedido, String[] nomes, int[] r) {
@@ -276,11 +299,11 @@ public class MainActivity extends Activity {
         String id = idAvisos;
         idAvisos = null;
         if (r.length > 0 && r[0] == PackageManager.PERMISSION_GRANTED) avisos(id, pedidoAvisos);
-        else falhou(id, "Sem a permissão de notificação, não dá para avisar. Ligue nos ajustes do Android, em Aplicativos, Caixa das Meninas.");
+        else falhou(id, "Sem a permissão de notificação, não dá para avisar. Ligue nos ajustes do Android, em Aplicativos, " + getString(R.string.app_name) + ".");
     }
 
     private void copiar(String t, boolean segredo) {
-        ClipData c = ClipData.newPlainText("Caixa das Meninas", t);
+        ClipData c = ClipData.newPlainText(getString(R.string.app_name), t);
         if (segredo && Build.VERSION.SDK_INT >= 24) {
             PersistableBundle x = new PersistableBundle();
             x.putBoolean(Build.VERSION.SDK_INT >= 33 ? ClipDescription.EXTRA_IS_SENSITIVE : "android.content.extra.IS_SENSITIVE", true);
