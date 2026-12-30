@@ -10,6 +10,7 @@
 - **Detalhe:** `ANOTACOES.md`.
 
 ## Estado Atual
+**Versão 0.2 mandada compilar (31/12/2026):** app chama Valfenda (provisório), com a tela Servidores. Servidor da caixa ainda não publicado; app não testado no celular.
 Código da versão 0.1 mais o gerenciador dos servidores, ainda sem número novo de versão. Testes do servidor, da tela e da leitura das respostas passam; o Java e os recursos compilam com o `android.jar`. O Gradle com o nome vindo de `nome.js` não rodou.
 
 - Servidores: no ar ou motivo, tempo, versão (só a caixa informa a dela), última publicação pelo GitHub, espaço da caixa, endereços editáveis e aviso ao cair e ao voltar.
