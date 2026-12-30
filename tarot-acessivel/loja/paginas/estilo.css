@@ -72,6 +72,8 @@ header { text-align: center; }
 .cartao > .icone ~ p { clear: left; }
 input + button { margin-top: 0.8rem; }
 .com-icone { display: flex; align-items: center; gap: 0.8rem; margin: 0.8rem 0; } .com-icone .icone { margin: 0; }
+/* ---- flyer do serviço */
+.flyer { display: block; clear: left; width: auto; max-width: 100%; height: auto; max-height: 40rem; margin: 0.6rem auto 1rem; border-radius: 0.8rem; border: 1px solid color-mix(in srgb, var(--borda) 55%, transparent); box-shadow: 0 8px 24px rgb(0 0 0 / 0.25); }
 /* ---- passos */
 .passos { list-style: none; counter-reset: passo; display: grid; gap: 0.7rem; padding: 0; margin: 0; }
 .passos li { counter-increment: passo; display: flex; align-items: center; gap: 0.9rem; }

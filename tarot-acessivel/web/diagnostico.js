@@ -5,6 +5,15 @@
 // ou, se não houver, a mais nova que existir.
 // Cada item: [texto, aviso]. O aviso diz o que já foi conferido e onde.
 const DIAG_LISTAS = {
+  '1.84': [
+    ['Flyer e novidades', [
+      ['Na loja, ao editar um serviço criado por você, dá para escolher o flyer, escrever o texto alternativo, guardar e tirar.', 'testado no navegador; não testado no aparelho nem na Cloudflare'],
+      ['Num serviço que já vem na loja, o campo do flyer não aparece.', 'testado no navegador; não testado no aparelho nem na Cloudflare'],
+      ['Na página da loja, o flyer aparece no serviço e o leitor de tela lê o texto alternativo.', 'testado no navegador; não testado no aparelho nem na Cloudflare'],
+      ['A sugestão da Muse aparece na edição do serviço, com Usar este flyer e Descartar; antes disso nada muda na página.', 'testado no navegador; não testado no aparelho nem na Cloudflare'],
+      ['As mesas radiônicas aparecem em Consultar, sem experimental.', 'testado no navegador; não testado no aparelho nem na Cloudflare']
+    ]]
+  ],
   '1.82': [
     ['O dedo em cima da opção (o mais importante)', [
       ['Logo ao abrir o app, com o TalkBack, pôr o dedo num botão e tocar duas vezes: abre na primeira vez, sem precisar deslizar.', 'testado no navegador; aparelho, TalkBack e NVDA não testados'],

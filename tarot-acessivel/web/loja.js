@@ -27,7 +27,7 @@ async function ljPedir(metodo, caminho, corpo) {
   const bin = corpo instanceof Uint8Array, eu = guardado(LJ_CHAVE, null);
   let r;
   try { r = await fetch(SERVIDOR_LOJA + '/api/dono' + caminho, { method: metodo, cache: 'no-store', headers: Object.assign({ Authorization: 'Bearer ' + (eu ? eu.chave : '') }, corpo ? { 'Content-Type': bin ? 'application/octet-stream' : 'application/json' } : {}), body: corpo ? (bin ? corpo : JSON.stringify(corpo)) : undefined }); } catch (e) { throw new Error('Sem resposta da loja. Confira a internet e tente de novo.'); }
-  if (/^\/(audio|resposta|copia\/parte)\//.test(caminho) && metodo === 'GET' && r.ok) return new Uint8Array(await r.arrayBuffer());
+  if (/^\/(audio|resposta|flyer|copia\/parte)\//.test(caminho) && metodo === 'GET' && r.ok) return new Uint8Array(await r.arrayBuffer());
   const j = await r.json().catch(() => ({}));
   if (!r.ok) throw Object.assign(new Error(j.erro || 'A loja respondeu ' + r.status + '. Tente de novo.'), { status: r.status });
   return j;
@@ -118,10 +118,11 @@ LJ_TELAS.loja = () => {
     compras.map((o) => ljEl('div', { classe: 'barra-consulta' }, ljEl('h4', {}, ljNome(o.cid) + ', ' + ljReais(o.valor)), ljP(o.nome + ', ' + ljCred(o.creditos) + '. Avisou em ' + ljQuando(o.avisou || o.criado) + '. Confira no banco antes.'),
       ljBotao('Recebi ' + ljReais(o.valor) + ' de ' + ljNome(o.cid), () => ljFazer({ acao: 'aprovar', id: o.id }), 'principal'), ljBotao('Não recebi de ' + ljNome(o.cid), () => ljFazer({ acao: 'negar', id: o.id })))),
     pmAviso(),
+    flAviso(),
     lrAviso(),
     dep.length && ljEl('h3', {}, 'Depoimentos novos'),
     dep.map((x) => ljDepoimento(x)),
-    !compras.length && !ped.length && !dep.length && !lrEsperam().length && !pmMudancas().length && ljP('Nada esperando você.')
+    !compras.length && !ped.length && !dep.length && !lrEsperam().length && !pmMudancas().length && !flSugeridos().length && ljP('Nada esperando você.')
   ]);
   const f = d.resumo; $('lj-resumo').textContent = 'Neste mês entraram ' + ljReais(f.valorMes) + ', em ' + csPlural(f.vendasMes, 'venda', 'vendas') + '. ' + csPlural(f.entregues, 'pedido respondido', 'pedidos respondidos') + '. Ainda por entregar: ' + ljCred(f.livres + f.reservados) + '.';
   $('lj-claude').hidden = !lcVai('loja_ajustes');
@@ -476,12 +477,13 @@ const LJ_CAMPOS = {
 };
 LJ_TELAS['loja-precos'] = () => {
   const c = lj.dados.config, sec = (lista, titulo, novo, dito) => [ljEl('h3', {}, titulo), c[lista].length ? ljLista(c[lista].map((x) => ljBotao(dito(x) + (x.ativo ? '' : ', desligado'), () => ljAbrirItem(lista, x)))) : ljP('Nenhum.'), ljBotao(novo, () => ljAbrirItem(lista, null))];
-  ljPor('lv-corpo', [ljEl('h3', {}, 'Quantidade à escolha'), ljBotao(ljFalarAvulso(c.avulso), () => ir('loja-avulso')), sec('pacotes', 'Pacotes de créditos', 'Novo pacote', (x) => x.nome + ': ' + ljCred(x.creditos) + ' por ' + ljReais(x.valor)), sec('servicos', 'Serviços', 'Novo serviço', (x) => x.nome + ': ' + ljCusto(x.preco) + (x.volta ? ', devolve ' + x.volta : '')),
+  ljPor('lv-corpo', [ljEl('h3', {}, 'Quantidade à escolha'), ljBotao(ljFalarAvulso(c.avulso), () => ir('loja-avulso')), sec('pacotes', 'Pacotes de créditos', 'Novo pacote', (x) => x.nome + ': ' + ljCred(x.creditos) + ' por ' + ljReais(x.valor)), sec('servicos', 'Serviços', 'Novo serviço', (x) => x.nome + ': ' + ljCusto(x.preco) + (x.volta ? ', devolve ' + x.volta : '') + (x.img ? ', com flyer' : '') + (flSugestao(x.id) ? ', flyer sugerido pela Muse' : '')),
     sec('cupons', 'Cupons', 'Novo cupom', (x) => x.id + ': ' + (x.tipo === 'desconto' ? x.valor + ' por cento de desconto' : 'mais ' + ljCred(x.valor)) + ', ' + ((lj.dados.usos || {})[x.id] || 0) + ' de ' + x.limite + ' usos')].flat());
 };
 function ljAbrirItem(lista, x) { lj.item = { lista, x }; ir('loja-item'); }
 const ljDataIso = (t) => { const m = t.trim().match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/); if (!t.trim()) return ''; if (!m) throw new Error('Escreva a data com dia, mês e ano, por exemplo 25/03/2027.'); return m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0'); };
 LJ_TELAS['loja-item'] = () => {
+  if (lj.item) flSugerir();
   if (!lj.item || $('li-corpo').dataset.de === JSON.stringify(lj.item)) return; // não apaga o que está sendo escrito
   $('li-corpo').dataset.de = JSON.stringify(lj.item);
   const { lista, x } = lj.item, [, nome, campos] = LJ_CAMPOS[lista], de = x || { ativo: true, tipo: lista === 'servicos' ? 'jogo' : 'desconto', oraculo: 'cartas', pos: lj.dados.config.faq.length + 1 };
@@ -496,7 +498,7 @@ LJ_TELAS['loja-item'] = () => {
   }));
   const ajeitar = () => campos.forEach(([k, , tipo, f]) => { if (tipo === 'numero' && f) $('li-' + k + '-cx').hidden = !f($('li-tipo').value); });
   if ($('li-tipo')) { $('li-tipo').onchange = ajeitar; ajeitar(); }
-  $('li-apagar').hidden = !x;
+  $('li-apagar').hidden = !x; flAbrir();
 };
 ljTravar('li-guardar', async () => {
   const { lista, x } = lj.item, [acao, , campos] = LJ_CAMPOS[lista], o = x ? { id: x.id } : { id: { pacotes: 'p', servicos: 's', faq: 'f' }[lista] + seloSorte(4) };
@@ -509,7 +511,8 @@ ljTravar('li-guardar', async () => {
   }
   if (!x && lista === 'cupons' && lj.dados.config.cupons.some((y) => y.id === o.id)) throw new Error('Já existe um cupom com esse código.');
   if (lista === 'faq') { const { pos, ...f } = o, l = lj.dados.config.faq.filter((y) => y.id !== f.id); l.splice(Math.max(0, pos - 1), 0, f); return ljGuardarFaq(l, 'Pergunta guardada. A página já mudou.'); }
-  const r = await ljAgir({ acao, [acao]: o }); await ljAtualizar(); lj.item = null; voltar(); falar(r.texto);
+  const fl = lista === 'servicos' ? flJuntar(o) : {};
+  const r = await ljAgir(Object.assign({ acao, [acao]: o }, fl)); await ljAtualizar(); lj.item = null; voltar(); falar(r.texto);
 });
 ljTravar('li-apagar', async () => {
   const { lista, x } = lj.item, [acao, nome] = LJ_CAMPOS[lista];

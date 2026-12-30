@@ -57,6 +57,11 @@ function icone(s) {
   const n = 'http://www.w3.org/2000/svg', v = document.createElementNS(n, 'svg'), p = document.createElementNS(n, 'path');
   Object.entries({ class: 'icone', viewBox: '0 0 24 24', 'aria-hidden': 'true', focusable: 'false' }).forEach(([k, x]) => v.setAttribute(k, x)); p.setAttribute('d', (LJ_ICONES[ljIcone(s)] || LJ_ICONES.estrela)[1]); v.append(p); return v;
 }
+/** O flyer do serviço, com o texto alternativo de quem atende. Se não abrir, some. */
+function flyer(s) {
+  if (!s.img) return null;
+  const i = el('img', { classe: 'flyer', alt: s.img.alt, src: '/api/imagem/' + s.img.v }); i.addEventListener('error', () => i.remove()); return i;
+}
 /** Cores, foto, capa e boas-vindas. */
 function vestir(l) {
   const r = document.documentElement, p = ljPaletaDe(l.tema, l.cores); r.dataset.tema = l.tema;
