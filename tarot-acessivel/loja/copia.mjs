@@ -6,7 +6,7 @@
 //   PUT  copia/parte/<chave>     os bytes
 //   POST copia/terminar          { total }: confere, conta os arquivos e abre a loja
 //   POST copia/desistir          tira o que entrou
-// Não vão: o token do bot, a chave do app, as permissões do Claude e da Muse, os rascunhos dela, códigos, freios e recados na fila.
+// Não vão: o token do bot, a chave do app, as permissões do Claude e da Muse, os rascunhos e os flyers sugeridos dela, códigos, freios e recados na fila.
 // Quem fecha e abre o arquivo é o app (web/loja-copia.js).
 import { cofreB64, cofreDeB64, seloSorte, seloPubServe } from './dados-gerados.mjs';
 import { Problema } from './contas.mjs';
@@ -48,7 +48,7 @@ async function pagina(loja, de) {
   return { marca: loja.vida + '-' + loja.mexeu, itens, proximo: i < PREFIXOS.length ? i + '|' + ult : '' };
 }
 async function tirarTudo(loja) {
-  for (const pre of PREFIXOS.concat('f')) for (;;) { const l = [...(await loja.st.list({ prefix: pre + ':', limit: 16 })).keys()]; if (!l.length) break; await loja.st.delete(l); }
+  for (const pre of PREFIXOS.concat('f', 'fl', 'fb')) for (;;) { const l = [...(await loja.st.list({ prefix: pre + ':', limit: 16 })).keys()]; if (!l.length) break; await loja.st.delete(l); }
   await loja.st.delete(SOLTAS.concat('cota'));
 }
 async function comecar(loja, corpo) {

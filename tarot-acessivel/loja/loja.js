@@ -4,14 +4,14 @@
 //   GET  /  /c  /loja.js  /cliente.js  /estilo.css    as páginas (paginas/)
 //   GET  /api/loja                    pacotes, serviços e textos. Nunca a chave Pix nem nada de cliente
 //   POST /api/dados                   o cadastro corrigido por quem é cliente: nome, contato e nascimento (os dois últimos, fechados)
-//   GET  /api/imagem/<código>         a foto e a capa da loja, que quem atende mandou
+//   GET  /api/imagem/<código>         a foto e a capa da loja e os flyers dos serviços, que quem atende mandou
 //   GET  /previa  /previa-loja  /api/previa    a prévia da aparência, só com o código que o app pede (1 hora)
 //   POST /api/cadastro                cria a página de um cliente
 //   POST /telegram                    o Telegram avisa aqui; só entra com o segredo combinado
 // Rotas do cliente (Authorization: Bearer <prova que sai do segredo do link>): /api/eu, /api/compra/<id>, /api/pedido/<id>, /api/arquivo/<pedido>/<item>, /api/relato/<id> (relatos.mjs), /api/telegram
 // Rotas de quem atende (Authorization: Bearer <chave do app>): /api/dono/...
 // Rotas da ponte com a Muse (Bearer <chave da ponte>): /api/ponte e as rotas de cada permissão: gestao (números somados), relatos (problemas relatados), apresentacao, pedidos, rascunhos e publicar. ponte.mjs, relatos.mjs, ponte-loja.mjs, PONTE.md.
-// Rotas da caixa da Muse, chamadas pelo conector (Bearer <permissão que o app cria>): /api/caixa/gestao/resumo, /api/caixa/relatos/novos e /api/caixa/relatos/triar. ponte.mjs.
+// Rotas da caixa da Muse, chamadas pelo conector (Bearer <permissão que o app cria>): /api/caixa/gestao/resumo, /api/caixa/relatos/novos e /api/caixa/relatos/triar, o áudio de uma resposta e o flyer sugerido para um serviço (flyer.mjs). ponte.mjs.
 // Rota do conector (Bearer <credencial do Claude ou da Muse>): GET e POST /api/claude/pedido/<6 primeiros do código>. Só publica resposta em pedido sem resposta (doClaude).
 //
 // Regras:
@@ -32,6 +32,7 @@ import { atenderPonte, verPonte, mudarPonte, largarPonte, atenderCaixa, mudarCai
 import { atenderCopia, vigiar, EM_RESTAURO, LIMITE_ITENS, LIMITE_PARTE } from './copia.mjs';
 import { contarUso, guardarUso, verUso, porToken, falaDoUso, avisarUso, proximaConferida } from './uso.mjs';
 import { audioCerto, itemDoAudio, largarAudio, esperaAudio } from './audio.mjs';
+import { tipoDaImagem, flyersPainel, flyerBytes, tirarFlyer, largarFlyers } from './flyer.mjs';
 
 const MAX_CLIENTES = 2000, MAX_COMPRAS = 3, MAX_PEDIDOS = 10, MAX_ITENS = 30, MAX_AVISOS = 3, COTA = 800 * 1048576, PARTE = 1000000;
 const TIPOS_ARQUIVO = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8' };
@@ -45,7 +46,6 @@ const resumo = async (t) => seloHex(await seloResumo(t));
 const idServe = (i) => /^[a-f0-9]{12}$/.test(i || '');
 const provaServe = (a) => /^[a-f0-9]{64}$/.test(a || '');
 /** Pelo começo do arquivo, não pelo que dizem dele. */
-const tipoDaImagem = (b) => { const c = (i, t) => [...t].every((x, k) => b[i + k] === x.charCodeAt(0)); return b.length < 24 ? '' : b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff ? 'image/jpeg' : b[0] === 0x89 && c(1, 'PNG') ? 'image/png' : c(0, 'RIFF') && c(8, 'WEBP') ? 'image/webp' : ''; };
 /** Compara sem revelar, pelo tempo, onde parou de bater. */
 function igual(a, b) { if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false; let d = 0; for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i); return d === 0; }
 
@@ -195,13 +195,14 @@ export class Loja {
       brinde: c.boasVindas.tipo === 'nada' ? undefined : c.boasVindas, indicacao: c.indicacao.ativa ? c.indicacao : undefined, temCupom: c.cupons.some((x) => x.ativo),
       faq: c.faq.filter((x) => x.ativo).map(({ id, p, r }) => ({ id, p, r })), avulso: c.avulso.ativo ? c.avulso : undefined,
       pacotes: c.pacotes.filter((x) => x.ativo).map(({ id, nome, creditos: n, valor }) => ({ id, nome, creditos: n, valor })),
-      servicos: c.servicos.filter((x) => x.ativo).map(({ id, nome, desc, tipo, preco, volta, icone, oraculo }) => ({ id, nome, desc, tipo, preco, volta, icone, oraculo })) });
+      servicos: c.servicos.filter((x) => x.ativo).map(({ id, nome, desc, tipo, preco, volta, icone, oraculo, img }) => ({ id, nome, desc, tipo, preco, volta, icone, oraculo, img })) });
   }
-  // ---------------------------------------------------------------- foto e capa
+  // ---------------------------------------------------------------- foto, capa e flyers dos serviços
   /** O app já manda reduzida e sem os dados da câmera. Aqui se confere o tamanho e se é mesmo imagem. */
   async guardarImagem(bytes) {
     if (!tipoDaImagem(bytes)) throw new Problema('A imagem precisa ser JPEG, PNG ou WebP.', 415);
-    if ((await this.st.list({ prefix: 'imq:' })).size >= 30) await this.limparImagens(0);
+    const usa = await this.imagensEmUso(); // o limite é das que ninguém usa: as da loja e os flyers em uso não contam
+    if ([...(await this.st.list({ prefix: 'imq:' })).keys()].filter((k) => !usa.has(k.slice(4))).length >= 30) await this.limparImagens(0);
     const v = seloSorte(6); await this.st.put({ ['img:' + v]: bytes, ['imq:' + v]: this.agora() });
     return { v };
   }
@@ -210,10 +211,11 @@ export class Loja {
     const b = idServe(v) && await this.st.get('img:' + v); if (!b) throw new Problema('Não há nada aqui.', 404);
     const u = new Uint8Array(b); return new Response(u, { headers: { 'Content-Type': tipoDaImagem(u), 'Cache-Control': 'public, max-age=86400', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'" } });
   }
+  async imagensEmUso() { const c = await this.cfg(); return new Set([c.imagens.logo, c.imagens.capa, ...c.servicos.map((s) => s.img)].filter(Boolean).map((x) => x.v)); }
   /** Tira a imagem que nenhum ajuste usa. A recém-mandada espera um dia, porque a pessoa pode estar na prévia. */
   async limparImagens(espera) {
-    const i = (await this.cfg()).imagens, usa = [i.logo, i.capa].filter(Boolean).map((x) => x.v), fora = [];
-    (await this.st.list({ prefix: 'imq:' })).forEach((q, k) => { const v = k.slice(4); if (!usa.includes(v) && q + espera <= this.agora()) fora.push('imq:' + v, 'img:' + v); });
+    const usa = await this.imagensEmUso(), fora = [];
+    (await this.st.list({ prefix: 'imq:' })).forEach((q, k) => { const v = k.slice(4); if (!usa.has(v) && q + espera <= this.agora()) fora.push('imq:' + v, 'img:' + v); });
     await this.apagar(fora);
   }
   async exigirAberta() {
@@ -539,6 +541,7 @@ export class Loja {
       if (!i) throw new Problema('Este áudio não está mais aqui.', 404);
       return new Response(await this.juntarPartes(v, i), { headers: { 'Content-Type': 'application/octet-stream', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } });
     }
+    if (partes[0] === 'flyer' && m === 'GET') { const b = await flyerBytes(this, partes[1], partes[2]); return new Response(b, { headers: { 'Content-Type': 'application/octet-stream', 'Cache-Control': 'no-store', 'X-Content-Type-Options': 'nosniff' } }); } // /api/dono/flyer/<serviço>/<código>: o que a Muse sugeriu, para quem atende ver antes
     if (partes[0] === 'imagem' && m === 'POST') { this.frear('imagem', 30, 600000); const b = await ler(req, LJ_MAX.imagem); return this.so(async () => json(await this.guardarImagem(b))); }
     if (partes[0] === 'audio' && m === 'GET') {
       const v = await this.achar('p', partes[1]);
@@ -605,8 +608,8 @@ export class Loja {
   }
   /** Os ajustes com as mudanças, conferidos e ainda não guardados. */
   async conferir(m) {
-    const c = ajustesCertos(catalogoEmDia(await this.st.get('cfg')), m);
-    if (m.imagens) for (const i of [c.imagens.logo, c.imagens.capa]) if (i && !(await this.st.get('imq:' + i.v))) throw new Problema('Uma imagem não está mais no servidor. Escolha de novo.', 409);
+    const antes = catalogoEmDia(await this.st.get('cfg')), c = ajustesCertos(antes, m), tinha = new Set(((antes || {}).servicos || []).map((s) => s.img && s.img.v)); // flyer que já estava não trava a mudança de outro serviço
+    for (const i of (m.imagens ? [c.imagens.logo, c.imagens.capa] : []).concat(m.servicos ? c.servicos.map((s) => s.img).filter((x) => x && !tinha.has(x.v)) : [])) if (i && !(await this.st.get('imq:' + i.v))) throw new Problema('Uma imagem não está mais no servidor. Escolha de novo.', 409);
     return c;
   }
   async ajustar(m) { const c = await this.conferir(m); await this.st.put('cfg', c); return c; }
@@ -622,7 +625,7 @@ export class Loja {
       clientes: (await this.lista('c:')).map((c) => ({ id: c.id, nome: c.nome, criado: c.criado, pub: c.pub, paraDono: c.paraDono, minha: c.dono === d.pub, aceite: !!c.aceite, privacidade: c.aceite ? c.aceite.versao : 0, bloqueado: !!c.bloqueado, telegram: !!c.tg, link: !!c.a, saldo: saldo(livros.get(c.id) || []) })),
       depoimentos: (await this.lista('d:')).sort((a, b) => b.quando - a.quando).slice(0, 100), usos: Object.fromEntries(await Promise.all((await this.cfg()).cupons.map(async (k) => [k.id, (await this.st.list({ prefix: 'u:' + k.id + ':' })).size]))),
       compras: aberto('o', await this.lista('o:')).map((o) => ({ id: o.id, cid: o.cid, nome: o.pacote.nome, creditos: o.pacote.creditos, valor: o.pacote.valor, estado: o.estado, criado: o.criado, avisou: o.avisou })),
-      pedidos: aberto('p', await this.lista('p:')).map((p) => this.pedidoDono(p)), resumo: await fecho(this), relatos: await relatosDoDono(this, d.pub), ponte: await pontePainel(this)
+      pedidos: aberto('p', await this.lista('p:')).map((p) => this.pedidoDono(p)), resumo: await fecho(this), relatos: await relatosDoDono(this, d.pub), ponte: await pontePainel(this), flyers: await flyersPainel(this)
     };
   }
 
@@ -788,7 +791,7 @@ export class Loja {
     if (((await this.st.get('limpo')) || 0) + DIA <= t) {
       const velho = [];
       for (const pre of ['lim:', 'cod:', 'cf:', 'vz:']) (await this.st.list({ prefix: pre })).forEach((v, k) => { if (v.ate <= t) velho.push(k); });
-      await this.apagar(velho); await this.limparImagens(DIA);
+      await this.apagar(velho); await this.limparImagens(DIA); await largarFlyers(this, true);
       for (const p of await this.lista('p:')) {
         const fora = p.itens.filter((i) => i.tipo === 'arquivo' && !i.foi && i.vence && i.vence <= t);
         for (const i of fora) { await this.tirarPartes(p, i); i.foi = true; }
@@ -942,7 +945,9 @@ const ACOES = {
   relato(a) { return mudarRelato(this, a); },
   apagarRelato(a) { return apagarRelato(this, a); },
   depoimento({ id, sim }) { return decidirDepoimento(this, id, sim); },
-  async servico({ servico: s, apagar }) { const ja = s && (await this.cfg()).servicos.find((x) => x.id === s.id); if (ja && ja.tipo === 'livro') s = Object.assign({}, s, { tipo: 'livro' }); /* o app antigo não conhece o tipo e mandaria outro */ return mudarLista.call(this, 'servicos', s, apagar, 'Serviço'); },
+  /** flyer: o código da sugestão da Muse que a pessoa usou agora. Guardado o serviço, a sugestão sai. */
+  async servico({ servico: s, apagar, flyer }) { const ja = s && (await this.cfg()).servicos.find((x) => x.id === s.id); if (ja && ja.tipo === 'livro') s = Object.assign({}, s, { tipo: 'livro' }); /* o app antigo não conhece o tipo e mandaria outro */ const r = await mudarLista.call(this, 'servicos', s, apagar, 'Serviço'); if (apagar || flyer) await tirarFlyer(this, (s || {}).id, apagar ? undefined : String(flyer)); return r; },
+  async tirarFlyer({ servico, id }) { return (await tirarFlyer(this, servico, String(id))) ? 'Descartei o flyer sugerido. A página não mudou.' : 'Já não estava lá.'; },
   // ---- clientes
   async ajuste({ cliente, creditos: quanto, motivo, ref }) {
     const c = await this.cliente(cliente), n = inteiro(quanto, -LJ_MAX.creditos, LJ_MAX.creditos, 'Créditos'), l = await this.emDia(c.id);

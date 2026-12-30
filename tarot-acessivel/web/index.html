@@ -634,6 +634,23 @@
 <section class="tela" id="tela-loja-item" hidden>
   <h2 tabindex="-1" id="li-titulo">Item</h2>
   <div id="li-corpo"></div>
+  <div id="li-flyer-cx" hidden>
+    <h3>Flyer do serviço, se quiser</h3>
+    <div id="li-flyer-sug" class="barra-consulta" hidden>
+      <h4>Flyer sugerido pela Muse</h4>
+      <p id="li-flyer-sug-diz"></p>
+      <img id="li-flyer-sug-img" class="previa" alt="" hidden>
+      <p id="li-flyer-sug-alt" class="texto-loja"></p>
+      <button id="li-flyer-usar">Usar este flyer</button>
+      <button id="li-flyer-descartar">Descartar</button>
+    </div>
+    <p class="ajuda" id="li-flyer-ajuda">Aparece inteiro na página, junto do serviço. Melhor em pé, com letras grandes.</p>
+    <p id="li-flyer-diz"></p>
+    <img id="li-flyer-img" class="previa" alt="" hidden>
+    <label for="li-flyer">Flyer: escolher a imagem</label><input type="file" id="li-flyer" accept="image/*" aria-describedby="li-flyer-ajuda">
+    <div id="li-flyer-caixa" hidden><label for="li-flyer-alt">Flyer: texto alternativo, o que o leitor de tela diz. Ponha tudo o que está escrito na imagem</label><textarea id="li-flyer-alt" rows="4" maxlength="500"></textarea>
+    <button id="li-flyer-tirar">Tirar o flyer</button></div>
+  </div>
   <button id="li-guardar" class="principal">Guardar</button>
   <button id="li-apagar" class="perigo" hidden>Apagar</button>
   <button class="voltar">Voltar</button>
@@ -3007,6 +3024,7 @@
 <script src="loja-pedido.js"></script>
 <script src="audio-loja.js"></script>
 <script src="loja-audio.js"></script>
+<script src="loja-flyer.js"></script>
 <script src="loja-claude.js"></script>
 <script src="loja-muse.js"></script>
 <script src="loja-relatos.js"></script>

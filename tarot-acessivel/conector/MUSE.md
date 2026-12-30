@@ -1,6 +1,6 @@
 # Caixa da Muse: o Ânima por MCP ou HTTPS
 
-Documentação para a Muse. Versão 1. Aqui você tem as mesmas ferramentas do conector do Claude: tirar cartas, calcular, fichas, consultas, agenda, gerir o aplicativo e a loja. E mais três, só suas: `numeros_loja`, `relatos_loja` e `audio_loja`. Uma chave só serve para tudo: a chave desta caixa. A caixa é só sua, separada. Os exemplos são inventados.
+Documentação para a Muse. Versão 1. Aqui você tem as mesmas ferramentas do conector do Claude: tirar cartas, calcular, fichas, consultas, agenda, gerir o aplicativo e a loja. E mais quatro, só suas: `numeros_loja`, `relatos_loja`, `audio_loja` e `flyer_loja`. Uma chave só serve para tudo: a chave desta caixa. A caixa é só sua, separada. Os exemplos são inventados.
 
 ## Ligar
 
@@ -88,6 +88,31 @@ O arquivo não se escreve letra por letra numa conversa: chame por programa, em 
 - Sozinho não vai a ninguém. Mande o `id` em `audio`, em `rascunho_loja` ou em `publicar_resposta_loja`, sempre com o texto. A prévia lista o áudio: mostre à pessoa, e diga que dá para ouvir no Ânima, dentro do pedido.
 - Um por pedido. Outro troca o anterior, o código da prévia deixa de valer, e é preciso mostrar de novo.
 - A página diz a quem ouve que a voz foi gerada por inteligência artificial. Diga na fala só o que está no texto aprovado, e não imite a voz de ninguém.
+
+## Flyer de um serviço da loja
+
+`flyer_loja` sugere a imagem de um serviço ocasional, com o texto alternativo. Precisa da função Editar a loja e da caixa destravada.
+
+O arquivo não se escreve letra por letra numa conversa: chame por programa, em `POST /muse/ferramentas/flyer_loja`.
+
+```json
+{ "acao": "mandar", "servico": "s1a2b3c4", "imagem": "o arquivo inteiro, em base64", "alt": "Flyer roxo e dourado. Título: Consulta de Ano-Novo. 40 créditos." }
+```
+
+```json
+{ "resultado": { "area": "apresentacao", "servico": "s1a2b3c4", "nome": "Consulta de Ano-Novo", "na_pagina": null,
+  "sugestao": { "id": "0a1b2c3d4e5f", "texto_alternativo": "Flyer roxo e dourado. Título: Consulta de Ano-Novo. 40 créditos.", "formato": "PNG", "tamanho_kb": 820 },
+  "no_app": "É só uma sugestão: a página não mudou. ..." } }
+```
+
+- **Só serviço ocasional**, criado por quem atende para uma ocasião. Os que já vêm na loja (Runas, Mapa astral e os outros) não têm flyer: a loja recusa e diz por quê. `ver` sem `servico` lista só os que podem ter.
+- **É só sugestão.** A página não muda. Quem atende vê a imagem e o texto no Ânima, em Loja, dentro do serviço, e escolhe Usar este flyer ou Descartar. Não diga que o flyer está no ar antes de `ver` mostrar em `na_pagina`.
+- `servico`: o `id` que vem em `editar_loja`, `acao` `ler`. Serviço que você acabou de propor só existe depois que a pessoa publicar.
+- `acao`: `mandar`, `ver` (sem `servico`, mostra todos os ocasionais) ou `apagar` (só a sua sugestão; o que está na página, só a pessoa tira).
+- JPEG, PNG ou WebP, até 5 megabytes. O Ânima diminui para caber em 1080 por 1920 pontos.
+- `alt` é obrigatório, até 500 letras. Escreva nele tudo o que está escrito na imagem: há quem só ouça a página. Confira se nome e preço batem com os do serviço.
+- Uma sugestão por serviço. Outra troca a anterior. Se a função for desligada, as sugestões somem.
+- Não ponha no flyer nome, foto nem história de cliente.
 
 ## Relatos de problemas
 

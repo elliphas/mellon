@@ -17,7 +17,7 @@ async function abrir() {
   $('pacotes').replaceChildren(...loja.pacotes.map((p) => el('li', { classe: 'cartao' }, el('h3', {}, p.nome), el('p', { classe: 'preco' }, reais(p.valor)), el('p', {}, creditos(p.creditos)))));
   const a = loja.avulso; if (a) $('pacotes').append(el('li', { classe: 'cartao' }, el('h3', {}, 'A quantidade que você quiser'), el('p', { classe: 'preco' }, reais(a.preco) + ' cada crédito'), el('p', {}, 'De ' + a.min + ' a ' + creditos(a.max) + '.'), a.faixas.length ? el('ul', { classe: 'lista' }, falarFaixas(a)) : null));
   $('sem-pacotes').hidden = loja.pacotes.length > 0 || !!a;
-  $('servicos').replaceChildren(...loja.servicos.map((s) => el('li', { classe: 'cartao' }, icone(s), el('h3', {}, s.nome), el('p', { classe: 'preco' }, custo(s.preco)), el('p', {}, descDe(s)))));
+  $('servicos').replaceChildren(...loja.servicos.map((s) => el('li', { classe: 'cartao' }, icone(s), el('h3', {}, s.nome), flyer(s), el('p', { classe: 'preco' }, custo(s.preco)), el('p', {}, descDe(s)))));
   mostrarFaq(loja); mostrarRegras(loja); mostrarPrivacidade($('privacidade'), loja);
   $('corpo').hidden = false;
 }

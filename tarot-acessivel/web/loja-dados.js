@@ -101,7 +101,7 @@ const LJ_PADRAO = {
   pacotes: [{ id: 'p20', nome: 'Pacote de 20', creditos: 20, valor: 2000, ativo: true }, { id: 'p100', nome: 'Pacote de 100', creditos: 100, valor: 10000, ativo: true }],
   servicos: LJ_SERVICOS, catalogo: LJ_CATALOGO
 };
-const LJ_MAX = { nome: 60, texto: 4000, pergunta: 3000, creditos: 100000, valor: 10000000, pacotes: 20, servicos: 60, arquivo: 20 * 1048576, imagem: 300 * 1024, foto: 300 * 1024, publicar: 9 * 1048576, audio: 5 * 1048576, audioDur: 600, faq: 40, faixas: 10 }; // audio e audioDur: o áudio da resposta, em bytes e segundos
+const LJ_MAX = { nome: 60, texto: 4000, pergunta: 3000, creditos: 100000, valor: 10000000, pacotes: 20, servicos: 60, arquivo: 20 * 1048576, imagem: 300 * 1024, flyer: 5 * 1048576, flyerAlt: 500, foto: 300 * 1024, publicar: 9 * 1048576, audio: 5 * 1048576, audioDur: 600, faq: 40, faixas: 10 }; // audio e audioDur: o áudio da resposta, em bytes e segundos. flyer: o que a Muse sugere, antes de o app diminuir; na loja, todo flyer cabe em imagem
 const LJ_PRIVACIDADE = 5; // sobe quando o texto de privacidade da página mudar: a página pede o aceite de novo
 // "Algo deu errado?", na página de quem é cliente. urgente: quem atende é avisado na hora pelo bot, sem o texto. fim: relato encerrado
 const LJ_RELATO = {
@@ -135,9 +135,9 @@ function perguntaCerta(f) {
   return { id: f.id, p, r, ativo: f.ativo !== false };
 }
 /** Imagem da loja: só o código do que já foi mandado. Sem texto alternativo não entra. */
-function imagemCerta(i, nome) {
+function imagemCerta(i, nome, max) {
   if (!i) return null;
-  const alt = texto(i.alt, 200).replace(/\s+/g, ' ');
+  const alt = texto(i.alt, max || 200).replace(/\s+/g, ' ');
   if (!/^[a-f0-9]{12}$/.test(i.v || '')) throw new Problema('A imagem não foi guardada. Escolha de novo.');
   if (!alt) throw new Problema('Escreva o texto alternativo: ' + nome + '.');
   return { v: i.v, alt };
@@ -159,6 +159,8 @@ function pacoteCerto(p) {
   if (!nome) throw new Problema('O pacote precisa de um nome.');
   return { id: p.id, nome, creditos: inteiro(p.creditos, 1, LJ_MAX.creditos, 'Créditos do pacote'), valor: inteiro(p.valor, 1, LJ_MAX.valor, 'Valor do pacote em centavos'), ativo: p.ativo !== false };
 }
+/** Serviço que já vem na loja. Flyer é só para os que quem atende cria, para uma ocasião. */
+const deFabrica = (id) => LJ_SERVICOS.some((s) => s.id === id);
 function servicoCerto(s) {
   if (!s || !idServe(s.id)) throw new Problema('Serviço sem código.');
   if (!Object.prototype.hasOwnProperty.call(LJ_TIPOS, s.tipo)) throw new Problema('Tipo de serviço desconhecido.');
@@ -167,6 +169,8 @@ function servicoCerto(s) {
   if (!nome) throw new Problema('O serviço precisa de um nome.');
   const c = { id: s.id, nome, desc: texto(s.desc, 300), tipo: s.tipo, preco: inteiro(s.preco, 0, LJ_MAX.creditos, 'Preço em créditos'), ativo: s.ativo !== false, oraculo: /^[a-z]{0,20}$/.test(s.oraculo || '') ? s.oraculo || '' : '' };
   if (s.icone) { if (!tem(LJ_ICONES, s.icone)) throw new Problema('Ícone desconhecido.'); c.icone = s.icone; }
+  if (s.img && deFabrica(s.id)) throw new Problema('O flyer é só para serviço criado por você, para uma ocasião. ' + nome + ' já vem na loja.');
+  if (s.img) c.img = imagemCerta(s.img, 'flyer de ' + nome, LJ_MAX.flyerAlt);
   if (s.tipo === 'livro') { c.volta = inteiro(s.volta || 0, 0, LJ_MAX.creditos, 'Créditos que voltam'); if (c.volta > c.preco) throw new Problema('O livro devolve ' + c.volta + ' créditos, mais do que o preço. Mude primeiro quanto volta.'); }
   return c;
 }
@@ -229,7 +233,7 @@ const creditos = (n) => n + (Math.abs(n) === 1 ? ' crédito' : ' créditos');
 
 // ---------------------------------------------------------------- mudar pelo Claude
 // Cada mudança tem um caminho: 'tema', 'servicos/<id>' (o item inteiro; nulo apaga), 'servicos/<id>/preco', 'avulso/min', 'ordem' (das perguntas).
-// O que não está nestas listas não se lê nem se muda por lá: chave Pix, imagens, boas-vindas em créditos, indicação e tudo de cliente.
+// O que não está nestas listas não se lê nem se muda por lá: chave Pix, imagens (nem o flyer do serviço, que fica como está), boas-vindas em créditos, indicação e tudo de cliente.
 const ITENS = {
   servicos: ['serviço', { nome: 'nome', desc: 'descrição', tipo: 'o que a página pede', preco: 'preço', volta: 'créditos que voltam na compra', oraculo: 'oráculo do Ânima', icone: 'ícone', ativo: 'aparece na loja' }],
   pacotes: ['pacote', { nome: 'nome', creditos: 'créditos', valor: 'valor', ativo: 'à venda' }],
@@ -240,7 +244,8 @@ const AVULSO = { ativo: 'ligada', min: 'mínimo', max: 'máximo', preco: 'preço
 const SOLTOS = { nome: 'nome da loja', saudacao: 'boas-vindas', apresentacao: 'apresentação', regras: 'regras', reembolso: 'devolução do dinheiro', prazo: 'prazo de resposta', lembrete: 'lembrete antes do prazo', validade: 'validade dos créditos', guardar: 'tempo dos arquivos na página', limiteDia: 'pedidos por dia', tema: 'tema', cores: 'cores', pausada: 'em pausa', volta: 'volta em', avisoPausa: 'recado da pausa' };
 const CHAVES = Object.keys(SOLTOS).concat(Object.keys(ITENS), 'avulso');
 /** Os ajustes que o Claude pode ver. */
-const paraClaude = (c) => Object.fromEntries(CHAVES.map((k) => [k, c[k]]));
+const semImg = (s) => { if (!s || !s.img) return s; const { img, ...r } = s; return r; };
+const paraClaude = (c) => Object.fromEntries(CHAVES.map((k) => [k, k === 'servicos' && c[k] ? c[k].map(semImg) : c[k]]));
 function podeMudar(caminho) {
   const [a, id, k, mais] = String(caminho).split('/');
   if (mais !== undefined || !(id === undefined ? caminho === 'ordem' || tem(SOLTOS, a) : a === 'avulso' ? tem(AVULSO, id) && k === undefined : tem(ITENS, a) && /^[A-Za-z0-9]{1,24}$/.test(id) && (k === undefined || tem(ITENS[a][1], k)))) throw new Problema('Isso não se muda por aqui: ' + caminho + '.');
@@ -249,7 +254,7 @@ function ler(c, caminho) {
   const [a, id, k] = caminho.split('/');
   if (caminho === 'ordem') return c.faq.map((x) => x.id);
   if (id === undefined || a === 'avulso') return id === undefined ? c[a] : c.avulso[id];
-  const x = c[a].find((y) => y.id === id); return k === undefined ? x : x && x[k];
+  const x = c[a].find((y) => y.id === id); return k === undefined ? semImg(x) : x && x[k];
 }
 /** Muda a cópia c, sem conferir o valor: quem confere é fechar. */
 function por(c, caminho, v) {
@@ -260,6 +265,7 @@ function por(c, caminho, v) {
   if (a === 'avulso') { c.avulso = Object.assign({}, c.avulso, { [id]: v }); return; }
   const i = c[a].findIndex((y) => y.id === id); c[a] = c[a].slice();
   if (k !== undefined) { if (i < 0) throw new Problema('Não há mais ' + ITENS[a][0] + ' ' + id + ' na loja.'); c[a][i] = Object.assign({}, c[a][i], { [k]: v }); return; }
+  if (v && a === 'servicos') { v = Object.assign({}, v); delete v.img; if (i >= 0 && c[a][i].img) v.img = c[a][i].img; } // o flyer só muda na tela do serviço
   if (!v) { if (i >= 0) c[a].splice(i, 1); } else if (i >= 0) c[a][i] = Object.assign({}, v, { id }); else c[a].push(Object.assign({}, v, { id }));
 }
 /** Texto que a conferência cortaria: melhor recusar do que guardar pela metade. */
@@ -311,5 +317,5 @@ function falarValor(c, caminho, v) {
   if (a === 'limiteDia') return v ? String(v) : 'sem limite';
   return String(v);
 }
-return { Problema, texto, inteiro, pacoteCerto, servicoCerto, cupomCerto, perguntaCerta, catalogoEmDia, ajustesCertos, reais, creditos, paraClaude, podeMudar, ler, por, fechar, falarCaminho, falarValor, CHAVES };
+return { Problema, texto, inteiro, pacoteCerto, deFabrica, servicoCerto, cupomCerto, perguntaCerta, catalogoEmDia, ajustesCertos, reais, creditos, paraClaude, podeMudar, ler, por, fechar, falarCaminho, falarValor, CHAVES };
 })();

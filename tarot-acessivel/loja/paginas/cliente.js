@@ -202,10 +202,12 @@ function desenharServicos() {
   if (sobre) { const p = eu.pedidos.find((x) => x.id === sobre.pedido); if (!p || !extrasDe(p).some((s) => s.id === sobre.servico)) sobre = null; }
   desenharForm();
 }
+let flyerNoForm = '';
 function desenharForm() {
   const s = servico(), t = s ? LJ_TIPOS[s.tipo] : { campos: [] };
   $('pedir').hidden = !s; if (!s) return;
   $('f-desc').textContent = s.desc; $('f-icone').replaceChildren(icone(s));
+  const im = s.img ? s.img.v + s.img.alt : ''; if (flyerNoForm !== im) { flyerNoForm = im; $('f-flyer').replaceChildren(...[flyer(s)].filter(Boolean)); } // só troca quando muda, para a imagem não piscar
   const p = sobre && eu.pedidos.find((x) => x.id === sobre.pedido);
   $('f-servico-caixa').hidden = !!p; $('f-para-caixa').hidden = !p; $('f-para').textContent = p ? s.nome + ', sobre a resposta de ' + p.servico.nome + ', ' + dia(p.publicado) + '.' : '';
   ['pergunta', 'detalhes', 'nascimento', 'outra'].forEach((c) => { $('f-' + c + '-caixa').hidden = !t.campos.includes(c); });
