@@ -11,7 +11,7 @@
 // Rotas do cliente (Authorization: Bearer <prova que sai do segredo do link>): /api/eu, /api/compra/<id>, /api/pedido/<id>, /api/arquivo/<pedido>/<item>, /api/relato/<id> (relatos.mjs), /api/telegram
 // Rotas de quem atende (Authorization: Bearer <chave do app>): /api/dono/...
 // Rotas da ponte com a Muse (Bearer <chave da ponte>): /api/ponte e as rotas de cada permissão: gestao (números somados), relatos (problemas relatados), apresentacao, pedidos, rascunhos e publicar. ponte.mjs, relatos.mjs, ponte-loja.mjs, PONTE.md.
-// Rotas da caixa da Muse, chamadas pelo conector (Bearer <permissão que o app cria>): /api/caixa/gestao/resumo, /api/caixa/relatos/novos e /api/caixa/relatos/triar, o áudio de uma resposta e o flyer sugerido para um serviço (flyer.mjs). ponte.mjs.
+// Rotas da caixa da Muse, chamadas pelo conector (Bearer <permissão que o app cria>): /api/caixa/gestao/resumo, /api/caixa/relatos/novos e /api/caixa/relatos/triar, o áudio de uma resposta e o flyer de um serviço, sugerido ou publicado em duas etapas (flyer.mjs). ponte.mjs.
 // Rota do conector (Bearer <credencial do Claude ou da Muse>): GET e POST /api/claude/pedido/<6 primeiros do código>. Só publica resposta em pedido sem resposta (doClaude).
 //
 // Regras:
@@ -32,7 +32,7 @@ import { atenderPonte, verPonte, mudarPonte, largarPonte, atenderCaixa, mudarCai
 import { atenderCopia, vigiar, EM_RESTAURO, LIMITE_ITENS, LIMITE_PARTE } from './copia.mjs';
 import { contarUso, guardarUso, verUso, porToken, falaDoUso, avisarUso, proximaConferida } from './uso.mjs';
 import { audioCerto, itemDoAudio, largarAudio, esperaAudio } from './audio.mjs';
-import { tipoDaImagem, flyersPainel, flyerBytes, tirarFlyer, largarFlyers } from './flyer.mjs';
+import { PEDACO, tipoDaImagem, flyersPainel, flyerBytes, tirarFlyer, largarFlyers } from './flyer.mjs';
 
 const MAX_CLIENTES = 2000, MAX_COMPRAS = 3, MAX_PEDIDOS = 10, MAX_ITENS = 30, MAX_AVISOS = 3, COTA = 800 * 1048576, PARTE = 1000000;
 const TIPOS_ARQUIVO = { html: 'text/html; charset=utf-8', js: 'text/javascript; charset=utf-8', css: 'text/css; charset=utf-8' };
@@ -198,24 +198,26 @@ export class Loja {
       servicos: c.servicos.filter((x) => x.ativo).map(({ id, nome, desc, tipo, preco, volta, icone, oraculo, img }) => ({ id, nome, desc, tipo, preco, volta, icone, oraculo, img })) });
   }
   // ---------------------------------------------------------------- foto, capa e flyers dos serviços
-  /** O app já manda reduzida e sem os dados da câmera. Aqui se confere o tamanho e se é mesmo imagem. */
+  /** O app já manda reduzida e sem os dados da câmera. Aqui se confere se é mesmo imagem.
+   *  O flyer que a Muse publica vem como ela mandou, até LJ_MAX.flyer: o que passa de um pedaço continua em imp:<código>:<n>, porque um valor só vai até 2 MB. */
   async guardarImagem(bytes) {
     if (!tipoDaImagem(bytes)) throw new Problema('A imagem precisa ser JPEG, PNG ou WebP.', 415);
     const usa = await this.imagensEmUso(); // o limite é das que ninguém usa: as da loja e os flyers em uso não contam
     if ([...(await this.st.list({ prefix: 'imq:' })).keys()].filter((k) => !usa.has(k.slice(4))).length >= 30) await this.limparImagens(0);
-    const v = seloSorte(6); await this.st.put({ ['img:' + v]: bytes, ['imq:' + v]: this.agora() });
+    const v = seloSorte(6); const partes = pedacosDe(v); await this.st.put(Object.fromEntries([['img:' + v, bytes.slice(0, PEDACO)], ['imq:' + v, this.agora()], ...partes.map((k, i) => [k, bytes.slice((i + 1) * PEDACO, (i + 2) * PEDACO)]).filter((x) => x[1].length)]));
     return { v };
   }
   async imagem(req, v) {
     this.frear('im:' + this.ip(req), 300, 60000);
     const b = idServe(v) && await this.st.get('img:' + v); if (!b) throw new Problema('Não há nada aqui.', 404);
-    const u = new Uint8Array(b); return new Response(u, { headers: { 'Content-Type': tipoDaImagem(u), 'Cache-Control': 'public, max-age=86400', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'" } });
+    let u = new Uint8Array(b); if (u.length === PEDACO) { const l = [u, ...[...(await this.st.list({ prefix: 'imp:' + v + ':' })).values()].map((x) => new Uint8Array(x))]; u = new Uint8Array(l.reduce((n, x) => n + x.length, 0)); let n = 0; for (const x of l) { u.set(x, n); n += x.length; } }
+    return new Response(u, { headers: { 'Content-Type': tipoDaImagem(u), 'Cache-Control': 'public, max-age=86400', 'X-Content-Type-Options': 'nosniff', 'Content-Security-Policy': "default-src 'none'" } });
   }
   async imagensEmUso() { const c = await this.cfg(); return new Set([c.imagens.logo, c.imagens.capa, ...c.servicos.map((s) => s.img)].filter(Boolean).map((x) => x.v)); }
   /** Tira a imagem que nenhum ajuste usa. A recém-mandada espera um dia, porque a pessoa pode estar na prévia. */
   async limparImagens(espera) {
     const usa = await this.imagensEmUso(), fora = [];
-    (await this.st.list({ prefix: 'imq:' })).forEach((q, k) => { const v = k.slice(4); if (!usa.has(v) && q + espera <= this.agora()) fora.push('imq:' + v, 'img:' + v); });
+    (await this.st.list({ prefix: 'imq:' })).forEach((q, k) => { const v = k.slice(4); if (!usa.has(v) && q + espera <= this.agora()) fora.push('imq:' + v, 'img:' + v, ...pedacosDe(v)); });
     await this.apagar(fora);
   }
   async exigirAberta() {
@@ -811,6 +813,8 @@ export class Loja {
 
 export const ESTADOS = { aguardando: 'esperando o pagamento', avisou: 'esperando a sua conferência', pago: 'paga', negado: 'não confirmada', cancelado: 'cancelado', novo: 'novo', aceito: 'aceito', recusado: 'recusado', publicado: 'publicado', devolvido: 'devolvida', desfeito: 'desfeito' };
 
+/** Os pedaços de uma imagem além do primeiro, no máximo que ela pode ter. */
+const pedacosDe = (v) => Array.from({ length: Math.ceil(LJ_MAX.flyer / PEDACO) - 1 }, (_, n) => 'imp:' + v + ':' + (n + 1));
 async function mudarLista(qual, x, apagar, nome) {
   const l = (await this.cfg())[qual].slice(), i = l.findIndex((y) => y.id === (x || {}).id);
   if (apagar) { if (i < 0) return nome + ' já não existe.'; const [v] = l.splice(i, 1); await this.ajustar({ [qual]: l }); return nome + ' ' + (v.nome || v.id) + ' apagado.'; }

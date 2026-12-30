@@ -144,12 +144,12 @@ export async function largarPonte(loja) {
 }
 
 // ---------------------------------------------------------------- a caixa da Muse no conector
-// O mesmo que a ponte dá em gestao e relatos, só o áudio de rascunhos, e de apresentacao só o flyer sugerido, que a ponte não tem, para a Muse usar uma chave só, a da caixa dela (conector/muse.mjs).
+// O mesmo que a ponte dá em gestao e relatos, só o áudio de rascunhos, e de apresentacao só o flyer (sugerir e, com o sim da pessoa, publicar), que a ponte não tem, para a Muse usar uma chave só, a da caixa dela (conector/muse.mjs).
 //   Quem chama é o conector, com uma permissão que o app cria e a caixa guarda cifrada com a senha dela. Aqui fica só o resumo, com nome próprio: não serve na ponte, nem para publicar, nem no lugar da chave do app.
 //   As respostas saem das mesmas funções da ponte, com o mesmo tapado. O registro de uso fica na caixa, no conector.
 //   A chave particular dos relatos é a mesma da ponte, trancada à parte com esta permissão. A página fecha uma cópia só, e a triagem de uma vale para a outra.
 //   O rascunho e a publicação da caixa não passam por aqui: ficam no conector e em doClaude (loja.js). Por aqui só entra o áudio que vai com eles. As mudanças da loja também ficam no conector; daqui, só o flyer (flyer.mjs).
-const CAIXA_AREAS = ['gestao', 'relatos', 'rascunhos', 'apresentacao'], CAIXA_NOMES = { gestao: 'ler números', relatos: 'ler relatos', rascunhos: 'mandar áudio de resposta', apresentacao: 'sugerir flyer de serviço' }, CAIXA_MINUTO = 60;
+const CAIXA_AREAS = ['gestao', 'relatos', 'rascunhos', 'apresentacao'], CAIXA_NOMES = { gestao: 'ler números', relatos: 'ler relatos', rascunhos: 'mandar áudio de resposta', apresentacao: 'sugerir e publicar flyer de serviço' }, CAIXA_MINUTO = 60;
 const CAIXA_ROTAS = { gestao: AREAS.gestao, relatos: AREAS.relatos, rascunhos: { '/api/ponte/rascunhos/audio': AREAS.rascunhos['/api/ponte/rascunhos/audio'] }, apresentacao: { '/api/ponte/apresentacao/flyer': { metodo: 'POST', caixa: flyerDaCaixa } } }; // só isto se chama pela caixa
 /** O que chega por /api/caixa. Roda dentro da fila da loja. */
 export async function atenderCaixa(loja, { caminho, metodo, chave, corpo, ip }, { resumoDe, igual }) {

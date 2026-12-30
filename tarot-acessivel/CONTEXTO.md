@@ -8,6 +8,11 @@
 - **Planos e testes:** `PLANO.md` (fases dos oráculos); testes do motor do mapa: `node tarot-acessivel/ferramentas/testar_mapa.js` e `testar_sinastria.js`.
 
 ## Estado Atual
+**Flyer da Muse publica direto depois do sim (30/12/2026), em código, não publicado:** `flyer_loja`, acao `publicar`, em duas etapas, com a sugestão guardada (também as já pendentes), na mesma função Editar a loja.
+- O código sai na loja (`publicarFlyer`, em `loja/flyer.mjs`) e deixa de valer se mudar a sugestão, o serviço ou o que está na página. A imagem vai como veio, até 5 MB, sem diminuir; o que passa de 1 MB fica em pedaços (`imp:`), que entram na cópia da loja.
+- Basta publicar loja e conector, a loja primeiro. No app só mudaram os textos da função e o Guardar do serviço, que não tira mais um flyer publicado com a tela aberta: valem na próxima versão.
+- Testes: `testar_loja_flyer.js` e `testar_conector_muse.js`. Não testado: Cloudflare, Muse de verdade, aparelho.
+- **Próximo Passo:** com ordem, publicar loja e conector.
 **Versão 1.84 mandada compilar (30/12/2026):** flyer de serviço ocasional, com loja e conector junto. Não testada em aparelho, Cloudflare nem com a Muse de verdade.
 **Flyer de serviço ocasional (30/12/2026, recado 53), em código, vai na 1.84:**
 - Só serviço criado por quem atende, sempre opcional; os que já vêm na loja não têm (`LJ_REGRAS.deFabrica`). `img: {v, alt}` no serviço, texto alternativo obrigatório, até 500 letras. Aparece na entrada da loja e no pedido. Desligado o serviço, some da página; apagado, a imagem sai na limpeza. `editar_loja` não lê nem apaga o flyer.
