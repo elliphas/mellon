@@ -8,6 +8,7 @@
 - **Planos e testes:** `PLANO.md` (fases dos oráculos); testes do motor do mapa: `node tarot-acessivel/ferramentas/testar_mapa.js` e `testar_sinastria.js`.
 
 ## Estado Atual
+**Versão 1.85 mandada compilar (31/12/2026):** consulta já feita pela caixa (`ja_feita`) e Todas as fichas autorizadas. Não testada em aparelho nem com a Muse de verdade. Texto de privacidade da loja ainda não fala das fichas (decisão pendente).
 **Consulta já feita e Todas as fichas autorizadas (30/12/2026), em código, não publicado nem compilado:**
 - Conector 1.14.0: `criar_consulta` e `criar_fila` aceitam `ja_feita` (`conferirJaFeita`, em `conector.js`), nas três caixas. Exige data, baralho e todas as cartas; recusa carta inexistente, repetida, a menos, e a mesma consulta mandada duas vezes. Nada é sorteado. Só precisa publicar o conector: o app de hoje já recebe.
 - App: `todas`, em `MU_CFG` e `GP_CFG`, desligada de fábrica, vale em todos os perfis. De fora: `fora` (desmarcadas), Nunca mandar, e cliente da loja sem o aceite da privacidade 5 (`muSemAceite`; no ChatGPT, todo cliente da loja). A caixa do Claude nunca teve marca por ficha. Vale na próxima versão, 1.85 (a lista do diagnóstico já é a 1.85).
@@ -60,7 +61,6 @@
 - Testes: `testar_loja_muse.js`, `testar_loja_ponte.js`, `testar_conector_muse.js`. Não testado: Cloudflare, Muse, aparelho, TalkBack e NVDA.
 - **Próximo Passo:** vai na 1.81. Depois, na Caixa da Muse, ligar as funções da loja que faltarem e apagar a chave antiga.
 **1.80 mandada compilar (29/12/2026):** áudio na resposta da loja (gravado, de arquivo ou da Muse). Próximo: testar o microfone e a página com TalkBack num pedido de teste.
-**Áudio na resposta da loja (29/12/2026), em código, sem compilar nem publicar:**
 - Vai junto do texto, nunca no lugar. Origens: gravado no pedido, arquivo ou Muse (`POST rascunhos/audio` na ponte, `audio_loja` na caixa). Um por resposta, 5 MB e 10 min (`LJ_MAX.audio`, `audioDur`); MP3, M4A, OGG, WAV (WebM só do app).
 - `web/audio-loja.js`: formato, duração e tocador, no app, na página e no servidor. App: `web/loja-audio.js` (exige ouvir antes). Servidor: `loja/audio.mjs` (`ma:<pedido>`; outro áudio troca o `id` e invalida o código). Voz da Muse sai sempre marcada (`ia`).
 - A caixa da Muse ganhou na loja a área `rascunhos`, só para o áudio. O conector do Claude não manda áudio: teria de escrever o arquivo letra por letra.

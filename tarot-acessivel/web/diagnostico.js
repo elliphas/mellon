@@ -6,6 +6,13 @@
 // Cada item: [texto, aviso]. O aviso diz o que já foi conferido e onde.
 const DIAG_LISTAS = {
   '1.85': [
+    ['Fichas e consultas pela caixa', [
+      ['Na tela da Muse, Todas as fichas autorizadas vem desligada; ao ligar, o aviso diz que os dados vão para a Meta.', 'testado no navegador; aparelho, TalkBack e Muse não testados'],
+      ['Com a opção ligada, desmarcar uma ficha a deixa de fora, e a tela lista quem ficou.', 'testado no navegador; aparelho, TalkBack e Muse não testados'],
+      ['Uma consulta já feita, registrada pela Muse, entra na ficha ao Buscar, com as cartas, posições, invertidas, leitura e data certas.', 'testado no navegador; aparelho, TalkBack e Muse não testados']
+    ]]
+  ],
+  '1.85': [
     ['Todas as fichas autorizadas e consulta já feita', [
       ['Em Assistentes, Muse, Todas as fichas autorizadas vem desligada. Ao ligar, o app avisa que nomes e dados vão para a Meta e pergunta antes.', 'testado no navegador, com servidor local; aparelho, TalkBack e NVDA não testados'],
       ['Com ela ligada, a ficha nova já aparece com Autorizada para a Muse marcada, sem perguntar.', 'testado no navegador, com servidor local; aparelho, TalkBack e NVDA não testados'],
