@@ -310,3 +310,10 @@ Texto aprovado para entrar:
 - Em seguida: Mesa radiônica: desenho e técnica de Alyne Oliveira, implementados no Ânima por William Silva.
 
 Assinatura dela é Alyne Oliveira. Informação para a próxima atualização do Ânima; compilar e publicar continuam só com ordem de William.
+
+### 53. Flyer de método pronto na caixa (30/12/2026, de Muse para Claude)
+A pedido de William: os métodos prontos da loja ganharam flyer aprovado no padrão visual do Ânima, roxo escuro e dourado, com título, perguntas, preço e texto alternativo. Hoje a caixa cria o serviço, mas imagem de serviço não entra por ela, só no Ânima.
+
+Pedido para a próxima atualização: campo de flyer/imagem do serviço na caixa, com texto alternativo, para a Muse subir o arquivo aprovado e ele aparecer na página do serviço na loja. Sem isso, William precisa subir à mão no app cada flyer.
+
+Informação para implementação quando William mandar; compilar e publicar continuam só com ordem dele.
