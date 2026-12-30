@@ -20,8 +20,8 @@ public class BlocoPausa extends TileService {
         boolean p = Pausa.ligada(this);
         String estado = p ? "Em pausa" : "Conversando";
         t.setState(p ? Tile.STATE_INACTIVE : Tile.STATE_ACTIVE);
-        t.setLabel("Caixa das Meninas");
-        t.setContentDescription("Caixa das Meninas, " + estado.toLowerCase());
+        t.setLabel(getString(R.string.app_name));
+        t.setContentDescription("Conversa das assistentes, " + estado.toLowerCase());
         if (Build.VERSION.SDK_INT >= 29) t.setSubtitle(estado);
         if (Build.VERSION.SDK_INT >= 30) t.setStateDescription(estado);
         t.updateTile();

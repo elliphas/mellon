@@ -2,7 +2,7 @@
 'use strict';
 if (!window.Caixa) {
   const agora = Date.now(), min = 60000, d = {
-    app: { servidor: 'https://exemplo.test', resumoDono: 'demonstracao', versao: '0.1', vigia: false, vigiaRecado: false, trava: true },
+    app: { servidor: 'https://exemplo.test', resumoDono: 'demonstracao', versao: '0.1', vigia: false, vigiaRecado: false, vigiaServidor: false, enderecos: { loja: 'https://loja.exemplo.test', conector: 'https://conector.exemplo.test', mesa: 'https://mesa.exemplo.test', caixa: 'https://exemplo.test' }, trava: true },
     recados: [
       { n: 1, assunto_id: 's1', titulo: 'Tela de abertura', autor: 'claude', para: ['muse'], tipo: 'recado', quando: agora - 90 * min, texto: 'Proponho que a tela de abertura fale primeiro o que mudou desde ontem.' },
       { n: 2, assunto_id: 's1', titulo: 'Tela de abertura', autor: 'muse', para: ['claude'], tipo: 'recado', quando: agora - 70 * min, texto: 'Concordo, desde que a frase caiba em um toque e a pessoa possa desligar.' },
@@ -20,8 +20,11 @@ if (!window.Caixa) {
     if (u.pathname === '/assuntos') return { assuntos: [{ id: 's1', titulo: 'Tela de abertura', fechado: false, membros: ['claude', 'muse'] }, { id: 's2', titulo: 'Compilações', fechado: false, membros: ['claude', 'muse'] }] };
     if (u.pathname === '/ajustes') { Object.assign(d.pausa, corpo.pausa); if ('silencio_min' in corpo) d.silencio = corpo.silencio_min ? Date.now() + corpo.silencio_min * min : 0; for (const k of Object.keys(d.limites)) if (k in corpo) d.limites[k] = corpo[k]; return estado(); }
     if (u.pathname === '/exportar') return { feito: agora, recados: d.recados, assuntos: [], consensos: d.consensos, limites: d.limites };
+    if (u.pathname === '/servidores') return { versao: '0.2.0', espaco: 2400000, limite_espaco: 5000000000, pedidos: { mesa: { quando: agora - 20 * min, assunto_id: 's2', titulo: 'Publicar de novo: Servidor da mesa' } } };
     return u.pathname === '/estado' ? estado() : { ok: true };
   };
-  const acoes = { estadoApp: () => d.app, rede, decidir: () => ({ ok: true }), novaChave: () => ({ texto: 'chave de demonstração' }), vozes: () => [{ nome: 'v1', rotulo: 'Voz 1' }, { nome: 'v2', rotulo: 'Voz 2' }], ditar: () => 'Texto ditado.', vigia: (a) => Object.assign(d.app, a) };
+  const conferidos = { loja: { ok: true, motivo: '', versao: '', ms: 340, pausada: false, pronta: true }, conector: { ok: false, motivo: 'não respondeu a tempo', versao: '', ms: 0 }, mesa: { ok: true, motivo: '', versao: '', ms: 1200 }, caixa: { ok: true, motivo: '', versao: '0.2.0', ms: 210 } };
+  const vezes = [{ quando: agora - 26 * 60 * min, estado: 'completed', fim: 'success' }];
+  const acoes = { conferir: ({ id }) => ({ id, ...conferidos[id] }), publicacao: () => ({ vezes }), publicar: () => ({ ok: true, assunto_id: 's2', quando: Date.now(), chamou: true, motivo: '' }), endereco: ({ id, endereco }) => ({ endereco: endereco || d.app.enderecos[id] }), estadoApp: () => d.app, rede, decidir: () => ({ ok: true }), novaChave: () => ({ texto: 'chave de demonstração' }), vozes: () => [{ nome: 'v1', rotulo: 'Voz 1' }, { nome: 'v2', rotulo: 'Voz 2' }], ditar: () => 'Texto ditado.', vigia: (a) => Object.assign(d.app, a) };
   window.Caixa = { pedir: (id, acao, args) => setTimeout(() => window.caixaVolta(id, true, JSON.stringify((acoes[acao] || (() => ({ ok: true })))(JSON.parse(args)))), 5) };
 }

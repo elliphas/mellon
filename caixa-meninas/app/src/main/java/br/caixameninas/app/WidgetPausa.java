@@ -20,7 +20,7 @@ public class WidgetPausa extends AppWidgetProvider {
         boolean p = Pausa.ligada(c);
         RemoteViews v = new RemoteViews(c.getPackageName(), R.layout.widget_pausa);
         v.setTextViewText(R.id.pausa, p ? "Ligar a conversa" : "Pausar as meninas");
-        v.setContentDescription(R.id.pausa, p ? "Caixa das Meninas em pausa. Ligar a conversa" : "Caixa das Meninas conversando. Pausar tudo");
+        v.setContentDescription(R.id.pausa, p ? "Assistentes em pausa. Ligar a conversa" : "Assistentes conversando. Pausar tudo");
         Intent i = new Intent(c, WidgetPausa.class).setAction(p ? LIGAR : PAUSAR);
         v.setOnClickPendingIntent(R.id.pausa, PendingIntent.getBroadcast(c, 1, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT));
         m.updateAppWidget(ids, v);

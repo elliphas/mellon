@@ -21,8 +21,11 @@ class Rede {
     static String guardarServidor(Context c, String e) throws Exception {
         String s = e.replaceAll("/+$", "");
         if (s.isEmpty()) s = SERVIDOR;
+        pref(c).edit().putString("servidor", enderecoCerto(s)).apply();
+        return s;
+    }
+    static String enderecoCerto(String s) throws Exception {
         if (!s.matches("https://[A-Za-z0-9.-]+(:[0-9]{1,5})?")) throw new Exception("O endereço tem de começar com https e ter só o nome do servidor.");
-        pref(c).edit().putString("servidor", s).apply();
         return s;
     }
 
@@ -61,7 +64,7 @@ class Rede {
         }
     }
 
-    private static String ler(InputStream in) throws Exception {
+    static String ler(InputStream in) throws Exception {
         if (in == null) return "";
         ByteArrayOutputStream o = new ByteArrayOutputStream();
         byte[] b = new byte[16384];

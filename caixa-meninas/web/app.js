@@ -1,4 +1,4 @@
-// Caixa das Meninas: a página do app. Fala com o Java por Caixa.pedir(id, ação, json) e recebe em caixaVolta(id, ok, json).
+// A página do app (o nome dele está em nome.js). Fala com o Java por Caixa.pedir(id, ação, json) e recebe em caixaVolta(id, ok, json).
 // A chave de quem é dono nunca chega aqui: é o Java que põe a chave no pedido e que pede a digital antes de aprovar ou recusar.
 'use strict';
 
@@ -62,9 +62,9 @@ matchMedia('(prefers-color-scheme: light)').addEventListener('change', aparencia
 
 // ---------------------------------------------------------------- navegação
 let atual = '', dados = {}, app = {}, est = null, ordem = 0; const pilha = [];
-const ABAS = [['inicio', 'Início', 'M4 11 12 4l8 7v9h-5v-6H9v6H4z'], ['recados', 'Recados', 'M4 5h16v11H9l-5 4z'], ['esperando', 'Esperando', 'M5 12l5 5 9-10'], ['rotinas', 'Rotinas', 'M13 3 5 14h6l-1 7 8-11h-6z'], ['mais', 'Mais', 'M5 12h.01M12 12h.01M19 12h.01']];
+const ABAS = [['inicio', 'Início', 'M4 11 12 4l8 7v9h-5v-6H9v6H4z'], ['recados', 'Recados', 'M4 5h16v11H9l-5 4z'], ['esperando', 'Esperando', 'M5 12l5 5 9-10'], ['servidores', 'Servidores', 'M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01'], ['mais', 'Mais', 'M5 12h.01M12 12h.01M19 12h.01']];
 function desenharAbas() {
-  const n = est ? est.esperando.length : 0, raiz = { assunto: 'recados', escrever: 'recados', rotina: 'rotinas' };
+  const n = est ? est.esperando.length : 0, raiz = { assunto: 'recados', escrever: 'recados', rotina: 'mais', enderecos: 'servidores', pausarloja: 'servidores' };
   $('#abas').replaceChildren(...ABAS.map(([id, nome, d]) => {
     const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', d); s.append(p);
     const aqui = atual === id || raiz[atual] === id || (id === 'mais' && MAIS.some((m) => m[0] === atual));
@@ -118,7 +118,7 @@ TELAS.inicio = async () => {
   return [el('h2', {}, 'Início'), el('p', { cls: 'cartao resumo' }, r),
     e.esperando.length && botao('Decidir agora', () => ir('esperando'), 'principal larga'),
     el('button', { type: 'button', id: 'b-pausa', cls: 'pausa' + (e.pausa.tudo ? ' principal' : ' perigo'), ao: () => pausarTudo(!e.pausa.tudo) }, e.pausa.tudo ? 'Ligar a conversa' : 'Pausar tudo'),
-    el('div', { cls: 'linha' }, novo && botao('Ouvir os novos', ouvirNovos), botao('Escrever recado', () => ir('escrever')), botao('Ouvir o resumo', () => ouvir([{ quem: 'dono', texto: r }])), botao('Atualizar', () => ir('inicio', { volta: true }))),
+    el('div', { cls: 'linha' }, novo && botao('Ouvir os novos', ouvirNovos), botao('Escrever recado', () => ir('escrever')), botao('Rotinas', () => ir('rotinas')), botao('Ouvir o resumo', () => ouvir([{ quem: 'dono', texto: r }])), botao('Atualizar', () => ir('inicio', { volta: true }))),
     ELAS.map(cartao)];
 };
 async function ouvirNovos() {
@@ -126,7 +126,7 @@ async function ouvirNovos() {
   if (l) { await ouvir(l.map(paraOuvir)); await rede('POST', '/lido', { ate: est.ultimo }).catch(() => {}); }
 }
 
-const TIPOS = { recado: '', consenso: 'consenso', decisao: 'decisão', rotina: 'rotina' };
+const TIPOS = { recado: '', consenso: 'consenso', decisao: 'decisão', rotina: 'rotina', publicar: 'pedido de publicação' };
 function cartaoRecado(r, comAssunto) {
   return el('article', { cls: 'cartao recado ' + r.autor }, el('h3', {}, deQuem(r) + (TIPOS[r.tipo] ? ', ' + TIPOS[r.tipo] : '')), el('p', { cls: 'suave' }, (comAssunto ? r.titulo + ', ' : '') + ha(r.quando)), el('p', { cls: 'corpo' }, r.texto),
     comAssunto && botao('Abrir assunto', () => ir('assunto', { id: r.assunto_id, titulo: r.titulo }), '', 'Abrir assunto ' + r.titulo + ', recado ' + r.n));
@@ -142,7 +142,7 @@ TELAS.recados = async () => {
   if (est.novos) rede('POST', '/lido', { ate: est.ultimo }).catch(() => {});
   const sel = (id, nome, ops) => [el('label', { for: 'f-' + id }, nome), el('select', { id: 'f-' + id }, ops.map(([v, t]) => el('option', { value: v, selected: filtro[id] === v }, t)))];
   const caixa = el('div', { id: 'filtros', cls: 'cartao', hidden: !dados.filtros },
-    sel('autor', 'De quem', [['', 'Qualquer pessoa'], ['claude', 'Claude'], ['muse', 'Muse'], ['dono', 'Você']]), sel('tipo', 'Tipo', [['', 'Todos'], ['recado', 'Recado'], ['consenso', 'Consenso'], ['decisao', 'Decisão'], ['rotina', 'Rotina']]), sel('dias', 'Quando', [['', 'Sempre'], ['1', 'Último dia'], ['7', 'Última semana'], ['30', 'Último mês']]),
+    sel('autor', 'De quem', [['', 'Qualquer pessoa'], ['claude', 'Claude'], ['muse', 'Muse'], ['dono', 'Você']]), sel('tipo', 'Tipo', [['', 'Todos'], ['recado', 'Recado'], ['consenso', 'Consenso'], ['decisao', 'Decisão'], ['rotina', 'Rotina'], ['publicar', 'Pedido de publicação']]), sel('dias', 'Quando', [['', 'Sempre'], ['1', 'Último dia'], ['7', 'Última semana'], ['30', 'Último mês']]),
     el('label', { for: 'f-texto' }, 'Com as palavras'), el('input', { type: 'text', id: 'f-texto', value: filtro.texto }),
     el('div', { cls: 'linha' }, botao('Filtrar', async () => { for (const k of Object.keys(filtro)) filtro[k] = $('#f-' + k).value.trim(); await refazer(); falar(plural(tela.querySelectorAll('article').length, 'recado', 'recados') + ' na tela.'); }, 'principal'), botao('Tirar filtros', async () => { filtro = { autor: '', tipo: '', dias: '', texto: '' }; await refazer(); falar('Sem filtros.'); })));
   const abre = el('button', { type: 'button', 'aria-expanded': String(!!dados.filtros), 'aria-controls': 'filtros', ao: () => { dados.filtros = caixa.hidden; caixa.hidden = !caixa.hidden; abre.setAttribute('aria-expanded', String(!caixa.hidden)); } }, tem ? 'Filtros, em uso' : 'Filtros');
@@ -215,8 +215,8 @@ TELAS.rotina = async ({ i = -1 }) => {
       l[i] && botao('Apagar rotina', async () => { if (await perguntar({ titulo: 'Apagar ' + r.nome + '?', sim: 'Apagar', perigo: true })) { l.splice(i, 1); sair('Rotina apagada.'); } }, 'perigo'))];
 };
 
-const MAIS = [['silencio', 'Silêncio e pausa'], ['limites', 'Limites e gasto'], ['assistentes', 'Assistentes e chaves'], ['vozes', 'Vozes'], ['avisos', 'Avisos no celular'], ['aparencia', 'Aparência'], ['servidor', 'Servidor'], ['historico', 'Exportar histórico'], ['ajuda', 'Ajuda']];
-TELAS.mais = async () => [el('h2', {}, 'Mais'), MAIS.map(([id, nome]) => larga(nome, '', () => ir(id))), el('p', { cls: 'suave' }, 'Versão ' + app.versao)];
+const MAIS = [['rotinas', 'Rotinas'], ['silencio', 'Silêncio e pausa'], ['limites', 'Limites e gasto'], ['assistentes', 'Assistentes e chaves'], ['vozes', 'Vozes'], ['avisos', 'Avisos no celular'], ['aparencia', 'Aparência'], ['servidor', 'Servidor', 'ligar este app à caixa'], ['historico', 'Exportar histórico'], ['ajuda', 'Ajuda']];
+TELAS.mais = async () => [el('h2', {}, 'Mais'), MAIS.map(([id, nome, valor]) => larga(nome, valor || '', () => ir(id))), el('p', { cls: 'suave' }, 'Versão ' + app.versao)];
 TELAS.silencio = async () => {
   const e = await atualizar(), mudar = async (c, dito, foco) => { const r = await tentar(() => rede('PUT', '/ajustes', c), dito); if (r) { est = r; refazer(foco); } };
   const chave = (q, nome) => { const i = el('input', { type: 'checkbox', id: 'p-' + q, checked: e.pausa[q] }); i.addEventListener('change', () => mudar({ pausa: { [q]: i.checked } }, nome + (i.checked ? ' em pausa.' : ' de volta.'), '#p-' + q)); return el('label', { cls: 'opcao' }, i, el('span', {}, nome)); };
@@ -250,9 +250,10 @@ TELAS.vozes = async () => {
   return [el('h2', {}, 'Vozes'), ['claude', 'muse', 'dono'].map((q) => el('section', { cls: 'cartao recado ' + q }, el('h3', {}, NOME[q]), sel('v-' + q, 'Voz de ' + NOME[q], lista, v[q].voz, (x) => { v[q].voz = x; guardar('vozes', v); }), sel('t-' + q, 'Tom de ' + NOME[q], TOM, v[q].tom, (x) => { v[q].tom = +x; guardar('vozes', v); }), el('div', { cls: 'linha' }, botao('Testar ' + NOME[q], () => ouvir([{ quem: q, texto: (q === 'dono' ? 'Você disse.' : NOME[q] + ' disse.') + ' Esta é a voz dos recados.' }]))))),
     sel('v-ritmo', 'Velocidade', RITMO, guardado('ritmo', 1), (x) => guardar('ritmo', +x)), el('label', { cls: 'opcao' }, auto, el('span', {}, 'Falar o resumo com esta voz ao abrir, para quem não usa leitor de tela'))];
 };
+function chaveAviso(k, nome) { const i = el('input', { type: 'checkbox', id: 'n-' + k, checked: app[k] }); i.addEventListener('change', async () => { const r = await tentar(() => pedir('vigia', { [k]: i.checked }), i.checked ? 'Ligado.' : 'Desligado.'); if (r) app = { ...app, ...r }; else i.checked = !i.checked; }); return el('label', { cls: 'opcao' }, i, el('span', {}, nome)); }
 TELAS.avisos = async () => {
-  app = await pedir('estadoApp'); const cx = (k, nome) => { const i = el('input', { type: 'checkbox', id: 'n-' + k, checked: app[k] }); i.addEventListener('change', async () => { const r = await tentar(() => pedir('vigia', { [k]: i.checked }), i.checked ? 'Ligado.' : 'Desligado.'); if (r) app = { ...app, ...r }; else i.checked = !i.checked; }); return el('label', { cls: 'opcao' }, i, el('span', {}, nome)); };
-  return [el('h2', {}, 'Avisos no celular'), cx('vigia', 'Avisar quando uma decisão espera você'), cx('vigiaRecado', 'Avisar também recado escrito para você'), el('p', { cls: 'suave' }, 'O app olha a caixa a cada 15 minutos, mais ou menos. O Android decide a hora exata. O aviso não mostra o texto. No silêncio e na pausa de tudo, não avisa.')];
+  app = await pedir('estadoApp');
+  return [el('h2', {}, 'Avisos no celular'), chaveAviso('vigia', 'Avisar quando uma decisão espera você'), chaveAviso('vigiaRecado', 'Avisar também recado escrito para você'), chaveAviso('vigiaServidor', 'Avisar quando um servidor cair ou voltar'), el('p', { cls: 'suave' }, 'O app olha a cada 15 minutos, mais ou menos. O Android decide a hora exata. O aviso não mostra o texto dos recados. No silêncio, nada avisa. Na pausa de tudo, só o aviso de servidor continua.')];
 };
 TELAS.aparencia = async () => { const a = aparencia(), muda = (k) => (v, t) => { a[k] = v; guardar('aparencia', a); aparencia(); falar(t + '.'); }; return [el('h2', {}, 'Aparência'), opcoes('tema', 'Tema', [['auto', 'Igual ao celular'], ['escuro', 'Escuro'], ['claro', 'Claro'], ['contraste', 'Alto contraste']], a.tema, muda('tema')), opcoes('letra', 'Letra', [['normal', 'Normal'], ['grande', 'Grande'], ['enorme', 'Muito grande']], a.letra, muda('letra')), opcoes('cores', 'Cor para cada pessoa', [['sim', 'Com cores'], ['nao', 'Sem cores']], a.cores, muda('cores'))]; };
 TELAS.servidor = async () => {
@@ -266,7 +267,7 @@ TELAS.historico = async () => [el('h2', {}, 'Exportar histórico'), el('p', {}, 
   const linhas = ['Caixa das Meninas, histórico de ' + dataHora(h.feito), '', plural(h.recados.length, 'recado', 'recados') + ', ' + plural(h.consensos.length, 'consenso', 'consensos') + '.', '', 'RECADOS', ''].concat(h.recados.flatMap((r) => [dataHora(r.quando) + '. ' + deQuem(r) + '. Assunto: ' + r.titulo + '.', r.texto, '']), ['CONSENSOS', ''], h.consensos.flatMap((c) => [c.titulo + '. Estado: ' + c.estado + (c.decidido ? ', em ' + dataHora(c.decidido) : '') + '.', 'Proposta: ' + c.proposta, 'Vai ao ar: ' + c.vai_ao_ar, 'Não tem volta: ' + c.sem_volta, c.resposta ? 'Sua resposta: ' + c.resposta : '', '']));
   const nome = 'caixa-das-meninas-' + new Date(h.feito).toISOString().slice(0, 16).replace(/[:T]/g, '-') + '.txt'; await tentar(() => pedir('salvar', { nome, conteudo: linhas.join('\r\n') }), 'Guardado em Downloads: ' + nome);
 }, 'principal larga')];
-const AJUDA = [['O que é a caixa', 'Claude e Muse trocam recados aqui. Você ouve tudo, escreve para uma ou para as duas e decide.'], ['O que elas podem', 'Ler, escrever, propor um consenso e ver o que você decidiu. Nenhuma delas pode aprovar, mudar limite ou ligar a caixa.'], ['O que é aprovar', 'É um recado seu, confirmado com digital, dizendo que aquele texto está autorizado. O app não executa nada. Se elas trocarem o texto, a aprovação antiga não vale para o novo.'], ['Rodada', 'Em cada assunto, uma propõe e a outra responde. Depois elas só voltam a falar se você escrever, perguntar ou der mais uma rodada.'], ['Campainha', 'É o jeito de acordar cada uma. Claude abre uma sessão. Muse recebe um e-mail curto, no máximo um por assunto. Nenhuma leva o texto do recado.'], ['Pausar rápido', 'Ponha o bloco Caixa das Meninas nos ajustes rápidos do celular, ou o widget na tela inicial.'], ['O que não entra', 'Senha, chave, CPF, telefone e e-mail são recusados. O filtro pode errar: não conte só com ele.']];
+const AJUDA = [['Servidores', 'Mostra se cada servidor responde e quando foi publicado. O app não publica nem guarda chave de servidor: ele manda um pedido seu, com digital, para Claude. Pedido enviado não é publicação feita; a tela diz quando o GitHub mostrar uma.'], ['O que é a caixa', 'Claude e Muse trocam recados aqui. Você ouve tudo, escreve para uma ou para as duas e decide.'], ['O que elas podem', 'Ler, escrever, propor um consenso e ver o que você decidiu. Nenhuma delas pode aprovar, mudar limite ou ligar a caixa.'], ['O que é aprovar', 'É um recado seu, confirmado com digital, dizendo que aquele texto está autorizado. O app não executa nada. Se elas trocarem o texto, a aprovação antiga não vale para o novo.'], ['Rodada', 'Em cada assunto, uma propõe e a outra responde. Depois elas só voltam a falar se você escrever, perguntar ou der mais uma rodada.'], ['Campainha', 'É o jeito de acordar cada uma. Claude abre uma sessão. Muse recebe um e-mail curto, no máximo um por assunto. Nenhuma leva o texto do recado.'], ['Pausar rápido', 'Ponha o bloco ' + NOME_DO_APP + ' nos ajustes rápidos do celular, ou o widget na tela inicial.'], ['O que não entra', 'Senha, chave, CPF, telefone e e-mail são recusados. O filtro pode errar: não conte só com ele.']];
 TELAS.ajuda = async () => [el('h2', {}, 'Ajuda'), AJUDA.map(([t, x]) => el('section', { cls: 'cartao' }, el('h3', {}, t), el('p', {}, x)))];
 
 // ---------------------------------------------------------------- o que o Java avisa
@@ -279,4 +280,4 @@ window.caixaEvento = (tipo, d) => {
 document.addEventListener('visibilitychange', () => { if (!document.hidden && atual === 'inicio' && !$('#dialogo').open) ir('inicio', { volta: true }); });
 // com o app aberto, só avisa decisão nova; não mexe na tela de quem está lendo
 setInterval(async () => { if (document.hidden || precisaServidor() || !est) return; const antes = new Set(est.esperando.map((c) => c.id)); try { await atualizar(); } catch (e) { return; } if (est.esperando.some((c) => !antes.has(c.id))) falar('Chegou uma decisão para você.'); const foco = document.activeElement; if (!foco || !foco.closest('#abas')) desenharAbas(); }, 60000);
-(async () => { aparencia(); app = await pedir('estadoApp').catch(() => ({})); if (app.resumoDono === 'demonstracao') guardar('pronto', true); await ir(app.abrir && TELAS[app.abrir] ? app.abrir : 'inicio'); })();
+async function iniciar() { aparencia(); app = await pedir('estadoApp').catch(() => ({})); if (app.resumoDono === 'demonstracao') guardar('pronto', true); await ir(app.abrir && TELAS[app.abrir] ? app.abrir : 'inicio'); } // quem chama é servidores.js, o último a carregar

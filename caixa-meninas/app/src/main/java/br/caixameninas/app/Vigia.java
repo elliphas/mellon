@@ -19,21 +19,23 @@ import org.json.JSONObject;
 import java.util.HashSet;
 import java.util.Set;
 
-/** Olha a caixa de tempos em tempos e avisa só do que espera a pessoa. O aviso não traz o texto de nada. */
+/** Olha a caixa de tempos em tempos e avisa só do que espera a pessoa; se pedirem, confere também os servidores. O aviso não traz o texto de nada. */
 public class Vigia extends JobService {
     private static final int TAREFA = 1, AVISO = 1;
 
     static void agendar(Context c) {
         JobScheduler js = (JobScheduler) c.getSystemService(JOB_SCHEDULER_SERVICE);
         SharedPreferences p = Rede.pref(c);
-        if (!p.getBoolean("vigia", false) && !p.getBoolean("vigiaRecado", false)) { js.cancel(TAREFA); return; }
+        if (!p.getBoolean("vigia", false) && !p.getBoolean("vigiaRecado", false) && !p.getBoolean("vigiaServidor", false)) { js.cancel(TAREFA); return; }
         if (js.getPendingJob(TAREFA) != null) return;
         js.schedule(new JobInfo.Builder(TAREFA, new ComponentName(c, Vigia.class)).setPeriodic(15 * 60000L).setRequiredNetworkType(JobInfo.NETWORK_TYPE_ANY).setPersisted(true).build());
     }
 
     @Override public boolean onStartJob(JobParameters par) {
         new Thread(() -> {
-            try { olhar(this, Rede.pedir(this, "GET", "/estado", null)); } catch (Exception e) { /* sem rede: tenta na próxima */ }
+            SharedPreferences p = Rede.pref(this);
+            if (p.getBoolean("vigia", false) || p.getBoolean("vigiaRecado", false)) try { olhar(this, Rede.pedir(this, "GET", "/estado", null)); } catch (Exception e) { /* sem rede: tenta na próxima */ }
+            if (p.getBoolean("vigiaServidor", false)) try { Servidores.vigiar(this); } catch (Exception e) { /* tenta na próxima */ }
             jobFinished(par, false);
         }).start();
         return true;
@@ -72,7 +74,7 @@ public class Vigia extends JobService {
         int n = agora.size();
         String t = decisao ? (n == 1 ? "1 decisão espera você." : n + " decisões esperam você.") : (recados == 1 ? "1 recado para você." : recados + " recados para você.");
         Intent i = new Intent(c, MainActivity.class).putExtra("tela", decisao ? "esperando" : "recados").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        nm.notify(AVISO, new Notification.Builder(c, "espera").setSmallIcon(R.drawable.ic_caixa).setContentTitle("Caixa das Meninas").setContentText(t).setAutoCancel(true)
+        nm.notify(AVISO, new Notification.Builder(c, "espera").setSmallIcon(R.drawable.ic_caixa).setContentTitle(c.getString(R.string.app_name)).setContentText(t).setAutoCancel(true)
                 .setContentIntent(PendingIntent.getActivity(c, 2, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT)).build());
     }
 }

@@ -18,7 +18,7 @@ class Pausa {
         JSONObject p = estado.optJSONObject("pausa");
         boolean agora = p != null && p.optBoolean("tudo");
         boolean mudou = agora != ligada(c) || !Rede.pref(c).contains("pausada");
-        Rede.pref(c).edit().putBoolean("pausada", agora).apply();
+        Rede.pref(c).edit().putBoolean("pausada", agora).putLong("silencio", estado.optLong("silencio")).apply(); // o silêncio vale também para o aviso dos servidores
         if (!mudou) return;
         WidgetPausa.desenhar(c);
         try { TileService.requestListeningState(c, new ComponentName(c, BlocoPausa.class)); } catch (Exception e) { /* o bloco não está nos ajustes rápidos */ }
@@ -28,7 +28,7 @@ class Pausa {
     static String mudar(Context c, boolean liga) {
         try {
             Rede.pedir(c, "PUT", "/ajustes", new JSONObject().put("pausa", new JSONObject().put("tudo", liga)));
-            return liga ? "Caixa das Meninas em pausa." : "Caixa das Meninas ligada de novo.";
+            return liga ? "Conversa das assistentes em pausa." : "Conversa das assistentes ligada de novo.";
         } catch (Exception e) { return "Não mudou. " + e.getMessage(); }
     }
 

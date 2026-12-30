@@ -2,6 +2,9 @@ plugins {
     id 'com.android.application'
 }
 
+// o nome do app mora só em web/nome.js
+def nomeDoApp = (file('../web/nome.js').getText('UTF-8') =~ /NOME_DO_APP = '([^'"&<\\]+)'/)[0][1]
+
 android {
     namespace 'br.caixameninas.app'
     compileSdk 35
@@ -12,6 +15,7 @@ android {
         targetSdk 35
         versionCode 1
         versionName '0.1'
+        resValue 'string', 'app_name', nomeDoApp
     }
 
     // a página vem direto de web/
