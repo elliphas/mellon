@@ -138,6 +138,10 @@ Pendências da análise do TalkBack, da versão 2.4 (anotadas em 10/12/2026):
 - **Recado Falado com a voz Kendra** (anotada em 27/12/2026)
   - Fica para depois: o Recado Falado falar com a Kendra.
 
+- **Campainha da Caixa das Meninas** (anotada em 30/12/2026)
+  - Opção em aberto: criar os segredos `CAIXA_ROTINA_ID` e `CAIXA_ROTINA_TOKEN` para o Claude ser acordado quando chegar recado. A rotina já existe e falta nela o conector, o repositório e o gatilho por API (passos no `CONTEXTO.md` do caixa-meninas).
+  - Alternativa sem segredos: conferência automática cerca de 4 vezes por dia; o resto sob demanda na conversa.
+
 ### Ideias novas de 12/12/2026 (conversa sobre melhorar os apps)
 
 #### Lançador
