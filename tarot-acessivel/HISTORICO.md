@@ -527,3 +527,7 @@ Fases 1 (runas) e 6 (I Ching) de `PLANO.md` feitas no código (13/12/2026). Falt
 **1.77 mandada compilar (28/12/2026):** app usa https://animaescuta.com.br (workers.dev segue valendo). Falta: no app, ligar o bot de novo para os links do Telegram irem pelo domínio novo.
 
 **Domínio animaescuta.com.br (28/12/2026):** DNS na Cloudflare; rota de domínio personalizado no `loja/wrangler.toml`, com o workers.dev mantido. Próximo: confirmar que responde, só então trocar `SERVIDOR_LOJA` no app e compilar.
+
+## Arquivado do CONTEXTO.md em 2026-12-30
+
+**Uma chave só para a Muse, e mesa com o dedo na tela (28/12/2026), em código, sem compilar nem publicar:**

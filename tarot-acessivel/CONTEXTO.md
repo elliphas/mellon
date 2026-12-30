@@ -8,6 +8,7 @@
 - **Planos e testes:** `PLANO.md` (fases dos oráculos); testes do motor do mapa: `node tarot-acessivel/ferramentas/testar_mapa.js` e `testar_sinastria.js`.
 
 ## Estado Atual
+**Créditos (30/12/2026), na próxima versão, sem compilar:** William como desenvolvedor, Sibilla Italiana e mesa radiônica de Alyne Oliveira (recado 52 do mural).
 **Próxima versão pronta em código (29/12/2026), sem compilar nem publicar:** cópia e restauração da loja com cópia semanal; Meus serviços com "Estão no ar?" (instalação nova vazia, a atual mantém); uso do servidor e aviso no Telegram; Criar meu servidor com assistente (não no iPhone); demonstração; caixa do ChatGPT (sem a loja). Não testado em aparelho, Cloudflare, Telegram nem ChatGPT de verdade. Próximo: com ordem, publicar loja, conector e mesa junto com o app. Antes: `ferramentas/montar_gpt.mjs` e `montar_servidores.mjs` se mexer no servidor. Dois cenários de fichas do teste de acessibilidade não abrem (o ajudante diz que já era assim; conferir).
 **Ânima web mandado publicar (29/12/2026)** em app.animaescuta.com.br, com mesa e conector da pessoa dona como padrão de teste (sem loja). Antes de passar o endereço a mais gente: tirar esse padrão (iphone/iniciar.js).
 **Ânima web (iPhone) preparado para app.animaescuta.com.br (29/12/2026), não publicado:** endereço escolhido para teste; publicar só com ordem (levar anima-iphone.yml à main e rodar com "publicar").
@@ -49,7 +50,6 @@
 - Teste: `node tarot-acessivel/ferramentas/testar_loja_audio.js [pasta]`. Não testado: Cloudflare, Muse, microfone no aparelho, iPhone, TalkBack e NVDA.
 - **Próximo Passo:** com ordem, publicar a loja, depois o conector, depois o app 1.80 com a linha em `novidades.txt` (o diagnóstico já é a 1.80).
 **1.79 mandada compilar (28/12/2026):** Caixa da Muse com números e relatos (uma chave só) e mesa com o caminho do dedo na tela. Próximo: ligar as duas funções na caixa, desligar a ponte e testar o dedo com TalkBack.
-**Uma chave só para a Muse, e mesa com o dedo na tela (28/12/2026), em código, sem compilar nem publicar:**
 - Caixa da Muse ganhou `loja_numeros` e `loja_relatos` (`numeros_loja`, `relatos_loja`), desligadas de fábrica e só dela (`CF_SO_MUSE`). O conector lê a loja ao vivo por `/api/caixa/` com uma permissão à parte (`caixaMuse` na loja, só o resumo; `muLeitura` no app). Mesma resposta e mesmo tapado da ponte. O par que abre relatos é um só (`PN_PAR`): quem mexer em um lado confere o outro.
 - Mesa, caminho D: `Dedo` em `mesa-rad-sensor.js` vira as mesmas leituras (1 cm/s vale 1 grau/s; limiares em `FABRICA.dedo`); `AreaDedo.java` é a área. A região de passagem do Android 11 só existe para serviço de acessibilidade, então a área lê o pairar que o TalkBack entrega com o dedo apoiado e, se falhar, o toque duplo com o segundo segurado. Saídas no Java: Voltar, Parar, sair do app e tempo limite (3 min).
 - Testes: `testar_conector_muse.js`, `testar_loja_relatos.js`, `testar_mesa_rad.js`. Não testado: Cloudflare, Muse, aparelho, TalkBack com a área; o Java só passou por checagem de tipos.
