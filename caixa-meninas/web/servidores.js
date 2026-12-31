@@ -81,7 +81,7 @@ TELAS.servidores = async () => {
   return [el('h2', {}, 'Servidores'), resumo,
     el('div', { cls: 'linha' }, botao('Conferir de novo', () => { falar('Conferindo.'); tudo(); }, 'principal'), botao('Ouvir o resumo', () => ouvir([{ quem: 'dono', texto: ultimaFala }]))),
     !ligado && el('p', { cls: 'cartao' }, 'Para pedir publicação, ligue este app à caixa em Mais, Servidor.'),
-    SERVIDORES.map(cartao), chaveAviso('vigiaServidor', 'Avisar no celular quando algum cair ou voltar'), botao('Mudar os endereços', () => ir('enderecos'), 'larga'),
+    SERVIDORES.map(cartao), chaveAviso('vigiaServidor', 'Avisar no celular quando algum cair ou voltar'), botao('Cofre e nuvem: diagnóstico, DNS e versões', () => ir('nuvem'), 'larga'), botao('Mudar os endereços', () => ir('enderecos'), 'larga'),
     el('p', { cls: 'suave' }, 'Quem confere é este celular. O conector e o servidor da mesa só dizem que respondem, não se tudo neles funciona. O limite diário do plano grátis é um só para a conta inteira.')];
 };
 TELAS.enderecos = async () => {

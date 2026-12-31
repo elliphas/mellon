@@ -1,0 +1,32 @@
+// O cofre e as ações na Cloudflare, com a API simulada. node caixa-meninas/testes/testar_nuvem.js
+const fs = require('fs'), path = require('path'), os = require('os'), assert = require('assert'), { spawnSync } = require('child_process');
+const app = path.join(__dirname, '../app/src/main'), J = path.join(app, 'java/br/caixameninas/app'), ler = (f) => fs.readFileSync(f, 'utf8');
+function testar() {
+  let n = 0; const ok = (c, nome) => { assert(c, nome); n++; };
+  // a chave só sai do cofre por um lugar, e esse lugar só fala com a Cloudflare
+  const nuvem = ler(path.join(J, 'Nuvem.java')), codigo = fs.readdirSync(J).map((f) => [f, ler(path.join(J, f))]);
+  ok(codigo.every(([f, t]) => f === 'Nuvem.java' || f === 'CofreSenha.java' || !/CofreSenha|cofre-nuvem|getSharedPreferences\("nuvem"/.test(t)), 'só Nuvem.java usa o cofre da nuvem');
+  ok((nuvem.match(/\.chave\(\)/g) || []).length === 1 && /private Cloudflare cf\(\) throws Exception \{ return new Cloudflare\(FIO, cofre\(tela\)\.chave\(\)\); \}/.test(nuvem), 'a chave só vai para as chamadas da Cloudflare');
+  ok((nuvem.match(/https?:\/\//g) || []).length === 1 && nuvem.includes('CASA = "https://api.cloudflare.com/client/v4"') && nuvem.includes('setInstanceFollowRedirects(false)'), 'um endereço só, sem seguir desvio');
+  ok(!codigo.some(([, t]) => /\bLog\.|printStackTrace|setWebContentsDebuggingEnabled/.test(t)), 'nada vai para o registro do Android');
+  ok(/FLAG_SECURE/.test(nuvem) && /TYPE_TEXT_VARIATION_PASSWORD/.test(nuvem) && /IMPORTANT_FOR_AUTOFILL_NO/.test(nuvem) && /setSaveEnabled\(false\)/.test(nuvem) && !/newPlainText|getPrimaryClip\(/.test(nuvem), 'campos de senha protegidos');
+  // o que muda algo passa por confirmar, no Java; voltar versão, duas vezes
+  const caso = (a) => nuvem.split('case "' + a + '"')[1].split(/\n            (?:case "|default:)/)[0], conta = (t) => (t.match(/confirmar\(/g) || []).length;
+  ok(conta(caso('nuvemEmailConsertar')) === 1 && conta(caso('nuvemCache')) === 1 && conta(caso('nuvemVoltar')) === 2 && conta(caso('cofreApagar')) === 1, 'confirmações no Java');
+  ok((nuvem.match(/x\.(consertar|limparCache|voltar)\(/g) || []).length === 3 && (nuvem.match(/\(\) -> mudar\(/g) || []).length === 3, 'mudança só depois de confirmar');
+  // a página não vê chave nem senha, e recado não vira ação
+  const pagina = ler(path.join(__dirname, '../web/nuvem.js'));
+  ok(!/type: 'password'|innerHTML|insertAdjacent|eval\(/.test(pagina) && !/api\.cloudflare\.com/.test(pagina), 'a página não pede senha nem fala com a Cloudflare');
+  const html = ler(path.join(__dirname, '../web/index.html')), tela = ler(path.join(J, 'MainActivity.java'));
+  ok(/default-src 'none'/.test(html) && !/connect-src|frame-src/.test(html) && /shouldOverrideUrlLoading\(WebView v, WebResourceRequest r\) \{ return true; \}/.test(tela) && (tela.match(/loadUrl\(/g) || []).length === 1, 'só a página do app tem a ponte');
+  const man = ler(path.join(app, 'AndroidManifest.xml')), copia = ler(path.join(app, 'res/xml/copia.xml')); ok(/allowBackup="false"/.test(man) && /dataExtractionRules="@xml\/copia"/.test(man) && (copia.match(/path="nuvem\.xml"/g) || []).length === 2, 'fora de cópia e de transferência');
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'nuvem-'));
+  try {
+    const jc = spawnSync('javac', ['-encoding', 'UTF-8', '-d', tmp, ...fs.readdirSync(path.join(__dirname, 'json/org/json')).map((f) => path.join(__dirname, 'json/org/json', f)), path.join(J, 'CofreSenha.java'), path.join(J, 'Cloudflare.java'), path.join(__dirname, 'NuvemTeste.java')], { encoding: 'utf8' });
+    if (jc.error) { console.log('Sem Java: o cofre e a Cloudflare simulada não foram conferidos.'); return n; }
+    ok(jc.status === 0, 'compila: ' + jc.stderr); const j = spawnSync('java', ['-Dstdout.encoding=UTF-8', '-cp', tmp, 'br.caixameninas.app.NuvemTeste'], { encoding: 'utf8' }); ok(j.status === 0, j.stdout + j.stderr); console.log(j.stdout.trim());
+  } finally { fs.rmSync(tmp, { recursive: true, force: true }); }
+  return n;
+}
+module.exports = testar;
+if (require.main === module) { try { console.log('Proteções do cofre: ' + testar() + ' conferências, tudo certo.'); } catch (e) { console.log('FALHOU: ' + e.message); process.exit(1); } }

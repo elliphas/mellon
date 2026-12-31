@@ -59,8 +59,9 @@ public class MainActivity extends Activity {
     private WebView web;
     private Fala fala;
     private Atualizar atualizador;
+    private Nuvem nuvem;
     private String idDitar, idAvisos, abrir = "";
-    private JSONObject pedidoAvisos;
+    private JSONObject pedidoAvisos, pedidoEntrega;
     private Runnable depoisDaSenha, senhaNegada;
     private final Map<String, Atualizar> dosApps = new HashMap<>(), antigas = new HashMap<>();
     private static final int TEXTO_MAX = 3000;
@@ -82,6 +83,7 @@ public class MainActivity extends Activity {
         s.setAllowContentAccess(false);
         float escala = getResources().getConfiguration().fontScale;
         if (s.getTextZoom() == 100 && Math.abs(escala - 1f) > 0.01f) s.setTextZoom(Math.round(escala * 100));
+        nuvem = new Nuvem(this, fila, this::confirmar, () -> evento("cofre", obj("aberto", false)));
         web.setWebViewClient(new WebViewClient() {
             // a página é só a do app: nada de fora abre aqui dentro
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return true; }
@@ -109,6 +111,7 @@ public class MainActivity extends Activity {
         });
         web.loadUrl("file:///android_asset/index.html");
         Vigia.agendar(this);
+        if (Entregas.ligada(this)) fila.execute(() -> Entregas.vigiar(getApplicationContext())); // o que ficou atrasado sai agora
         atualizador = new Atualizar(this, Apps.MEU, getPackageName());
         Atualizar.ouvinte = ouvinte;
         h.postDelayed(atualizador::verificar, 4000);
@@ -135,6 +138,7 @@ public class MainActivity extends Activity {
     @Override protected void onDestroy() {
         if (Atualizar.telaAberta == this) { Atualizar.telaAberta = null; Atualizar.ouvinte = null; }
         fala.fechar();
+        nuvem.fechar();
         fila.shutdown();
         moldura.removeAllViews();
         web.destroy();
@@ -182,6 +186,10 @@ public class MainActivity extends Activity {
 
     private void fazer(String id, String acao, JSONObject a) throws Exception {
         SharedPreferences p = Rede.pref(this);
+        if (acao.startsWith("cofre") || acao.startsWith("nuvem")) {
+            nuvem.fazer(acao, a, new Nuvem.Volta() { @Override public void ok(Object d) { MainActivity.this.ok(id, d); } @Override public void erro(String m) { falhou(id, m); } });
+            return;
+        }
         switch (acao) {
             case "estadoApp": {
                 String tela = abrir;
@@ -223,6 +231,11 @@ public class MainActivity extends Activity {
                 h.post(() -> confirmar("Pedir para publicar: " + Sinal.nome(qual), manda, m -> falhou(id, m)));
                 return;
             }
+            case "confirmarCompilar": {
+                String nome = Apps.nome(this, Apps.achar(a.getString("id")));
+                h.post(() -> confirmar("Pedir para compilar e publicar: " + nome, () -> ok(id, "{}"), m -> falhou(id, m)));
+                return;
+            }
             case "novaChave": {
                 String quem = a.getString("quem");
                 if (!quem.matches("claude|muse")) throw new Exception("Pedido desconhecido.");
@@ -240,7 +253,17 @@ public class MainActivity extends Activity {
             case "parar": h.post(() -> { fala.parar(); ok(id, "{}"); }); return;
             case "ditar": h.post(() -> ditar(id)); return;
             case "vigia": h.post(() -> avisos(id, a)); return;
-            case "salvar": salvar(a.getString("nome").replaceAll("[^A-Za-z0-9._-]", "-"), a.getString("conteudo")); ok(id, "{}"); return;
+            case "salvar": Entregas.downloads(this, a.getString("nome").replaceAll("[^A-Za-z0-9._-]", "-"), a.getString("conteudo")); ok(id, "{}"); return;
+            case "entregas": ok(id, Entregas.estado(this)); return;
+            case "entregaAjustar": h.post(() -> ajustarEntrega(id, a)); return;
+            case "entregaAgora": ok(id, obj("nome", Entregas.agora(this, a.getString("tipo")))); return;
+            case "entregaLer": ok(id, obj("texto", Entregas.ler(this, a.getString("nome")))); return;
+            case "entregaApagar": Entregas.apagar(this, a.getString("nome")); ok(id, "{}"); return;
+            case "entregaCompartilhar": {
+                Intent i = Entregas.compartilhar(this, a.getString("nome"));
+                h.post(() -> { try { startActivity(i); ok(id, "{}"); } catch (Exception e) { falhou(id, "O Android não abriu o Compartilhar."); } });
+                return;
+            }
             case "tema": h.post(() -> { tema(a); ok(id, "{}"); }); return;
             case "atualizar": atualizador.baixar(); ok(id, "{}"); return;
             case "apps": ok(id, Apps.lista(this)); return;
@@ -296,6 +319,10 @@ public class MainActivity extends Activity {
                     Intent i = getPackageManager().getLaunchIntentForPackage("br.tarotacessivel.app");
                     if (i == null) throw new Exception("O Ânima não está instalado neste celular.");
                     h.post(() -> { startActivity(i); ok(id, "{}"); });
+                    return;
+                }
+                if (qual.equals("chaves")) { // onde se cria e se apaga a chave do cofre
+                    h.post(() -> { try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://dash.cloudflare.com/profile/api-tokens"))); ok(id, "{}"); } catch (Exception e) { falhou(id, "Não achei um navegador."); } });
                     return;
                 }
                 if (qual.equals("execucao") && !a.optString("id").matches("[0-9]{1,20}")) throw new Exception("Execução desconhecida.");
@@ -383,10 +410,23 @@ public class MainActivity extends Activity {
         ok(id, obj("vigia", p.getBoolean("vigia", false), "vigiaRecado", p.getBoolean("vigiaRecado", false), "vigiaServidor", p.getBoolean("vigiaServidor", false), "vigiaFalha", p.getBoolean("vigiaFalha", false)));
     }
 
+    /** Pede a permissão de avisar ao ligar, mas a entrega funciona sem ela: a tela diz que não haverá aviso. */
+    private void ajustarEntrega(String id, JSONObject a) {
+        if (a.optBoolean("liga") && idAvisos == null && Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
+            idAvisos = id;
+            pedidoEntrega = a;
+            requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, AVISOS);
+            return;
+        }
+        guardarEntrega(id, a);
+    }
+    private void guardarEntrega(String id, JSONObject a) { fila.execute(() -> { try { ok(id, Entregas.ajustar(this, a)); } catch (Exception e) { falhou(id, e.getMessage()); } }); }
+
     @Override public void onRequestPermissionsResult(int pedido, String[] nomes, int[] r) {
         if (pedido != AVISOS || idAvisos == null) return;
         String id = idAvisos;
         idAvisos = null;
+        if (pedidoEntrega != null) { JSONObject a = pedidoEntrega; pedidoEntrega = null; guardarEntrega(id, a); return; }
         if (r.length > 0 && r[0] == PackageManager.PERMISSION_GRANTED) avisos(id, pedidoAvisos);
         else falhou(id, "Sem a permissão de notificação, não dá para avisar. Ligue nos ajustes do Android, em Aplicativos, " + getString(R.string.app_name) + ".");
     }
@@ -399,21 +439,6 @@ public class MainActivity extends Activity {
             c.getDescription().setExtras(x);
         }
         ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(c);
-    }
-
-    private void salvar(String nome, String conteudo) throws Exception {
-        byte[] b = conteudo.getBytes("UTF-8");
-        if (Build.VERSION.SDK_INT >= 29) {
-            ContentValues v = new ContentValues();
-            v.put(MediaStore.Downloads.DISPLAY_NAME, nome);
-            v.put(MediaStore.Downloads.MIME_TYPE, "text/plain");
-            v.put(MediaStore.Downloads.RELATIVE_PATH, Environment.DIRECTORY_DOWNLOADS);
-            Uri u = getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v);
-            if (u == null) throw new IOException("Sem acesso à pasta Downloads.");
-            try (OutputStream o = getContentResolver().openOutputStream(u)) { if (o == null) throw new IOException("Sem acesso à pasta Downloads."); o.write(b); }
-        } else {
-            try (OutputStream o = new FileOutputStream(new File(getExternalFilesDir(Environment.DIRECTORY_DOWNLOADS), nome))) { o.write(b); }
-        }
     }
 
     private static int cor(String t, int padrao) { try { return Color.parseColor(t.length() == 4 ? "#" + t.charAt(1) + t.charAt(1) + t.charAt(2) + t.charAt(2) + t.charAt(3) + t.charAt(3) : t); } catch (Exception e) { return padrao; } }
