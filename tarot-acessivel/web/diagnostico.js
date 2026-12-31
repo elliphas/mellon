@@ -5,6 +5,12 @@
 // ou, se não houver, a mais nova que existir.
 // Cada item: [texto, aviso]. O aviso diz o que já foi conferido e onde.
 const DIAG_LISTAS = {
+  '1.86': [
+    ['Mesa radiônica com fotos', [
+      ['Importar o .zip da mesa com fotos que antes falhava: a mesa chega, com as imagens nas cartas certas.', 'testado no navegador, com mesa de teste; o arquivo que falhou e o aparelho não testados'],
+      ['Importar um .zip com as imagens soltas, fora do mesa.json, continua funcionando.', 'não testado no aparelho']
+    ]]
+  ],
   '1.85': [
     ['Fichas e consultas pela caixa', [
       ['Na tela da Muse, Todas as fichas autorizadas vem desligada; ao ligar, o aviso diz que os dados vão para a Meta.', 'testado no navegador; aparelho, TalkBack e Muse não testados'],

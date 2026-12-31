@@ -106,7 +106,7 @@
           await e.valer(); chamar('perfilImportado', 'p' + vez, json, ''); chamar('baralhoImportado', '', 'perfil'); return;
         }
         if (mesa) {
-          if (mesa.tam > 1 << 20) throw new Error('o mesa.json passa de 1 megabyte');
+          if (mesa.tam > 30 << 20) throw new Error('o mesa.json passa de 30 megabytes');
           const pasta = 'mesas-rad/m' + vez + '/'; await e.por(pasta + 'mesa.json', await txt(mesa)); let q = 0;
           for (const i of itens) {
             const n = base(i.nome); if (!IMG_MESA.test(n) || i.tam > 12 << 20) continue; const u = await i.ler();

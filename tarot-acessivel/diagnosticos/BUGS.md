@@ -26,3 +26,9 @@ O relatório de cada versão fica em `diagnosticos/<versão>.md`.
 - **Apareceu em:** 1.70 (relatado em 2026-12-27)
 - **Corrigido em:** 1.71 (no código, ainda não compilada)
 - **Voltou em:** —
+
+## Zip de mesa radiônica com foto não importa
+- **Descrição:** Zip de mesa radiônica com foto não importa: arquivo JSON com mais de 1 MB. Corrigir.
+- **Apareceu em:** 1.85 (relatado em 2026-12-31)
+- **Corrigido em:** 1.86
+- **Voltou em:** —
