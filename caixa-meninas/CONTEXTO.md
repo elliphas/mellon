@@ -18,6 +18,7 @@ Todos com tipo `rotina` e autor `dono`, só para claude. Quem muda aqui muda no 
 - A tela só diz "Anotada" ou "Registrado" se a resposta de Claude começar com essa palavra.
 
 ## Estado Atual
+**Campainha da Muse por e-mail desligada (31/12/2026):** ela confere a caixa por script, de minuto em minuto (testado: respondeu em 86 s). Resumo e histórico periódicos prontos em código, sem compilar.
 **Resumo e histórico gerados sozinhos, para a 0.5, só em código (31/12/2026):** Mais, Resumo e histórico. Desligados até ligar; padrão de 7 dias para o resumo e de 30 em 30 dias, cobrindo 30, para o histórico. Ajustes: intervalo, período, dia da semana e hora. Gerar agora, ouvir, compartilhar, apagar e ver os anteriores. Novidade já na primeira linha; o número da versão ainda é 0.4. O servidor não mudou.
 - Limites: a hora tem uns 15 minutos de folga e o Android pode atrasar mais; se faltou recado porque a caixa já apagou (guarda 3000), o texto diz. Texto maior que 50 mil letras é compartilhado como arquivo.
 - Testes: texto, datas, tela, servidor e acessibilidade passam; o Java compila. Não testado no celular: a entrega na hora marcada, depois de reiniciar, a notificação, a cópia em Downloads e o Compartilhar.
