@@ -12,11 +12,12 @@
 - **Detalhe:** `ANOTACOES.md`.
 
 ## Textos fixos dos recados
-Todos com tipo `rotina` e autor `dono`, só para claude. Quem muda aqui muda no código. Entre chaves, o que o app preenche; `{data}` é dia/mês/ano.
+Todos com tipo `rotina` e autor `dono`, só para claude, menos os dois testes. Quem muda aqui muda no código. Entre chaves, o que o app preenche; `{data}` é dia/mês/ano.
 - **Ideia** (`web/oficina.js`), título `Anotar ideia: {app}`: "Pedido fixo do app Valfenda, do tipo rotina. Anote esta ideia no CADERNO.md do repositório elliphas/mellon, na parte Para fazer, em {app}, com a data {data}. Só anote: não faça a ideia, não compile e não apague nada. Depois responda neste assunto. Comece com Anotada, se ela já estiver gravada no arquivo, ou com Não anotei e o motivo." Depois, linha em branco, "Ideia, nas minhas palavras:" e o texto.
 - **Erro** (`web/oficina.js`), título `Registrar erro: {app}`: "Pedido fixo do app Valfenda, do tipo rotina. Registre este erro no BUGS.md de {app} (pasta {pasta}) do repositório elliphas/mellon. Versão instalada no meu celular: {versão, ou não sei}. Data: {data}. O repositório é público: se o texto tiver nome ou dado de cliente, não registre e me avise. Só registre: não conserte e não compile. Depois responda neste assunto. Comece com Registrado, se já estiver gravado no arquivo, ou com Não registrei e o motivo." Depois, linha em branco, "Erro, como chegou até mim:" e o texto. No app Outro, {app} é "outro app, dito no texto", sem a pasta. O arquivo é `<pasta>/diagnosticos/BUGS.md` (`bug.sh`).
 - **Pedidos da loja, em Meu dia** (`web/oficina.js`), título `Pedidos da loja`: "Pedido fixo do app Valfenda, do tipo rotina. Conte quantos pedidos da loja estão sem resposta e quantos prazos vencem hoje. Só números, sem nome nem dado de cliente. Não responda nem publique nada na loja. Se não der para contar, diga por quê e não estime. Responda neste assunto."
 - **Teste da campainha** (`servidor/caixa.js`, para claude ou muse), título `Teste da campainha`: "Teste da campainha, pedido por quem é dono, no app. Basta ler este recado: não precisa responder nem fazer nada."
+- **Teste de leitura** (`web/oficina.js`, só para muse, quando ela não tem campainha), título `Teste de leitura`: "Teste de leitura, pedido por quem é dono, no app. Basta ler este recado: não precisa responder nem fazer nada."
 - **Compilar** (`web/nuvem.js`, depois da confirmação e da digital), título `Compilar: {app}`: "Pedido fixo do app Valfenda, do tipo rotina, feito por mim. Compile e publique {app} (pasta {pasta}) do repositório elliphas/mellon, uma vez. É a minha ordem direta para este app, e só para ele. Use a skill nova-versao com o que já está na branch claude/valfenda: não faça mudança nova no código. Se os testes falharem ou não houver nada novo, não publique e me diga. Responda neste assunto. Comece com Compilado e a versão, só depois de o fluxo do GitHub terminar certo, ou com Não compilei e o motivo."
 - **Compilar, pela Muse** (`servidor/caixa.js`, com a trava ligada e a senha certa): título e texto iguais aos de Compilar; depois, linha em branco e "Este pedido veio pela Muse, com a liberação que eu liguei no app e a senha que criei para ela."
 - **Rodar testes** (`web/nuvem.js`), título `Rodar testes: {app}`: "Pedido fixo do app Valfenda, do tipo rotina, feito por mim. Rode os testes de {app} (pasta {pasta}) do repositório elliphas/mellon, na branch claude/valfenda, com bash _padroes/ferramentas/testar-app.sh {pasta}. Só teste: não conserte, não compile e não publique. Responda neste assunto. Comece com Testado, se os testes foram até o fim, e diga em até três frases o que passou e o que falhou, ou com Não testei e o motivo."
@@ -24,6 +25,12 @@ Todos com tipo `rotina` e autor `dono`, só para claude. Quem muda aqui muda no 
 - A tela só diz "Anotada", "Registrado", "Compilado", "Testado" ou "Copiado" se a resposta de Claude começar com essa palavra.
 
 ## Estado Atual
+**Atualização que não instalava e teste da Muse, para a 0.8, só em código (31/12/2026):** relato: baixava, o Play Protect verificava e não instalava.
+- Certo, no código da 0.7: sem resposta do Android nada era dito; a confirmação barrada em segundo plano não dá erro; instalando sem perguntar, o app sumia e, ao abrir, não dizia se atualizou (`acabouDeAtualizar` nunca era chamado). Assinatura, versionCode, recebedor e PendingIntent estão certos.
+- Hipóteses, sem prova: janela do HyperOS fechada ou engolida depois do Play Protect; sessão velha presa; regra do Google de desenvolvedor registrado, no Brasil desde 30/09/2026.
+- Agora: relógio (`PlanoFila.vigia`), pergunta sempre visível para este app, motivo falado, tela Instalar com três caminhos (`ApkBaixado.java` entrega o APK ao instalador do sistema) e o resultado contado ao abrir. Com o Shizuku pronto, Atualizar também passa por ele.
+- Muse: sem e-mail montado, o app diz que ela confere a caixa sozinha, e o teste manda um recado e diz quando ela leu. O servidor não mudou.
+- Testes: servidor, tela, regras e acessibilidade passam; o Java compila. Não testado: nada disto no celular. **Para sair da versão atual, instalar a 0.8 pelo navegador.** O número da versão ainda é 0.7.
 **Versão 0.7 mandada compilar (31/12/2026):** fila de atualização com Shizuku. Não testada no celular.
 **Fila de atualização com Shizuku, para a 0.7, só em código (31/12/2026):** Central dos apps, Atualizar vários de uma vez. Marcar um a um ou todos os com atualização; instala um após o outro, com cancelar e resumo no fim (guardado, porque este app fecha ao se atualizar e fica por último).
 - Com o Shizuku pronto, sem confirmação: só com pacote, assinatura, versão maior e SHA-256 publicado conferidos; app novo precisa ter a assinatura deste app, senão vai pelo Android. O APK vai ao `pm install` pela entrada padrão. Sem Shizuku, ou se o HyperOS barrar, vale o instalador comum.
@@ -45,7 +52,6 @@ Todos com tipo `rotina` e autor `dono`, só para claude. Quem muda aqui muda no 
 - Limites: do GitHub sem conta sai o passo e o erro escrito pelo fluxo, não o log. Voltar versão apaga os dados do app. Meu dia não sabe dos pedidos da loja: pede a contagem a Claude.
 - Testes: servidor, tela e acessibilidade passam; Java e recursos compilam. Não testado no celular: instalar, desinstalar e voltar versão, Compartilhar, aviso de falha, e as leituras do GitHub feitas pelo Java.
 **Campainhas publicadas (30/12/2026):** a do Claude testada e funcionando; a da Muse (e-mail) publicada sem aviso de segredo faltando, ainda não testada. O remetente tem padrão no fluxo.
-**Versão 0.3 mandada compilar (30/12/2026):** tela Vozes com escolha do motor (para usar o Kendra) e erro falado quando o motor recusa o texto. Antes o app só usava o motor do sistema. Relato "as vozes não tocaram": não reproduzido; não testado no celular. Campainha do Claude funcionando; a da Muse (e-mail) falta configurar.
 
 - Servidores: no ar ou motivo, tempo, versão (só a caixa informa a dela), última publicação pelo GitHub, espaço da caixa, endereços editáveis e aviso ao cair e ao voltar.
 - Pedir para publicar: digital, recado e decisão já aprovada para o Claude, e a campainha. A tela só fala em publicado quando o GitHub mostra.
@@ -53,6 +59,7 @@ Todos com tipo `rotina` e autor `dono`, só para claude. Quem muda aqui muda no 
 - Rotinas saiu da barra de baixo: está em Início e em Mais.
 
 ## Próximo Passo
+Para a 0.8: mandar compilar, instalar pelo navegador e, na versão seguinte, conferir a atualização por dentro do app. Se falhar, o motivo falado diz qual hipótese vale.
 Para a 0.7: mandar compilar e testar a fila no celular, primeiro com um app só, com e sem o Shizuku.
 Para a 0.6: publicar o servidor (passo 3 abaixo), lançar a versão e testar a trava com a Muse.
 Para a 0.4: publicar o servidor de novo (passo 3 abaixo) e lançar a versão. Primeira configuração, se ainda faltar algo:

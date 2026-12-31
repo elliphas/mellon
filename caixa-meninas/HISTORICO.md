@@ -13,3 +13,7 @@ Não testado: Cloudflare de verdade, GitHub de verdade, rotina da Anthropic, Ema
 ## Arquivado do CONTEXTO.md em 2026-12-31
 
 **Servidor publicado (31/12/2026):** https://caixa-meninas.valfenda-sam.workers.dev no ar (0.2.0), segredo `CAIXA_RESUMO_DONO` criado; chaves inventadas são recusadas. Falta testar no app e criar as chaves de Claude e Muse; campainhas não configuradas. A primeira publicação falhou na conferência com 404 (endereço novo ainda propagando) e a repetição passou.
+
+## Arquivado do CONTEXTO.md em 2026-12-31
+
+**Versão 0.3 mandada compilar (30/12/2026):** tela Vozes com escolha do motor (para usar o Kendra) e erro falado quando o motor recusa o texto. Antes o app só usava o motor do sistema. Relato "as vozes não tocaram": não reproduzido; não testado no celular. Campainha do Claude funcionando; a da Muse (e-mail) falta configurar.

@@ -142,7 +142,7 @@ final class Fila implements Runnable {
             String t = tipo;
             int s = sessao;
             sessao = -1;
-            if (t.isEmpty()) try { c.getPackageManager().getPackageInstaller().abandonSession(s); } catch (Exception e) { /* já acabou */ }
+            if (t.isEmpty() || t.equals("prazo")) try { c.getPackageManager().getPackageInstaller().abandonSession(s); } catch (Exception e) { /* já acabou */ }
             if (t.equals("feita") || a.versaoInstalada() == nova) { a.limpar(); r.put("estado", "feito"); }
             else if (t.isEmpty() && parar) r.put("estado", "cancelado");
             else r.put("estado", "falhou").put("motivo", t.equals("cancelada") ? "você não confirmou, ou o Android cancelou" : t.isEmpty() ? "ninguém confirmou em 5 minutos" : erro.replaceAll("[.\\s]+$", ""));

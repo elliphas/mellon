@@ -12,7 +12,7 @@ if (!window.Caixa) {
     consensos: [{ id: 'c1', assunto_id: 's1', titulo: 'Tela de abertura', por: 'claude', proposta: 'Falar em uma frase o que mudou ao abrir, com um ajuste para desligar.', vai_ao_ar: 'A frase nova, para quem atualizar o app.', sem_volta: 'Nada. O ajuste desliga.', discordancia: '', outra_falou: true, quando: agora - 60 * min, estado: 'esperando', resposta: '' }],
     pausa: { tudo: false, claude: false, muse: false }, silencio: 0, limites: { limite_dia: 20, teto: 2, campainhas_dia: 10 }
   };
-  const ela = (q, r, s) => ({ ligada: true, desde: agora - 3 * 86400000, pausada: d.pausa.tudo || d.pausa[q], por_ler: q === 'muse' ? 1 : 0, novos: q === 'claude' ? 2 : 1, recados_hoje: r, campainhas_hoje: s, campainha_pronta: true, ultima_campainha: { quando: agora - 60 * min, ok: true, motivo: '' } });
+  const ela = (q, r, s) => ({ ligada: true, desde: agora - 3 * 86400000, pausada: d.pausa.tudo || d.pausa[q], por_ler: q === 'muse' ? 1 : 0, novos: q === 'claude' ? 2 : 1, recados_hoje: r, campainhas_hoje: s, campainha_pronta: q === 'claude', ultima_campainha: q === 'muse' ? null : { quando: agora - 60 * min, ok: true, motivo: '' } });
   const trava = { ligada: false, ate: 0, unica: false, erros: 0, fim: 'prazo', quando: agora - 3 * 3600000, ultimo: { assunto_id: 's2', titulo: 'Compilar: Orfeu', quando: agora - 4 * 3600000 } };
   const estado = () => ({ agora: Date.now(), ultimo: 4, novos: 3, para_mim: 0, esperando: d.consensos, trava, elas: { claude: ela('claude', 2, 1), muse: ela('muse', 1, 2) }, pausa: d.pausa, silencio: d.silencio, ...d.limites });
   const rede = ({ metodo, caminho, corpo }) => {

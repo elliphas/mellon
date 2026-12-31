@@ -27,7 +27,7 @@ const nova = (mais) => {
 
 if (process.argv[2] === '--servir') {
   const http = await import('node:http'), t = nova(); t.caixa.noRitmo = () => {}; // o teste da tela é mais rápido que uma pessoa; o limite é conferido abaixo
-  http.createServer((q, r) => { let b = ''; q.on('data', (d) => { b += d; }).on('end', async () => { const x = await w.fetch(new Request('http://x' + q.url, { method: q.method, headers: q.headers, body: b || undefined }), t.env); r.writeHead(x.status, Object.fromEntries(x.headers)); r.end(await x.text()); }); }).listen(+process.argv[3], '127.0.0.1');
+  http.createServer((q, r) => { let b = ''; q.on('data', (d) => { b += d; }).on('end', async () => { if (q.url === '/teste/sem-email') { delete t.env.EMAIL; r.end(); return; } const x = await w.fetch(new Request('http://x' + q.url, { method: q.method, headers: q.headers, body: b || undefined }), t.env); r.writeHead(x.status, Object.fromEntries(x.headers)); r.end(await x.text()); }); }).listen(+process.argv[3], '127.0.0.1');
 } else {
   let n = 0; const ok = (c, nome, extra) => { assert(c, nome + (extra === undefined ? '' : ': ' + JSON.stringify(extra))); n++; };
   const real = Date.now, avancar = (ms) => { const de = Date.now; Date.now = () => de() + ms; };

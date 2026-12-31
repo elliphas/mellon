@@ -94,6 +94,13 @@
             </intent-filter>
         </receiver>
 
+        <!-- só o instalador do sistema, com a permissão dada na hora, lê daqui o APK baixado -->
+        <provider
+            android:name=".ApkBaixado"
+            android:authorities="${applicationId}.apk"
+            android:exported="false"
+            android:grantUriPermissions="true" />
+
         <!-- por aqui o Shizuku se apresenta ao app; só o sistema e ele têm essa permissão -->
         <provider
             android:name="rikka.shizuku.ShizukuProvider"
