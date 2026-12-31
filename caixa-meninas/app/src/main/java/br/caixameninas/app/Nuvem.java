@@ -1,0 +1,323 @@
+package br.caixameninas.app;
+
+import android.app.Activity;
+import android.app.AlertDialog;
+import android.content.ClipboardManager;
+import android.content.Context;
+import android.content.SharedPreferences;
+import android.os.Build;
+import android.os.Handler;
+import android.os.Looper;
+import android.os.SystemClock;
+import android.provider.Settings;
+import android.security.keystore.KeyGenParameterSpec;
+import android.security.keystore.KeyProperties;
+import android.text.InputType;
+import android.view.View;
+import android.view.WindowManager;
+import android.view.inputmethod.EditorInfo;
+import android.widget.EditText;
+import android.widget.LinearLayout;
+import android.widget.ScrollView;
+import android.widget.TextView;
+
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+import java.io.OutputStream;
+import java.net.URL;
+import java.security.KeyStore;
+import java.util.Arrays;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.atomic.AtomicBoolean;
+
+import javax.crypto.Cipher;
+import javax.crypto.KeyGenerator;
+import javax.crypto.SecretKey;
+import javax.crypto.spec.GCMParameterSpec;
+import javax.net.ssl.HttpsURLConnection;
+
+/**
+ * O cofre e as ações na Cloudflare, para a página. A senha e a chave são digitadas em janelas do Android, nunca na página,
+ * e o que muda algo na Cloudflare pede confirmação aqui, com o texto feito aqui: a página só diz qual ação e sobre o quê.
+ */
+final class Nuvem {
+    interface Volta { void ok(Object dado); void erro(String m); }
+    interface Digital { void pedir(String titulo, Runnable sim, MainActivity.Negado nao); }
+    private interface Faz { void agora() throws Exception; }
+    private interface Muda { JSONObject agora(Cloudflare c) throws Exception; }
+
+    private static final String APELIDO = "cofre-nuvem", CASA = "https://api.cloudflare.com/client/v4";
+    private static CofreSenha cofre; // um só, na memória do app: some quando o processo acaba
+    private final Activity tela;
+    private final ExecutorService fila;
+    private final Digital digital;
+    private final Runnable trancou;
+    private final Handler h = new Handler(Looper.getMainLooper());
+    private final AtomicBoolean ocupado = new AtomicBoolean();
+    private JSONObject versoes;       // a última lista mostrada: só dela sai uma volta
+    private AlertDialog janela;
+    private final Runnable vigia = this::conferirTempo;
+
+    Nuvem(Activity tela, ExecutorService fila, Digital digital, Runnable trancou) {
+        this.tela = tela;
+        this.fila = fila;
+        this.digital = digital;
+        this.trancou = trancou;
+        cofre(tela).trancar(); // app aberto de novo: trancado
+    }
+    void fechar() { h.removeCallbacksAndMessages(null); if (janela != null) janela.dismiss(); if (cofre != null) cofre.trancar(); }
+
+    // ---------------------------------------------------------------- o cofre no aparelho
+    private static synchronized CofreSenha cofre(Context c) {
+        if (cofre != null) return cofre;
+        Context app = c.getApplicationContext();
+        SharedPreferences p = app.getSharedPreferences("nuvem", Context.MODE_PRIVATE);
+        cofre = new CofreSenha(new CofreSenha.Guarda() {
+            @Override public String ler(String k) { return p.getString(k, null); }
+            @Override public void gravar(String... kv) throws Exception {
+                SharedPreferences.Editor e = p.edit();
+                for (int i = 0; i + 1 < kv.length; i += 2) if (kv[i + 1] == null) e.remove(kv[i]); else e.putString(kv[i], kv[i + 1]);
+                if (!e.commit()) throw new Exception("Não consegui gravar neste celular. Veja se há espaço livre.");
+            }
+        }, new CofreSenha.Embrulho() {
+            @Override public byte[] fechar(byte[] b) throws Exception {
+                Cipher x = Cipher.getInstance("AES/GCM/NoPadding");
+                x.init(Cipher.ENCRYPT_MODE, doAparelho(true));
+                byte[] iv = x.getIV(), d = x.doFinal(b), s = Arrays.copyOf(iv, iv.length + d.length);
+                System.arraycopy(d, 0, s, iv.length, d.length);
+                return s;
+            }
+            @Override public byte[] abrir(byte[] b) throws Exception {
+                Cipher x = Cipher.getInstance("AES/GCM/NoPadding");
+                x.init(Cipher.DECRYPT_MODE, doAparelho(false), new GCMParameterSpec(128, b, 0, 12));
+                return x.doFinal(b, 12, b.length - 12);
+            }
+        }, new CofreSenha.Relogio() {
+            @Override public long ligadoHa() { return SystemClock.elapsedRealtime(); }
+            @Override public int partida() { return Settings.Global.getInt(app.getContentResolver(), Settings.Global.BOOT_COUNT, 0); }
+        }, CofreSenha.ITERACOES);
+        return cofre;
+    }
+    private static SecretKey doAparelho(boolean cria) throws Exception {
+        KeyStore ks = KeyStore.getInstance("AndroidKeyStore");
+        ks.load(null);
+        SecretKey k = (SecretKey) ks.getKey(APELIDO, null);
+        if (k != null) return k;
+        if (!cria) throw new Exception("sem a chave do aparelho");
+        KeyGenerator g = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore");
+        g.init(new KeyGenParameterSpec.Builder(APELIDO, KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
+                .setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).setKeySize(256).build());
+        return g.generateKey();
+    }
+    private static JSONObject estado(CofreSenha c) throws Exception {
+        long r = c.resta();
+        return new JSONObject().put("existe", c.existe()).put("aberto", r > 0).put("resta", r).put("minutos", c.minutos()).put("digital", c.digital()).put("espera", c.falta());
+    }
+    private void conferirTempo() {
+        h.removeCallbacks(vigia);
+        long r = cofre(tela).resta();
+        if (r > 0) h.postDelayed(vigia, r + 50); else { versoes = null; trancou.run(); }
+    }
+
+    /** A única saída para a internet com a chave: sempre api.cloudflare.com, sem seguir desvio para outro endereço. */
+    private static final Cloudflare.Fio FIO = (metodo, caminho, corpo, chave) -> {
+        HttpsURLConnection c = null;
+        try {
+            c = (HttpsURLConnection) new URL(CASA + caminho).openConnection();
+            c.setConnectTimeout(15000);
+            c.setReadTimeout(30000);
+            c.setUseCaches(false);
+            c.setInstanceFollowRedirects(false);
+            c.setRequestMethod(metodo);
+            c.setRequestProperty("Authorization", "Bearer " + chave);
+            c.setRequestProperty("Accept", "application/json");
+            if (corpo != null) {
+                c.setDoOutput(true);
+                c.setRequestProperty("Content-Type", "application/json");
+                try (OutputStream o = c.getOutputStream()) { o.write(corpo.getBytes("UTF-8")); }
+            }
+            int r = c.getResponseCode();
+            return new Object[]{r, Rede.ler(r < 400 ? c.getInputStream() : c.getErrorStream())};
+        } catch (java.net.UnknownHostException e) { throw new Exception("o celular está sem internet.");
+        } catch (java.net.SocketTimeoutException e) { throw new Exception("a Cloudflare demorou demais.");
+        } catch (java.io.IOException e) { throw new Exception("a conexão com a Cloudflare falhou.");
+        } finally { if (c != null) c.disconnect(); }
+    };
+    private Cloudflare cf() throws Exception { return new Cloudflare(FIO, cofre(tela).chave()); }
+
+    // ---------------------------------------------------------------- pedidos da página
+    void fazer(String acao, JSONObject a, Volta v) throws Exception {
+        CofreSenha c = cofre(tela);
+        switch (acao) {
+            case "cofreEstado": v.ok(estado(c)); return;
+            case "cofreCriar": if (c.existe()) throw new Exception("Já existe um cofre. Apague antes de criar outro."); h.post(() -> criar(c, v)); return;
+            case "cofreAbrir": {
+                if (!c.existe()) throw new Exception("Ainda não há cofre.");
+                long f = c.falta();
+                if (f > 0) throw new Exception("Espere " + CofreSenha.tempo(f) + " para tentar de novo.");
+                h.post(() -> abrir(c, v));
+                return;
+            }
+            case "cofreTrancar": c.trancar(); versoes = null; h.removeCallbacks(vigia); v.ok(estado(c)); return;
+            case "cofreAjustar": {
+                int m = a.getInt("minutos");
+                boolean d = a.getBoolean("digital");
+                Faz grava = () -> { c.ajustar(m, d); h.post(this::conferirTempo); v.ok(estado(c)); };
+                if (c.resta() <= 0) throw new Exception("Destranque o cofre para mudar os ajustes.");
+                if (d && !c.digital()) h.post(() -> digital.pedir("Pedir a digital ao destrancar", () -> correr(grava, v), v::erro)); // prova que ela funciona antes de exigir
+                else grava.agora();
+                return;
+            }
+            case "cofreApagar": h.post(() -> confirmar("Apagar o cofre?", "A chave guardada neste celular some e não tem volta. Os servidores continuam como estão. Depois, apague a chave também no site da Cloudflare, para ela parar de valer.", "Apagar o cofre", () -> correr(() -> { c.apagar(); versoes = null; h.removeCallbacks(vigia); v.ok(estado(c)); }, v), v)); return;
+            case "nuvemDiagnostico": v.ok(cf().diagnostico()); return;
+            case "nuvemDominios": v.ok(cf().dominios()); return;
+            case "nuvemDns": v.ok(cf().dns(a.getString("zona"))); return;
+            case "nuvemEmail": v.ok(cf().plano(a.getString("zona")).json()); return;
+            case "nuvemEmailConsertar": {
+                Cloudflare.Plano p = cf().plano(a.getString("zona"));
+                if (p.pronto) throw new Exception("O e-mail já está ligado e completo. Não há o que mudar.");
+                if (!p.impede.isEmpty()) throw new Exception(p.impede);
+                StringBuilder t = new StringBuilder("O que vai mudar no domínio " + p.nome + ":\n");
+                for (int i = 0; i < p.passos.size(); i++) t.append("\n").append(i + 1).append(". ").append(p.passos.get(i)).append("\n");
+                t.append("\nNenhum outro registro é tocado. Se a Cloudflare recusar, o app devolve o que apagou.");
+                h.post(() -> confirmar("Consertar o e-mail?", t.toString(), "Fazer estas mudanças", () -> mudar(x -> x.consertar(p), v), v));
+                return;
+            }
+            case "nuvemCache": {
+                String z = a.getString("zona"), nome = nomeDe(cf().dominios(), z);
+                h.post(() -> confirmar("Limpar o cache de " + nome + "?", "A Cloudflare joga fora as cópias guardadas das páginas do domínio. Nada do site é apagado, mas as primeiras visitas podem ficar mais lentas. Os endereços que terminam em workers.dev não mudam com isto.", "Limpar o cache", () -> mudar(x -> x.limparCache(z), v), v));
+                return;
+            }
+            case "nuvemErros": v.ok(cf().numeros(a.getInt("horas"))); return;
+            case "nuvemWorkers": v.ok(cf().workers()); return;
+            case "nuvemVersoes": { JSONObject r = cf().versoes(a.getString("conta"), a.getString("worker")); versoes = r; v.ok(r); return; }
+            case "nuvemVoltar": {
+                JSONObject vistas = versoes;
+                if (vistas == null) throw new Exception("Abra antes a lista de versões.");
+                String id = a.getString("versao"), w = vistas.getString("worker");
+                JSONObject alvo = Cloudflare.achar(vistas, id);
+                String nome = Cloudflare.nomeDaVersao(alvo), agora = Cloudflare.nomeDaVersao(vistas.getJSONArray("agora").getJSONObject(0));
+                h.post(() -> confirmar("Voltar " + w + "?", "No ar agora: " + agora + ".\n\nVai voltar para: " + nome + ".\n\nOs dados guardados não voltam no tempo: se a versão nova mudou a forma de guardar, a antiga pode falhar.", "Continuar",
+                        () -> confirmar("Última confirmação", "Quem usa " + w + " passa para a " + nome + " na hora. Para desfazer, só publicando de novo.", "Voltar agora", () -> mudar(x -> x.voltar(vistas, id), v), v), v));
+                return;
+            }
+            default: throw new Exception("Pedido desconhecido.");
+        }
+    }
+    private static String nomeDe(JSONArray l, String id) throws Exception { for (int i = 0; i < l.length(); i++) if (l.getJSONObject(i).getString("id").equals(id)) return l.getJSONObject(i).getString("nome"); throw new Exception("Esse domínio não está entre os que a chave enxerga."); }
+
+    private void correr(Faz f, Volta v) { fila.execute(() -> { try { f.agora(); } catch (Exception e) { v.erro(e.getMessage()); } }); }
+    /** Uma mudança por vez. A chave é pega no começo: se o tempo acabar no meio, a mudança termina em vez de parar pela metade. */
+    private void mudar(Muda m, Volta v) {
+        correr(() -> {
+            if (!ocupado.compareAndSet(false, true)) throw new Exception("Outra mudança ainda está em andamento.");
+            try { v.ok(m.agora(cf())); } finally { ocupado.set(false); versoes = null; }
+        }, v);
+    }
+
+    // ---------------------------------------------------------------- janelas do Android
+    private boolean ocupada(Volta v) { if (tela.isFinishing()) return true; if (janela != null && janela.isShowing()) { v.erro("Já há uma janela aberta."); return true; } return false; }
+    private int dp(int n) { return Math.round(n * tela.getResources().getDisplayMetrics().density); }
+
+    private void confirmar(String titulo, String texto, String sim, Runnable faz, Volta v) {
+        if (ocupada(v)) return;
+        boolean[] foi = {false};
+        janela = new AlertDialog.Builder(tela, android.R.style.Theme_Material_Dialog_Alert).setTitle(titulo).setMessage(texto)
+                .setPositiveButton(sim, (d, w) -> foi[0] = true).setNegativeButton("Cancelar", null).create();
+        // decide quando a janela já fechou: assim a segunda confirmação pode abrir
+        janela.setOnDismissListener(d -> { janela = null; if (foi[0]) h.post(faz); else v.erro("Cancelado. Nada mudou."); });
+        janela.show();
+    }
+
+    private EditText campo(LinearLayout l, String rotulo, boolean ultimo) {
+        TextView t = new TextView(tela);
+        t.setText(rotulo);
+        t.setTextSize(18);
+        t.setPadding(0, dp(14), 0, 0);
+        EditText e = new EditText(tela);
+        e.setId(View.generateViewId());
+        t.setLabelFor(e.getId());
+        e.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        e.setImeOptions((ultimo ? EditorInfo.IME_ACTION_DONE : EditorInfo.IME_ACTION_NEXT) | EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
+        e.setImportantForAutofill(View.IMPORTANT_FOR_AUTOFILL_NO);
+        e.setSaveEnabled(false);
+        e.setMinHeight(dp(56));
+        l.addView(t);
+        l.addView(e);
+        return e;
+    }
+    private static char[] tirar(EditText e) { char[] c = new char[e.length()]; e.getText().getChars(0, c.length, c, 0); return c; }
+
+    /** Janela com campos de senha. Fora de captura de tela (FLAG_SECURE não impede o leitor de tela). O erro aparece nela e é falado. */
+    private interface Confere { /** motivo para não aceitar, ou vazio */ String motivo(char[][] c); }
+    private interface Recebe { void com(char[][] c); }
+    private void digitar(String titulo, String texto, String sim, String[] rotulos, Confere confere, Recebe recebe, Volta v) {
+        if (ocupada(v)) return;
+        LinearLayout l = new LinearLayout(tela);
+        l.setOrientation(LinearLayout.VERTICAL);
+        l.setPadding(dp(24), dp(8), dp(24), dp(8));
+        if (!texto.isEmpty()) { TextView t = new TextView(tela); t.setText(texto); t.setTextSize(16); l.addView(t); }
+        EditText[] es = new EditText[rotulos.length];
+        for (int i = 0; i < es.length; i++) es[i] = campo(l, rotulos[i], i == es.length - 1);
+        TextView erro = new TextView(tela);
+        erro.setTextSize(17);
+        erro.setPadding(0, dp(12), 0, 0);
+        erro.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_ASSERTIVE);
+        l.addView(erro);
+        ScrollView s = new ScrollView(tela);
+        s.addView(l);
+        boolean[] foi = {false};
+        AlertDialog j = janela = new AlertDialog.Builder(tela, android.R.style.Theme_Material_Dialog_Alert).setTitle(titulo).setView(s).setPositiveButton(sim, null).setNegativeButton("Cancelar", null).create();
+        j.setCanceledOnTouchOutside(false);
+        j.getWindow().setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE);
+        j.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        j.setOnDismissListener(d -> { janela = null; for (EditText e : es) e.setText(""); if (!foi[0]) v.erro("Cancelado."); });
+        j.setOnShowListener(d -> {
+            Runnable vai = () -> {
+                char[][] c = new char[es.length][];
+                for (int i = 0; i < es.length; i++) c[i] = tirar(es[i]);
+                String m = confere.motivo(c);
+                if (!m.isEmpty()) { for (char[] x : c) Arrays.fill(x, ' '); erro.setText(""); h.postDelayed(() -> erro.setText(m), 80); return; }
+                foi[0] = true;
+                j.dismiss();
+                recebe.com(c);
+            };
+            j.getButton(AlertDialog.BUTTON_POSITIVE).setOnClickListener(b -> vai.run());
+            es[es.length - 1].setOnEditorActionListener((t, acao, ev) -> { if (acao != EditorInfo.IME_ACTION_DONE) return false; vai.run(); return true; });
+            es[0].requestFocus();
+        });
+        j.show();
+    }
+
+    private void criar(CofreSenha c, Volta v) {
+        digitar("Criar o cofre", "A senha não é guardada em lugar nenhum. Se esquecer, só resta apagar o cofre e criar outra chave.", "Conferir e guardar",
+                new String[]{"Chave da Cloudflare", "Senha do cofre, com pelo menos " + CofreSenha.SENHA_MIN + " letras ou números", "A mesma senha, de novo"},
+                x -> { String k = new String(x[0]).trim(); return k.isEmpty() ? "Cole ou digite a chave da Cloudflare." : !CofreSenha.pareceChave(k) ? "Isto não parece uma chave da Cloudflare. Copie de novo, inteira e sem espaços." : CofreSenha.motivoDaSenha(x[1], x[2]); },
+                x -> correr(() -> {
+                    try {
+                        String k = new String(x[0]).trim();
+                        try { new Cloudflare(FIO, k).confere(); } catch (Exception e) { throw new Exception("Não guardei: " + e.getMessage()); }
+                        c.criar(x[1], k.getBytes("US-ASCII"));
+                        c.abrir(k.getBytes("US-ASCII"));
+                    } finally { for (char[] y : x) Arrays.fill(y, ' '); }
+                    h.post(() -> { limparCopia(); conferirTempo(); });
+                    v.ok(estado(c));
+                }, v), v);
+    }
+    private void abrir(CofreSenha c, Volta v) {
+        digitar("Destrancar o cofre", "", "Destrancar", new String[]{"Senha do cofre"}, x -> x[0].length == 0 ? "Digite a senha." : "",
+                x -> correr(() -> {
+                    byte[] k;
+                    try { k = c.conferir(x[0]); } finally { Arrays.fill(x[0], ' '); }
+                    Faz abre = () -> { c.abrir(k); h.post(this::conferirTempo); v.ok(estado(c)); };
+                    if (!c.digital()) { abre.agora(); return; }
+                    h.post(() -> digital.pedir("Destrancar o cofre", () -> correr(abre, v), m -> { Arrays.fill(k, (byte) 0); v.erro("O cofre continua trancado. " + m); }));
+                }, v), v);
+    }
+    /** A chave costuma vir colada: depois de guardada, a área de transferência é esvaziada, sem ser lida. */
+    private void limparCopia() {
+        if (Build.VERSION.SDK_INT < 28) return;
+        try { ((ClipboardManager) tela.getSystemService(Context.CLIPBOARD_SERVICE)).clearPrimaryClip(); } catch (Exception e) { /* sem permissão agora: a tela de ajuda ensina a trocar o texto copiado */ }
+    }
+}

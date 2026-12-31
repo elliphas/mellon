@@ -59,6 +59,7 @@ public class MainActivity extends Activity {
     private WebView web;
     private Fala fala;
     private Atualizar atualizador;
+    private Nuvem nuvem;
     private String idDitar, idAvisos, abrir = "";
     private JSONObject pedidoAvisos, pedidoEntrega;
     private Runnable depoisDaSenha, senhaNegada;
@@ -82,6 +83,7 @@ public class MainActivity extends Activity {
         s.setAllowContentAccess(false);
         float escala = getResources().getConfiguration().fontScale;
         if (s.getTextZoom() == 100 && Math.abs(escala - 1f) > 0.01f) s.setTextZoom(Math.round(escala * 100));
+        nuvem = new Nuvem(this, fila, this::confirmar, () -> evento("cofre", obj("aberto", false)));
         web.setWebViewClient(new WebViewClient() {
             // a página é só a do app: nada de fora abre aqui dentro
             @Override public boolean shouldOverrideUrlLoading(WebView v, WebResourceRequest r) { return true; }
@@ -136,6 +138,7 @@ public class MainActivity extends Activity {
     @Override protected void onDestroy() {
         if (Atualizar.telaAberta == this) { Atualizar.telaAberta = null; Atualizar.ouvinte = null; }
         fala.fechar();
+        nuvem.fechar();
         fila.shutdown();
         moldura.removeAllViews();
         web.destroy();
@@ -183,6 +186,10 @@ public class MainActivity extends Activity {
 
     private void fazer(String id, String acao, JSONObject a) throws Exception {
         SharedPreferences p = Rede.pref(this);
+        if (acao.startsWith("cofre") || acao.startsWith("nuvem")) {
+            nuvem.fazer(acao, a, new Nuvem.Volta() { @Override public void ok(Object d) { MainActivity.this.ok(id, d); } @Override public void erro(String m) { falhou(id, m); } });
+            return;
+        }
         switch (acao) {
             case "estadoApp": {
                 String tela = abrir;
@@ -222,6 +229,11 @@ public class MainActivity extends Activity {
                 String qual = servidor(a);
                 Runnable manda = () -> fila.execute(() -> { try { ok(id, Rede.pedir(this, "POST", "/publicar", obj("servidor", qual))); } catch (Exception e) { falhou(id, e.getMessage()); } });
                 h.post(() -> confirmar("Pedir para publicar: " + Sinal.nome(qual), manda, m -> falhou(id, m)));
+                return;
+            }
+            case "confirmarCompilar": {
+                String nome = Apps.nome(this, Apps.achar(a.getString("id")));
+                h.post(() -> confirmar("Pedir para compilar e publicar: " + nome, () -> ok(id, "{}"), m -> falhou(id, m)));
                 return;
             }
             case "novaChave": {
@@ -307,6 +319,10 @@ public class MainActivity extends Activity {
                     Intent i = getPackageManager().getLaunchIntentForPackage("br.tarotacessivel.app");
                     if (i == null) throw new Exception("O Ânima não está instalado neste celular.");
                     h.post(() -> { startActivity(i); ok(id, "{}"); });
+                    return;
+                }
+                if (qual.equals("chaves")) { // onde se cria e se apaga a chave do cofre
+                    h.post(() -> { try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://dash.cloudflare.com/profile/api-tokens"))); ok(id, "{}"); } catch (Exception e) { falhou(id, "Não achei um navegador."); } });
                     return;
                 }
                 if (qual.equals("execucao") && !a.optString("id").matches("[0-9]{1,20}")) throw new Exception("Execução desconhecida.");

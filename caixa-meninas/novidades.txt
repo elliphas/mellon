@@ -1,3 +1,4 @@
+Cofre e nuvem: com uma chave da Cloudflare guardada com senha neste celular, faça o diagnóstico geral, veja o DNS, conserte o e-mail do domínio, volte versão de servidor e limpe o cache. Em Pedidos grandes, peça para compilar, testar ou fazer a cópia de segurança.
 Resumo e histórico: o app gera sozinho um resumo da conversa a cada 7 dias e o histórico a cada 30, se você ligar. Você muda o intervalo, o período, o dia e a hora, e pode ouvir, compartilhar, gerar na hora e ver os anteriores.
 Meu dia: um botão fala só o que precisa de você: decisões, recados não lidos, servidor fora do ar e compilação que falhou.
 Central dos apps: a versão de cada app no celular, a versão nova, as novidades e o botão de atualizar ou instalar.
