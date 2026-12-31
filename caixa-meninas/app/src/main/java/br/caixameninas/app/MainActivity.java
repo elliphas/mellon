@@ -233,7 +233,7 @@ public class MainActivity extends Activity {
 
     private void fazer(String id, String acao, JSONObject a) throws Exception {
         SharedPreferences p = Rede.pref(this);
-        if (acao.startsWith("cofre") || acao.startsWith("nuvem") || acao.equals("travaLigar")) {
+        if (acao.startsWith("cofre") || acao.startsWith("nuvem") || acao.equals("travaLigar") || acao.startsWith("mestra")) {
             nuvem.fazer(acao, a, new Nuvem.Volta() { @Override public void ok(Object d) { MainActivity.this.ok(id, d); } @Override public void erro(String m) { falhou(id, m); } });
             return;
         }
@@ -250,7 +250,7 @@ public class MainActivity extends Activity {
             case "rede": {
                 String metodo = a.getString("metodo"), caminho = a.getString("caminho");
                 if (!metodo.matches("GET|POST|PUT|DELETE") || !caminho.startsWith("/") || caminho.contains("..")) throw new Exception("Pedido desconhecido.");
-                if (!metodo.equals("GET") && (caminho.contains("consenso") || caminho.contains("publicar") || caminho.contains("%") || ((caminho.contains("procuracao") || caminho.contains("chave") || caminho.contains("trava")) && !metodo.equals("DELETE")))) throw new Exception("Isto só sai com a sua confirmação.");
+                if (!metodo.equals("GET") && (caminho.contains("consenso") || caminho.contains("mestra") || caminho.contains("publicar") || caminho.contains("%") || ((caminho.contains("chave") || caminho.contains("trava")) && !metodo.equals("DELETE")))) throw new Exception("Isto só sai com a sua confirmação.");
                 JSONObject r = Rede.pedir(this, metodo, caminho, a.optJSONObject("corpo"));
                 if (r.has("elas")) Vigia.viu(this, r);
                 ok(id, r);
@@ -260,13 +260,9 @@ public class MainActivity extends Activity {
                 String cons = a.getString("id"), oque = a.getString("acao");
                 if (!cons.matches("c[0-9]{1,9}") || !oque.matches("aprovar|recusar|perguntar")) throw new Exception("Pedido desconhecido.");
                 Runnable manda = () -> fila.execute(() -> { try { ok(id, Rede.pedir(this, "POST", "/consenso/" + cons, obj("acao", oque, "texto", a.optString("texto")))); } catch (Exception e) { falhou(id, e.getMessage()); } });
-                if (oque.equals("perguntar")) manda.run();
+                if (oque.equals("aprovar") && a.optBoolean("critico")) nuvem.fazer("mestraAprovar", a, new Nuvem.Volta() { @Override public void ok(Object d) { MainActivity.this.ok(id, d); } @Override public void erro(String m) { falhou(id, m); } }); // se a página não disser que é crítico, o servidor recusa
+                else if (oque.equals("perguntar")) manda.run();
                 else h.post(() -> confirmar((oque.equals("aprovar") ? "Aprovar: " : "Recusar: ") + a.optString("titulo"), manda, m -> falhou(id, m)));
-                return;
-            }
-            case "procuracaoLigar": { // desligar é DELETE, pela rota comum: um toque
-                Runnable manda = () -> fila.execute(() -> { try { ok(id, Rede.pedir(this, "PUT", "/procuracao", new JSONObject())); } catch (Exception e) { falhou(id, e.getMessage()); } });
-                h.post(() -> confirmar("Ligar a Procuração da Muse: nas liberações, ela pode pedir qualquer coisa no repositório", manda, m -> falhou(id, m)));
                 return;
             }
             case "conferir": {

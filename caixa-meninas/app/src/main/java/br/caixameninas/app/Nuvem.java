@@ -48,7 +48,7 @@ final class Nuvem {
     private interface Muda { JSONObject agora(Cloudflare c) throws Exception; }
 
     private static final String APELIDO = "cofre-nuvem", CASA = "https://api.cloudflare.com/client/v4";
-    private static final int TRAVA_SENHA = 4; // igual ao servidor/caixa.js
+    private static final int TRAVA_SENHA = 4, MESTRA_MIN = 8; // iguais ao servidor/caixa.js
     private static CofreSenha cofre; // um só, na memória do app: some quando o processo acaba
     private final Activity tela;
     private final ExecutorService fila;
@@ -205,10 +205,20 @@ final class Nuvem {
             }
             case "travaLigar": { // a senha da liberação é digitada aqui, vai direto para a caixa e não volta para a página
                 int m = a.getInt("minutos");
-                boolean unica = a.getBoolean("unica"), conserto = a.optBoolean("conserto", false), procuracao = a.optBoolean("procuracao", false);
+                boolean unica = a.getBoolean("unica");
+                String alcance = a.getString("alcance");
                 if (m < 1 || m > 1440) throw new Exception("O tempo vai de 1 minuto a 24 horas.");
-                Runnable senha = () -> liberar(m, unica, conserto, procuracao, v);
-                h.post(!conserto ? senha : () -> confirmar("Deixar a Muse pedir conserto?", "Atenção. Enquanto esta liberação durar, com a senha, uma sessão de Claude, sem ninguém olhando, vai mudar o código do app que você disser à Muse. Ela também pode publicar o app, se você pedir e os testes passarem: quem usa recebe a versão nova.\n\nVale só nesta liberação.", "Entendi, continuar", senha, v));
+                if (!alcance.matches("compilar|consertar|procuracao")) throw new Exception("Alcance desconhecido.");
+                h.post(() -> liberar(m, unica, alcance, v));
+                return;
+            }
+            case "mestraCriar": h.post(() -> mestra(false, v)); return;
+            case "mestraTrocar": h.post(() -> mestra(true, v)); return;
+            case "mestraAprovar": {
+                String cons = a.getString("id"), titulo = a.optString("titulo");
+                if (!cons.matches("c[0-9]{1,9}")) throw new Exception("Pedido desconhecido.");
+                h.post(() -> digitar("Aprovar: " + titulo, "Esta decisão é crítica. Digite a senha mestra; depois vem a digital.", "Continuar", new String[]{"Senha mestra"}, x -> x[0].length == 0 ? "Digite a senha mestra." : "",
+                        x -> comMestra("Aprovar: " + titulo, "POST", "/consenso/" + cons, x, () -> new JSONObject().put("acao", "aprovar").put("mestra", new String(x[0])), v), v));
                 return;
             }
             default: throw new Exception("Pedido desconhecido.");
@@ -324,14 +334,34 @@ final class Nuvem {
                     h.post(() -> digital.pedir("Destrancar o cofre", () -> correr(abre, v), m -> { Arrays.fill(k, (byte) 0); v.erro("O cofre continua trancado. " + m); }));
                 }, v), v);
     }
-    private void liberar(int minutos, boolean unica, boolean conserto, boolean procuracao, Volta v) {
+    private interface Corpo { JSONObject pronto() throws Exception; }
+    /** Digital e envio. O que foi digitado é apagado no fim, com ou sem erro. */
+    private void comMestra(String titulo, String metodo, String caminho, char[][] x, Corpo corpo, Volta v) {
+        digital.pedir(titulo, () -> correr(() -> { try { v.ok(Rede.pedir(tela, metodo, caminho, corpo.pronto())); } finally { for (char[] y : x) Arrays.fill(y, ' '); } }, v),
+                m -> { for (char[] y : x) Arrays.fill(y, ' '); v.erro(m); });
+    }
+    /** Criar ou trocar a senha mestra. Ela é digitada aqui, vai direto para a caixa e não passa pela página nem fica no celular. */
+    private void mestra(boolean troca, Volta v) {
+        String nova = "Senha mestra" + (troca ? " nova" : "") + ", com pelo menos " + MESTRA_MIN + " letras ou números", outra = "A mesma senha, de novo";
+        int n = troca ? 1 : 0;
+        digitar(troca ? "Trocar a senha mestra" : "Criar a senha mestra", "Ela aprova as decisões críticas. Só digite aqui no app: nunca diga à Muse nem a Claude, e não use a senha de outra coisa. Aqui, maiúscula e minúscula são diferentes.", "Continuar",
+                troca ? new String[]{"Senha mestra atual", nova, outra} : new String[]{nova, outra},
+                x -> { String s = new String(x[n]).trim(); return troca && x[0].length == 0 ? "Digite a senha atual." : s.length() < MESTRA_MIN ? "A senha mestra precisa ter pelo menos " + MESTRA_MIN + " letras ou números." : s.length() > 64 ? "A senha pode ter até 64 letras." : !Arrays.equals(x[n], x[n + 1]) ? "As duas senhas não são iguais." : ""; },
+                x -> comMestra(troca ? "Trocar a senha mestra" : "Criar a senha mestra", "PUT", "/mestra", x, () -> { JSONObject c = new JSONObject().put("nova", new String(x[n])); return troca ? c.put("atual", new String(x[0])) : c; }, v), v);
+    }
+    private void liberar(int minutos, boolean unica, String alcance, Volta v) {
+        // o alcance é dito aqui, antes da senha, e de novo na digital: a página não decide sozinha o que a pessoa autoriza
+        String permite = alcance.equals("procuracao") ? "Procuração completa: com esta senha, a Muse fala por você e pode pedir a Claude qualquer coisa no repositório, inclusive publicar, sem ninguém olhando. "
+                : alcance.equals("consertar") ? "Consertar e compilar: com esta senha, a Muse pode pedir a Claude para mudar o código de um app e publicar, sem ninguém olhando. "
+                : "Só compilar: com esta senha, a Muse pode pedir a Claude para publicar um app com o que já está pronto. ";
+        String oque = alcance.equals("procuracao") ? "qualquer coisa no repositório" : alcance.equals("consertar") ? "conserto e compilação" : "só compilação";
         int horas = minutos / 60, resto = minutos % 60;
         String tempo = (horas == 0 ? "" : horas == 1 ? "1 hora" : horas + " horas") + (horas > 0 && resto > 0 ? " e " : "") + (resto == 0 ? "" : CofreSenha.tempo(resto * 60000L));
-        digitar("Senha desta liberação", (procuracao ? "Procuração ligada: com esta senha, a Muse fala por você e pode pedir a Claude qualquer coisa no repositório, inclusive publicar, sem ninguém olhando. " : "") + "Crie uma senha só para agora, por " + tempo + (unica ? ", para um pedido só" : "") + ". É ela que você vai dizer à Muse. Não use a senha de outra coisa. Maiúscula e minúscula dão no mesmo.", "Continuar",
+        digitar("Senha desta liberação", permite + "Crie uma senha só para agora, por " + tempo + (unica ? ", para um pedido só" : "") + ". É ela que você vai dizer à Muse. Não use a senha de outra coisa, e nunca a senha mestra. Maiúscula e minúscula dão no mesmo.", "Continuar",
                 new String[]{"Senha, com pelo menos " + TRAVA_SENHA + " letras ou números", "A mesma senha, de novo"},
                 x -> { String s = new String(x[0]).trim(); return s.length() < TRAVA_SENHA ? "A senha precisa ter pelo menos " + TRAVA_SENHA + " letras ou números." : s.length() > 64 ? "A senha pode ter até 64 letras." : !Arrays.equals(x[0], x[1]) ? "As duas senhas não são iguais." : ""; },
-                x -> digital.pedir("A Muse pode pedir " + (procuracao ? "qualquer coisa no repositório " : "compilação " + (conserto ? "e conserto " : "")) + "por " + tempo, () -> correr(() -> {
-                    try { v.ok(Rede.pedir(tela, "PUT", "/trava", new JSONObject().put("minutos", minutos).put("unica", unica).put("conserto", conserto).put("procuracao", procuracao).put("senha", new String(x[0])))); }
+                x -> digital.pedir("A Muse pode pedir " + oque + " por " + tempo, () -> correr(() -> {
+                    try { v.ok(Rede.pedir(tela, "PUT", "/trava", new JSONObject().put("minutos", minutos).put("unica", unica).put("alcance", alcance).put("senha", new String(x[0])))); }
                     finally { for (char[] y : x) Arrays.fill(y, ' '); }
                 }, v), m -> { for (char[] y : x) Arrays.fill(y, ' '); v.erro("Continua trancado. " + m); }), v);
     }
