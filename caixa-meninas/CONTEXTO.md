@@ -6,6 +6,7 @@
 - **Tela Servidores:** `web/servidores.js`, a última a carregar (é ela que chama `iniciar()`). As telas da 0.4 (Meu dia, Central dos apps, voltar, falhas, campainhas, caderno, erro, semana) estão em `web/oficina.js`; Resumo e histórico, em `web/entregas.js`; o resto, em `web/app.js`.
 - **Cofre e nuvem:** `web/nuvem.js` (telas, inclusive Pedidos grandes); `Nuvem.java` (janelas do Android para senha, chave e confirmação, e a única saída para api.cloudflare.com); `CofreSenha.java` (cifra, tempo e espera, sem Android); `Cloudflare.java` (lista fixa de operações, textos e permissões, sem Android). É outro cofre: `Cofre.java` guarda só a chave da caixa.
 - **Portas:** `/no-ar` é pública (nome e versão; mude `VERSAO` em `caixa.js`); Claude em `/mcp/<chave>` (MCP), Muse em `/muse/ferramentas` (REST, chave no cabeçalho), app em `/dono/...`.
+- **Trava de compilação:** `web/trava.js` (tela), `Nuvem.java` (`liberar`: senha digitada no Android, digital e envio) e `servidor/caixa.js` (`ligarTrava`, `conferirCompilacao`, `PUT` e `DELETE /dono/trava`). A ferramenta `pedir_compilacao` só existe na porta da Muse. App novo: também em `APPS` do `caixa.js` (o teste confere).
 - **Fluxos:** `caixa-meninas-apk.yml` (APK em `downloads/caixa-meninas.apk`) e `caixa-meninas-servidor.yml` (publica o servidor, só manual).
 - **Testes:** `node caixa-meninas/testes/testar_servidor.mjs`, `node caixa-meninas/testes/testar_tela.js [pasta das fotos]` (já chama o `testar_nuvem.js`: cofre e Cloudflare simulada), `node _padroes/a11y/rodar.js caixa-meninas`.
 - **Detalhe:** `ANOTACOES.md`.
@@ -17,11 +18,14 @@ Todos com tipo `rotina` e autor `dono`, só para claude. Quem muda aqui muda no 
 - **Pedidos da loja, em Meu dia** (`web/oficina.js`), título `Pedidos da loja`: "Pedido fixo do app Valfenda, do tipo rotina. Conte quantos pedidos da loja estão sem resposta e quantos prazos vencem hoje. Só números, sem nome nem dado de cliente. Não responda nem publique nada na loja. Se não der para contar, diga por quê e não estime. Responda neste assunto."
 - **Teste da campainha** (`servidor/caixa.js`, para claude ou muse), título `Teste da campainha`: "Teste da campainha, pedido por quem é dono, no app. Basta ler este recado: não precisa responder nem fazer nada."
 - **Compilar** (`web/nuvem.js`, depois da confirmação e da digital), título `Compilar: {app}`: "Pedido fixo do app Valfenda, do tipo rotina, feito por mim. Compile e publique {app} (pasta {pasta}) do repositório elliphas/mellon, uma vez. É a minha ordem direta para este app, e só para ele. Use a skill nova-versao com o que já está na branch claude/valfenda: não faça mudança nova no código. Se os testes falharem ou não houver nada novo, não publique e me diga. Responda neste assunto. Comece com Compilado e a versão, só depois de o fluxo do GitHub terminar certo, ou com Não compilei e o motivo."
+- **Compilar, pela Muse** (`servidor/caixa.js`, com a trava ligada e a senha certa): título e texto iguais aos de Compilar; depois, linha em branco e "Este pedido veio pela Muse, com a liberação que eu liguei no app e a senha que criei para ela."
 - **Rodar testes** (`web/nuvem.js`), título `Rodar testes: {app}`: "Pedido fixo do app Valfenda, do tipo rotina, feito por mim. Rode os testes de {app} (pasta {pasta}) do repositório elliphas/mellon, na branch claude/valfenda, com bash _padroes/ferramentas/testar-app.sh {pasta}. Só teste: não conserte, não compile e não publique. Responda neste assunto. Comece com Testado, se os testes foram até o fim, e diga em até três frases o que passou e o que falhou, ou com Não testei e o motivo."
 - **Cópia de segurança** (`web/nuvem.js`), título `Cópia de segurança`: "Pedido fixo do app Valfenda, do tipo rotina, feito por mim. Rode uma vez o fluxo backup-apps.yml do repositório elliphas/mellon, na main, que copia o repositório para elliphas/apps. Não mude nada no código e não rode outro fluxo. Responda neste assunto. Comece com Copiado, só depois de o fluxo terminar certo, ou com Não copiei e o motivo."
 - A tela só diz "Anotada", "Registrado", "Compilado", "Testado" ou "Copiado" se a resposta de Claude começar com essa palavra.
 
 ## Estado Atual
+**Trava "Muse pode pedir compilação", para a 0.6, só em código (31/12/2026):** Início ou Mais. Desligada de fábrica. A pessoa escolhe 15 minutos, 1 hora, 4 horas ou outro tempo até 24 horas, cria uma senha, confirma com a digital e pode limitar a uma compilação. O servidor confere prazo e senha, tranca com 3 erros, com a pausa geral ou com troca de chave, e avisa a pessoa de cada uso e erro com autor `caixa`. **O servidor precisa ser publicado de novo** (0.4.0): sem isso, a tela diz que ele é o antigo. O número da versão do app ainda é 0.5.
+- Testes: servidor, tela e acessibilidade passam; o Java compila. Não testado: a janela da senha com TalkBack e a digital no celular, o tempo da conta da senha na Cloudflare e a Muse de verdade chamando a ferramenta.
 **Versão 0.5 mandada compilar (31/12/2026):** resumo e histórico periódicos e modo híbrido com cofre. Nada testado no celular nem com chave real da Cloudflare. A campainha foi autorizada pela pessoa dona a atender Compilar, Testar e Cópia (31/12/2026), só com autor dono e tipo rotina.
 **Modo híbrido com cofre, para a 0.5, só em código (31/12/2026):** Mais, Cofre e nuvem: diagnóstico geral, DNS em linguagem simples, conserto do e-mail do domínio, erros e uso, voltar versão de servidor, limpar cache e ajuda para criar a chave. Mais, Pedidos grandes: compilar, testar e cópia de segurança, pela caixa. O servidor não mudou.
 - Permissões da chave: Account Workers Scripts Edit, Account Analytics Read; Zone Zone Read, DNS Edit, Zone Settings Edit, Cache Purge Purge (opcional).
@@ -39,16 +43,14 @@ Todos com tipo `rotina` e autor `dono`, só para claude. Quem muda aqui muda no 
 **Versão 0.3 mandada compilar (30/12/2026):** tela Vozes com escolha do motor (para usar o Kendra) e erro falado quando o motor recusa o texto. Antes o app só usava o motor do sistema. Relato "as vozes não tocaram": não reproduzido; não testado no celular. Campainha do Claude funcionando; a da Muse (e-mail) falta configurar.
 **Servidor publicado (31/12/2026):** https://caixa-meninas.valfenda-sam.workers.dev no ar (0.2.0), segredo `CAIXA_RESUMO_DONO` criado; chaves inventadas são recusadas. Falta testar no app e criar as chaves de Claude e Muse; campainhas não configuradas. A primeira publicação falhou na conferência com 404 (endereço novo ainda propagando) e a repetição passou.
 **Versão 0.2 mandada compilar (31/12/2026):** app chama Valfenda (provisório), com a tela Servidores. Servidor da caixa ainda não publicado; app não testado no celular.
-Código da versão 0.1 mais o gerenciador dos servidores, ainda sem número novo de versão. Testes do servidor, da tela e da leitura das respostas passam; o Java e os recursos compilam com o `android.jar`. O Gradle com o nome vindo de `nome.js` não rodou.
 
 - Servidores: no ar ou motivo, tempo, versão (só a caixa informa a dela), última publicação pelo GitHub, espaço da caixa, endereços editáveis e aviso ao cair e ao voltar.
 - Pedir para publicar: digital, recado e decisão já aprovada para o Claude, e a campainha. A tela só fala em publicado quando o GitHub mostra.
 - Pausar a loja: só no Ânima, explicado na tela. A caixa pausa pelo app. Conector e mesa não têm pausa.
 - Rotinas saiu da barra de baixo: está em Início e em Mais.
 
-Não testado: Cloudflare de verdade, GitHub de verdade, rotina da Anthropic, Email Routing, conector no claude.ai, Muse, e o app no celular (TalkBack, digital, vozes, ditado, bloco, widget, avisos, barras).
-
 ## Próximo Passo
+Para a 0.6: publicar o servidor (passo 3 abaixo), lançar a versão e testar a trava com a Muse.
 Para a 0.4: publicar o servidor de novo (passo 3 abaixo) e lançar a versão. Primeira configuração, se ainda faltar algo:
 O que a pessoa dona faz, nesta ordem:
 1. Mandar levar para a `main` e compilar. Sem isso, o fluxo do servidor não aparece no GitHub. Depois, instalar o app: https://github.com/elliphas/mellon/raw/main/downloads/caixa-meninas.apk

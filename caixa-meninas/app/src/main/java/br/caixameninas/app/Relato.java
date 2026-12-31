@@ -31,7 +31,7 @@ final class Relato {
     Relato(ZoneId fuso) { this.fuso = fuso; }
 
     String data(long t) { return DateTimeFormatter.ofPattern("d 'de' MMMM 'de' yyyy 'às' HH:mm", BR).format(Instant.ofEpochMilli(t).atZone(fuso)); }
-    private static String nome(String q) { return q.equals("claude") ? "Claude" : q.equals("muse") ? "Muse" : q.equals("dono") ? "Você" : q; }
+    private static String nome(String q) { return q.equals("claude") ? "Claude" : q.equals("muse") ? "Muse" : q.equals("dono") ? "Você" : q.equals("caixa") ? "A caixa" : q; }
     private static String conta(int n, String um, String varios) { return n + " " + (n == 1 ? um : varios); }
     private static String juntar(List<String> l) { return l.size() < 2 ? String.join("", l) : String.join(", ", l.subList(0, l.size() - 1)) + " e " + l.get(l.size() - 1); }
     private static boolean dentro(long t, long desde, long ate) { return t > desde && t <= ate; }
@@ -71,7 +71,7 @@ final class Relato {
         if (n == 0) l.add("Nenhum recado neste período.");
         else {
             List<String> quem = new ArrayList<>();
-            for (Map.Entry<String, Integer> e : porAutor.entrySet()) if (e.getValue() > 0) quem.add(e.getKey().equals("dono") ? conta(e.getValue(), "seu", "seus") : e.getValue() + " de " + nome(e.getKey()));
+            for (Map.Entry<String, Integer> e : porAutor.entrySet()) if (e.getValue() > 0) quem.add(e.getKey().equals("dono") ? conta(e.getValue(), "seu", "seus") : e.getValue() + (e.getKey().equals("caixa") ? " da caixa" : " de " + nome(e.getKey())));
             l.add(conta(n, "recado", "recados") + ", em " + conta(porAssunto.size(), "assunto", "assuntos") + ": " + juntar(quem) + ".");
             l.add("");
             l.add("ASSUNTOS, do mais recente para o mais antigo");

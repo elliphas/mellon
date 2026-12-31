@@ -13,10 +13,12 @@ if (!window.Caixa) {
     pausa: { tudo: false, claude: false, muse: false }, silencio: 0, limites: { limite_dia: 20, teto: 2, campainhas_dia: 10 }
   };
   const ela = (q, r, s) => ({ ligada: true, desde: agora - 3 * 86400000, pausada: d.pausa.tudo || d.pausa[q], por_ler: q === 'muse' ? 1 : 0, novos: q === 'claude' ? 2 : 1, recados_hoje: r, campainhas_hoje: s, campainha_pronta: true, ultima_campainha: { quando: agora - 60 * min, ok: true, motivo: '' } });
-  const estado = () => ({ agora: Date.now(), ultimo: 4, novos: 3, para_mim: 0, esperando: d.consensos, elas: { claude: ela('claude', 2, 1), muse: ela('muse', 1, 2) }, pausa: d.pausa, silencio: d.silencio, ...d.limites });
+  const trava = { ligada: false, ate: 0, unica: false, erros: 0, fim: 'prazo', quando: agora - 3 * 3600000, ultimo: { assunto_id: 's2', titulo: 'Compilar: Orfeu', quando: agora - 4 * 3600000 } };
+  const estado = () => ({ agora: Date.now(), ultimo: 4, novos: 3, para_mim: 0, esperando: d.consensos, trava, elas: { claude: ela('claude', 2, 1), muse: ela('muse', 1, 2) }, pausa: d.pausa, silencio: d.silencio, ...d.limites });
   const rede = ({ metodo, caminho, corpo }) => {
     const u = new URL(caminho, 'http://x');
     if (u.pathname === '/recados' && metodo === 'GET') return { recados: d.recados.filter((r) => (!u.searchParams.get('assunto') || r.assunto_id === u.searchParams.get('assunto')) && (!u.searchParams.get('autor') || r.autor === u.searchParams.get('autor'))).reverse(), tem_mais: false };
+    if (u.pathname === '/trava') { Object.assign(trava, { ligada: false, ate: 0, fim: 'dono', quando: Date.now() }); return estado(); }
     if (u.pathname === '/assuntos') return { assuntos: [{ id: 's1', titulo: 'Tela de abertura', fechado: false, membros: ['claude', 'muse'] }, { id: 's2', titulo: 'Compilações', fechado: false, membros: ['claude', 'muse'] }] };
     if (u.pathname === '/ajustes') { Object.assign(d.pausa, corpo.pausa); if ('silencio_min' in corpo) d.silencio = corpo.silencio_min ? Date.now() + corpo.silencio_min * min : 0; for (const k of Object.keys(d.limites)) if (k in corpo) d.limites[k] = corpo[k]; return estado(); }
     if (u.pathname === '/exportar') return { feito: agora, recados: d.recados, assuntos: [], consensos: d.consensos, limites: d.limites };
@@ -44,6 +46,6 @@ if (!window.Caixa) {
     nuvemVersoes: ({ worker, conta }) => ({ worker, conta, agora: [{ id: 'v3', numero: 3, quando: new Date(agora).toISOString(), parte: 100 }], antes: [{ id: 'v2', numero: 2, quando: new Date(agora - 86400000).toISOString() }, { id: 'v1', numero: 1, quando: new Date(agora - 9 * 86400000).toISOString() }] }),
     nuvemEmailConsertar: () => ({ fala: 'Demonstração: nada mudou.' }), nuvemVoltar: () => ({ fala: 'Demonstração: nada mudou.' }), nuvemCache: () => ({ fala: 'Demonstração: nada mudou.' })
   };
-  const acoes = { ...daOficina, ...dasEntregas, ...daNuvem, conferir: ({ id }) => ({ id, ...conferidos[id] }), publicacao: () => ({ vezes }), publicar: () => ({ ok: true, assunto_id: 's2', quando: Date.now(), chamou: true, motivo: '' }), endereco: ({ id, endereco }) => ({ endereco: endereco || d.app.enderecos[id] }), estadoApp: () => d.app, rede, decidir: () => ({ ok: true }), novaChave: () => ({ texto: 'chave de demonstração' }), vozes: () => [{ nome: 'v1', rotulo: 'Voz 1' }, { nome: 'v2', rotulo: 'Voz 2' }], ditar: () => 'Texto ditado.', vigia: (a) => Object.assign(d.app, a) };
+  const acoes = { ...daOficina, ...dasEntregas, ...daNuvem, travaLigar: ({ minutos, unica }) => { Object.assign(trava, { ligada: true, ate: Date.now() + minutos * min, unica, erros: 0, fim: '', quando: Date.now() }); return estado(); }, conferir: ({ id }) => ({ id, ...conferidos[id] }), publicacao: () => ({ vezes }), publicar: () => ({ ok: true, assunto_id: 's2', quando: Date.now(), chamou: true, motivo: '' }), endereco: ({ id, endereco }) => ({ endereco: endereco || d.app.enderecos[id] }), estadoApp: () => d.app, rede, decidir: () => ({ ok: true }), novaChave: () => ({ texto: 'chave de demonstração' }), vozes: () => [{ nome: 'v1', rotulo: 'Voz 1' }, { nome: 'v2', rotulo: 'Voz 2' }], ditar: () => 'Texto ditado.', vigia: (a) => Object.assign(d.app, a) };
   window.Caixa = { pedir: (id, acao, args) => setTimeout(() => window.caixaVolta(id, true, JSON.stringify((acoes[acao] || (() => ({ ok: true })))(JSON.parse(args)))), 5) };
 }
