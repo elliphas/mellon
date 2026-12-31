@@ -13,7 +13,7 @@ function testar() {
   // o que muda algo passa por confirmar, no Java; voltar versão, duas vezes
   const caso = (a) => nuvem.split('case "' + a + '"')[1].split(/\n            (?:case "|default:)/)[0], conta = (t) => (t.match(/confirmar\(/g) || []).length;
   ok(conta(caso('nuvemEmailConsertar')) === 1 && conta(caso('nuvemCache')) === 1 && conta(caso('nuvemVoltar')) === 2 && conta(caso('cofreApagar')) === 1, 'confirmações no Java');
-  ok((nuvem.match(/x\.(consertar|limparCache|voltar)\(/g) || []).length === 3 && (nuvem.match(/\(\) -> mudar\(/g) || []).length === 3, 'mudança só depois de confirmar');
+  ok((nuvem.match(/x\.(consertar|limparCache|voltar)\(/g) || []).length === 3 && (nuvem.match(/\(\) -> mudar\(/g) || []).length === 5, 'mudança só depois de confirmar');
   // a página não vê chave nem senha, e recado não vira ação
   const pagina = ler(path.join(__dirname, '../web/nuvem.js'));
   ok(!/type: 'password'|innerHTML|insertAdjacent|eval\(/.test(pagina) && !/api\.cloudflare\.com/.test(pagina), 'a página não pede senha nem fala com a Cloudflare');
@@ -27,7 +27,7 @@ function testar() {
   const man = ler(path.join(app, 'AndroidManifest.xml')), copia = ler(path.join(app, 'res/xml/copia.xml')); ok(/allowBackup="false"/.test(man) && /dataExtractionRules="@xml\/copia"/.test(man) && (copia.match(/path="nuvem\.xml"/g) || []).length === 2, 'fora de cópia e de transferência');
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'nuvem-'));
   try {
-    const jc = spawnSync('javac', ['-encoding', 'UTF-8', '-d', tmp, ...fs.readdirSync(path.join(__dirname, 'json/org/json')).map((f) => path.join(__dirname, 'json/org/json', f)), path.join(J, 'CofreSenha.java'), path.join(J, 'Cloudflare.java'), path.join(__dirname, 'NuvemTeste.java')], { encoding: 'utf8' });
+    const jc = spawnSync('javac', ['-encoding', 'UTF-8', '-d', tmp, ...fs.readdirSync(path.join(__dirname, 'json/org/json')).map((f) => path.join(__dirname, 'json/org/json', f)), path.join(J, 'CofreSenha.java'), path.join(J, 'Cloudflare.java'), path.join(J, 'CaixaNova.java'), path.join(__dirname, 'NuvemTeste.java')], { encoding: 'utf8' });
     if (jc.error) { console.log('Sem Java: o cofre e a Cloudflare simulada não foram conferidos.'); return n; }
     ok(jc.status === 0, 'compila: ' + jc.stderr); const j = spawnSync('java', ['-Dstdout.encoding=UTF-8', '-cp', tmp, 'br.caixameninas.app.NuvemTeste'], { encoding: 'utf8' }); ok(j.status === 0, j.stdout + j.stderr); console.log(j.stdout.trim());
   } finally { fs.rmSync(tmp, { recursive: true, force: true }); }

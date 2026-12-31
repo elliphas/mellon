@@ -29,6 +29,8 @@ import java.io.OutputStream;
 import java.net.URL;
 import java.security.KeyStore;
 import java.util.Arrays;
+import java.util.Map;
+import java.util.TreeMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -137,7 +139,7 @@ final class Nuvem {
             c.setRequestProperty("Accept", "application/json");
             if (corpo != null) {
                 c.setDoOutput(true);
-                c.setRequestProperty("Content-Type", "application/json");
+                c.setRequestProperty("Content-Type", CaixaNova.tipo(corpo));
                 try (OutputStream o = c.getOutputStream()) { o.write(corpo.getBytes("UTF-8")); }
             }
             int r = c.getResponseCode();
@@ -173,6 +175,27 @@ final class Nuvem {
                 return;
             }
             case "cofreApagar": h.post(() -> confirmar("Apagar o cofre?", "A chave guardada neste celular some e não tem volta. Os servidores continuam como estão. Depois, apague a chave também no site da Cloudflare, para ela parar de valer.", "Apagar o cofre", () -> correr(() -> { c.apagar(); versoes = null; h.removeCallbacks(vigia); v.ok(estado(c)); }, v), v)); return;
+            // publicar a caixa da pessoa não é do modo deus: ele precisa de uma caixa no ar para abrir. O que protege é a senha do cofre, a confirmação e a digital
+            case "cofreCaixaVer": v.ok(new CaixaNova(cf(), codigoDaCaixa()).ver(conta(a))); return;
+            case "cofreCaixaPublicar": {
+                Map<String, String> cod = codigoDaCaixa();
+                JSONObject o = new CaixaNova(cf(), cod).ver(conta(a));
+                if (o.getString("conta").isEmpty()) throw new Exception("Escolha a conta antes.");
+                if (!o.getString("impede").isEmpty()) throw new Exception(o.getString("impede"));
+                String id = o.getString("conta"), casa = o.getString("subdominio").isEmpty() ? CaixaNova.nomeCerto(a.optString("casa")) : "", dono = Cofre.resumo(Cofre.dono(tela)), agora = Rede.servidor(tela);
+                boolean nova = !o.getBoolean("existe");
+                String ende = casa.isEmpty() ? o.getString("endereco") : CaixaNova.endereco(casa);
+                String t = (nova ? "Vai criar na conta " + o.getString("nome") + " a sua caixa, versão " + o.getString("versao") + ", no plano grátis." : "Vai trocar o código da caixa na conta " + o.getString("nome") + (o.getString("noAr").isEmpty() ? "" : ", da versão " + o.getString("noAr")) + " para a versão " + o.getString("versao") + ". Recados, chaves e cadastro ficam.")
+                        + (casa.isEmpty() ? "" : "\n\nA conta ganha o endereço " + casa + ".workers.dev. Ele vale para todos os servidores dela.") + "\n\nEndereço da caixa: " + ende + (agora.isEmpty() || agora.equals(ende) ? "" : "\n\nHoje este app usa outra caixa, em " + agora + ". Depois de publicar, ele passa a usar a nova. A outra continua no ar, com os recados dela.");
+                h.post(() -> confirmar(nova ? "Publicar a caixa?" : "Atualizar a caixa?", t, "Publicar com digital", () -> digital.pedir(nova ? "Publicar a caixa" : "Atualizar a caixa", () -> mudar(x -> new CaixaNova(x, cod).publicar(id, dono, casa), v), v::erro), v));
+                return;
+            }
+            case "cofreCaixaDono": {
+                Map<String, String> cod = codigoDaCaixa();
+                String id = conta(a), dono = Cofre.resumo(Cofre.dono(tela));
+                h.post(() -> confirmar("Fazer este celular mandar na caixa?", "O celular que manda hoje deixa de entrar. As assistentes e os recados ficam. A senha mestra era da chave antiga: terá de ser criada de novo.", "Trocar com digital", () -> digital.pedir("Mandar na caixa por este celular", () -> mudar(x -> new CaixaNova(x, cod).dono(id, dono), v), v::erro), v));
+                return;
+            }
             case "nuvemDiagnostico": v.ok(cf().diagnostico()); return;
             case "nuvemDominios": v.ok(cf().dominios()); return;
             case "nuvemDns": v.ok(cf().dns(a.getString("zona"))); return;
@@ -228,6 +251,14 @@ final class Nuvem {
             }
             default: throw new Exception("Pedido desconhecido.");
         }
+    }
+    private static String conta(JSONObject a) throws Exception { String s = a.optString("conta"); if (!s.matches("([a-f0-9]{32})?")) throw new Exception("Pedido desconhecido."); return s; }
+    /** O servidor que veio dentro do app: a pasta caixa-meninas/modelo/servidor. */
+    private Map<String, String> codigoDaCaixa() throws Exception {
+        Map<String, String> m = new TreeMap<>();
+        String[] l = tela.getAssets().list("servidor");
+        if (l != null) for (String n : l) if (n.endsWith("js")) m.put(n, Rede.ler(tela.getAssets().open("servidor/" + n)));
+        return m;
     }
     // ---------------------------------------------------------------- modo deus
     private static String marca(Context c) throws Exception { return ModoDeus.marca(Rede.servidor(c), Cofre.resumo(Cofre.dono(c))); }

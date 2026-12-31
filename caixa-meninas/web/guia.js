@@ -1,4 +1,4 @@
-// Instalação guiada: um passo por tela, cada um com o link certo e, quando dá, a conferência. O padrão é pelo GitHub (Guia.java tem os endereços); direto pelo app é o outro caminho (web/publicar.js).
+// Instalação guiada: um passo por tela, cada um com o link certo e, quando dá, a conferência. O padrão é pelo GitHub (Guia.java tem os endereços); direto pelo app é o outro caminho (web/publicar.js, sem GitHub).
 'use strict';
 const MODO_PRIVADO = 'Se a cópia for privada, o app não enxerga: siga sem conferir.';
 const G = () => ({ passo: 0, pessoa: '', repo: 'minha-caixa', endereco: '', ...guardado('guia', {}) });
@@ -47,4 +47,4 @@ TELAS.guia = async () => {
 };
 /** Primeira vez, sem caixa: os caminhos. */
 const caminhos = () => { const g = guardado('guia', {}); return [
-  larga('Instalar pelo GitHub', g.passo ? 'continuar do passo ' + (g.passo + 1) : 'o recomendado, passo a passo', () => ir('guia')), TELAS.publicarapp && larga('Publicar direto pelo app', 'sem conta no GitHub', () => ir('publicarapp')), larga('Já tenho uma caixa', 'escrever o endereço', () => ir('servidor'))]; };
+  larga('Instalar pelo GitHub', g.passo ? 'continuar do passo ' + (g.passo + 1) : 'o recomendado, passo a passo', () => ir('guia')), larga('Publicar pelo app', 'sem conta no GitHub', () => ir('publicarapp')), larga('Já tenho uma caixa', 'escrever o endereço', () => ir('servidor'))]; };

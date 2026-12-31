@@ -18,10 +18,10 @@ android {
         resValue 'string', 'app_name', nomeDoApp
     }
 
-    // a página vem direto de web/
+    // a página vem direto de web/; modelo/servidor é a caixa que o app publica sem o GitHub (ferramentas/gerar-modelo.mjs)
     sourceSets {
         main {
-            assets.srcDirs = ['../web']
+            assets.srcDirs = ['../web', '../modelo']
         }
     }
 
