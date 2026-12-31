@@ -15,7 +15,10 @@ import org.json.JSONObject;
 
 import java.net.HttpURLConnection;
 import java.net.URL;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.TreeSet;
@@ -137,19 +140,19 @@ class Servidores {
             if (!o.optBoolean("ok")) fora.put(id, o.optString("motivo"));
         }
         StringBuilder caiu = new StringBuilder(), voltou = new StringBuilder();
+        Map<String, String> cairam = new LinkedHashMap<>();
+        List<String> voltaram = new ArrayList<>();
         synchronized (Servidores.class) {
             Set<String> antes = caidos(c);
-            for (Map.Entry<String, String> e : fora.entrySet()) if (!antes.contains(e.getKey())) caiu.append(Cadastro.nomeServidor(c, e.getKey())).append(": ").append(e.getValue()).append(". ");
-            for (String id : antes) if (!fora.containsKey(id)) voltou.append(voltou.length() > 0 ? ", " : "").append(Cadastro.nomeServidor(c, id));
+            for (Map.Entry<String, String> e : fora.entrySet()) if (!antes.contains(e.getKey())) { cairam.put(Cadastro.nomeServidor(c, e.getKey()), e.getValue()); caiu.append(Cadastro.nomeServidor(c, e.getKey())).append(": ").append(e.getValue()).append(". "); }
+            for (String id : antes) if (!fora.containsKey(id)) { voltaram.add(Cadastro.nomeServidor(c, id)); voltou.append(voltou.length() > 0 ? ", " : "").append(Cadastro.nomeServidor(c, id)); }
             Rede.pref(c).edit().putStringSet("caidos", new TreeSet<>(fora.keySet())).apply();
         }
         if (caiu.length() == 0 && voltou.length() == 0) return;
         String texto = (caiu + (voltou.length() > 0 ? "De volta: " + voltou + "." : "")).trim();
-        NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
-        nm.createNotificationChannel(new NotificationChannel("servidores", "Servidores fora do ar", NotificationManager.IMPORTANCE_HIGH));
         Intent i = new Intent(c, MainActivity.class).putExtra("tela", "servidores").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        nm.notify(AVISO, new Notification.Builder(c, "servidores").setSmallIcon(R.drawable.ic_caixa).setContentTitle(caiu.length() > 0 ? "Servidor fora do ar" : "Servidor de volta")
+        Falado.avisar(c, AVISO, new NotificationChannel("servidores", "Servidores fora do ar", NotificationManager.IMPORTANCE_HIGH), new Notification.Builder(c, "servidores").setSmallIcon(R.drawable.ic_caixa).setContentTitle(caiu.length() > 0 ? "Servidor fora do ar" : "Servidor de volta")
                 .setContentText(texto).setStyle(new Notification.BigTextStyle().bigText(texto)).setAutoCancel(true)
-                .setContentIntent(PendingIntent.getActivity(c, 3, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT)).build());
+                .setContentIntent(PendingIntent.getActivity(c, 3, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT)), Collections.singletonList(Dito.servidores(cairam, voltaram, Falado.ler(c))));
     }
 }

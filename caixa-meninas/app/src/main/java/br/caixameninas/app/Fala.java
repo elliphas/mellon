@@ -3,6 +3,7 @@ package br.caixameninas.app;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ResolveInfo;
+import android.media.AudioAttributes;
 import android.speech.tts.TextToSpeech;
 import android.speech.tts.UtteranceProgressListener;
 import android.speech.tts.Voice;
@@ -17,7 +18,9 @@ import java.util.Locale;
 
 /** Lê recados em sequência: um motor de voz à escolha (o do sistema ou outro instalado), uma voz e um tom para cada pessoa. */
 class Fala {
-    interface Ouvinte { void comecou(int item); void acabou(); }
+    interface Ouvinte { void comecou(int item); void acabou(); /** Um pedaço não saiu. */ default void falhou(boolean ultimo) { if (ultimo) acabou(); } }
+    /** Como quem dá uma direção: sai no volume de mídia e só no fone, se houver um. O som de notificação sairia também no alto-falante. */
+    static final AudioAttributes DE_AVISO = new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ASSISTANCE_NAVIGATION_GUIDANCE).setContentType(AudioAttributes.CONTENT_TYPE_SPEECH).build();
     private static final int PEDACO = 3000;
     private final Context c;
     private final Ouvinte ouvinte;
@@ -45,7 +48,7 @@ class Fala {
                 tts.setOnUtteranceProgressListener(new UtteranceProgressListener() {
                     @Override public void onStart(String id) { String[] p = id.split(":"); if (p[2].equals("0")) ouvinte.comecou(Integer.parseInt(p[1])); }
                     @Override public void onDone(String id) { if (id.equals(ultimo)) ouvinte.acabou(); }
-                    @Override public void onError(String id) { if (id.equals(ultimo)) ouvinte.acabou(); }
+                    @Override public void onError(String id) { ouvinte.falhou(id.equals(ultimo)); }
                 });
             }
             List<Runnable> l = new ArrayList<>(espera);
@@ -77,6 +80,8 @@ class Fala {
             if (estado != 0) { v.erro("A voz não abriu. Confira o motor escolhido em Vozes e o conversor de texto em voz do Android."); return; }
             if (!instalado(pedido)) { v.erro("O motor de voz escolhido não está mais instalado. Escolha outro em Vozes."); return; }
             try {
+                boolean aviso = a.optBoolean("aviso");
+                if (aviso) tts.setAudioAttributes(DE_AVISO);
                 tts.stop();
                 JSONArray itens = a.getJSONArray("itens");
                 JSONObject vozes = a.optJSONObject("vozes");
@@ -97,7 +102,7 @@ class Fala {
                 ultimo = pedacos.get(pedacos.size() - 1)[0];
                 for (String[] p : pedacos) {
                     JSONObject o = vozes == null ? null : vozes.optJSONObject(p[2]);
-                    voz(o == null ? "" : o.optString("voz"));
+                    if (!voz(o == null ? "" : o.optString("voz")) && aviso) { tts.stop(); v.erro("O motor de voz não tem português neste celular."); return; }
                     tts.setPitch(o == null ? 1f : (float) o.optDouble("tom", 1));
                     if (tts.speak(p[1], TextToSpeech.QUEUE_ADD, null, p[0]) != TextToSpeech.SUCCESS) { v.erro("O motor de voz recusou o texto. Escolha outro em Vozes."); return; }
                 }
@@ -106,9 +111,10 @@ class Fala {
         });
     }
 
-    private void voz(String nome) {
-        if (!nome.isEmpty()) for (Voice x : lista()) if (x.getName().equals(nome)) { tts.setVoice(x); return; }
-        tts.setLanguage(new Locale("pt", "BR"));
+    /** Falso: não há essa voz nem outra em português. */
+    private boolean voz(String nome) {
+        if (!nome.isEmpty()) for (Voice x : lista()) if (x.getName().equals(nome)) { tts.setVoice(x); return true; }
+        return tts.setLanguage(new Locale("pt", "BR")) >= TextToSpeech.LANG_AVAILABLE;
     }
 
     private List<Voice> lista() {

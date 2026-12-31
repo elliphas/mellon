@@ -2,7 +2,7 @@
 // Assistentes qualquer pessoa muda. Apps, servidores e repositório são do modo deus, e o Java recusa com ele fechado.
 'use strict';
 const JEITOS = [['mcp', 'Endereço de conector, como no claude.ai'], ['rest', 'Pedidos com chave, por um programa']], SINOS = [['', 'Nenhuma: confere a caixa por conta própria'], ['rotina', 'Rotina do Claude Code'], ['email', 'E-mail curto']];
-const PAPEIS = [['', 'Só conversa'], ['executa', 'Faz os pedidos: compilar, publicar, anotar'], ['pede', 'Pode pedir em seu nome, com a senha da liberação']], ARTIGOS = [['', 'Sem artigo: recado de Ana'], ['a', 'Com a: recado da Ana'], ['o', 'Com o: recado do Rui']];
+const PAPEIS = [['', 'Só conversa'], ['executa', 'Programa: faz os pedidos, como compilar, publicar e anotar'], ['pede', 'Leva o pedido: pede em seu nome, com a senha da liberação']], ARTIGOS = [['', 'Sem artigo: recado de Ana'], ['a', 'Com a: recado da Ana'], ['o', 'Com o: recado do Rui']];
 const apelidoDe = (nome) => nome.normalize('NFD').replace(/[^A-Za-z0-9]/g, '').toLowerCase().replace(/^[0-9]+/, '').slice(0, 16);
 const copiaCad = () => { const { em, ...c } = structuredClone(CAD); return c; };
 const cadAntigo = () => CAD.em === 0 && el('p', { cls: 'cartao resumo', id: 'cd-antigo' }, 'O servidor da caixa ainda é o antigo e não guarda o cadastro. Dá para ver; para mudar, publique a caixa de novo.');
@@ -23,7 +23,7 @@ const valorCad = (id) => $('#' + id).value.trim();
 TELAS.cadastro = async () => {
   if (precisaServidor()) return TELAS.inicio();
   await atualizar(); const papel = (x) => (PAPEIS.find((p) => p[0] === x.papel) || PAPEIS[0])[1].split(':')[0].toLowerCase(), so = CAD.em === 0;
-  return [el('h2', {}, 'Cadastro'), el('p', { cls: 'suave' }, 'Fica na sua caixa e vale em todos os seus aparelhos.'), cadAntigo(), el('h3', {}, 'Assistentes'), CAD.assistentes.map((x) => larga(x.nome, papel(x), () => ir('cadassistente', { id: x.id }))), !so && CAD.assistentes.length < 6 && botao('Incluir assistente', () => ir('cadassistente'), 'larga'), botao('Chaves das assistentes', () => ir('assistentes'), 'larga'),
+  return [el('h2', {}, 'Cadastro'), el('p', { cls: 'suave' }, 'Fica na sua caixa e vale em todos os seus aparelhos.'), cadAntigo(), el('h3', {}, 'Assistentes'), el('p', {}, 'Podem ser quaisquer assistentes que se conectem à caixa, de uma a seis. Uma programa, outra leva o seu pedido, e as demais só conversam.'), CAD.assistentes.map((x) => larga(x.nome, papel(x), () => ir('cadassistente', { id: x.id }))), !so && CAD.assistentes.length < 6 && botao('Incluir assistente', () => ir('cadassistente'), 'larga'), botao('Chaves das assistentes', () => ir('assistentes'), 'larga'),
     el('h3', {}, 'Trabalho no GitHub'), app.deus ? [larga('Repositório', CAD.repositorio || 'falta dizer', () => ir('cadgithub')), larga('Apps', String(CAD.apps.length), () => ir('cadapps')), larga('Servidores', String(CAD.servidores.length), () => ir('cadservidores'))]
       : [el('p', { cls: 'cartao' }, 'Repositório: ' + (CAD.repositorio || 'nenhum') + '. ' + plural(CAD.apps.length, 'app', 'apps') + ' e ' + plural(CAD.servidores.length, 'servidor', 'servidores') + '. Para mudar, abra o modo deus.'), botao('Ir para o modo deus', () => ir('deus'), 'larga')]];
 };
@@ -33,7 +33,7 @@ TELAS.cadassistente = async ({ id }) => {
     const n = { id: velha ? id : apelidoDe(valorCad('ca-nome')), nome: valorCad('ca-nome'), artigo: valorCad('ca-artigo'), jeito: valorCad('ca-jeito'), papel: valorCad('ca-papel'), sino: valorCad('ca-sino') }, c = copiaCad(), avisos = [];
     if (!n.nome) { falar('Falta o nome.'); return $('#ca-nome').focus(); } if (!n.id) { falar('O nome precisa ter letras de A a Z.'); return $('#ca-nome').focus(); }
     if (!velha) for (let i = 2, b = n.id; c.assistentes.some((y) => y.id === n.id); i++) n.id = b.slice(0, 14) + i;
-    for (const [k, t] of [['papel', { executa: 'faz os pedidos', pede: 'pode pedir com a senha' }], ['sino', { rotina: 'usa a rotina', email: 'usa o e-mail' }]]) for (const y of c.assistentes) if (n[k] && y.id !== n.id && y[k] === n[k]) { y[k] = ''; avisos.push('Só uma ' + t[n[k]] + ': deixa de ser ' + y.nome + '.'); }
+    for (const [k, t] of [['papel', { executa: 'programa', pede: 'leva o pedido' }], ['sino', { rotina: 'usa a rotina', email: 'usa o e-mail' }]]) for (const y of c.assistentes) if (n[k] && y.id !== n.id && y[k] === n[k]) { y[k] = ''; avisos.push('Só uma ' + t[n[k]] + ': deixa de ser ' + y.nome + '.'); }
     if (velha && velha.jeito !== n.jeito) avisos.push('Mudar o jeito de entrar tira a chave de agora. Crie outra depois.');
     if (velha && velha.papel !== n.papel) avisos.push('Mudar o que faz tranca a liberação e derruba os pedidos por procuração.');
     if (avisos.length && !await perguntar({ titulo: 'Guardar assim?', texto: avisos, sim: 'Guardar' })) return;

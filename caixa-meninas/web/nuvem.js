@@ -1,21 +1,12 @@
-// O cofre, as ações na Cloudflare e os pedidos grandes. A chave e a senha nunca passam por aqui: são digitadas em janelas do Android (Nuvem.java).
+// As ações na Cloudflare, dentro de Servidores, e os pedidos grandes. A chave mora em Mais, Cofre (cofre.js), e nunca passa por aqui.
 // A página só diz qual ação e sobre o quê. Quem monta o pedido, mostra o que vai mudar e pede confirmação é o Java. Nada aqui nasce de um recado.
 'use strict';
-let cofre = null;
-const emMinutos = (ms) => { const m = Math.ceil(ms / 60000); return m <= 1 ? 'menos de 1 minuto' : plural(m, 'minuto', 'minutos'); };
-const estadoCofre = (c) => (!c.existe ? 'Ainda não há cofre neste celular.' : c.aberto ? 'Cofre aberto. Tranca sozinho em ' + emMinutos(c.resta) + '.' : 'Cofre trancado.' + (c.espera ? ' Houve senha errada demais: espere ' + emMinutos(c.espera) + '.' : ''));
-async function verCofre() { cofre = await pedir('cofreEstado'); return cofre; }
-async function destrancar() { const c = await tentar(() => pedir('cofreAbrir')); if (!c) return false; cofre = c; return true; }
-async function trancar() { const c = await tentar(() => pedir('cofreTrancar')); if (c) { cofre = c; await ir('nuvem', { volta: true }); falar('Cofre trancado.'); } }
-const abrirChaves = () => tentar(() => pedir('abrir', { qual: 'chaves' }));
-const LINK_CHAVES = 'https://dash.cloudflare.com/profile/api-tokens';
-
-/** O que toda tela da nuvem mostra quando o cofre está fechado, em vez do conteúdo. */
-async function semCofre(titulo, nome) {
-  const c = await verCofre(); if (c.aberto) return null;
-  return [el('h2', {}, titulo), el('p', { cls: 'cartao resumo' }, estadoCofre(c)), c.existe ? botao('Destrancar', async () => { if (await destrancar()) { await ir(nome, { ...dados, volta: true }); falar(estadoCofre(cofre)); } }, 'principal larga') : botao('Criar o cofre', () => ir('nuvem'), 'principal larga')];
+/** O que toda tela da Cloudflare mostra enquanto a chave não está aberta, em vez do conteúdo. */
+async function semCofre(titulo) {
+  const c = await verCofre(); if (c.aberto) return null; const direto = c.existe && !c.antiga && !c.perdida && !c.impede;
+  return [el('h2', {}, titulo), el('p', {}, 'Esta tela usa a sua chave da Cloudflare, que fica em Mais, Cofre.'), el('p', { cls: 'cartao resumo' }, estadoCofre(c)), direto ? botao('Abrir a chave com a digital', abrirChave, 'principal larga') : botao('Ir para Chave da Cloudflare', () => ir('chavecf'), 'principal larga')];
 }
-const botaoTrancar = () => botao('Trancar agora', trancar, 'larga');
+const botaoTrancar = () => botao('Trancar a chave agora', trancar, 'larga');
 /** Mostra as partes que o Java montou, sempre como texto. */
 const partesDaNuvem = (r) => (r.partes || []).map((p) => el('section', { cls: 'cartao' + (p.alerta ? ' alerta' : '') }, el('h3', {}, p.titulo + (p.alerta ? ', precisa de atenção' : '')), el('ul', {}, p.itens.map((i) => el('li', {}, i)))));
 /** Uma tela que pergunta à Cloudflare: abre logo, mostra quando chega e fala o resumo. */
@@ -30,45 +21,13 @@ function consulta(espera, buscar) {
   x.botoes = el('div', { cls: 'linha' }, botao('Conferir de novo', () => { falar(espera); x.fazer(); }, 'principal'), botao('Ouvir', () => ouvir([{ quem: 'dono', texto: x.dito }])));
   setTimeout(() => x.fazer(), 0); return x;
 }
-OUVINTES.cofre = () => { const era = cofre && cofre.aberto; cofre = { ...cofre, aberto: false, resta: 0 }; if (/^nuvem/.test(atual) && atual !== 'nuvemchave' && atual !== 'nuvemparar' && era) { pilha.length = 0; ir('nuvem', { volta: true }).then(() => falar('O tempo acabou. Cofre trancado.')); } else if (era) falar('Cofre trancado.'); };
-
-// ---------------------------------------------------------------- a porta de entrada
-const ACOES_NUVEM = [['nuvemdiag', 'Diagnóstico geral', 'servidores, e-mail, DNS, erros e uso'], ['nuvemdns', 'DNS e e-mail do domínio', 'ver e consertar'], ['nuvemerros', 'Erros e uso'], ['nuvemversoes', 'Voltar versão de um servidor'], ['nuvemcache', 'Limpar o cache']];
-TELAS.nuvem = async () => {
-  const c = await verCofre(); let topo;
-  if (!c.existe) topo = [el('div', { cls: 'cartao' }, el('p', { cls: 'resumo' }, estadoCofre(c)), el('p', {}, 'O cofre guarda uma chave da Cloudflare, criada por você, cifrada com uma senha que só você sabe. Com ele aberto, o celular confere e conserta coisas direto na Cloudflare.'), el('p', {}, 'Se esquecer a senha, não há como recuperar: apague o cofre e crie outra chave.')),
-    botao('Primeiro, como criar a chave', () => ir('nuvemchave'), 'larga'), botao('Já tenho a chave: criar o cofre', async () => { const n = await tentar(() => pedir('cofreCriar')); if (n) { cofre = n; await refazer(); falar('Cofre criado e aberto. A chave está cifrada neste celular.'); } }, 'principal larga')];
-  else if (!c.aberto) topo = [el('p', { cls: 'cartao resumo', id: 'nv-cofre' }, estadoCofre(c)), botao('Destrancar', async () => { if (await destrancar()) { await refazer(); falar(estadoCofre(cofre)); } }, 'principal pausa')];
-  else topo = [el('p', { cls: 'cartao resumo', id: 'nv-cofre' }, estadoCofre(c)), botao('Trancar agora', trancar, 'principal pausa'), ...ACOES_NUVEM.map(([id, nome, valor]) => larga(nome, valor || '', () => ir(id)))];
-  return [el('h2', {}, 'Cofre e nuvem'), topo, el('h3', {}, 'Sem precisar do cofre'), larga('Pedidos grandes', 'compilar, testar e copiar', () => ir('pesados')), larga('Modo manutenção', '', () => ir('nuvemparar')), c.existe && [larga('Como criar a chave', '', () => ir('nuvemchave')), larga('Ajustes do cofre', '', () => ir('nuvemcofre'))],
-    el('p', { cls: 'suave' }, 'Os recados da caixa não chegam até aqui: nenhuma assistente abre o cofre nem aciona estes botões.')];
-};
-TELAS.nuvemcofre = async () => {
-  const c = await verCofre(); if (!c.existe) return TELAS.nuvem();
-  const guarda = async (o, foco) => { const r = await tentar(() => pedir('cofreAjustar', { minutos: cofre.minutos, digital: cofre.digital, ...o }), 'Guardado.'); if (r) cofre = r; else { await refazer(foco); } };
-  const d = el('input', { type: 'checkbox', id: 'cf-digital', checked: c.digital }); d.addEventListener('change', () => guarda({ digital: d.checked }, '#cf-digital'));
-  return [el('h2', {}, 'Ajustes do cofre'), el('p', { cls: 'cartao resumo' }, estadoCofre(c)),
-    c.aberto ? [opcoes('cf-min', 'Trancar sozinho depois de', [1, 5, 10, 15, 30].map((m) => [m, plural(m, 'minuto', 'minutos')]), c.minutos, (m) => guarda({ minutos: m }, 'input[name=cf-min]:checked')), el('label', { cls: 'opcao' }, d, el('span', {}, 'Depois da senha, pedir também a digital ou o bloqueio do celular')), el('p', { cls: 'suave' }, 'A digital é uma confirmação a mais. Ela nunca substitui a senha. O cofre também tranca quando o app fecha.'), botaoTrancar()]
-      : botao('Destrancar para mudar', async () => { if (await destrancar()) { await refazer(); falar(estadoCofre(cofre)); } }, 'principal larga'),
-    el('h3', {}, 'Recomeçar'), el('p', {}, 'Para trocar a senha ou a chave, ou se esqueceu a senha: apague o cofre e crie outro, com uma chave nova. Apague a antiga no site da Cloudflare.'),
-    botao('Apagar o cofre', async () => { const r = await tentar(() => pedir('cofreApagar')); if (r) { cofre = r; pilha.length = 0; await ir('nuvem', { volta: true }); falar('Cofre apagado deste celular. Apague também a chave no site da Cloudflare.'); } }, 'perigo larga'), botao('Abrir as chaves na Cloudflare', abrirChaves, 'larga')];
-};
-
-// ---------------------------------------------------------------- como criar a chave
-// As mesmas permissões de Cloudflare.java (Op): o testar_tela.js confere.
-const PERMISSOES = [['Account', 'Workers Scripts', 'Edit', 'ver servidores e versões, e voltar versão'], ['Account', 'Account Analytics', 'Read', 'erros e uso'], ['Zone', 'Zone', 'Read', 'descobrir o domínio e a conta'], ['Zone', 'DNS', 'Edit', 'ver registros e tirar os dois que atrapalham o e-mail'], ['Zone', 'Zone Settings', 'Edit', 'ver e ligar o e-mail do domínio'], ['Zone', 'Cache Purge', 'Purge', 'limpar o cache; pode ficar de fora']];
-TELAS.nuvemchave = async () => [el('h2', {}, 'Como criar a chave'), el('div', { cls: 'cartao' }, el('ol', {}, [
-  'Toque em Abrir as chaves na Cloudflare e entre na sua conta.', 'Toque em Create Token, e depois em Get started, na parte Custom token, no fim da lista.', 'Em Token name, escreva Valfenda no celular.',
-  'Em Permissions, escolha as seis da lista abaixo. Cada linha tem três caixas. Toque em Add more para a próxima.', 'Em Account Resources, escolha Include e a sua conta. Em Zone Resources, escolha Include, Specific zone e o seu domínio.',
-  'Em TTL, escolha uma data para a chave vencer. Seis meses é um bom prazo.', 'Toque em Continue to summary e em Create Token. Copie a chave: ela só aparece uma vez.', 'Volte aqui, toque em Criar o cofre e cole a chave na janela.'].map((t) => el('li', {}, t)))),
-  botao('Abrir as chaves na Cloudflare', abrirChaves, 'principal larga', 'Abrir as chaves na Cloudflare, no navegador'), el('p', { cls: 'suave quebra' }, 'Endereço: ' + LINK_CHAVES),
-  el('section', { cls: 'cartao' }, el('h3', {}, 'As seis permissões'), el('ol', { id: 'nv-permissoes' }, PERMISSOES.map(([a, b, c, d]) => el('li', {}, el('strong', {}, a + ', ' + b + ', ' + c), '. Para ' + d + '.')))),
-  el('section', { cls: 'cartao alerta' }, el('h3', {}, 'Cuide desta chave'), el('p', {}, 'Ela pode trocar o código dos servidores e mexer no DNS. Este app só faz o que está nos botões, mas quem copiar a chave pode fazer mais. Não mande por recado nem por mensagem.'), el('p', {}, 'Depois de guardar, o app tenta esvaziar a área de transferência. Se o seu teclado tem histórico de cópias, apague de lá também.'), el('p', {}, 'Se perder o celular, apague a chave nesse mesmo endereço: ela para de valer na hora.')),
-  el('p', { cls: 'suave' }, 'O site da Cloudflare pode mudar os nomes dos botões. A lista de permissões é o que importa.')];
+const NA_NUVEM = [['nuvemdiag', 'Diagnóstico geral', 'servidores, e-mail, DNS, erros e uso'], ['nuvemdns', 'DNS e e-mail do domínio', 'ver e consertar'], ['nuvemerros', 'Erros e uso'], ['nuvemversoes', 'Voltar versão de um servidor'], ['nuvemcache', 'Limpar o cache'], ['nuvemparar', 'Modo manutenção']];
+// a chave trancou sozinha: a tela que dependia dela se refaz e oferece abrir de novo
+OUVINTES.cofre = () => { const era = cofre && cofre.aberto; cofre = { ...cofre, aberto: false, resta: 0 }; if (!era) return; if (atual === 'chavecf' || (NA_NUVEM.some((x) => x[0] === atual) && atual !== 'nuvemparar')) refazer().then(() => falar('O tempo acabou. A chave da Cloudflare trancou.')); else falar('A chave da Cloudflare trancou.'); };
 
 // ---------------------------------------------------------------- diagnóstico e números
 TELAS.nuvemdiag = async () => {
-  const f = await semCofre('Diagnóstico geral', 'nuvemdiag'); if (f) return f;
+  const f = await semCofre('Diagnóstico geral'); if (f) return f;
   const x = consulta('Conferindo tudo. Pode levar um minuto.', async () => {
     const [s, n] = await Promise.all([Promise.all(SERVIDORES.map(([id]) => pedir('conferir', { id }).catch((e) => ({ id, ok: false, motivo: semPonto(e.message) })))), pedir('nuvemDiagnostico')]), fala = resumoServidores(s);
     return { fala: fala + ' ' + n.fala, partes: [{ titulo: 'Servidores', alerta: s.some((r) => !r.ok), itens: s.map((r) => nomeDe(r.id) + ': ' + (r.ok ? 'no ar, respondeu em ' + tempo(r.ms) : r.semInternet ? 'não sei, sem internet' : 'fora do ar, ' + semPonto(r.motivo)) + '.') }, ...n.partes] };
@@ -76,7 +35,7 @@ TELAS.nuvemdiag = async () => {
   return [el('h2', {}, 'Diagnóstico geral'), x.resumo, x.botoes, x.corpo, botao('DNS e e-mail do domínio', () => ir('nuvemdns'), 'larga'), botaoTrancar(), el('p', { cls: 'suave' }, 'Isto só lê: nada muda.')];
 };
 TELAS.nuvemerros = async ({ horas = 24 }) => {
-  const f = await semCofre('Erros e uso', 'nuvemerros'); if (f) return f; let h = horas;
+  const f = await semCofre('Erros e uso'); if (f) return f; let h = horas;
   const x = consulta('Buscando os números.', () => pedir('nuvemErros', { horas: h }));
   return [el('h2', {}, 'Erros e uso'), x.resumo, x.botoes, opcoes('nv-horas', 'Erros de quanto tempo', [[1, 'Última hora'], [6, 'Últimas 6 horas'], [24, 'Últimas 24 horas']], h, (v) => { h = dados.horas = v; x.fazer(); }), x.corpo, botaoTrancar()];
 };
@@ -86,7 +45,7 @@ TELAS.nuvemerros = async ({ horas = 24 }) => {
 function escolherDominio(l, zona, nome) { if (l.length < 2) return el('p', {}, 'Domínio: ' + l[0].nome + '.'); const s = escolha('nv-zona', 'Domínio', l.map((d) => [d.id, d.nome]), zona); s[1].addEventListener('change', () => ir(nome, { zona: s[1].value, volta: true, foco: '#nv-zona' })); return s; }
 const SEM_DOMINIO = 'A chave não enxerga nenhum domínio. Na Cloudflare, inclua o domínio em Zone Resources.';
 TELAS.nuvemdns = async ({ zona }) => {
-  const f = await semCofre('DNS e e-mail do domínio', 'nuvemdns'); if (f) return f;
+  const f = await semCofre('DNS e e-mail do domínio'); if (f) return f;
   const l = await pedir('nuvemDominios'); if (!l.length) return [el('h2', {}, 'DNS e e-mail do domínio'), el('p', { cls: 'cartao' }, SEM_DOMINIO), botao('Como criar a chave', () => ir('nuvemchave'))];
   const z = l.some((d) => d.id === zona) ? zona : l[0].id;
   const conserta = async () => { falar('Conferindo antes de mudar.'); const r = await tentar(() => pedir('nuvemEmailConsertar', { zona: z })); if (r) { await x.fazer(); falar(r.fala); } else x.fazer(); };
@@ -99,7 +58,7 @@ TELAS.nuvemdns = async ({ zona }) => {
   return [el('h2', {}, 'DNS e e-mail do domínio'), escolherDominio(l, z, 'nuvemdns'), x.resumo, x.botoes, lugar, x.corpo, botaoTrancar(), el('p', { cls: 'suave' }, 'O conserto só tira dois registros, o MX nulo e o SPF que recusa tudo, e pede à Cloudflare para pôr os dela. Qualquer outro registro fica como está. Para mudar o resto, use o site da Cloudflare.')];
 };
 TELAS.nuvemcache = async ({ zona }) => {
-  const f = await semCofre('Limpar o cache', 'nuvemcache'); if (f) return f;
+  const f = await semCofre('Limpar o cache'); if (f) return f;
   const l = await pedir('nuvemDominios'); if (!l.length) return [el('h2', {}, 'Limpar o cache'), el('p', { cls: 'cartao' }, SEM_DOMINIO)]; const z = l.some((d) => d.id === zona) ? zona : l[0].id;
   return [el('h2', {}, 'Limpar o cache'), el('div', { cls: 'cartao' }, el('p', {}, 'A Cloudflare guarda cópias das páginas do domínio para abrir mais rápido. Limpar joga fora só essas cópias: nada do site é apagado.'), el('p', {}, 'Use quando você publicou e o site ainda mostra o antigo. Os servidores com endereço workers.dev não passam por este cache: para eles, isto não muda nada.')), escolherDominio(l, z, 'nuvemcache'),
     botao('Limpar o cache', async () => { const r = await tentar(() => pedir('nuvemCache', { zona: z })); if (r) falar(r.fala); }, 'principal larga', 'Limpar o cache, com confirmação'), botaoTrancar()];
@@ -107,7 +66,7 @@ TELAS.nuvemcache = async ({ zona }) => {
 
 // ---------------------------------------------------------------- voltar versão de um servidor
 TELAS.nuvemversoes = async ({ conta, worker }) => {
-  const f = await semCofre('Voltar versão de um servidor', 'nuvemversoes'); if (f) return f;
+  const f = await semCofre('Voltar versão de um servidor'); if (f) return f;
   if (!worker) { const l = await pedir('nuvemWorkers'); return [el('h2', {}, 'Voltar versão de um servidor'), el('p', {}, l.length ? 'Escolha o servidor. Ver as versões não muda nada.' : 'A chave não enxerga nenhum servidor nesta conta.'), l.map((w) => larga(w.nome, '', () => ir('nuvemversoes', { conta: w.conta, worker: w.nome }))), botaoTrancar()]; }
   const r = await pedir('nuvemVersoes', { conta, worker }), nome = (v) => (v.numero ? 'Versão ' + v.numero : 'Versão sem número') + ', publicada em ' + dataHora(Date.parse(v.quando));
   const agora = 'No ar: ' + r.agora.map((v) => nome(v) + (r.agora.length > 1 ? ', com ' + v.parte + ' por cento dos pedidos' : '')).join('; e ') + '.';
@@ -115,7 +74,7 @@ TELAS.nuvemversoes = async ({ conta, worker }) => {
   return [el('h2', {}, 'Voltar versão: ' + worker), el('p', { cls: 'cartao resumo' }, agora), r.antes.length ? [opcoes('nv-versao', 'Voltar para', r.antes.map((v, i) => [v.id, nome(v) + (i ? '' : ', a anterior')]), r.antes[0].id), el('button', { type: 'button', id: 'nv-voltar', cls: 'perigo larga', ao: volta }, 'Voltar para a versão escolhida')] : el('p', { cls: 'cartao' }, 'Não há versão anterior guardada na Cloudflare. Não dá para voltar.'),
     el('section', { cls: 'cartao alerta' }, el('h3', {}, 'Antes de voltar'), el('p', {}, 'O app pede duas confirmações. A troca vale na hora, para quem usa o servidor.'), el('p', {}, 'Só o código volta. Os dados ficam como estão: se a versão nova mudou a forma de guardar, a antiga pode falhar. Para ir de novo à versão nova, peça para publicar em Servidores.')), botao('Outro servidor', () => ir('nuvemversoes', { volta: true }), 'larga'), botaoTrancar()];
 };
-TELAS.nuvemparar = async () => [el('h2', {}, 'Modo manutenção'), el('div', { cls: 'cartao' }, el('p', { cls: 'resumo' }, 'Não há um botão de manutenção pela nuvem.'), el('p', {}, 'Para mostrar um aviso no lugar dos servidores, a Cloudflare exige publicar outro código por cima ou desligar o endereço. As duas coisas param pedidos de verdade, e um erro no meio deixaria tudo fora do ar. Por isso o app não faz.'), el('p', {}, 'O que já existe e é seguro: a caixa' + (aLoja() ? ' e a loja têm a própria pausa.' : ' tem a própria pausa.'))), botao('Pausar a caixa', () => ir('silencio'), 'larga'), aLoja() && botao('Pausar ou reabrir a loja', () => ir('pausarloja'), 'larga')];
+TELAS.nuvemparar = async () => [el('h2', {}, 'Modo manutenção'), el('div', { cls: 'cartao' }, el('p', { cls: 'resumo' }, 'Não há um botão de manutenção pela Cloudflare.'), el('p', {}, 'Para mostrar um aviso no lugar dos servidores, a Cloudflare exige publicar outro código por cima ou desligar o endereço. As duas coisas param pedidos de verdade, e um erro no meio deixaria tudo fora do ar. Por isso o app não faz.'), el('p', {}, 'O que já existe e é seguro: a caixa' + (aLoja() ? ' e a loja têm a própria pausa.' : ' tem a própria pausa.'))), botao('Pausar a caixa', () => ir('silencio'), 'larga'), aLoja() && botao('Pausar ou reabrir a loja', () => ir('pausarloja'), 'larga')];
 
 // ---------------------------------------------------------------- pedidos grandes: vão pela caixa, e quem faz é Claude (os textos estão no CONTEXTO.md: mude nos dois)
 const PEDIDO = () => 'Pedido fixo do app ' + NOME_DO_APP + ', do tipo rotina, feito por mim. ', DEPOIS = ' Responda neste assunto. ';

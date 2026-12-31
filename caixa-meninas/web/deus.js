@@ -1,8 +1,8 @@
 // Modo deus: as funções de programador, fechadas de fábrica. A página só esconde; quem recusa é o Java (ModoDeus.java), e quem confere a senha é a caixa.
 'use strict';
-const O_QUE_LIGA = ['Central dos apps: atualizar um ou vários, voltar versão e ver compilações que falharam.', 'Pedidos a Claude: compilar, testar, copiar, anotar ideia e registrar erro.', 'Pedir para publicar um servidor.', 'Cofre e nuvem: conferir e mudar coisas na sua conta da Cloudflare.', 'Na Liberação da Muse, os alcances Consertar e Procuração completa.', 'Mudar no cadastro os apps, os servidores e o repositório.'];
+const O_QUE_LIGA = ['Central dos apps: atualizar um ou vários, voltar versão e ver compilações que falharam.', 'Pedidos a Claude: compilar, testar, copiar, anotar ideia e registrar erro.', 'Pedir para publicar um servidor.', 'Em Servidores: diagnóstico, DNS, versões e o resto da sua conta da Cloudflare.', 'Na Liberação da Muse, os alcances Consertar e Procuração completa.', 'Mudar no cadastro os apps, os servidores e o repositório.'];
 const oQueLiga = () => O_QUE_LIGA.filter((t) => quemPede() || !/Muse/.test(t)).map(nos);
-const SEMPRE_ABERTO = 'Trancar agora, decisões, recados, senha mestra e cofre de senhas funcionam sempre, com o modo aberto ou fechado.';
+const SEMPRE_ABERTO = 'Trancar agora, decisões, recados e o que está em Cofre funcionam sempre, com o modo aberto ou fechado.';
 /** No lugar da tela de programador, com o modo fechado. Nada foi apagado: diz onde ligar. */
 function telaFechada(nome) {
   const m = DO_DEUS.get(nome);

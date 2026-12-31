@@ -44,7 +44,7 @@ final class SenhasNucleo {
     // ---------------------------------------------------------------- criar, abrir e trancar
     boolean existe() { return g.ler("dados") != null && g.ler("chave") != null; }
     /** A chave do cofre, embrulhada pelo aparelho: iv de 12 bytes e o resto. */
-    byte[] embrulhada() throws Exception { String v = g.ler("chave"); if (v == null) throw new Exception("Ainda não há cofre de senhas."); return Base64.getDecoder().decode(v); }
+    byte[] embrulhada() throws Exception { String v = g.ler("chave"); if (v == null) throw new Exception("Ainda não há senhas guardadas aqui."); return Base64.getDecoder().decode(v); }
     static byte[] novaChave() { byte[] k = new byte[32]; new SecureRandom().nextBytes(k); return k; }
     /** Cofre novo, vazio ou com o que veio de uma cópia. Troca o que havia numa gravação só: se ela falhar, o antigo continua inteiro. */
     synchronized void criar(byte[] k, byte[] embrulho, Copia c) throws Exception {
@@ -58,7 +58,7 @@ final class SenhasNucleo {
     synchronized void abrir(byte[] k) throws Exception {
         JSONObject o;
         try { o = new JSONObject(new String(cifra(Cipher.DECRYPT_MODE, k, Base64.getDecoder().decode(g.ler("dados"))), StandardCharsets.UTF_8)); }
-        catch (Exception e) { Arrays.fill(k, (byte) 0); throw new Exception("O cofre de senhas deste celular está estragado. Traga de uma cópia de segurança."); }
+        catch (Exception e) { Arrays.fill(k, (byte) 0); throw new Exception("As senhas deste celular estão estragadas. Traga de uma cópia de segurança."); }
         trancar();
         itens = deJson(o.getJSONArray("itens"));
         codigo = o.optString("codigo");
@@ -67,7 +67,7 @@ final class SenhasNucleo {
     synchronized void trancar() { if (chave != null) Arrays.fill(chave, (byte) 0); chave = null; itens = null; codigo = ""; }
     synchronized boolean aberto() { return chave != null; }
     synchronized void apagar() throws Exception { trancar(); g.gravar("chave", null, "dados", null, "mudou", null, "copiou", null); }
-    private void exige() throws Exception { if (chave == null) throw new Exception("O cofre de senhas está trancado."); }
+    private void exige() throws Exception { if (chave == null) throw new Exception("As senhas estão trancadas."); }
 
     /** iv de 12 bytes e o cifrado. Um iv novo a cada gravação. */
     private static byte[] cifra(int modo, byte[] k, byte[] b) throws Exception {
@@ -121,7 +121,7 @@ final class SenhasNucleo {
         r.sort((a, b) -> c.compare(a.nome, b.nome));
         return r;
     }
-    synchronized Item achar(String id) throws Exception { exige(); for (Item i : itens) if (i.id.equals(id)) return i; throw new Exception("Essa senha não está mais no cofre."); }
+    synchronized Item achar(String id) throws Exception { exige(); for (Item i : itens) if (i.id.equals(id)) return i; throw new Exception("Essa senha não está mais guardada."); }
     synchronized int quantas() { return itens == null ? 0 : itens.size(); }
     /** O motivo de não servir, ou vazio. */
     synchronized String motivo(String id, String nome, String senha, String obs) {
@@ -130,7 +130,7 @@ final class SenhasNucleo {
         if (senha.isEmpty()) return "Escreva a senha.";
         if (n.length() > NOME_MAX || senha.length() > SENHA_MAX || obs.length() > OBS_MAX) return "Texto comprido demais.";
         for (Item i : itens) if (!i.id.equals(id) && simples(i.nome).equals(simples(n))) return "Já há uma senha com esse nome. Ponha algo que diferencie, como o e-mail ou o lugar.";
-        return id == null && itens.size() >= ITENS_MAX ? "O cofre está cheio." : "";
+        return id == null && itens.size() >= ITENS_MAX ? "Já há senhas demais guardadas." : "";
     }
     /** id nulo cria. Devolve o que ficou guardado. */
     synchronized Item guardar(String id, String nome, String senha, String obs) throws Exception {
@@ -181,7 +181,7 @@ final class SenhasNucleo {
     void copiaFeita(long quando) throws Exception { g.gravar("copiou", "" + Math.max(copiou(), quando)); }
     static Copia lerArquivo(byte[] a, String[] palavras) throws Exception {
         String t = new String(a, StandardCharsets.US_ASCII).replace("\r\n", "\n"), cod = String.join(" ", palavras);
-        if (!t.startsWith(MARCA)) throw new Exception("Este arquivo não é uma cópia do cofre de senhas.");
+        if (!t.startsWith(MARCA)) throw new Exception("Este arquivo não é uma cópia das suas senhas.");
         byte[] c;
         try { c = Base64.getMimeDecoder().decode(t.substring(MARCA.length()).trim()); } catch (IllegalArgumentException e) { throw new Exception("O arquivo da cópia está estragado."); }
         byte[] claro;

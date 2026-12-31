@@ -5,7 +5,12 @@ function testar() {
   let n = 0; const ok = (c, nome) => { assert(c, nome); n++; };
   // a chave só sai do cofre por um lugar, e esse lugar só fala com a Cloudflare
   const nuvem = ler(path.join(J, 'Nuvem.java')), codigo = fs.readdirSync(J).map((f) => [f, ler(path.join(J, f))]);
-  ok(codigo.every(([f, t]) => f === 'Nuvem.java' || f === 'CofreSenha.java' || !/CofreSenha|cofre-nuvem|getSharedPreferences\("nuvem"/.test(/^Senhas/.test(f) ? t.replace(/CofreSenha\.(cifrar|decifrar|ITERACOES)\b/g, '') : t)), 'só Nuvem.java usa o cofre da nuvem');
+  ok(codigo.every(([f, t]) => f === 'Nuvem.java' || f === 'CofreSenha.java' || !/CofreSenha|cofre-nuvem|chave-nuvem|getSharedPreferences\("nuvem"/.test(/^Senhas/.test(f) ? t.replace(/CofreSenha\.(cifrar|decifrar|ITERACOES)\b/g, '') : t)), 'só Nuvem.java usa a chave da Cloudflare');
+  // a chave abre com biometria forte, sem senha própria; a antiga só sai depois de a nova entrar
+  const fecha = nuvem.split('private void fecharComDigital(')[1].split('private void abrir(')[0], abre = nuvem.split('private void abrir(CofreSenha')[1].split('private interface Corpo')[0], forte = ler(path.join(J, 'Forte.java'));
+  ok((nuvem.match(/\bc\.abrir\(/g) || []).length === 2 && /Forte\.pedir\([\s\S]*Forte\.paraFechar\(novo\), x -> \{\s*c\.guardar\(Forte\.fechar\(x, k\), novo\);\s*Forte\.esquecer\(velho\);[\s\S]*c\.abrir\(k\)/.test(fecha) && /Forte\.paraAbrir\(c\.apelido\(\), emb\), x -> \{ c\.abrir\(Forte\.abrir\(x, emb\)\)/.test(abre), 'só a cifra liberada pela digital guarda ou abre a chave');
+  ok(/c\.antiga\(\)[\s\S]*c\.conferir\(x\[0\]\)[\s\S]*fecharComDigital/.test(abre) && !/c\.apagar\(/.test(fecha + abre) && (nuvem.match(/c\.apagar\(\)/g) || []).length === 1 && !/Senha do cofre/.test(nuvem), 'a senha antiga só serve para trocar, e nada é apagado no caminho');
+  ok(/catch \(Forte\.Perdida e\) \{ perdida = true; \}/.test(nuvem) && /setInvalidatedByBiometricEnrollment\(true\)/.test(forte), 'digital nova: a tela fica sabendo');
   ok((nuvem.match(/\.chave\(\)/g) || []).length === 1 && /private Cloudflare cf\(\) throws Exception \{ return new Cloudflare\(FIO, cofre\(tela\)\.chave\(\)\); \}/.test(nuvem), 'a chave só vai para as chamadas da Cloudflare');
   ok((nuvem.match(/https?:\/\//g) || []).length === 1 && nuvem.includes('CASA = "https://api.cloudflare.com/client/v4"') && nuvem.includes('setInstanceFollowRedirects(false)'), 'um endereço só, sem seguir desvio');
   ok(!codigo.some(([, t]) => /\bLog\.|printStackTrace|setWebContentsDebuggingEnabled/.test(t)), 'nada vai para o registro do Android');

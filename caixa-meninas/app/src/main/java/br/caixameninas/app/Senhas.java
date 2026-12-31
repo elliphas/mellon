@@ -2,7 +2,6 @@ package br.caixameninas.app;
 
 import android.app.Activity;
 import android.app.AlertDialog;
-import android.app.KeyguardManager;
 import android.content.Context;
 import android.content.Intent;
 import android.content.SharedPreferences;
@@ -11,17 +10,11 @@ import android.graphics.Color;
 import android.graphics.Insets;
 import android.graphics.drawable.GradientDrawable;
 import android.graphics.drawable.RippleDrawable;
-import android.hardware.biometrics.BiometricManager;
-import android.hardware.biometrics.BiometricPrompt;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
-import android.os.CancellationSignal;
 import android.os.Handler;
 import android.os.Looper;
-import android.security.keystore.KeyGenParameterSpec;
-import android.security.keystore.KeyPermanentlyInvalidatedException;
-import android.security.keystore.KeyProperties;
 import android.text.Editable;
 import android.text.InputType;
 import android.text.TextWatcher;
@@ -44,9 +37,7 @@ import org.json.JSONObject;
 import java.io.ByteArrayOutputStream;
 import java.io.InputStream;
 import java.io.OutputStream;
-import java.security.KeyStore;
 import java.security.SecureRandom;
-import java.security.UnrecoverableKeyException;
 import java.text.DateFormat;
 import java.util.Arrays;
 import java.util.Date;
@@ -56,13 +47,10 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 import javax.crypto.Cipher;
-import javax.crypto.KeyGenerator;
-import javax.crypto.SecretKey;
-import javax.crypto.spec.GCMParameterSpec;
 
 /**
- * O cofre de senhas, numa tela do Android à parte: nada daqui passa pela página, pelo servidor ou por registro.
- * A chave do aparelho só trabalha depois da digital ou de outra biometria forte; o PIN não serve. Entrar digital nova no celular a invalida, de propósito,
+ * Minhas senhas: o cofre de senhas, numa tela do Android à parte: nada daqui passa pela página, pelo servidor ou por registro.
+ * A chave do aparelho (Forte.java) só trabalha depois da digital ou de outra biometria forte; o PIN não serve. Entrar digital nova no celular a invalida, de propósito,
  * e aí só a cópia de segurança traz as senhas de volta. Sair da tela tranca. As regras estão em SenhasNucleo.java.
  */
 public class Senhas extends Activity {
@@ -107,7 +95,7 @@ public class Senhas extends Activity {
         super.onCreate(null); // nada volta de um estado guardado
         getWindow().setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE);
         n = nucleo(this);
-        setTitle("Cofre de senhas");
+        setTitle("Minhas senhas");
         rolo = new ScrollView(this);
         rolo.setFillViewport(true);
         rolo.setBackgroundColor(cor("fundo", "#17121f"));
@@ -131,7 +119,7 @@ public class Senhas extends Activity {
             rolo.setOnApplyWindowInsetsListener((v, ins) -> { Insets i = ins.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime()); v.setPadding(i.left, i.top, i.right, i.bottom); return WindowInsets.CONSUMED; });
         }
         trancada("");
-        if (n.existe() && podeDigital().isEmpty()) h.postDelayed(this::destrancar, 700); // abrir o cofre já pede a digital
+        if (n.existe() && Forte.impede(this).isEmpty()) h.postDelayed(this::destrancar, 700); // entrar já pede a digital
     }
     @Override public void onUserInteraction() { super.onUserInteraction(); mexeu(); }
     private void mexeu() { h.removeCallbacks(tempo); if (n.aberto()) h.postDelayed(tempo, PARADO); }
@@ -244,78 +232,25 @@ public class Senhas extends Activity {
     private static String motivo(Exception e) { return e.getMessage() == null ? "Não deu certo." : e.getMessage(); }
 
     // ---------------------------------------------------------------- a chave do aparelho e a digital
-    /** Por que a digital não serve agora, ou vazio. */
-    private String podeDigital() {
-        if (Build.VERSION.SDK_INT < 28) return "O cofre de senhas precisa do Android 9 ou mais novo.";
-        KeyguardManager km = (KeyguardManager) getSystemService(KEYGUARD_SERVICE);
-        String falta = "Cadastre a sua digital nos ajustes do Android. O cofre de senhas só abre com ela, e não com o PIN.";
-        if (km == null || !km.isDeviceSecure()) return falta;
-        if (Build.VERSION.SDK_INT < 29) return "";
-        BiometricManager m = getSystemService(BiometricManager.class);
-        int r = Build.VERSION.SDK_INT >= 30 ? m.canAuthenticate(BiometricManager.Authenticators.BIOMETRIC_STRONG) : biometria(m);
-        return r == BiometricManager.BIOMETRIC_SUCCESS ? "" : r == BiometricManager.BIOMETRIC_ERROR_NONE_ENROLLED ? falta : r == BiometricManager.BIOMETRIC_ERROR_NO_HARDWARE ? "Este celular não tem leitor de digital que o Android considere forte." : "O leitor de digital não está respondendo agora. Tente de novo daqui a pouco.";
-    }
-    @SuppressWarnings("deprecation") private static int biometria(BiometricManager m) { return m.canAuthenticate(); }
-
-    private static SecretKey doAparelho() throws Exception { KeyStore ks = KeyStore.getInstance("AndroidKeyStore"); ks.load(null); return (SecretKey) ks.getKey(APELIDO, null); }
-    @SuppressWarnings("deprecation")
-    private static SecretKey chaveNova() throws Exception {
-        KeyStore ks = KeyStore.getInstance("AndroidKeyStore");
-        ks.load(null);
-        ks.deleteEntry(APELIDO);
-        KeyGenerator g = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore");
-        KeyGenParameterSpec.Builder b = new KeyGenParameterSpec.Builder(APELIDO, KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
-                .setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).setKeySize(256)
-                .setUserAuthenticationRequired(true).setInvalidatedByBiometricEnrollment(true);
-        // uma digital por uso, e só biometria forte: sem prazo e sem PIN
-        if (Build.VERSION.SDK_INT >= 30) b.setUserAuthenticationParameters(0, KeyProperties.AUTH_BIOMETRIC_STRONG); else b.setUserAuthenticationValidityDurationSeconds(-1);
-        g.init(b.build());
-        return g.generateKey();
-    }
-    /** A chave do aparelho morreu: só a cópia traz as senhas de volta. */
-    private static final class Perdida extends Exception { }
-    private static Cipher paraAbrir(byte[] emb) throws Exception {
-        try {
-            SecretKey k = doAparelho();
-            if (k == null) throw new Perdida();
-            Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
-            c.init(Cipher.DECRYPT_MODE, k, new GCMParameterSpec(128, emb, 0, 12));
-            return c;
-        } catch (KeyPermanentlyInvalidatedException | UnrecoverableKeyException e) { throw new Perdida(); }
-    }
-    private interface ComCifra { void usar(Cipher c) throws Exception; }
-    private void digital(String titulo, Cipher c, ComCifra sim, Runnable nao) {
-        if (pedindo || Build.VERSION.SDK_INT < 28) return;
+    private void digital(String oque, Cipher c, Forte.ComCifra sim, Runnable nao) {
+        if (pedindo) return;
         pedindo = true;
-        BiometricPrompt.Builder b = new BiometricPrompt.Builder(this).setTitle("Cofre de senhas").setSubtitle(titulo).setNegativeButton("Cancelar", getMainExecutor(), (d, w) -> { pedindo = false; nao.run(); });
-        if (Build.VERSION.SDK_INT >= 30) b.setAllowedAuthenticators(BiometricManager.Authenticators.BIOMETRIC_STRONG);
-        b.build().authenticate(new BiometricPrompt.CryptoObject(c), new CancellationSignal(), getMainExecutor(), new BiometricPrompt.AuthenticationCallback() {
-            @Override public void onAuthenticationSucceeded(BiometricPrompt.AuthenticationResult r) {
-                pedindo = false;
-                if (isFinishing()) return;
-                try { sim.usar(r.getCryptoObject().getCipher()); } catch (Exception e) { nao.run(); dizer(motivo(e)); }
-            }
-            @Override public void onAuthenticationError(int codigo, CharSequence m) {
-                pedindo = false;
-                nao.run();
-                if (codigo != BiometricPrompt.BIOMETRIC_ERROR_USER_CANCELED && codigo != BiometricPrompt.BIOMETRIC_ERROR_CANCELED && m != null) dizer(m.toString());
-            }
-        });
+        Forte.pedir(this, "Minhas senhas", oque, c, x -> { pedindo = false; sim.usar(x); }, m -> { pedindo = false; if (isFinishing()) return; nao.run(); dizer(m); });
     }
 
     // ---------------------------------------------------------------- trancado
     private void trancada(String aviso) {
-        String falta = podeDigital();
-        tela("Cofre de senhas", null);
+        String falta = Forte.impede(this);
+        tela("Minhas senhas", null);
         if (n.existe()) {
             cartao("Trancado.");
             if (falta.isEmpty()) botao("Destrancar com a digital", "principal", this::destrancar); else nota(falta);
-            nota("Sair desta tela tranca o cofre.");
+            nota("Sair desta tela tranca tudo.");
         } else {
             cartao("Suas senhas ficam só neste celular, cifradas, e só abrem com a sua digital.");
-            nota("Nada vai para a internet, nem para as assistentes. O PIN do celular não abre o cofre.");
-            nota("Se alguém cadastrar outra digital neste celular, o cofre deixa de abrir, por segurança. Aí só a cópia de segurança traz as senhas de volta. Por isso, faça a cópia logo depois de guardar as primeiras.");
-            if (falta.isEmpty()) botao("Criar o cofre", "principal", () -> novoCofre(null)); else nota(falta);
+            nota("Nada vai para a internet, nem para as assistentes. O PIN do celular não abre.");
+            nota("Se alguém cadastrar outra digital neste celular, elas deixam de abrir, por segurança. Aí só a cópia de segurança traz as senhas de volta. Por isso, faça a cópia logo depois de guardar as primeiras.");
+            if (falta.isEmpty()) botao("Começar a guardar", "principal", () -> novoCofre(null)); else nota(falta);
             if (falta.isEmpty()) botao("Trazer de uma cópia de segurança", "", this::escolherArquivo);
         }
         botao("Sair", "", this::finish);
@@ -325,33 +260,29 @@ public class Senhas extends Activity {
         if (n.aberto() || isFinishing()) return;
         try {
             byte[] emb = n.embrulhada();
-            digital("Destrancar", paraAbrir(emb), c -> { n.abrir(c.doFinal(emb, 12, emb.length - 12)); mexeu(); Runnable d = depois; depois = null; if (d != null) d.run(); else if (rascunho != null) editar(rascunho[0]); else if (codigoNovo != null) mostrarCodigo(); else lista(""); }, () -> dizer("Continua trancado."));
-        } catch (Perdida e) { perdida();
-        } catch (Exception e) { dizer("O Android não abriu a chave do cofre agora. Tente de novo. " + motivo(e)); }
+            digital("Destrancar", Forte.paraAbrir(APELIDO, emb), c -> { n.abrir(Forte.abrir(c, emb)); mexeu(); Runnable d = depois; depois = null; if (d != null) d.run(); else if (rascunho != null) editar(rascunho[0]); else if (codigoNovo != null) mostrarCodigo(); else lista(""); }, () -> dizer("Continua trancado."));
+        } catch (Forte.Perdida e) { perdida();
+        } catch (Exception e) { dizer("O Android não abriu as senhas agora. Tente de novo. " + motivo(e)); }
     }
     /** A digital do celular mudou, ou o Android perdeu a chave. */
     private void perdida() {
-        tela("O cofre não abre mais", this::finish);
-        cartao("As digitais deste celular mudaram, ou o Android apagou a chave. Por segurança, ninguém abre mais este cofre, nem você.");
-        nota("As senhas voltam da cópia de segurança, com o código em palavras.");
+        tela("As senhas não abrem mais", this::finish);
+        cartao("As digitais deste celular mudaram, ou o Android apagou a chave. Por segurança, ninguém abre mais as senhas guardadas aqui, nem você.");
+        nota("Elas voltam da cópia de segurança, com o código em palavras.");
         botao("Trazer da cópia de segurança", "principal", this::escolherArquivo);
-        botao("Começar um cofre vazio", "perigo", () -> perguntar("Começar um cofre vazio?", "As senhas do cofre antigo somem deste celular. Se você tem a cópia de segurança, dá para trazer depois.", "Começar vazio", () -> novoCofre(null)));
+        botao("Começar do zero", "perigo", () -> perguntar("Começar do zero?", "As senhas antigas somem deste celular. Se você tem a cópia de segurança, dá para trazer depois.", "Começar do zero", () -> novoCofre(null)));
         botao("Sair", "", this::finish);
     }
     private void novoCofre(SenhasNucleo.Copia c) {
         try {
             byte[] k = SenhasNucleo.novaChave();
-            Cipher x = Cipher.getInstance("AES/GCM/NoPadding");
-            x.init(Cipher.ENCRYPT_MODE, chaveNova());
-            digital("Criar o cofre de senhas", x, z -> {
-                byte[] iv = z.getIV(), d = z.doFinal(k), emb = Arrays.copyOf(iv, iv.length + d.length);
-                System.arraycopy(d, 0, emb, iv.length, d.length);
-                n.criar(k, emb, c);
+            digital("Começar a guardar", Forte.paraFechar(APELIDO), z -> {
+                n.criar(k, Forte.fechar(z, k), c);
                 trazida = null;
                 mexeu();
-                lista(c == null ? "Cofre criado e aberto. Guarde a primeira senha." : "Pronto. " + quantas(c.itens.size()) + " de volta.");
-            }, () -> dizer("Não criei o cofre."));
-        } catch (Exception e) { dizer("O Android não criou a chave do cofre. " + motivo(e)); }
+                lista(c == null ? "Pronto, está aberto. Guarde a primeira senha." : "Pronto. " + quantas(c.itens.size()) + " de volta.");
+            }, () -> dizer("Não comecei: faltou a digital."));
+        } catch (Exception e) { dizer("O Android não preparou o lugar das senhas. " + motivo(e)); }
     }
     private static String quantas(int q) { return q == 1 ? "1 senha" : q + " senhas"; }
 
@@ -422,7 +353,7 @@ public class Senhas extends Activity {
         if (!i.obs.isEmpty()) { TextView o = texto("Observação", 20, "texto", "#f7f2ff"); cabeca(o); cartao(i.obs); }
         nota("Mudou em " + data(i.quando) + ".");
         botao("Editar", "", () -> { rascunho = null; editar(id); });
-        botao("Apagar", "perigo", () -> perguntar("Apagar " + i.nome + "?", "A senha some do cofre deste celular. Uma cópia de segurança antiga ainda pode ter ela.", "Apagar", () -> { try { n.tirar(id); lista("Apagada: " + i.nome + "."); } catch (Exception e) { dizer(motivo(e)); } }));
+        botao("Apagar", "perigo", () -> perguntar("Apagar " + i.nome + "?", "A senha some deste celular. Uma cópia de segurança antiga ainda pode ter ela.", "Apagar", () -> { try { n.tirar(id); lista("Apagada: " + i.nome + "."); } catch (Exception e) { dizer(motivo(e)); } }));
         botao("Voltar para a lista", "", () -> lista(""));
         dizer(aviso);
     }
@@ -540,7 +471,7 @@ public class Senhas extends Activity {
                 try (InputStream i = getContentResolver().openInputStream(u)) { volta = ler(i); }
                 if (!Arrays.equals(a, volta)) throw new Exception("A cópia não foi gravada inteira. Escolha outro lugar e faça de novo.");
                 n.copiaFeita(copiaDe);
-                h.post(() -> dizer("Cópia guardada e conferida. O cofre trancou. Guarde o código longe do arquivo."));
+                h.post(() -> dizer("Cópia guardada e conferida. As senhas trancaram. Guarde o código longe do arquivo."));
             });
         } else if (pedido == TRAZER && u != null) correr(() -> {
             byte[] a;
@@ -551,7 +482,7 @@ public class Senhas extends Activity {
     private static byte[] ler(InputStream i) throws Exception {
         ByteArrayOutputStream o = new ByteArrayOutputStream();
         byte[] b = new byte[16384];
-        for (int q; (q = i.read(b)) > 0; ) { o.write(b, 0, q); if (o.size() > SenhasNucleo.ARQUIVO_MAX) throw new Exception("Este arquivo não é uma cópia do cofre de senhas."); }
+        for (int q; (q = i.read(b)) > 0; ) { o.write(b, 0, q); if (o.size() > SenhasNucleo.ARQUIVO_MAX) throw new Exception("Este arquivo não é uma cópia das suas senhas."); }
         return o.toByteArray();
     }
     private void pedirCodigo() {
@@ -573,7 +504,7 @@ public class Senhas extends Activity {
         Runnable junta = () -> { try { int q = n.juntar(c); trazida = null; lista(q == 0 ? "A cópia não tinha nada novo." : quantas(q) + (q == 1 ? " veio da cópia." : " vieram da cópia.")); } catch (Exception e) { dizer(motivo(e)); } };
         if (n.aberto()) { junta.run(); return; }
         boolean serve = false;
-        if (n.existe()) try { paraAbrir(n.embrulhada()); serve = true; } catch (Perdida e) { /* só a cópia resta */ } catch (Exception e) { dizer("O Android não abriu a chave do cofre agora. Tente de novo. " + motivo(e)); return; }
+        if (n.existe()) try { Forte.paraAbrir(APELIDO, n.embrulhada()); serve = true; } catch (Forte.Perdida e) { /* só a cópia resta */ } catch (Exception e) { dizer("O Android não abriu as senhas agora. Tente de novo. " + motivo(e)); return; }
         if (serve) { depois = junta; destrancar(); return; }
         tela("Cópia aberta", () -> { trazida = null; trancada(""); });
         cartao("Ela tem " + quantas(c.itens.size()) + ".");
