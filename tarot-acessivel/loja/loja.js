@@ -11,6 +11,7 @@
 // Rotas do cliente (Authorization: Bearer <prova que sai do segredo do link>): /api/eu, /api/compra/<id>, /api/pedido/<id>, /api/arquivo/<pedido>/<item>, /api/relato/<id> (relatos.mjs), /api/telegram
 // Rotas de quem atende (Authorization: Bearer <chave do app>): /api/dono/...
 // Rotas da ponte com a Muse (Bearer <chave da ponte>): /api/ponte e as rotas de cada permissão: gestao (números somados), relatos (problemas relatados), apresentacao, pedidos, rascunhos e publicar. ponte.mjs, relatos.mjs, ponte-loja.mjs, PONTE.md.
+// A caixa do Claude usa as mesmas rotas /api/caixa, com permissão própria, só para gestao/resumo e rascunhos/audio.
 // Rotas da caixa da Muse, chamadas pelo conector (Bearer <permissão que o app cria>): /api/caixa/gestao/resumo, /api/caixa/relatos/novos e /api/caixa/relatos/triar, o áudio de uma resposta e o flyer de um serviço, sugerido ou publicado em duas etapas (flyer.mjs). ponte.mjs.
 // Rota do conector (Bearer <credencial do Claude ou da Muse>): GET e POST /api/claude/pedido/<6 primeiros do código>. Só publica resposta em pedido sem resposta (doClaude).
 //
@@ -28,7 +29,7 @@ import { emPausa, avisoDaPausa, cheia, contarPedido, devolverVaga, fecho, falarF
 import { pedirDuas, decidirDuas, anotar } from './voz.mjs';
 import { triagem, mandarRelato, relatosDoCliente, relatosNaPagina, relatosDoDono, mudarRelato, apagarRelato } from './relatos.mjs';
 import { aceitou, contarPublicacao, guardarPedidos, pontePainel, PRE_PEDIDO } from './ponte-loja.mjs';
-import { atenderPonte, verPonte, mudarPonte, largarPonte, atenderCaixa, mudarCaixa, limiteDoCorpo } from './ponte.mjs';
+import { atenderPonte, verPonte, mudarPonte, largarPonte, atenderCaixa, mudarCaixa, mudarCaixaClaude, limiteDoCorpo } from './ponte.mjs';
 import { atenderCopia, vigiar, EM_RESTAURO, LIMITE_ITENS, LIMITE_PARTE } from './copia.mjs';
 import { contarUso, guardarUso, verUso, porToken, falaDoUso, avisarUso, proximaConferida } from './uso.mjs';
 import { audioCerto, itemDoAudio, largarAudio, esperaAudio } from './audio.mjs';
@@ -471,7 +472,7 @@ export class Loja {
   // ---------------------------------------------------------------- o Claude, com a credencial que o app cria e revoga
   /** Faz só duas coisas, e só em pedido ainda sem resposta: dizer o que falta para responder (serviço, preço e a chave pública da pessoa) e publicar a resposta, uma vez.
    *  Corpo do POST: 4 bytes com o tamanho do cabeçalho, o cabeçalho em JSON ({preco, itens: [{id, tipo, selo, de, tam}]}) e as fotos, já cifradas, uma depois da outra.
-   *  O áudio não vem no corpo: da Muse, o item {id, tipo: 'audio'} aponta para o que ela já mandou (audio.mjs). O Claude não manda áudio. */
+   *  O áudio não vem no corpo: da Muse, o item {id, tipo: 'audio'} aponta para o que ela já mandou (audio.mjs), e do Claude também, cada um só para o seu. */
   async doClaude(req, caminho, chave) {
     const d = await this.dono();
     const qual = !provaServe(chave) || !d ? '' : d.credencial && igual(d.credencial, await resumo('loja-claude:' + chave)) ? 'credencial' : d.credencialMuse && igual(d.credencialMuse, await resumo('loja-muse:' + chave)) ? 'credencialMuse' : '', muse = qual === 'credencialMuse';
@@ -505,9 +506,9 @@ export class Loja {
     if (o.preco !== p.servico.preco) throw new Problema('O preço do pedido mudou. Confira de novo.', 409);
     if (LJ_TIPOS[p.servico.tipo].direto) throw new Problema('Este pedido não recebe resposta.', 409);
     let onde = 4 + n, letras = 0; const t = this.agora(), fotos = new Set(), som = o.itens.filter((i) => i.tipo === 'audio');
-    if (som.length > 1 || (som.length && de.via !== 'muse')) throw new Problema('Áudio mal formado.');
+    if (som.length > 1) throw new Problema('Áudio mal formado.');
     if (!o.itens.some((i) => i.tipo === 'texto' && i.de === undefined)) throw new Problema('A resposta precisa do texto.');
-    const espera = som.length ? await audioCerto(this, p, som[0].id) : null, itens = o.itens.map((i) => {
+    const espera = som.length ? await audioCerto(this, p, som[0].id, de.via) : null, itens = o.itens.map((i) => {
       if (!idServe(i.id)) throw new Problema('Item mal formado.');
       if (i.tipo === 'audio') return itemDoAudio(espera, t);
       if (i.tipo === 'foto') { if (!Number.isInteger(i.tam) || i.tam < 78 || onde + i.tam > bytes.length) throw new Problema('Foto mal formada.'); fotos.add(i.id); onde += i.tam; return { id: i.id, tipo: 'arquivo', foto: true, selo: selo(i.selo, 20000, 'A tiragem'), tam: i.tam, quando: t, pub: false, via: de.via }; }
@@ -623,7 +624,7 @@ export class Loja {
     const saldo = (l) => { const s = saldoDe(l); lotes(l).forEach((x) => { if (x.vence && x.vence <= t) s.disponivel -= x.resta; }); return s; };
     const aberto = (tipo, l) => { const o = l.sort((a, b) => b.criado - a.criado), ab = o.filter((x) => this.aberta(x, tipo)); return ab.concat(o.filter((x) => !this.aberta(x, tipo)).slice(0, 100)); };
     return {
-      config: await this.cfg(), telegram: !!d.tg, bot: d.bot || '', claude: !!d.credencial, museConector: !!d.credencialMuse, museCaixa: ((await this.st.get('caixaMuse')) || {}).areas || [], pub: d.pub, cota: (await this.st.get('cota')) || 0, avisoUso: await falaDoUso(this),
+      config: await this.cfg(), telegram: !!d.tg, bot: d.bot || '', claude: !!d.credencial, claudeCaixa: ((await this.st.get('caixaClaude')) || {}).areas || [], museConector: !!d.credencialMuse, museCaixa: ((await this.st.get('caixaMuse')) || {}).areas || [], pub: d.pub, cota: (await this.st.get('cota')) || 0, avisoUso: await falaDoUso(this),
       clientes: (await this.lista('c:')).map((c) => ({ id: c.id, nome: c.nome, criado: c.criado, pub: c.pub, paraDono: c.paraDono, minha: c.dono === d.pub, aceite: !!c.aceite, privacidade: c.aceite ? c.aceite.versao : 0, bloqueado: !!c.bloqueado, telegram: !!c.tg, link: !!c.a, saldo: saldo(livros.get(c.id) || []) })),
       depoimentos: (await this.lista('d:')).sort((a, b) => b.quando - a.quando).slice(0, 100), usos: Object.fromEntries(await Promise.all((await this.cfg()).cupons.map(async (k) => [k.id, (await this.st.list({ prefix: 'u:' + k.id + ':' })).size]))),
       compras: aberto('o', await this.lista('o:')).map((o) => ({ id: o.id, cid: o.cid, nome: o.pacote.nome, creditos: o.pacote.creditos, valor: o.pacote.valor, estado: o.estado, criado: o.criado, avisou: o.avisou })),
@@ -887,16 +888,18 @@ const ACOES = {
   /** A permissão de o conector publicar, uma para o Claude e outra para a Muse. resumo: o da credencial, que nasce no app. Sem ele, revoga. */
   credencial({ resumo: r }) { return this.darCredencial(r, false); },
   credencialMuse({ resumo: r }) { return this.darCredencial(r, true); },
+  /** O mesmo para a caixa do Claude: números somados e áudio de resposta. */
+  caixaClaude(a) { return mudarCaixaClaude(this, a); },
   /** A permissão de a caixa da Muse, no conector, ler números e relatos (ponte.mjs). */
   caixaMuse(a) { return mudarCaixa(this, a); },
   responder({ id, item, selo: s, de }) { return this.guardarTexto(id, item, s, 'app', de); },
-  /** O áudio que a Muse mandou entra no rascunho, sem baixar e mandar de novo: sai o mesmo que a pessoa ouviu. Trocado depois, o código não bate. */
+  /** O áudio que a Muse ou o Claude mandou entra no rascunho, sem baixar e mandar de novo: sai o mesmo que a pessoa ouviu. Trocado depois, o código não bate. */
   async usarAudioMuse({ id, audio }) {
     const p = await this.achar('p', id); if (p.itens.some((i) => i.id === audio)) return 'Já estava no rascunho.';
     const a = await audioCerto(this, p, String(audio)); await this.tirarSom(p); this.itemNovo(p, a.id);
-    p.itens.push(itemDoAudio(a, this.agora())); await this.gravar('p', p); await this.st.delete('ma:' + p.id); return 'O áudio da Muse está no rascunho.';
+    p.itens.push(itemDoAudio(a, this.agora())); await this.gravar('p', p); await this.st.delete('ma:' + p.id); return 'O áudio ' + (a.de === 'claude' ? 'do Claude' : 'da Muse') + ' está no rascunho.';
   },
-  async tirarAudioMuse({ id }) { return (await largarAudio(this, await this.achar('p', id))) ? 'Apaguei o áudio da Muse.' : 'Já não estava lá.'; },
+  async tirarAudioMuse({ id }) { const p = await this.achar('p', id), a = await esperaAudio(this, p); return (await largarAudio(this, p)) ? 'Apaguei o áudio ' + (a.de === 'claude' ? 'do Claude' : 'da Muse') + '.' : 'Já não estava lá.'; },
   duasPerguntas(a) { return pedirDuas(this, a); },
   anotar(a) { return anotar(this, a); },
   async tirarItem({ id, item }) {

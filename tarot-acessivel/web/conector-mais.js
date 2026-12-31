@@ -38,9 +38,9 @@ async function fnTrocar() {
 }
 /** Endereço novo do conector: o que está desligado tem de chegar lá. */
 function fnReenviar() { const p = fnLer(); if (!fnAlguma(p.ligadas)) return; guardar(FN_CHAVE, { ligadas: p.ligadas, quando: 0, sujo: true }); fnSincronizar().catch(() => {}); }
-/** O que é da loja para de ir, calado: a loja saiu daqui, o conector foi zerado ou entrou uma cópia. fica: os ids que continuam. */
-function fnLojaDesligar(fica) {
-  const p = fnLer(), fora = CF_FUNCOES.filter((f) => f.soAqui && cfDaLoja(f.id) && cfLigada(p.ligadas, f.id) && !(fica || []).includes(f.id));
+/** O que é da loja para de ir, calado: a loja saiu daqui, o conector foi zerado ou entrou uma cópia. fica: os ids que continuam. todas: vale para tudo o que só se liga no aparelho, e não só para a loja. */
+function fnLojaDesligar(fica, todas) {
+  const p = fnLer(), fora = CF_FUNCOES.filter((f) => f.soAqui && (todas || cfDaLoja(f.id)) && cfLigada(p.ligadas, f.id) && !(fica || []).includes(f.id));
   if (fora.length) guardar(FN_CHAVE, { ligadas: Object.assign({}, p.ligadas, Object.fromEntries(fora.map((f) => [f.id, false]))), quando: p.quando, sujo: true });
 }
 

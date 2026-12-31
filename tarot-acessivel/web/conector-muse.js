@@ -542,7 +542,7 @@ muBotao('mu-revogar', async () => {
   await muPedir('DELETE', '/api/revogar'); const { aut, todas, fora, semAceite } = muCfg(); localStorage.removeItem(MU_CFG); muMudar((c) => { Object.assign(c, { aut, todas, fora, semAceite }); }); muEsquecer(); muUltimo = null; return 'Chave da caixa revogada. A caixa da Muse foi apagada.';
 }, 'mu-criar');
 muBotao('mu-ponte-apagar', async () => {
-  await ljAtualizar().catch(() => {}); const d = pmPonte() || {}, n = (k) => (d[k] || []).length;
+  await ljAtualizar().catch(() => {}); const d = pmPonte() || {}, n = (k) => (d[k] || []).filter((x) => x.de !== 'claude').length;
   const saem = [n('rascunhos') && csPlural(n('rascunhos'), 'rascunho', 'rascunhos'), n('audios') && csPlural(n('audios'), 'áudio', 'áudios'), n('mudancas') && csPlural(n('mudancas'), 'proposta de mudança', 'propostas de mudança')].filter(Boolean);
   if (!(await perguntar('Apagar a chave antiga da ponte? Ela para de valer para sempre, e não dá para criar outra.' + (saem.length ? ' Some também o que a Muse deixou na loja e você ainda não usou: ' + muLista(saem) + '.' : '') + (muAtiva() ? ' A caixa da Muse continua como está.' : ' Para a Muse voltar a ler a loja, crie a caixa dela, nesta tela.'), { sim: 'Apagar' }))) return '';
   await pnApagar(); await ljAtualizar().catch(() => {}); return 'Chave antiga da ponte apagada.' + (muAtiva() ? ' A caixa da Muse continua como estava.' : '');

@@ -66,12 +66,12 @@ window.copiaRestaurada = (ok, erro) => {
   const mpToken = CFG.mpToken || '';
   const chave = CFG.chave || '', ultima = localStorage.getItem('anima.ultimaCopia');
   const conector = Object.entries(localStorage).filter(([k]) => /^anima\.(conector|loja|servicos|instalar)/.test(k));
-  const daLoja = CF_FUNCOES.filter((f) => f.soAqui && fnLigada(f.id)).map((f) => f.id); // cópia antiga não religa o que é da loja
+  const daLoja = CF_FUNCOES.filter((f) => f.soAqui && fnLigada(f.id)).map((f) => f.id); // cópia antiga não religa o que é da loja nem Importar
   localStorage.clear();
   if (ultima) localStorage.setItem('anima.ultimaCopia', ultima);
   Object.entries(dados).forEach(([k, v]) => { if (typeof v === 'string') localStorage.setItem(k, v); });
   conector.forEach(([k, v]) => localStorage.setItem(k, v)); // por cima: cópia antiga pode trazer algum
-  fnLojaDesligar(daLoja);
+  fnLojaDesligar(daLoja, true);
   if (chave || mpToken) {
     for (let i = 0; i < localStorage.length; i++) {
       const k = localStorage.key(i);

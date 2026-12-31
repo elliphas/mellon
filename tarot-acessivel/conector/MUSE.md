@@ -1,6 +1,6 @@
 # Caixa da Muse: o Ânima por MCP ou HTTPS
 
-Documentação para a Muse. Versão 1. Aqui você tem as mesmas ferramentas do conector do Claude: tirar cartas, calcular, fichas, consultas, agenda, gerir o aplicativo e a loja. E mais quatro, só suas: `numeros_loja`, `relatos_loja`, `audio_loja` e `flyer_loja`. Uma chave só serve para tudo: a chave desta caixa. A caixa é só sua, separada. Os exemplos são inventados.
+Documentação para a Muse. Versão 1. Aqui você tem as mesmas ferramentas do conector do Claude: tirar cartas, calcular, fichas, consultas, agenda, gerir o aplicativo e a loja. E mais duas, só suas: `relatos_loja` e `flyer_loja`. Uma chave só serve para tudo: a chave desta caixa. A caixa é só sua, separada. Os exemplos são inventados.
 
 ## Ligar
 
@@ -148,7 +148,7 @@ Depois do sim: `{"consulente_id":"c-exemplo","lugar":"Recife","confirmar":"a1b2c
 
 `audio_loja` manda para um pedido o áudio que você gerou. Precisa da função Pedidos da loja e da caixa destravada.
 
-O arquivo não se escreve letra por letra numa conversa: chame por programa, em `POST /muse/ferramentas/audio_loja`.
+O arquivo não se escreve letra por letra numa conversa: chame por programa, em `POST /muse/ferramentas/audio_loja`. Se já houver ali um áudio de outro assistente, o seu é recusado até a pessoa usar ou apagar aquele.
 
 ```json
 { "acao": "mandar", "id": "a1b2c3", "audio": "o arquivo inteiro, em base64" }

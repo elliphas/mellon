@@ -45,7 +45,7 @@ const tempoDe = (m, antes) => TEMPOS[Number(m)] ? Number(m) : TEMPOS[antes] ? an
 const MAX_ERROS = 3, MAX_FICHA = 700000, MAX_FICHAS = 500, MAX_NOVAS = 100, MAX_TIRAGENS = 8;
 const PADRAO = { principal: { baralho: 'rws', tiragem: 'tres', quantidade: 0, invertidas: false }, apoio: null, estilo: '' };
 const MAX_CAIXA = 200, MAX_FILA = 10, MAX_MEMORIA = 3000, MAX_REGISTRO = 60000, MAX_RETRATO = 1400000, MAX_LOJA = 1400000;
-const DA_LOJA = ['loja', 'loja_ajustes', 'loja_publicar'], SO_DA_MUSE = ['loja_numeros', 'loja_relatos'], PORQUE = (id) => ({ loja: 'passa a mandar dados de clientes', loja_ajustes: 'mexe na loja', loja_publicar: 'passa a publicar para clientes', importar: 'traz arquivo de fora para o aplicativo' })[id];
+const DA_LOJA = ['loja', 'loja_ajustes', 'loja_publicar', 'loja_numeros'], SO_DA_MUSE = ['loja_relatos'], PORQUE = (id) => ({ loja: 'passa a mandar dados de clientes', loja_ajustes: 'mexe na loja', loja_publicar: 'passa a publicar para clientes', loja_numeros: 'mostra as contas da loja', importar: 'traz arquivo de fora para o aplicativo' })[id];
 const COLECOES = { agenda: true, diario: true, significados: false, modelos: false }; // true: cifrada
 const regValido = (i) => /^[A-Za-z0-9_.-]{1,90}$/.test(i || '');
 const VERSOES = ['2025-06-18', '2025-03-26', '2024-11-05'];
@@ -276,7 +276,7 @@ export class Caixa {
     if (p === '/loja') return this.guardarLoja(req, 'loja');
     if (p === '/loja/publicar') return this.guardarLoja(req, 'loja_publicar');
     if (p === '/loja/ajustes') return this.guardarLoja(req, 'loja_ajustes');
-    if (this.muse && p === '/loja/numeros') return this.guardarLoja(req, 'loja_numeros');
+    if (p === '/loja/numeros') return this.guardarLoja(req, 'loja_numeros');
     if (this.muse && p === '/loja/relatos') return this.guardarLoja(req, 'loja_relatos');
     if (p === '/novas' && req.method === 'GET') return this.novas();
     if (p === '/fichas' && req.method === 'DELETE') { await this.apagarFichas(); return json({ ok: true }); }

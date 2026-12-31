@@ -67,9 +67,10 @@ const CF_GRUPOS = [
     ['ajuda_app', 'Dúvidas do aplicativo', 'Responde como se usa o Ânima com o texto de Como usar.']
   ]],
   ['Loja', [
-    ['loja', 'Pedidos da loja', 'Nasce desligada. Ligada, a pergunta do cliente passa a ficar no conector, cifrada com a sua senha, e é lida pelo Claude, com o nome, o serviço e o prazo. Só os pedidos sem resposta. Não vão áudio, nascimento, contato nem pagamento. O rascunho que o Claude escrever só chega ao cliente se você publicar aqui.', true],
+    ['loja', 'Pedidos da loja', 'Nasce desligada. Ligada, a pergunta do cliente passa a ficar no conector, cifrada com a sua senha, e é lida pelo Claude, com o nome, o serviço e o prazo. Só os pedidos sem resposta. Não vão áudio, nascimento, contato nem pagamento. O rascunho que o Claude escrever só chega ao cliente se você publicar aqui. Com ele pode vir um áudio com voz gerada, que você ouve no pedido antes de publicar.', true],
     ['loja_ajustes', 'Editar a loja', 'Nasce desligada. Ligada, o Claude lê os ajustes da loja e propõe mudanças em serviços, preços, pacotes, cupons, perguntas frequentes, regras, prazos, textos, cores e pausa. Nada muda antes de você buscar aqui. Não vão clientes, pedidos, saldos, imagens, chave Pix nem o token do bot.', true],
-    ['loja_publicar', 'Deixar o Claude publicar respostas', 'Nasce desligada. Ligada, o Claude publica na página do cliente a resposta que você aprovar na conversa, sem passar por aqui, e os créditos do pedido são gastos. A permissão só serve para isso, em pedido sem resposta: não aprova pagamento, não mexe em saldo nem na loja. Precisa de Pedidos da loja. Desligar revoga na hora.', true]
+    ['loja_publicar', 'Deixar o Claude publicar respostas', 'Nasce desligada. Ligada, o Claude publica na página do cliente a resposta que você aprovar na conversa, sem passar por aqui, e os créditos do pedido são gastos. A permissão só serve para isso, em pedido sem resposta: não aprova pagamento, não mexe em saldo nem na loja. Pode levar um áudio com voz gerada. Precisa de Pedidos da loja. Desligar revoga na hora.', true],
+    ['loja_numeros', 'Números da loja', 'Nasce desligada. Ligada, o Claude lê quantos pedidos há em cada situação e serviço, os prazos, o total de vendas e de créditos do mês e quantos pagamentos esperam conferência. Só contas somadas: nada de nome nem de cliente.', true]
   ]],
   ['Administrar pela conversa', [
     ['destrancar', 'Destrancar com a senha escrita', 'Desligado, só o botão Destravar daqui abre as fichas.'],
@@ -97,15 +98,15 @@ const CF_MUSE = {
   loja: ['Pedidos da loja', 'Ligada, ficam na caixa dela, cifrados com a senha dela, o nome, a pergunta, o serviço, o prazo e as cartas que já saíram. Só pedidos sem resposta, e só de quem aceitou na página o texto que fala da Muse. Contato, link, código, data e valor saem tapados. Não vão áudio, contexto, nascimento, cálculo nem pagamento. Com o rascunho, ela pode mandar um áudio com voz gerada, que você ouve no pedido antes de publicar.'],
   loja_ajustes: ['Editar a loja', 'Ligada, a Muse lê os ajustes da loja e propõe mudanças em serviços, preços, pacotes, cupons, perguntas frequentes, regras, prazos, textos, cores e pausa. Nada muda antes de você buscar aqui. Pode sugerir o flyer de um serviço que você criou, com texto alternativo: você vê dentro do serviço e escolhe usar ou descartar. Se você disser sim ao flyer na conversa, ela publica direto na página, sem passar por aqui.'],
   loja_publicar: ['Deixar a Muse publicar respostas', 'Ligada, a Muse publica na página da pessoa a resposta que você aprovar na conversa, sem passar por aqui, e os créditos do pedido são gastos. Pode levar um áudio com voz gerada. O bot avisa cada uma. Precisa de Pedidos da loja e do seu Telegram ligado ao bot. Desligar revoga na hora.'],
+  loja_numeros: ['Números da loja', 'Ligada, a Muse lê quantos pedidos há em cada situação e serviço, os prazos, o total de vendas e de créditos do mês e quantos pagamentos esperam conferência. Só contas somadas: nada de nome nem de cliente.'],
   zerar: ['Zerar a caixa da Muse', 'Apaga do servidor tudo o que está na caixa dela, depois de você confirmar na conversa. Não toca na do Claude.']
 };
-// Só dela: o que antes a chave da ponte da loja dava. O conector pede à loja na hora, com uma permissão que só lê isto.
+// Só dela, por decisão de quem é dono do app: os relatos, que antes a chave da ponte da loja dava. O conector pede à loja na hora, com uma permissão que só lê isto.
 const CF_SO_MUSE = [
-  ['loja_numeros', 'Números da loja', 'Ligada, a Muse lê quantos pedidos há em cada situação e serviço, os prazos, o total de vendas e de créditos do mês e quantos pagamentos esperam conferência. Só contas somadas: nada de nome nem de cliente.'],
   ['loja_relatos', 'Relatos de problemas', 'Ligada, a Muse lê os relatos novos de Algo deu errado e marca como triados. Contato, link, código, data e o nome de quem escreveu saem tapados. A página avisa a pessoa antes de enviar, e relato mandado antes de ligar não vai.']
 ].map(([id, nome, ajuda]) => ({ id, nome, ajuda, grupo: 'Loja', soAqui: true }));
 /** Tudo o que a caixa da Muse pode ter, na ordem da tela. */
-const CF_DA_MUSE = CF_FUNCOES.filter((f) => !CF_MUSE_FORA.includes(f.id)).flatMap((f) => (f.id === 'loja_publicar' ? [f, ...CF_SO_MUSE] : [f]));
+const CF_DA_MUSE = CF_FUNCOES.filter((f) => !CF_MUSE_FORA.includes(f.id)).flatMap((f) => (f.id === 'loja_numeros' ? [f, ...CF_SO_MUSE] : [f]));
 const cfFuncaoMuse = (id) => CF_DA_MUSE.find((f) => f.id === id);
 const cfDaMuse = (id) => { const f = cfFuncaoMuse(id) || cfFuncao(id), [nome, ajuda] = CF_MUSE[id] || [f.nome, f.ajuda]; return { nome, ajuda }; };
 // As respostas do servidor foram escritas para o Claude: aqui viram as da Muse, só nestas frases, para não mexer no texto de ninguém.

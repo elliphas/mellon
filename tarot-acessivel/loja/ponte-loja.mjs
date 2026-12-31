@@ -3,13 +3,13 @@
 // Como um pedido chega legível, sem o servidor guardar nada aberto:
 //   A pergunta continua fechada só para o aparelho de quem atende. Com a permissão Pedidos ligada, o app abre lá, tira o que não pode ir e fecha uma cópia para a chave da ponte (mp:<pedido>).
 //   A chave particular da ponte fica aqui trancada com a chave que só a Muse tem. O servidor abre a cópia na hora do pedido dela e esquece. Vazando os dados guardados, não há pergunta legível.
-//   Quem decide o que vai é o app: só ele sabe quem está em Nunca mandar esta ficha. O servidor confere de novo o aceite da privacidade (LJ_PRIVACIDADE_MUSE) e se o pedido espera resposta.
+//   Quem decide o que vai é o app: só ele sabe quem está em Nunca mandar esta ficha. O servidor confere de novo o aceite da privacidade (LJ_PRIVACIDADE_CLAUDE, LJ_PRIVACIDADE_MUSE) e se o pedido espera resposta.
 // Regras:
 //   Carta só entra em resposta pelo código de um sorteio feito aqui, ou do jogo que o app mandou. Nome de carta escrito pela Muse não vira tiragem.
 //   Mudar a loja e guardar rascunho não mudam nada sozinhos: esperam a pessoa decidir no app. Só publicar age na hora.
 //   Propor, guardar e publicar vão em duas etapas: a primeira mostra tudo e dá um código de uma vez só, preso àquele conteúdo exato, por 30 minutos. O servidor não tem como saber se a pessoa disse sim: isso é da conversa. Por isso publicar avisa pelo bot, tem limite por dia e fica no registro com o código do pedido.
 //   O que é de um pedido some quando ele deixa de esperar resposta (gravar, em loja.js), quando a permissão é desligada e quando a chave é revogada.
-import { seloAbrir, seloFechar, seloFecharBytes, seloResumo, seloHex, seloSorte, cofreDecifrar, cofreB64, LJ_REGRAS, LJ_MAX, LJ_TIPOS, LJ_TEMAS, LJ_FUNDOS, LJ_DESTAQUES, LJ_ICONES, LJ_PRIVACIDADE_MUSE, CS_ORACULOS, EMBUTIDOS, TIRAGENS, SORTEIO } from './dados-gerados.mjs';
+import { seloAbrir, seloFechar, seloFecharBytes, seloResumo, seloHex, seloSorte, cofreDecifrar, cofreB64, LJ_REGRAS, LJ_MAX, LJ_TIPOS, LJ_TEMAS, LJ_FUNDOS, LJ_DESTAQUES, LJ_ICONES, LJ_PRIVACIDADE_CLAUDE, LJ_PRIVACIDADE_MUSE, CS_ORACULOS, EMBUTIDOS, TIRAGENS, SORTEIO } from './dados-gerados.mjs';
 import { DIA, Problema, selo, creditos, hoje } from './contas.mjs';
 import { tapar } from './relatos.mjs';
 import { receberAudio, audioCerto, verAudio, audiosPainel } from './audio.mjs';
@@ -143,13 +143,13 @@ export async function mandarAudio(loja, ctx) {
   if (!ctx.corpo) throw new Problema('Mande um corpo em JSON, com o áudio de até ' + LJ_MAX.audio / 1048576 + ' megabytes.');
   const a = certo(ctx.corpo, ['pedido', 'audio']), x = await umPedido(loja, ctx, a.pedido); return receberAudio(loja, a, x.p, x.c);
 }
-/** O mesmo pela caixa. Quem confere se o pedido está lá é o conector; aqui, se espera resposta e se a pessoa aceitou o texto da Muse. */
+/** O mesmo pela caixa. Quem confere se o pedido está lá é o conector; aqui, se espera resposta e se a pessoa aceitou o texto que fala de quem manda. */
 export async function audioDaCaixa(loja, ctx) {
   if (!ctx.corpo) throw new Problema('O áudio passou de ' + LJ_MAX.audio / 1048576 + ' megabytes, ou o corpo não é JSON.', 413);
   const a = certo(ctx.corpo, ['pedido', 'audio']), ids = /^[a-f0-9]{6}$/.test(a.pedido || '') ? [...(await loja.st.list({ prefix: 'i:' + a.pedido }))].filter(([, t]) => t === 'p').map(([k]) => k.slice(2)) : [];
   if (ids.length !== 1) throw new Problema('Este pedido não está mais sem resposta.', 404);
-  const p = await loja.achar('p', ids[0]), c = await loja.cliente(p.cid); if (!aceitou(c)) throw new Problema('Esta pessoa ainda não aceitou o texto que fala da Muse. Responda pelo Ânima.', 403);
-  return receberAudio(loja, a, p, c);
+  const p = await loja.achar('p', ids[0]), c = await loja.cliente(p.cid); const claude = ctx.p.de === 'claude'; if (claude ? !(c && c.aceite && c.aceite.versao >= LJ_PRIVACIDADE_CLAUDE) : !aceitou(c)) throw new Problema('Esta pessoa ainda não aceitou o texto que fala ' + (claude ? 'do Claude' : 'da Muse') + '. Responda pelo Ânima.', 403);
+  return receberAudio(loja, a, p, c, claude ? 'claude' : 'muse');
 }
 /** A resposta que veio, conferida: as cartas saem do sorteio guardado, nunca do que foi escrito aqui. */
 async function respostaCerta(loja, ctx) {
@@ -164,7 +164,7 @@ async function respostaCerta(loja, ctx) {
   });
   if (new Set(tiragens.map((t) => t.id)).size !== tiragens.length) throw new Problema('Há tiragem repetida.');
   if (tiragens.reduce((n, t) => n + t.leitura.length, texto.length) > MAX_LETRAS) throw new Problema('A resposta inteira passou de ' + MAX_LETRAS + ' letras.');
-  const audio = await audioCerto(loja, x.p, a.audio);
+  const audio = await audioCerto(loja, x.p, a.audio, 'muse');
   const atencao = [audio && 'Há um áudio com voz gerada, e a página diz isso a quem ouve. A pessoa pode ouvir antes no Ânima, dentro do pedido.', !tiragens.length && tem.length && 'Há cartas neste pedido, e nenhuma vai com a resposta.', tiragens.some((t) => !t.leitura) && 'Há tiragem sem a leitura carta por carta.', (x.q.so || []).length && 'Só no Ânima dá para ver: ' + x.q.so.join(', ') + '.'].filter(Boolean).join(' ');
   return Object.assign(x, { texto, tiragens, audio, previa: { pedido: curto(x.p.id), para: x.c.nome, servico: x.p.servico.nome, pergunta: tapar(x.q.pergunta, '', LJ_MAX.pergunta), tiragens: tiragens.map((t) => Object.assign(verTiragem(t), { leitura: t.leitura })), texto_do_final: texto, audio: audio ? verAudio(audio) : undefined, atencao: atencao || undefined } });
 }

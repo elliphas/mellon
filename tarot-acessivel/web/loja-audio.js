@@ -2,15 +2,17 @@
 //
 // Regras:
 //   Um áudio por resposta, e só junto do texto: nunca no lugar dele.
-//   Vem de três lugares: gravado aqui, escolhido de um arquivo, ou mandado pela Muse, que fica na loja esperando (loja/audio.mjs).
-//   Só entra na resposta depois de tocar aqui. O que tocou é o que vai: o daqui sai da memória, e o da Muse é pedido pelo código, que muda se ela trocar.
+//   Vem de três lugares: gravado aqui, escolhido de um arquivo, ou mandado pela Muse ou pelo Claude, que fica na loja esperando (loja/audio.mjs).
+//   Só entra na resposta depois de tocar aqui. O que tocou é o que vai: o daqui sai da memória, e o deles é pedido pelo código, que muda se trocarem.
 //   O daqui fica na memória do app até publicar ou pôr no rascunho. Nada é gravado em arquivo.
-//   Voz gerada por IA vai marcada: a da Muse sempre, a de um arquivo quando a pessoa marca. A página diz isso a quem ouve.
+//   Voz gerada por IA vai marcada: a da Muse e a do Claude sempre, a de um arquivo quando a pessoa marca. A página diz isso a quem ouve.
 'use strict';
 
 const LS_TIPOS = ['audio/mp4;codecs=mp4a.40.2', 'audio/mp4', 'audio/webm;codecs=opus', 'audio/ogg;codecs=opus'];
 const ls = { grava: null, vez: 0 }; // a gravação em curso: {pid, rec, partes, faixa, desde, fim}
-Object.assign(lj, { sons: new Map(), semSom: {}, tocs: new Map() }); // {pedido: o áudio que vai}; {pedido: áudio da Muse que a pessoa não quis}; os tocadores já feitos
+Object.assign(lj, { sons: new Map(), semSom: {}, tocs: new Map() }); // {pedido: o áudio que vai}; {pedido: áudio de um assistente que a pessoa não quis}; os tocadores já feitos
+/** O que um assistente mandou e espera. muse: true, no áudio que vai, quer dizer que ele está na loja. */
+const lsNome = (a) => (a && a.de === 'claude' ? 'do Claude' : 'da Muse');
 const lsDaMuse = (p) => (lcAberto(p) && pmPonte() && (pmPonte().audios || []).find((a) => a.pedido === p.id)) || null;
 const lsNoRascunho = (p) => p.itens.find((i) => i.som && !i.pub) || null;
 /** O áudio que está fechado na loja, aberto aqui. */
@@ -30,8 +32,8 @@ const lsFala = (s) => 'de ' + adFala(s.dur) + (s.ia ? ', com voz gerada por inte
 const lsVai = (p) => lj.sons.get(p.id) || null;
 function lsTirar(p) { const s = lsVai(p); if (!s) return; adParar(); lj.sons.delete(p.id); lj.tocs.delete(s.id); }
 function lsPor(p, s) { lsTirar(p); lj.sons.set(p.id, s); }
-function lsPorMuse(p, a, ouvido) { const s = { id: a.id, muse: true, ia: true, dur: a.dur, mime: a.mime, ouvido: !!ouvido, de: 'mandado pela Muse' }; lsPor(p, s); return s; }
-/** O rascunho da Muse que entrou no campo traz o áudio dele, se ainda for o mesmo e não houver outro escolhido. */
+function lsPorMuse(p, a, ouvido) { const s = { id: a.id, muse: true, ia: true, dur: a.dur, mime: a.mime, ouvido: !!ouvido, nome: lsNome(a), de: a.de === 'claude' ? 'mandado pelo Claude' : 'mandado pela Muse' }; lsPor(p, s); return s; }
+/** O rascunho que entrou no campo traz o áudio dele, se ainda for o mesmo e não houver outro escolhido. */
 function lsDoRascunho(p, id) { const a = id && lsDaMuse(p); if (a && a.id === id && !lsVai(p) && !ls.grava && lj.semSom[p.id] !== id) lsPorMuse(p, a); }
 
 // ---------------------------------------------------------------- gravar e escolher
@@ -83,11 +85,11 @@ function lsDesenhar(p) {
     s && !s.muse && !g && ljP('Está só neste aparelho e some se o app fechar. Para guardar, use Pôr no rascunho, em Mais opções.', 'ajuda'),
     s && !g && ljBotao(s.muse ? 'Não levar este áudio' : 'Apagar este áudio', async () => { if (!s.muse && !(await perguntar('Apagar este áudio?', { sim: 'Apagar' }))) return; if (s.muse) lj.semSom[p.id] = s.id; lsTirar(p); lsDesenhar(p); $('lq-som-e').focus(); falar(s.muse ? 'Não vai com a resposta.' : 'Apagado.'); }),
     gravar, !g && ljEl('label', { for: 'lq-som-arquivo' }, s ? 'Trocar por um áudio do aparelho' : 'Escolher um áudio do aparelho'), !g && arq,
-    foi && ljP('O áudio que veio com o rascunho da Muse foi trocado ou apagado.' + (espera ? ' O que está na loja agora é outro.' : '')),
-    espera && !g && ljEl('div', { classe: 'barra-consulta' }, ljEl('h4', {}, 'Áudio que a Muse mandou'), ljP('Tem ' + adFala(espera.dur) + ', com voz gerada por inteligência artificial. Chegou em ' + ljQuando(espera.quando) + '. Só você ouve, até publicar.'),
-      lsTocador(espera.id + 'm', 'o áudio da Muse', espera.dur, () => lsAbrir(p, espera.id, espera.mime), () => { espera.ouvido = true; }),
-      ljBotao('Levar o áudio da Muse na resposta', async () => { if (s && !s.muse && !(await perguntar('Trocar o seu áudio pelo da Muse?', { sim: 'Trocar' }))) return; adParar(); lsPorMuse(p, espera, espera.ouvido); lsDesenhar(p); $('lq-som-e').focus(); falar('Vai com a resposta.' + (espera.ouvido ? '' : ' Ouça antes de publicar.')); }),
-      ljBotao('Apagar o áudio da Muse', async () => { if (!(await perguntar('Apagar o áudio da Muse?', { sim: 'Apagar' }))) return; adParar(); await ljFazer({ acao: 'tirarAudioMuse', id: p.id }); }))]);
+    foi && ljP('O áudio que veio com o rascunho ' + lcDe({ de: r.de }) + ' foi trocado ou apagado.' + (espera ? ' O que está na loja agora é outro.' : '')),
+    espera && !g && ljEl('div', { classe: 'barra-consulta' }, ljEl('h4', {}, 'Áudio que ' + (espera.de === 'claude' ? 'o Claude' : 'a Muse') + ' mandou'), ljP('Tem ' + adFala(espera.dur) + ', com voz gerada por inteligência artificial. Chegou em ' + ljQuando(espera.quando) + '. Só você ouve, até publicar.'),
+      lsTocador(espera.id + 'm', 'o áudio ' + lsNome(espera), espera.dur, () => lsAbrir(p, espera.id, espera.mime), () => { espera.ouvido = true; }),
+      ljBotao('Levar o áudio ' + lsNome(espera) + ' na resposta', async () => { if (s && !s.muse && !(await perguntar('Trocar o seu áudio pelo ' + lsNome(espera) + '?', { sim: 'Trocar' }))) return; adParar(); lsPorMuse(p, espera, espera.ouvido); lsDesenhar(p); $('lq-som-e').focus(); falar('Vai com a resposta.' + (espera.ouvido ? '' : ' Ouça antes de publicar.')); }),
+      ljBotao('Apagar o áudio ' + lsNome(espera), async () => { if (!(await perguntar('Apagar o áudio ' + lsNome(espera) + '?', { sim: 'Apagar' }))) return; adParar(); await ljFazer({ acao: 'tirarAudioMuse', id: p.id }); }))]);
 }
 /** Saiu do pedido: a gravação para e fica guardada, e o som para. */
 function lsSair() { lsParar(); adParar(); }
@@ -96,7 +98,7 @@ function lsPronto(o) {
   if (ls.grava) throw new Error('A gravação ainda está em curso. Pare antes.');
   const s = lsVai(o.p); if (!s && !lsNoRascunho(o.p)) return null;
   if (!o.t && !o.p.itens.some((i) => i.tipo === 'texto' && !i.de)) { $('lq-texto').focus(); throw new Error('O áudio vai junto do texto, nunca no lugar dele. Escreva a resposta também.'); }
-  if (s && s.muse && (lsDaMuse(o.p) || {}).id !== s.id && !o.p.itens.some((i) => i.id === s.id)) { lsTirar(o.p); lsDesenhar(o.p); $('lq-som-e').focus(); throw new Error('O áudio da Muse foi trocado ou apagado. Confira de novo.'); }
+  if (s && s.muse && (lsDaMuse(o.p) || {}).id !== s.id && !o.p.itens.some((i) => i.id === s.id)) { lsTirar(o.p); lsDesenhar(o.p); $('lq-som-e').focus(); throw new Error('O áudio ' + s.nome + ' foi trocado ou apagado. Confira de novo.'); }
   if (s && !s.ouvido) { const b = document.querySelector('[data-lj="som-' + s.id + '-tocar"]'); if (b) b.focus(); throw new Error('Antes, ouça o áudio que vai com a resposta.'); }
   return s;
 }
