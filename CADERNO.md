@@ -142,6 +142,16 @@ Pendências da análise do TalkBack, da versão 2.4 (anotadas em 10/12/2026):
   - Opção em aberto: criar os segredos `CAIXA_ROTINA_ID` e `CAIXA_ROTINA_TOKEN` para o Claude ser acordado quando chegar recado. A rotina já existe e falta nela o conector, o repositório e o gatilho por API (passos no `CONTEXTO.md` do caixa-meninas).
   - Alternativa sem segredos: conferência automática cerca de 4 vezes por dia; o resto sob demanda na conversa.
 
+- **Valfenda para qualquer pessoa** (anotada em 31/12/2026)
+  - É uma das melhores ferramentas já criadas aqui: recados entre assistentes, decisões com digital e senha mestra, liberação com senha e tempo, e ordem passada pela outra assistente que vira atualização de app.
+  - Cada pessoa com a própria caixa: servidor, chaves e senhas separados; nada compartilhado com a caixa original.
+  - Assistente de primeira configuração, no lugar dos passos manuais com chave e segredo.
+  - Apps, repositório e nomes das assistentes escolhidos na tela; hoje são fixos no código, assim como os botões da loja, os pedidos da campainha e os fluxos de compilação.
+  - Funções de programador escondidas para quem só quer recados e decisões.
+  - Repositório modelo, limpo, sem dados do original.
+  - Começar pela versão simples, só caixa e decisões, mais fácil e com menos risco.
+  - A pessoa precisa de conta na Cloudflare, no GitHub e de uma assistente que se conecte.
+
 ### Ideias novas de 12/12/2026 (conversa sobre melhorar os apps)
 
 #### Lançador
