@@ -28,10 +28,12 @@ final class Relato {
 
     private static final Locale BR = new Locale("pt", "BR");
     private final ZoneId fuso;
-    Relato(ZoneId fuso) { this.fuso = fuso; }
+    /** apelido e nome de cada assistente, na ordem do cadastro */
+    private final Map<String, String> nomes;
+    Relato(ZoneId fuso, Map<String, String> nomes) { this.fuso = fuso; this.nomes = nomes; }
 
     String data(long t) { return DateTimeFormatter.ofPattern("d 'de' MMMM 'de' yyyy 'às' HH:mm", BR).format(Instant.ofEpochMilli(t).atZone(fuso)); }
-    private static String nome(String q) { return q.equals("claude") ? "Claude" : q.equals("muse") ? "Muse" : q.equals("dono") ? "Você" : q.equals("caixa") ? "A caixa" : q; }
+    private String nome(String q) { return nomes.containsKey(q) ? nomes.get(q) : q.equals("dono") ? "Você" : q.equals("caixa") ? "A caixa" : q; }
     private static String conta(int n, String um, String varios) { return n + " " + (n == 1 ? um : varios); }
     private static String juntar(List<String> l) { return l.size() < 2 ? String.join("", l) : String.join(", ", l.subList(0, l.size() - 1)) + " e " + l.get(l.size() - 1); }
     private static boolean dentro(long t, long desde, long ate) { return t > desde && t <= ate; }
@@ -57,7 +59,8 @@ final class Relato {
         comeco(l, "Caixa das Meninas, resumo da conversa", c, desde, ate);
         Map<String, List<Recado>> porAssunto = new LinkedHashMap<>();
         Map<String, Integer> porAutor = new LinkedHashMap<>();
-        for (String q : new String[]{"claude", "muse", "dono"}) porAutor.put(q, 0);
+        for (String q : nomes.keySet()) porAutor.put(q, 0);
+        porAutor.put("dono", 0);
         int n = 0;
         for (Recado r : c.recados) {
             if (!dentro(r.quando, desde, ate)) continue;

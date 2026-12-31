@@ -38,8 +38,8 @@ final class Fila implements Runnable {
     static synchronized void comecar(MainActivity tela, List<String> pedidos) throws Exception {
         livre();
         if (pedidos.isEmpty()) throw new Exception("Marque pelo menos um app.");
-        for (String id : pedidos) if (tela.doApp(Apps.achar(id)).ocupado()) throw new Exception("Já há um download em andamento. Espere terminar e comece de novo.");
-        Atualizar meu = tela.doApp(Apps.achar(Apps.MEU));
+        for (String id : pedidos) if (tela.doApp(Apps.achar(tela, id)).ocupado()) throw new Exception("Já há um download em andamento. Espere terminar e comece de novo.");
+        Atualizar meu = tela.doApp(Apps.achar(tela, Apps.MEU));
         if (!ComShizuku.pronto() && !meu.podeInstalar()) { meu.pedirPermissao(); throw new Exception("Permita instalar por este app, volte e toque de novo."); }
         atual = new Fila(tela, PlanoFila.ordem(pedidos, Apps.MEU));
         new Thread(atual, "fila").start();
@@ -56,7 +56,7 @@ final class Fila implements Runnable {
         for (int k = 0; k < l.length(); k++) { // este app fechou para se atualizar: quem responde é a versão que ficou
             JSONObject x = l.getJSONObject(k);
             if (!x.getString("estado").equals("indo")) continue;
-            JSONObject a = Apps.local(c, Apps.achar(x.getString("id")));
+            JSONObject a = Apps.local(c, Apps.achar(c, x.getString("id")));
             boolean foi = a.getLong("codigo") >= x.getLong("codigo");
             x.put("estado", foi ? "feito" : "falhou").put("versao", a.getString("instalada")).put("motivo", foi ? "" : "a versão instalada continua a mesma");
             u.put("fim", true);
@@ -85,7 +85,7 @@ final class Fila implements Runnable {
         try {
             tela.acordada(true);
             for (i = 0; i < ids.size(); i++) {
-                JSONObject r = new JSONObject().put("id", ids.get(i)).put("nome", Apps.nome(c, Apps.achar(ids.get(i))));
+                JSONObject r = new JSONObject().put("id", ids.get(i)).put("nome", Apps.nome(c, Apps.achar(c, ids.get(i))));
                 if (parar) r.put("estado", "cancelado");
                 else try { um(r); } catch (Exception e) {
                     if (parar) r.put("estado", "cancelado"); else r.put("estado", "falhou").put("motivo", Atualizar.msg(e).replaceAll("[.\\s]+$", ""));
@@ -104,7 +104,7 @@ final class Fila implements Runnable {
     }
 
     private void um(JSONObject r) throws Exception {
-        String[] app = Apps.achar(ids.get(i));
+        String[] app = Apps.achar(c, ids.get(i));
         boolean meu = app[0].equals(Apps.MEU);
         Atualizar a = tela.doApp(app);
         if (meu) { avisei = SystemClock.elapsedRealtime(); diz("proprio", "resultados", new JSONArray(feitos.toString())); } else diz("baixando", "pct", 0);
@@ -151,7 +151,7 @@ final class Fila implements Runnable {
 
     private void diz(String fase, Object... mais) {
         try {
-            JSONObject o = MainActivity.obj(mais).put("fase", fase).put("n", i + 1).put("total", ids.size()).put("id", ids.get(i)).put("nome", Apps.nome(c, Apps.achar(ids.get(i))));
+            JSONObject o = MainActivity.obj(mais).put("fase", fase).put("n", i + 1).put("total", ids.size()).put("id", ids.get(i)).put("nome", Apps.nome(c, Apps.achar(c, ids.get(i))));
             if (!fase.equals("item")) agora = o;
             tela.evento("fila", o);
         } catch (Exception e) { /* só o andamento */ }

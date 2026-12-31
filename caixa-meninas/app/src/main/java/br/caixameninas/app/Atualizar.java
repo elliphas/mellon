@@ -34,7 +34,6 @@ import java.util.Arrays;
  * O pacote e o resumo SHA-256 são conferidos. Se o app já está instalado, a assinatura tem de ser a mesma dele.
  */
 class Atualizar {
-    private static final String BASE = "https://raw.githubusercontent.com/elliphas/mellon/main/downloads/";
     static final String ACAO_RESULTADO = "br.caixameninas.app.ATUALIZACAO";
     /** Para o resultado da instalação chegar à página aberta. */
     static volatile MainActivity telaAberta;
@@ -42,7 +41,6 @@ class Atualizar {
     /** Pasta do app no repositório, pacote no Android, e se é a cópia de uma versão anterior. */
     final String id, pacote;
     final boolean antiga;
-    private final String jsonPadrao;
 
     /** Respostas para a tela (sempre na linha principal). */
     interface Ouvinte {
@@ -58,13 +56,13 @@ class Atualizar {
     private volatile boolean baixando = false;
 
     Atualizar(MainActivity tela, String id, String pacote) { this(tela, id, pacote, false); }
-    private Atualizar(MainActivity tela, String id, String pacote, boolean antiga) { this.tela = tela; this.id = id; this.pacote = pacote; this.antiga = antiga; jsonPadrao = BASE + id + ".json"; telaAberta = tela; }
+    private Atualizar(MainActivity tela, String id, String pacote, boolean antiga) { this.tela = tela; this.id = id; this.pacote = pacote; this.antiga = antiga; telaAberta = tela; }
 
     /** Uma versão anterior, tirada de um commit antigo do repositório. */
     static Atualizar antiga(MainActivity tela, String id, String pacote, String commit) throws Exception {
         if (!commit.matches("[a-f0-9]{40}")) throw new Exception("Versão desconhecida.");
         Atualizar a = new Atualizar(tela, id, pacote, true);
-        String base = Apps.RAW + commit + "/downloads/" + id, t = Apps.texto(base + ".json", 600);
+        String base = Apps.raw(tela, id, commit) + "downloads/" + id, t = Apps.texto(base + ".json", 600);
         if (t == null) throw new Exception("Essa versão não está mais no repositório.");
         JSONObject j = new JSONObject(t);
         j.put("apk", base + ".apk"); // o endereço que estiver no json antigo pode levar para a versão nova
@@ -75,7 +73,9 @@ class Atualizar {
 
     private static SharedPreferences prefs(Context c, String id, boolean antiga) { return c.getSharedPreferences(id.equals(Apps.MEU) && !antiga ? "atualizar" : "atualizar_" + id + (antiga ? "_antiga" : ""), Context.MODE_PRIVATE); }
     private SharedPreferences prefs() { return prefs(tela, id, antiga); }
-    private String enderecoJson() { return prefs().getString("json", jsonPadrao); }
+    private String jsonPadrao() throws Exception { return Apps.raw(tela, id, Apps.principal(tela, id)) + "downloads/" + id + ".json"; }
+    /** O caminho que o próprio json mandou usar. Vale só para o repositório em que foi lido: se o cadastro mudou, volta ao de fábrica. */
+    private String enderecoJson() throws Exception { String p = jsonPadrao(); return p.equals(prefs().getString("json_de", Apps.RAW + Cadastro.ORIGEM + "/main/downloads/" + id + ".json")) ? prefs().getString("json", p) : p; }
     private static boolean https(String u) { return u != null && u.startsWith("https://") && u.length() < 500; }
     File arquivoApk() {
         // a versão anterior não pode sumir do cache depois de o app ser desinstalado
@@ -90,8 +90,8 @@ class Atualizar {
         try {
             return lerJsonDe(u);
         } catch (Exception e) {
-            if (u.equals(jsonPadrao)) throw e;
-            JSONObject j = lerJsonDe(jsonPadrao);
+            if (u.equals(jsonPadrao())) throw e;
+            JSONObject j = lerJsonDe(jsonPadrao());
             if (!https(j.optString("proximo", ""))) prefs().edit().remove("json").apply();
             return j;
         }
@@ -99,14 +99,14 @@ class Atualizar {
     private JSONObject lerJsonDe(String u) throws Exception {
         JSONObject j = new JSONObject(new String(ler(u + (u.contains("?") ? "&" : "?") + "t=" + System.currentTimeMillis(), 200_000), "UTF-8"));
         String prox = j.optString("proximo", "");
-        if (https(prox) && !prox.equals(u)) prefs().edit().putString("json", prox).apply();
+        if (https(prox) && !prox.equals(u)) prefs().edit().putString("json", prox).putString("json_de", jsonPadrao()).apply();
         j.put("_de", u);
         return j;
     }
-    private String enderecoApk(JSONObject j) {
+    private String enderecoApk(JSONObject j) throws Exception {
         String a = j.optString("apk", "");
         if (https(a)) return a;
-        String u = j.optString("_de", enderecoJson()); // ao lado do json que respondeu
+        String u = j.has("_de") ? j.getString("_de") : enderecoJson(); // ao lado do json que respondeu
         return u.substring(0, u.lastIndexOf('/') + 1) + id + ".apk?v=" + j.optInt("versionCode");
     }
 

@@ -28,4 +28,5 @@ const emailDaMuse = {
     try { await env.EMAIL.send(new EmailMessage(env.EMAIL_DE, env.EMAIL_MUSE, cru)); } catch (e) { throw new Error('a Cloudflare não enviou o e-mail. Confira o Email Routing e se o destino foi verificado'); }
   }
 };
-export const CAMPAINHAS = { claude: rotinaDoClaude, muse: emailDaMuse };
+/** O nome é o sino do cadastro. Cada caixa tem no máximo uma de cada, porque os segredos são um só. */
+export const CAMPAINHAS = { rotina: rotinaDoClaude, email: emailDaMuse };

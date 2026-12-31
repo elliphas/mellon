@@ -14,8 +14,9 @@ public class RelatoTeste {
     static long em(int mes, int dia, int hora) { return LocalDateTime.of(2027, mes, dia, hora, 0).atZone(Z).toInstant().toEpochMilli(); }
     static Relato.Recado rec(int n, String s, String autor, String para, long q) { return new Relato.Recado(n, "s" + s, "Assunto " + s, autor, List.of(para.split(",")), "texto " + n, q); }
     static Relato.Consenso con(int n, String por, String estado, boolean resp, long quando, long decidido) { return new Relato.Consenso(n, "Consenso " + n, por, estado, resp, "p", "v", "s", "", quando, decidido); }
+    static java.util.Map<String, String> nomes() { java.util.Map<String, String> m = new java.util.LinkedHashMap<>(); m.put("claude", "Claude"); m.put("muse", "Muse"); return m; }
     public static void main(String[] a) {
-        Relato r = new Relato(Z);
+        Relato r = new Relato(Z, nomes());
         Relato.Caixa c = new Relato.Caixa();
         c.recados.add(rec(1, "1", "claude", "muse", em(1, 1, 8)));
         c.recados.add(rec(2, "2", "claude", "muse,dono", em(1, 9, 8)));

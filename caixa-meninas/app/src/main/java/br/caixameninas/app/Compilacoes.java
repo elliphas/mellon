@@ -16,7 +16,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * As execuções do GitHub Actions na main, pela página pública e sem conta (60 perguntas por hora para todo o app).
+ * As execuções do GitHub Actions na branch principal, pela página pública e sem conta (60 perguntas por hora para todo o app).
  * O que já se sabe de cada execução fica guardado, para não perguntar de novo. Só fora da linha principal.
  */
 final class Compilacoes {
@@ -30,8 +30,8 @@ final class Compilacoes {
     private static String arquivo(JSONObject x) { String p = x.optString("path"); return p.substring(p.lastIndexOf('/') + 1).replaceAll("@.*$", ""); }
 
     /** As falhas dos últimos 14 dias, da mais nova à mais velha, sem as de pull request nem as do fluxo que explica falhas. */
-    private static List<JSONObject> cruas(int minutos) throws Exception {
-        JSONArray l = new JSONObject(Servidores.github("actions/runs?branch=main&status=failure&per_page=15", minutos)).getJSONArray("workflow_runs");
+    private static List<JSONObject> cruas(Context c, int minutos) throws Exception {
+        JSONArray l = new JSONObject(Servidores.github(c, "actions/runs?branch=" + Cadastro.principal(c) + "&status=failure&per_page=15", minutos)).getJSONArray("workflow_runs");
         List<JSONObject> s = new ArrayList<>();
         for (int i = 0; i < l.length(); i++) {
             JSONObject x = l.getJSONObject(i);
@@ -45,7 +45,7 @@ final class Compilacoes {
     private static boolean resolvida(Context c, JSONObject x) throws Exception {
         String k = "ok_" + x.getLong("id");
         if (guarda(c).getBoolean(k, false)) return true;
-        JSONArray l = new JSONObject(Servidores.github("actions/workflows/" + arquivo(x) + "/runs?branch=main&status=success&per_page=1", 5)).getJSONArray("workflow_runs");
+        JSONArray l = new JSONObject(Servidores.github(c, "actions/workflows/" + arquivo(x) + "/runs?branch=" + Cadastro.principal(c) + "&status=success&per_page=1", 5)).getJSONArray("workflow_runs");
         // uma repetição da mesma execução some da lista de falhas; aqui só conta a que veio depois
         boolean sim = l.length() > 0 && quando(l.getJSONObject(0)) > quando(x);
         if (sim) guarda(c).edit().putBoolean(k, true).apply();
@@ -57,7 +57,7 @@ final class Compilacoes {
         String k = "motivo_" + x.optLong("id") + "_" + x.optInt("run_attempt", 1), pronto = guarda(c).getString(k, "");
         if (!pronto.isEmpty()) return pronto;
         try {
-            JSONArray jobs = new JSONObject(Servidores.github("actions/runs/" + x.getLong("id") + "/jobs?per_page=50", 5)).getJSONArray("jobs");
+            JSONArray jobs = new JSONObject(Servidores.github(c, "actions/runs/" + x.getLong("id") + "/jobs?per_page=50", 5)).getJSONArray("jobs");
             for (int i = 0; i < jobs.length(); i++) {
                 JSONObject j = jobs.getJSONObject(i);
                 if (!"failure".equals(j.optString("conclusion"))) continue;
@@ -65,7 +65,7 @@ final class Compilacoes {
                 JSONArray p = j.optJSONArray("steps");
                 for (int n = 0; p != null && n < p.length() && passo.isEmpty(); n++) if ("failure".equals(p.getJSONObject(n).optString("conclusion"))) passo = p.getJSONObject(n).optString("name");
                 List<String> erros = new ArrayList<>();
-                JSONArray a = new JSONArray(Servidores.github("check-runs/" + j.getLong("id") + "/annotations", 5));
+                JSONArray a = new JSONArray(Servidores.github(c, "check-runs/" + j.getLong("id") + "/annotations", 5));
                 for (int n = 0; n < a.length(); n++) if ("failure".equals(a.getJSONObject(n).optString("annotation_level"))) erros.add(a.getJSONObject(n).optString("message"));
                 String f = Motivo.frase(passo, Motivo.doFluxo(erros));
                 guarda(c).edit().putString(k, f).apply();
@@ -82,7 +82,7 @@ final class Compilacoes {
         JSONArray valem = new JSONArray(), foram = new JSONArray();
         List<String> vistos = new ArrayList<>();
         int mais = 0;
-        for (JSONObject x : cruas(2)) {
+        for (JSONObject x : cruas(c, 2)) {
             if (vistos.contains(arquivo(x))) continue;
             vistos.add(arquivo(x));
             if (resolvida(c, x)) foram.put(limpa(x));
@@ -108,7 +108,7 @@ final class Compilacoes {
         if (Rede.pref(c).getLong("silencio", 0) > System.currentTimeMillis()) return; // não marca: avisa quando acabar
         long vista = guarda(c).getLong("vista", 0), nova = vista;
         List<String> linhas = new ArrayList<>(), vistos = new ArrayList<>();
-        for (JSONObject x : cruas(0)) {
+        for (JSONObject x : cruas(c, 0)) {
             if (quando(x) <= vista) continue;
             nova = Math.max(nova, quando(x));
             if (vistos.contains(arquivo(x))) continue;
@@ -127,12 +127,12 @@ final class Compilacoes {
     }
 
     /** O que rodou e deu certo na main nos últimos 7 dias, por fluxo. Cada página traz 100; para em 3 e diz se faltou. */
-    static JSONObject semana() throws Exception {
+    static JSONObject semana(Context c) throws Exception {
         long desde = System.currentTimeMillis() - 7 * DIA;
         JSONObject por = new JSONObject();
         int lidos = 0, total = 0;
         for (int pagina = 1; pagina <= 3; pagina++) {
-            JSONObject r = new JSONObject(Servidores.github("actions/runs?branch=main&status=success&created=%3E%3D" + Instant.ofEpochMilli(desde).toString().substring(0, 10) + "&per_page=100&page=" + pagina, 30));
+            JSONObject r = new JSONObject(Servidores.github(c, "actions/runs?branch=" + Cadastro.principal(c) + "&status=success&created=%3E%3D" + Instant.ofEpochMilli(desde).toString().substring(0, 10) + "&per_page=100&page=" + pagina, 30));
             JSONArray l = r.getJSONArray("workflow_runs");
             total = r.optInt("total_count");
             for (int i = 0; i < l.length(); i++) {

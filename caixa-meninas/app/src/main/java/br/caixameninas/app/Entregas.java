@@ -49,8 +49,8 @@ final class Entregas {
     private static int dura(Context c) { return pref(c).getInt("historico.dura", 30); }
     private static int semana(Context c, String t) { return pref(c).getInt(t + ".semana", 0); }
     private static int hora(Context c, String t) { return pref(c).getInt(t + ".hora", 9); }
-    private static Relato relato() { return new Relato(ZoneId.systemDefault()); }
-    private static long proxima(Context c, String t) { SharedPreferences p = pref(c); return relato().proxima(p.getLong(t + ".base", 0), dias(c, t), semana(c, t), hora(c, t), p.getLong(t + ".ate", 0) == 0); }
+    private static Relato relato(Context c) { return new Relato(ZoneId.systemDefault(), Cadastro.nomes(c)); }
+    private static long proxima(Context c, String t) { SharedPreferences p = pref(c); return relato(c).proxima(p.getLong(t + ".base", 0), dias(c, t), semana(c, t), hora(c, t), p.getLong(t + ".ate", 0) == 0); }
 
     private static String tipo(String t) throws Exception { for (String x : TIPOS) if (x.equals(t)) return x; throw new Exception("Pedido desconhecido."); }
 
@@ -114,11 +114,11 @@ final class Entregas {
             if (proxima(c, t) > agora) continue;
             try {
                 if (dados == null) dados = Rede.pedir(c, "GET", "/exportar", null);
-                long antes = p.getLong(t + ".ate", 0), ate = dados.getLong("feito"), marca = relato().marcada(base, dias(c, t), semana(c, t), hora(c, t), antes == 0, agora), desde;
+                long antes = p.getLong(t + ".ate", 0), ate = dados.getLong("feito"), marca = relato(c).marcada(base, dias(c, t), semana(c, t), hora(c, t), antes == 0, agora), desde;
                 // o resumo continua de onde o anterior parou; o histórico também, se ele cobre o intervalo inteiro
                 if (t.equals("resumo")) desde = antes > 0 ? antes : ate - dias(c, t) * DIA;
                 else { desde = doHistorico(c, ate); if (antes > 0 && desde > 0 && dura(c) >= dias(c, t)) desde = Math.min(desde, antes); }
-                String nome = "caixa-das-meninas-" + t + "-" + carimbo(marca, "yyyy-MM-dd-HH-mm") + ".txt", texto = texto(t, dados, desde, ate);
+                String nome = "caixa-das-meninas-" + t + "-" + carimbo(marca, "yyyy-MM-dd-HH-mm") + ".txt", texto = texto(c, t, dados, desde, ate);
                 guardar(c, nome, texto);
                 p.edit().putLong(t + ".base", marca).putLong(t + ".ate", ate).remove(t + ".erro").remove(t + ".erroQuando").commit(); // antes da cópia e do aviso: não repete
                 copiar(c, nome, texto);
@@ -135,7 +135,7 @@ final class Entregas {
         String t = tipo(tipo);
         JSONObject d = Rede.pedir(c, "GET", "/exportar", null);
         long ate = d.getLong("feito");
-        String nome = "caixa-das-meninas-" + t + "-" + carimbo(System.currentTimeMillis(), "yyyy-MM-dd-HH-mm-ss") + "-agora.txt", texto = texto(t, d, t.equals("resumo") ? ate - dias(c, t) * DIA : doHistorico(c, ate), ate);
+        String nome = "caixa-das-meninas-" + t + "-" + carimbo(System.currentTimeMillis(), "yyyy-MM-dd-HH-mm-ss") + "-agora.txt", texto = texto(c, t, d, t.equals("resumo") ? ate - dias(c, t) * DIA : doHistorico(c, ate), ate);
         guardar(c, nome, texto);
         copiar(c, nome, texto);
         return nome;
@@ -145,7 +145,7 @@ final class Entregas {
     private static String carimbo(long t, String f) { return DateTimeFormatter.ofPattern(f).format(Instant.ofEpochMilli(t).atZone(ZoneId.systemDefault())); }
     private static int numero(String id) { try { return Integer.parseInt(id.substring(1)); } catch (Exception e) { return 1; } }
 
-    private static String texto(String t, JSONObject d, long desde, long ate) throws Exception {
+    private static String texto(Context ctx, String t, JSONObject d, long desde, long ate) throws Exception {
         Relato.Caixa c = new Relato.Caixa();
         JSONArray r = d.getJSONArray("recados"), k = d.getJSONArray("consensos"), a = d.getJSONArray("assuntos");
         for (int i = 0; i < r.length(); i++) {
@@ -160,7 +160,7 @@ final class Entregas {
             c.consensos.add(new Relato.Consenso(numero(x.getString("id")), x.optString("titulo"), x.optString("por"), x.optString("estado"), x.optBoolean("respondida"), x.optString("proposta"), x.optString("vai_ao_ar"), x.optString("sem_volta"), x.optString("resposta"), x.optLong("quando"), x.optLong("decidido")));
         }
         for (int i = 0; i < a.length(); i++) { JSONObject x = a.getJSONObject(i); c.assuntos.add(x.getString("id")); if (x.optBoolean("fechado")) c.fechados.add(x.getString("id")); }
-        return t.equals("resumo") ? relato().resumo(c, desde, ate) : relato().historico(c, desde, ate);
+        return t.equals("resumo") ? relato(ctx).resumo(c, desde, ate) : relato(ctx).historico(c, desde, ate);
     }
 
     /** Escreve ao lado e troca o nome no fim: arquivo pela metade não aparece na lista. */

@@ -4,11 +4,12 @@ package br.caixameninas.app;
 public class SinalTeste {
     static int n = 0;
     static void ok(boolean c, String nome) { if (!c) { System.out.println("FALHOU: " + nome); System.exit(1); } n++; }
-    static void caiu(String id, int codigo, String corpo, String parte) { Sinal s = Sinal.ler(id, codigo, corpo); ok(!s.ok && s.motivo.contains(parte) && s.versao.isEmpty(), id + " " + codigo + ": " + s.motivo); }
+    static void caiu(String id, int codigo, String corpo, String parte) { Sinal s = Sinal.ler(marca(id), codigo, corpo); ok(!s.ok && s.motivo.contains(parte) && s.versao.isEmpty(), id + " " + codigo + ": " + s.motivo); }
+    static String marca(String id) { return id.equals("caixa") ? "caixa-meninas" : "anima-" + id; }
     public static void main(String[] a) {
-        ok(Sinal.ler("conector", 200, "anima-conector: conector do app").ok && Sinal.ler("conector", 200, "anima-conector: x").versao.isEmpty(), "conector no ar, sem inventar versão");
-        ok(Sinal.ler("loja", 200, "{\"servidor\":\"anima-loja\",\"restaurando\":false}").ok, "loja no ar");
-        ok(Sinal.ler("caixa", 200, "{\"servidor\":\"caixa-meninas\",\"versao\":\"0.2.0\"}").versao.equals("0.2.0"), "versão informada");
+        ok(Sinal.ler(marca("conector"), 200, "anima-conector: conector do app").ok && Sinal.ler(marca("conector"), 200, "anima-conector: x").versao.isEmpty(), "conector no ar, sem inventar versão");
+        ok(Sinal.ler(marca("loja"), 200, "{\"servidor\":\"anima-loja\",\"restaurando\":false}").ok, "loja no ar");
+        ok(Sinal.ler(marca("caixa"), 200, "{\"servidor\":\"caixa-meninas\",\"versao\":\"0.2.0\"}").versao.equals("0.2.0"), "versão informada");
         caiu("loja", 200, "{\"servidor\":\"anima-loja\",\"restaurando\":true}", "cópia");
         caiu("mesa", 200, "anima-conector: x", "não é este servidor");
         caiu("mesa", 200, null, "não é este servidor");
@@ -32,8 +33,7 @@ public class SinalTeste {
         ok(Motivo.instalar(2, "INSTALL_FAILED_VERIFICATION_FAILURE: x").contains("Play Protect") && Motivo.instalar(2, "").equals("o Android bloqueou a instalação") && Motivo.instalar(1, "INSTALL_FAILED_USER_RESTRICTED: x").contains("HyperOS"), "barrado, com o motivo");
         ok(PlanoFila.caiParaAndroid(PlanoFila.NAO_COMECOU) && PlanoFila.caiParaAndroid("Failure [INSTALL_FAILED_USER_RESTRICTED: Install canceled by user]") && !PlanoFila.caiParaAndroid("Failure [INSTALL_FAILED_INSUFFICIENT_STORAGE]") && !PlanoFila.caiParaAndroid(""), "quando a fila usa o caminho comum");
         ok(PlanoFila.motivo("Failure [INSTALL_FAILED_VERSION_DOWNGRADE: x]").contains("versão menor") && PlanoFila.motivo("Failure [INSTALL_FAILED_X: y]").equals("INSTALL_FAILED_X: y") && PlanoFila.motivo("").contains("sem dizer") && PlanoFila.motivo("Failure [").equals("Failure [") && PlanoFila.motivo(PlanoFila.DEMOROU).contains("5 minutos"), "motivo do Shizuku");
-        for (String id : Sinal.IDS) ok(Sinal.existe(id) && !Sinal.nome(id).isEmpty() && new java.io.File(a[0], Sinal.fluxo(id)).isFile(), "o fluxo existe: " + id);
-        ok(!Sinal.existe("voz"), "servidor desconhecido");
+        ok(Sinal.ler("", 200, "qualquer coisa").ok && !Sinal.ler("", 500, "x").ok, "sem marca no cadastro, basta responder");
         System.out.println("Leitura dos servidores: " + n + " conferências, tudo certo.");
     }
 }

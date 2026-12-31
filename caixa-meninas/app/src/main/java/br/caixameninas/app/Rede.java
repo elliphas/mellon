@@ -13,15 +13,15 @@ import java.net.URL;
 
 /** A conversa com o servidor da caixa (caixa-meninas/servidor), pela porta de quem é dono. Só fora da linha principal. */
 class Rede {
-    static final String SERVIDOR = "https://caixa-meninas.valfenda-sam.workers.dev";
-
     static SharedPreferences pref(Context c) { return c.getSharedPreferences("app", Context.MODE_PRIVATE); }
-    static String servidor(Context c) { return pref(c).getString("servidor", SERVIDOR); }
+    static String servidor(Context c) { Cadastro.preparar(c); return pref(c).getString("servidor", ""); }
 
     static String guardarServidor(Context c, String e) throws Exception {
         String s = e.replaceAll("/+$", "");
-        if (s.isEmpty()) s = SERVIDOR;
+        if (s.isEmpty()) throw new Exception("Escreva o endereço da sua caixa.");
+        boolean outra = !s.equals(servidor(c));
         pref(c).edit().putString("servidor", enderecoCerto(s)).apply();
+        if (outra) Cadastro.esquecer(c);
         return s;
     }
     static String enderecoCerto(String s) throws Exception {
@@ -30,10 +30,11 @@ class Rede {
     }
 
     static JSONObject pedir(Context c, String metodo, String caminho, JSONObject corpo) throws Exception {
-        String chave = Cofre.dono(c);
+        String chave = Cofre.dono(c), base = servidor(c);
+        if (base.isEmpty()) throw new Exception("Este app ainda não está ligado a uma caixa. Em Mais, Servidor, escreva o endereço dela.");
         HttpURLConnection h = null;
         try {
-            h = (HttpURLConnection) new URL(servidor(c) + "/dono" + caminho).openConnection();
+            h = (HttpURLConnection) new URL(base + "/dono" + caminho).openConnection();
             h.setConnectTimeout(15000);
             h.setReadTimeout(30000);
             h.setUseCaches(false);

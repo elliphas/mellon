@@ -296,7 +296,7 @@ final class Nuvem {
         LinearLayout l = new LinearLayout(tela);
         l.setOrientation(LinearLayout.VERTICAL);
         l.setPadding(dp(24), dp(8), dp(24), dp(8));
-        if (!texto.isEmpty()) { TextView t = new TextView(tela); t.setText(texto); t.setTextSize(16); l.addView(t); }
+        if (!texto.isEmpty()) { TextView t = new TextView(tela); t.setText(Cadastro.nos(tela, texto)); t.setTextSize(16); l.addView(t); }
         EditText[] es = new EditText[rotulos.length];
         LinearLayout lugar = new LinearLayout(tela);
         lugar.setOrientation(LinearLayout.VERTICAL);
@@ -416,7 +416,7 @@ final class Nuvem {
         digitar("Senha desta liberação", permite + "Crie uma senha só para agora, por " + tempo + (unica ? ", para um pedido só" : "") + ", ou toque em Sortear senha. É ela que você vai dizer à Muse. Não use a senha de outra coisa, e nunca a senha mestra. Maiúscula e minúscula dão no mesmo.", "Continuar",
                 new String[]{"Senha, com pelo menos " + TRAVA_SENHA + " letras ou números", "A mesma senha, de novo"}, true,
                 x -> { String s = new String(x[0]).trim(); return s.length() < TRAVA_SENHA ? "A senha precisa ter pelo menos " + TRAVA_SENHA + " letras ou números." : s.length() > 64 ? "A senha pode ter até 64 letras." : !Arrays.equals(x[0], x[1]) ? "As duas senhas não são iguais." : ""; },
-                x -> digital.pedir("A Muse pode pedir " + oque + " por " + tempo, () -> correr(() -> {
+                x -> digital.pedir(Cadastro.nos(tela, "A Muse pode pedir ") + oque + " por " + tempo, () -> correr(() -> {
                     try { v.ok(Rede.pedir(tela, "PUT", "/trava", new JSONObject().put("minutos", minutos).put("unica", unica).put("alcance", alcance).put("senha", new String(x[0])))); }
                     finally { for (char[] y : x) Arrays.fill(y, ' '); }
                 }, v), m -> { for (char[] y : x) Arrays.fill(y, ' '); v.erro("Continua trancado. " + m); }), v);

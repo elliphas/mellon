@@ -1,7 +1,7 @@
-:root { --fundo:#17121f; --fundo2:#241a33; --cartao:#2a2039; --borda:#5a4a75; --texto:#f7f2ff; --suave:#cfc3e2; --destaque:#ffc46b; --sobre:#241500; --claude:#ffb48a; --muse:#b9b4ff; --dono:#8fe3c0; --perigo:#ffa9a9; --foco:#fff27a; --campo:#1c1528; }
-@media (prefers-color-scheme: light) { :root[data-tema="auto"] { --fundo:#f8f3fb; --fundo2:#eee3f7; --cartao:#ffffff; --borda:#8d7ba6; --texto:#21182e; --suave:#54476a; --destaque:#6a2f8f; --sobre:#ffffff; --claude:#9a3c0c; --muse:#4038a8; --dono:#0c6147; --perigo:#a01c1c; --foco:#0b57d0; --campo:#ffffff; } }
-:root[data-tema="claro"] { --fundo:#f8f3fb; --fundo2:#eee3f7; --cartao:#ffffff; --borda:#8d7ba6; --texto:#21182e; --suave:#54476a; --destaque:#6a2f8f; --sobre:#ffffff; --claude:#9a3c0c; --muse:#4038a8; --dono:#0c6147; --perigo:#a01c1c; --foco:#0b57d0; --campo:#ffffff; }
-:root[data-tema="contraste"] { --fundo:#000; --fundo2:#000; --cartao:#000; --borda:#fff; --texto:#fff; --suave:#fff; --destaque:#ffe600; --sobre:#000; --claude:#ffb48a; --muse:#c9c6ff; --dono:#7dffcb; --perigo:#ff9d9d; --foco:#00e5ff; --campo:#000; }
+:root { --fundo:#17121f; --fundo2:#241a33; --cartao:#2a2039; --borda:#5a4a75; --texto:#f7f2ff; --suave:#cfc3e2; --destaque:#ffc46b; --sobre:#241500; --claude:#ffb48a; --muse:#b9b4ff; --cor3:#8fe0b0; --cor4:#ff9fc0; --cor5:#8fd6f0; --cor6:#e6d37a; --dono:#8fe3c0; --perigo:#ffa9a9; --foco:#fff27a; --campo:#1c1528; }
+@media (prefers-color-scheme: light) { :root[data-tema="auto"] { --fundo:#f8f3fb; --fundo2:#eee3f7; --cartao:#ffffff; --borda:#8d7ba6; --texto:#21182e; --suave:#54476a; --destaque:#6a2f8f; --sobre:#ffffff; --claude:#9a3c0c; --muse:#4038a8; --cor3:#17663a; --cor4:#9c1f57; --cor5:#0d5c7a; --cor6:#6b5300; --dono:#0c6147; --perigo:#a01c1c; --foco:#0b57d0; --campo:#ffffff; } }
+:root[data-tema="claro"] { --fundo:#f8f3fb; --fundo2:#eee3f7; --cartao:#ffffff; --borda:#8d7ba6; --texto:#21182e; --suave:#54476a; --destaque:#6a2f8f; --sobre:#ffffff; --claude:#9a3c0c; --muse:#4038a8; --cor3:#17663a; --cor4:#9c1f57; --cor5:#0d5c7a; --cor6:#6b5300; --dono:#0c6147; --perigo:#a01c1c; --foco:#0b57d0; --campo:#ffffff; }
+:root[data-tema="contraste"] { --fundo:#000; --fundo2:#000; --cartao:#000; --borda:#fff; --texto:#fff; --suave:#fff; --destaque:#ffe600; --sobre:#000; --claude:#ffb48a; --muse:#c9c6ff; --cor3:#8fe0b0; --cor4:#ff9fc0; --cor5:#8fd6f0; --cor6:#e6d37a; --dono:#7dffcb; --perigo:#ff9d9d; --foco:#00e5ff; --campo:#000; }
 :root[data-letra="grande"] { font-size: 20px; } :root[data-letra="enorme"] { font-size: 24px; }
 * { box-sizing: border-box; }
 [hidden] { display: none !important; }
@@ -30,7 +30,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .recado { border-left: 6px solid var(--cor, var(--borda)); }
 .recado h3 { color: var(--cor, var(--texto)); }
 .recado .corpo, .quebra { white-space: pre-wrap; }
-.claude { --cor: var(--claude); } .muse { --cor: var(--muse); } .dono { --cor: var(--dono); }
+.claude { --cor: var(--claude); } .muse { --cor: var(--muse); } .cor3 { --cor: var(--cor3); } .cor4 { --cor: var(--cor4); } .cor5 { --cor: var(--cor5); } .cor6 { --cor: var(--cor6); } .dono { --cor: var(--dono); }
 :root[data-cores="nao"] .recado { --cor: var(--borda); } :root[data-cores="nao"] .recado h3 { color: var(--texto); }
 .lendo { box-shadow: 0 0 0 3px var(--foco); }
 /* o estado está sempre escrito; a faixa só repete */

@@ -14,7 +14,7 @@
     <!-- Voltar versão: abre a pergunta do Android para desinstalar um app do repositório -->
     <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
 
-    <!-- os apps do repositório (Central dos apps; a mesma lista de Apps.java), o Ânima (abrir para pausar a loja), a voz do sistema e o ditado -->
+    <!-- os apps de antes do cadastro (Central dos apps), e qualquer app com ícone na tela inicial, porque a lista agora é de quem usa (o Android só mostra a versão dos que estão aqui), o Ânima (abrir para pausar a loja), a voz do sistema e o ditado -->
     <queries>
         <package android:name="br.tarotacessivel.app" />
         <package android:name="br.argus.app" />
@@ -33,6 +33,7 @@
         <package android:name="br.vozdosvox.app" />
         <!-- Shizuku: saber se está instalado e abrir -->
         <package android:name="moe.shizuku.privileged.api" />
+        <intent><action android:name="android.intent.action.MAIN" /><category android:name="android.intent.category.LAUNCHER" /></intent>
         <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
         <intent><action android:name="android.speech.action.RECOGNIZE_SPEECH" /></intent>
     </queries>

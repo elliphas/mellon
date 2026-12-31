@@ -22,16 +22,16 @@ import java.util.TreeSet;
 
 /** Confere os servidores a partir do celular, sem levar chave nenhuma. Só fora da linha principal. */
 class Servidores {
-    private static final String LOJA = "https://animaescuta.com.br", CONTA = ".valfenda-sam.workers.dev";
-    private static final String API = "https://api.github.com/repos/elliphas/mellon/";
+    private static final String API = "https://api.github.com/repos/";
     private static final int AVISO = 2;
     private static final Map<String, Object[]> respostas = new LinkedHashMap<>();
 
     static String endereco(Context c, String id) {
         if (id.equals("caixa")) return Rede.servidor(c);
-        return Rede.pref(c).getString("end_" + id, id.equals("loja") ? LOJA : "https://anima-" + id + CONTA);
+        return Rede.pref(c).getString("end_" + id, doCadastro(c, id));
     }
-    /** Vazio volta ao endereço de fábrica. */
+    private static String doCadastro(Context c, String id) { try { return Cadastro.servidor(c, id).optString("endereco"); } catch (Exception e) { return ""; } }
+    /** Vazio volta ao endereço do cadastro. */
     static String guardar(Context c, String id, String e) throws Exception {
         if (id.equals("caixa")) return Rede.guardarServidor(c, e);
         String s = e.replaceAll("/+$", "");
@@ -39,7 +39,7 @@ class Servidores {
         else Rede.pref(c).edit().putString("end_" + id, Rede.enderecoCerto(s)).apply();
         return endereco(c, id);
     }
-    static JSONObject enderecos(Context c) throws Exception { JSONObject o = new JSONObject(); for (String id : Sinal.IDS) o.put(id, endereco(c, id)); return o; }
+    static JSONObject enderecos(Context c) throws Exception { JSONObject o = new JSONObject(); for (String id : Cadastro.servidores(c)) o.put(id, endereco(c, id)); return o; }
 
     static Object[] buscar(String u, String tipo) throws Exception {
         HttpURLConnection h = (HttpURLConnection) new URL(u).openConnection();
@@ -64,14 +64,15 @@ class Servidores {
 
     static JSONObject conferir(Context c, String id) throws Exception {
         String base = endereco(c, id);
-        JSONObject o = new JSONObject().put("id", id);
+        JSONObject o = new JSONObject().put("id", id), cad = Cadastro.servidor(c, id);
+        if (base.isEmpty()) return o.put("ok", false).put("motivo", id.equals("caixa") ? "este app ainda não sabe o endereço da sua caixa" : "falta o endereço dele, no cadastro").put("versao", "").put("ms", 0).put("falta", true);
         long t = SystemClock.elapsedRealtime();
         try {
-            Object[] r = buscar(base + Sinal.porta(id), "*/*");
+            Object[] r = buscar(base + cad.optString("porta", "/"), "*/*");
             long ms = SystemClock.elapsedRealtime() - t;
-            Sinal s = Sinal.ler(id, (Integer) r[0], (String) r[1]);
+            Sinal s = Sinal.ler(cad.optString("marca"), (Integer) r[0], (String) r[1]);
             o.put("ok", s.ok).put("motivo", s.motivo).put("versao", s.versao).put("ms", ms);
-            if (s.ok && id.equals("loja")) vitrine(base, o);
+            if (s.ok && cad.optBoolean("loja")) vitrine(base, o);
         } catch (Exception e) {
             o.put("ok", false).put("motivo", Sinal.falha(e)).put("versao", "").put("ms", 0).put("semInternet", semInternet(c));
         }
@@ -87,7 +88,9 @@ class Servidores {
     }
 
     /** Uma pergunta à página pública do GitHub. Sem conta, ele aceita 60 por hora: a resposta fica guardada pelos minutos pedidos. */
-    static String github(String caminho, int minutos) throws Exception {
+    static String github(Context c, String caminho, int minutos) throws Exception { return github(Cadastro.repositorio(c), caminho, minutos); }
+    static String github(String repositorio, String oque, int minutos) throws Exception {
+        String caminho = repositorio + "/" + oque;
         synchronized (respostas) { Object[] g = respostas.get(caminho); if (g != null && SystemClock.elapsedRealtime() - (Long) g[0] < minutos * 60000L) return (String) g[1]; }
         Object[] r;
         try { r = buscar(API + caminho, "application/vnd.github+json"); } catch (Exception e) { throw new Exception("o GitHub não respondeu"); }
@@ -100,8 +103,8 @@ class Servidores {
     }
 
     /** As últimas vezes em que o fluxo de publicar rodou. */
-    static JSONObject publicacao(String id) throws Exception {
-        JSONArray l = new JSONObject(github("actions/workflows/" + Sinal.fluxo(id) + "/runs?per_page=5", 3)).getJSONArray("workflow_runs"), s = new JSONArray();
+    static JSONObject publicacao(Context c, String id) throws Exception {
+        JSONArray l = new JSONObject(github(c, "actions/workflows/" + Cadastro.fluxo(c, id) + "/runs?per_page=5", 3)).getJSONArray("workflow_runs"), s = new JSONArray();
         for (int i = 0; i < l.length(); i++) {
             JSONObject x = l.getJSONObject(i);
             s.put(new JSONObject().put("quando", java.time.Instant.parse(x.getString("created_at")).toEpochMilli()).put("estado", x.optString("status")).put("fim", x.isNull("conclusion") ? "" : x.optString("conclusion")));
@@ -114,7 +117,7 @@ class Servidores {
 
     /** A pessoa viu na tela: não precisa mais do aviso. */
     static synchronized void viu(Context c, JSONObject o) {
-        if (o.optBoolean("semInternet")) return;
+        if (o.optBoolean("semInternet") || o.optBoolean("falta")) return;
         Set<String> s = caidos(c);
         if (o.optBoolean("ok")) s.remove(o.optString("id")); else s.add(o.optString("id"));
         Rede.pref(c).edit().putStringSet("caidos", s).apply();
@@ -126,8 +129,9 @@ class Servidores {
         if (Rede.pref(c).getLong("silencio", 0) > System.currentTimeMillis()) return; // não marca: avisa quando acabar
         Map<String, String> fora = new LinkedHashMap<>();
         boolean esperou = false;
-        for (String id : Sinal.IDS) {
+        for (String id : Cadastro.servidores(c)) {
             JSONObject o = conferir(c, id);
+            if (o.optBoolean("falta")) continue;
             if (!o.optBoolean("ok") && !o.optBoolean("semInternet")) { if (!esperou) { Thread.sleep(20000); esperou = true; } o = conferir(c, id); }
             if (o.optBoolean("semInternet")) return;
             if (!o.optBoolean("ok")) fora.put(id, o.optString("motivo"));
@@ -135,8 +139,8 @@ class Servidores {
         StringBuilder caiu = new StringBuilder(), voltou = new StringBuilder();
         synchronized (Servidores.class) {
             Set<String> antes = caidos(c);
-            for (Map.Entry<String, String> e : fora.entrySet()) if (!antes.contains(e.getKey())) caiu.append(Sinal.nome(e.getKey())).append(": ").append(e.getValue()).append(". ");
-            for (String id : antes) if (!fora.containsKey(id)) voltou.append(voltou.length() > 0 ? ", " : "").append(Sinal.nome(id));
+            for (Map.Entry<String, String> e : fora.entrySet()) if (!antes.contains(e.getKey())) caiu.append(Cadastro.nomeServidor(c, e.getKey())).append(": ").append(e.getValue()).append(". ");
+            for (String id : antes) if (!fora.containsKey(id)) voltou.append(voltou.length() > 0 ? ", " : "").append(Cadastro.nomeServidor(c, id));
             Rede.pref(c).edit().putStringSet("caidos", new TreeSet<>(fora.keySet())).apply();
         }
         if (caiu.length() == 0 && voltou.length() == 0) return;
