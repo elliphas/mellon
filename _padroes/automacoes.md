@@ -52,3 +52,5 @@ O peso do repositório (4 GiB) e o plano seguro para sair do commit de APK estã
 - Compilar e lançar versão: só com ordem direta (skill `nova-versao`).
 
 - `phonon.sh <saida> <cartao>... [--tom --semente --temperatura --texto]`: testa cartões de voz do Phonon aqui; monta sozinho na 1a vez da sessão (1 a 2 min).
+
+- `guia.sh`: gera `GUIA-DOS-PROJETOS.md` (apps, versão e novidades) para a Muse aprender os projetos. O `fecha.sh` já roda. App novo: acrescentar a frase dele no script.
