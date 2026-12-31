@@ -49,8 +49,8 @@ class Atualizar {
         void verificada(Atualizar de, JSONObject j, String erro);
         void progresso(Atualizar de, int pct);
         void baixada(Atualizar de, boolean ok, String erro);
-        /** tipo: feita, perguntar, permissao, cancelada ou erro. id é a pasta do app. */
-        void resultado(String id, String tipo, String erro);
+        /** tipo: feita, perguntar, permissao, cancelada, prazo (o Android ainda não disse nada) ou erro. id é a pasta do app. */
+        void resultado(String id, boolean antiga, String tipo, String erro);
     }
     static volatile Ouvinte ouvinte;
     private static void naTela(Runnable r) { new android.os.Handler(android.os.Looper.getMainLooper()).post(r); }
@@ -228,17 +228,87 @@ class Atualizar {
     }
 
     void instalar() {
-        if (!podeInstalar()) {
-            pedirPermissao();
-            naTela(() -> { if (ouvinte != null) ouvinte.resultado(id, "permissao", ""); });
-            return;
-        }
         new Thread(() -> {
-            try { instalarAgora(false, x -> { }); } catch (Exception e) {
+            try {
+                if (peloShizuku()) return;
+                if (podeInstalar()) { instalarAgora(false, x -> { }); return; }
+                pedirPermissao();
+                naTela(() -> { if (ouvinte != null) ouvinte.resultado(id, antiga, "permissao", ""); });
+            } catch (Exception e) {
                 String m = msg(e);
-                naTela(() -> { if (ouvinte != null) ouvinte.resultado(id, "erro", m); });
+                naTela(() -> { if (ouvinte != null) ouvinte.resultado(id, antiga, "erro", m); });
             }
         }).start();
+    }
+
+    /** Atualizar um app já instalado, com o Shizuku pronto: sem a janela do Android. Falso para seguir pelo caminho comum. */
+    private boolean peloShizuku() throws Exception {
+        if (antiga || ultima == null || versaoInstalada() == 0 || !ComShizuku.pronto()) return false;
+        conferir(ultima);
+        if (!semConfirmacao(ultima)) return false;
+        int nova = ultima.optInt("versionCode");
+        marcar(nova);
+        String s = ComShizuku.instalar(tela.getApplicationContext(), arquivoApk());
+        if (versaoInstalada() >= nova) {
+            limpar();
+            naTela(() -> { if (ouvinte != null) ouvinte.resultado(id, false, "feita", ""); });
+            return true;
+        }
+        prefs().edit().remove("instalando").commit();
+        if (PlanoFila.caiParaAndroid(s)) return false;
+        throw new Exception(PlanoFila.motivo(s));
+    }
+    /** commit, e não apply: o Android encerra este app no meio da própria atualização. */
+    private void marcar(int codigo) { prefs().edit().putInt("instalando", codigo).remove("falha").commit(); }
+
+    /** O outro caminho: abre o arquivo já baixado na tela de instalação do próprio sistema. */
+    Intent noSistema() throws Exception {
+        File apk = arquivoApk();
+        int guardada = prefs().getInt("baixada", 0);
+        if (!apk.exists() || guardada == 0) throw new Exception("O arquivo não está mais guardado. Toque em Tentar de novo, que eu baixo outra vez.");
+        if (!mesmaAssinatura(apk)) { limpar(); throw new Exception("O arquivo não tem a assinatura do app instalado. Não abri."); }
+        soltar(tela.getPackageManager().getPackageInstaller());
+        marcar(guardada);
+        prefs().edit().putString("falha", "a tela de instalação do sistema abriu, mas a versão não mudou").commit();
+        return new Intent(Intent.ACTION_VIEW).setDataAndType(ApkBaixado.endereco(tela, id, antiga), ApkBaixado.TIPO).addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
+    }
+    /** Pedido que ficou parado no Android (a janela fechou sem resposta) não pode atrapalhar o próximo. */
+    private void soltar(PackageInstaller pi) {
+        vigiada = 0;
+        confirmacao = null;
+        for (PackageInstaller.SessionInfo x : pi.getMySessions()) if (pacote.equals(x.getAppPackageName())) try { pi.abandonSession(x.getSessionId()); } catch (Exception e) { /* já acabou */ }
+    }
+
+    // ---------------------------------------------------------------- o Android pode não responder: este relógio garante que a pessoa saiba
+    private static volatile int vigiada;
+    private static volatile boolean perguntou, saiu;
+    private static int foco, total;
+    /** A janela do Android que ainda não pôde abrir, porque este app não estava na frente. */
+    private static volatile Intent confirmacao;
+    private static void vigiar(int sessao, int daFila, String id, boolean antiga) {
+        vigiada = sessao;
+        perguntou = saiu = false;
+        naTela(() -> { foco = total = 0; passo(sessao, daFila, id, antiga); });
+    }
+    private static void passo(int sessao, int daFila, String id, boolean antiga) {
+        if (vigiada != sessao) return;
+        MainActivity t = telaAberta;
+        boolean aqui = t != null && t.naFrente && t.hasWindowFocus();
+        total++;
+        foco = aqui ? foco + 1 : 0;
+        if (perguntou && !aqui) saiu = true;
+        String m = PlanoFila.vigia(perguntou, saiu, foco, total);
+        if (!m.isEmpty()) { responder(daFila, id, antiga, "prazo", m); return; } // o resultado que ainda chegar é falado
+        new android.os.Handler(android.os.Looper.getMainLooper()).postDelayed(() -> passo(sessao, daFila, id, antiga), 1000);
+    }
+    /** Ao voltar para este app: abre a janela do Android que esperava. */
+    static void abrirConfirmacao(MainActivity t) {
+        Intent i = confirmacao;
+        if (i == null) return;
+        confirmacao = null;
+        saiu = false;
+        foco = total = 0;
+        try { t.startActivity(i); } catch (Exception e) { /* o relógio diz que ela não abriu */ }
     }
 
     /** Entrega o arquivo ao instalador do Android. O número da sessão sai antes da entrega; a resposta chega em Resultado. */
@@ -249,10 +319,12 @@ class Atualizar {
             if (!apk.exists()) throw new Exception("o arquivo da atualização sumiu. Vou baixar de novo.");
             if (!mesmaAssinatura(apk)) { apk.delete(); throw new Exception("o arquivo não tem a assinatura do app instalado. Não instalei."); }
             PackageInstaller pi = tela.getPackageManager().getPackageInstaller();
+            soltar(pi);
             PackageInstaller.SessionParams p = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
             p.setAppPackageName(pacote);
             p.setSize(apk.length());
-            if (Build.VERSION.SDK_INT >= 31) p.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED);
+            // para este app, a janela do Android sempre aparece: sem ela, ele só sumiria da tela, sem ninguém saber se atualizou
+            if (Build.VERSION.SDK_INT >= 31) p.setRequireUserAction(pacote.equals(tela.getPackageName()) ? PackageInstaller.SessionParams.USER_ACTION_REQUIRED : PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED);
             int sessao = pi.createSession(p);
             s = pi.openSession(sessao);
             try (InputStream in = new FileInputStream(apk); OutputStream out = s.openWrite("base.apk", 0, apk.length())) {
@@ -261,30 +333,33 @@ class Atualizar {
                 while ((n = in.read(b)) > 0) out.write(b, 0, n);
                 s.fsync(out);
             }
-            prefs().edit().putInt("instalando", prefs().getInt("baixada", 0)).apply();
+            marcar(prefs().getInt("baixada", 0));
             comSessao.accept(sessao);
-            Intent i = new Intent(tela, Resultado.class).setAction(ACAO_RESULTADO).putExtra("app", id).putExtra("antiga", antiga).putExtra("fila", daFila ? sessao : -1);
+            Intent i = new Intent(tela, Resultado.class).setAction(ACAO_RESULTADO).putExtra("app", id).putExtra("antiga", antiga).putExtra("fila", daFila ? sessao : -1).putExtra("sessao", sessao);
             int flags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
             PendingIntent pend = PendingIntent.getBroadcast(tela, sessao, i, flags);
+            vigiar(sessao, daFila ? sessao : -1, id, antiga);
             s.commit(pend.getIntentSender());
             s.close();
         } catch (Exception e) {
+            vigiada = 0;
+            prefs().edit().remove("instalando").apply();
             if (s != null) try { s.abandon(); } catch (Exception x) { /* nada */ }
             throw e;
         }
     }
 
-    /** Ao abrir: se a versão que estava sendo instalada é a de agora, avisa a página uma vez e limpa o arquivo. */
-    String acabouDeAtualizar() {
+    /** Ao abrir: conta uma vez o que houve com a atualização deste app, que fecha no meio dela. Nulo se não há o que contar. */
+    JSONObject aoAbrir() {
         SharedPreferences pr = prefs();
         int esperando = pr.getInt("instalando", 0);
-        if (esperando == 0 || versaoInstalada() < esperando) return "";
-        String r = "";
-        try { r = new JSONObject().put("versao", pr.getString("baixadaNome", "")).put("novidades", pr.getString("novidades", "")).toString(); }
-        catch (Exception e) { /* nada */ }
-        pr.edit().remove("instalando").remove("baixada").apply();
-        arquivoApk().delete();
-        return r;
+        if (esperando == 0 || vigiada != 0 || Fila.rodando()) return null; // só girou a tela: ainda está instalando
+        boolean foi = versaoInstalada() >= esperando;
+        String nome = "", falha = pr.getString("falha", "");
+        try { nome = tela.getPackageManager().getPackageInfo(pacote, 0).versionName; } catch (Exception e) { /* nada */ }
+        pr.edit().remove("instalando").remove("falha").apply();
+        if (foi) limpar();
+        return MainActivity.obj("foi", foi, "versao", nome, "motivo", foi ? "" : falha.isEmpty() ? "este app fechou antes de o Android dizer o resultado" : falha);
     }
 
     /** Resposta do PackageInstaller: pedir confirmação na primeira vez, ou contar o erro à página. */
@@ -294,52 +369,64 @@ class Atualizar {
             MainActivity t = telaAberta;
             String id = i.getStringExtra("app") == null ? Apps.MEU : i.getStringExtra("app");
             boolean antiga = i.getBooleanExtra("antiga", false);
-            int daFila = i.getIntExtra("fila", -1);
+            int daFila = i.getIntExtra("fila", -1), sessao = i.getIntExtra("sessao", 0);
+            if (st != PackageInstaller.STATUS_SUCCESS && vigiada != sessao) { // pedido velho, largado por um novo; ou este app fechou e reabriu no meio
+                if (st != PackageInstaller.STATUS_PENDING_USER_ACTION && vigiada == 0 && t == null) prefs(c, id, antiga).edit().putString("falha", Motivo.instalar(st, i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE))).apply();
+                return;
+            }
             if (st == PackageInstaller.STATUS_PENDING_USER_ACTION) {
                 Intent confirmar = Build.VERSION.SDK_INT >= 33 ? i.getParcelableExtra(Intent.EXTRA_INTENT, Intent.class) : i.getParcelableExtra(Intent.EXTRA_INTENT);
-                if (confirmar != null) {
-                    confirmar.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                    try { (t != null ? t : c).startActivity(confirmar); } catch (Exception e) { /* nada */ }
-                }
-                responder(daFila, id, "perguntar", "");
-            } else if (st == PackageInstaller.STATUS_SUCCESS) {
-                prefs(c, id, antiga).edit().remove("instalando").remove("baixada").apply();
+                if (confirmar == null) { vigiada = 0; responder(daFila, id, antiga, "erro", "o Android pediu a confirmação, mas não mandou a janela dela"); return; }
+                foco = total = 0;
+                saiu = false;
+                perguntou = true;
+                confirmacao = confirmar;
+                responder(daFila, id, antiga, "perguntar", "");
+                // fora da frente, o Android 14 e 15 barram a janela calados, sem erro: ela espera a volta
+                if (t != null && t.naFrente) abrirConfirmacao(t);
+                else avisar(c, 8, c.getString(R.string.app_name) + ": falta confirmar a instalação", "Toque para abrir a confirmação do Android.");
+                return;
+            }
+            if (vigiada == sessao) vigiada = 0;
+            confirmacao = null;
+            if (st == PackageInstaller.STATUS_SUCCESS) {
+                SharedPreferences.Editor e = prefs(c, id, antiga).edit().remove("baixada");
+                if (!id.equals(Apps.MEU)) e.remove("instalando"); // o deste app fica: é ele que faz a versão nova contar que entrou
+                e.apply();
                 new File(new File(antiga ? c.getFilesDir() : c.getCacheDir(), "atualizacao"), id + ".apk").delete();
-                responder(daFila, id, "feita", "");
+                responder(daFila, id, antiga, "feita", "");
             } else {
-                prefs(c, id, antiga).edit().remove("instalando").apply();
                 String m = i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
-                String tipo = st == PackageInstaller.STATUS_FAILURE_ABORTED ? "cancelada" : "erro";
-                String mm = Motivo.instalar(st, m);
-                responder(daFila, id, tipo, mm);
+                prefs(c, id, antiga).edit().remove("instalando").apply();
+                responder(daFila, id, antiga, st == PackageInstaller.STATUS_FAILURE_ABORTED ? "cancelada" : "erro", Motivo.instalar(st, m));
             }
         }
     }
 
-    private static void responder(int daFila, String id, String tipo, String erro) {
+    private static void responder(int daFila, String id, boolean antiga, String tipo, String erro) {
         if (daFila >= 0) Fila.recebeu(daFila, tipo, erro);
-        else naTela(() -> { if (ouvinte != null) ouvinte.resultado(id, tipo, erro); });
+        else naTela(() -> { if (ouvinte != null) ouvinte.resultado(id, antiga, tipo, erro); });
+    }
+
+    private static void avisar(Context c, int numero, String titulo, String texto) {
+        try {
+            android.app.NotificationManager nm = (android.app.NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
+            if (nm == null) return;
+            nm.createNotificationChannel(new android.app.NotificationChannel("atualizacao", "Atualizações", android.app.NotificationManager.IMPORTANCE_DEFAULT));
+            Intent abrir = new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            PendingIntent pi = PendingIntent.getActivity(c, 0, abrir, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
+            nm.notify(numero, new android.app.Notification.Builder(c, "atualizacao").setSmallIcon(android.R.drawable.stat_sys_download_done)
+                    .setContentTitle(titulo).setContentText(texto).setContentIntent(pi).setAutoCancel(true).build());
+        } catch (Exception e) { /* sem permissão de notificação: o app avisa ao abrir */ }
     }
 
     /** Depois de atualizar o app fecha; a notificação chama de volta. */
     public static class Instalado extends BroadcastReceiver {
         @Override public void onReceive(Context c, Intent i) {
             if (!Intent.ACTION_MY_PACKAGE_REPLACED.equals(i.getAction())) return;
-            try {
-                android.app.NotificationManager nm = (android.app.NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
-                if (nm == null) return;
-                if (Build.VERSION.SDK_INT >= 26) nm.createNotificationChannel(new android.app.NotificationChannel("atualizacao", "Atualizações", android.app.NotificationManager.IMPORTANCE_DEFAULT));
-                String nome = "";
-                try { nome = c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionName; } catch (Exception e) { /* nada */ }
-                Intent abrir = new Intent(c, MainActivity.class).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-                PendingIntent pi = PendingIntent.getActivity(c, 0, abrir, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT);
-                android.app.Notification.Builder b = Build.VERSION.SDK_INT >= 26 ? new android.app.Notification.Builder(c, "atualizacao") : new android.app.Notification.Builder(c);
-                b.setSmallIcon(android.R.drawable.stat_sys_download_done)
-                        .setContentTitle(c.getString(R.string.app_name) + ": versão nova instalada")
-                        .setContentText("Agora na versão " + nome + ". Toque para abrir.")
-                        .setContentIntent(pi).setAutoCancel(true);
-                nm.notify(7, b.build());
-            } catch (Exception e) { /* sem permissão de notificação: o app avisa ao abrir */ }
+            String nome = "";
+            try { nome = c.getPackageManager().getPackageInfo(c.getPackageName(), 0).versionName; } catch (Exception e) { /* nada */ }
+            avisar(c, 7, c.getString(R.string.app_name) + ": versão nova instalada", "Agora na versão " + nome + ". Toque para abrir.");
         }
     }
 

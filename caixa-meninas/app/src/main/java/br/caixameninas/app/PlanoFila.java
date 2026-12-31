@@ -32,6 +32,17 @@ final class PlanoFila {
     /** O Shizuku nem começou, ou o HyperOS barrou o instalador dele: vale o caminho comum, com a confirmação do Android. */
     static boolean caiParaAndroid(String saida) { return saida.startsWith(NAO_COMECOU) || saida.contains("USER_RESTRICTED"); }
 
+    /**
+     * Enquanto o Android não diz o resultado: vazio para continuar esperando, ou o motivo para falar.
+     * total: segundos desde a entrega, ou desde que o Android pediu a confirmação. foco: segundos seguidos com este app na frente. saiu: a janela do Android chegou a cobrir este app.
+     */
+    static String vigia(boolean perguntou, boolean saiu, int foco, int total) {
+        if (!perguntou) return total < 120 ? "" : "o Android recebeu o arquivo e não respondeu em 2 minutos";
+        if (!saiu && foco >= 8) return "o Android pediu a sua confirmação, mas a janela dele não abriu";
+        if (saiu && foco >= 40) return "a janela do Android fechou e ele não disse o resultado. Pode ter sido fechada sem confirmar, ou barrada na verificação";
+        return total < 300 ? "" : "ninguém confirmou em 5 minutos";
+    }
+
     static String motivo(String saida) {
         if (saida.startsWith(DEMOROU)) return "a instalação não terminou em 5 minutos. Confira a versão daqui a pouco";
         int a = saida.indexOf("Failure ["), b = saida.indexOf(']', a + 9);

@@ -70,6 +70,10 @@ public class MainActivity extends Activity {
     private static final int TEXTO_MAX = 3000;
     private String compartilhado = "";
     private boolean saiuParaDesinstalar;
+    /** Este app está na frente: só assim o Android deixa abrir a confirmação dele. */
+    volatile boolean naFrente;
+    private Atualizar noSistema; // foi para a tela de instalação do sistema, que não conta o resultado
+    private int antesDoSistema;
     // o Shizuku ligou, parou ou respondeu à permissão: a tela da fila muda na hora
     private final Shizuku.OnBinderReceivedListener shizukuVeio = () -> shizuku("");
     private final Shizuku.OnBinderDeadListener shizukuFoi = () -> h.postDelayed(() -> shizuku(""), 300);
@@ -135,11 +139,24 @@ public class MainActivity extends Activity {
     @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); if (recebeu(i)) { evento("abrir", obj("tela", "erro")); return; } String t = telaPedida(i); if (!t.isEmpty()) evento("abrir", obj("tela", t)); }
     @Override protected void onResume() {
         super.onResume();
+        naFrente = true;
         Atualizar.telaAberta = this;
         Atualizar.ouvinte = ouvinte;
+        Atualizar.abrirConfirmacao(this);
+        if (noSistema != null) {
+            Atualizar x = noSistema;
+            noSistema = null;
+            h.postDelayed(() -> {
+                boolean mudou = x.versaoInstalada() != antesDoSistema;
+                if (mudou) { ouvinte.resultado(x.id, x.antiga, "feita", ""); x.limpar(); }
+                else instalacao(x.id, x.antiga, "fase", "igual");
+            }, 2500);
+        }
         if (web != null) shizuku(""); // pode ter sido instalado ou aberto lá fora
         if (saiuParaDesinstalar) { saiuParaDesinstalar = false; h.postDelayed(() -> evento("voltar", obj("voltou", true)), 700); } // o Android ainda está tirando o app
     }
+
+    @Override protected void onPause() { naFrente = false; super.onPause(); }
 
     /** Texto vindo do Compartilhar do Android: fica aqui até a tela Enviar erro buscar. Nada é mandado sozinho. */
     private boolean recebeu(Intent i) {
@@ -170,18 +187,30 @@ public class MainActivity extends Activity {
         @Override public void verificada(Atualizar de, JSONObject j, String erro) { if (j != null && j.optInt("versionCode") > j.optInt("instalada")) evento("atualizacao", obj("versao", j.optString("versionName"), "novidades", j.optString("novidades"))); }
         @Override public void progresso(Atualizar de, int pct) { if (Fila.progresso(de, pct)) return; if (de == atualizador) evento("atualizacao", obj("progresso", pct / 10 * 10)); else evento(de.antiga ? "voltar" : "app", obj("id", de.id, "progresso", pct / 10 * 10)); }
         @Override public void baixada(Atualizar de, boolean ok, String erro) {
-            if (ok && !de.antiga) de.instalar();
+            if (ok && !de.antiga) { instalacao(de.id, false, "fase", "pedindo"); de.instalar(); }
             else if (de == atualizador) evento("atualizacao", obj("erro", erro));
             else evento(de.antiga ? "voltar" : "app", ok ? obj("id", de.id, "baixada", true) : obj("id", de.id, "erro", erro));
         }
-        @Override public void resultado(String id, String tipo, String erro) {
-            if ("perguntar".equals(tipo)) return;
-            String m = "permissao".equals(tipo) ? "permita instalar por este app, volte e toque de novo." : "cancelada".equals(tipo) ? "instalação cancelada. Nada mudou." : "não instalou. " + erro;
+        @Override public void resultado(String id, boolean antiga, String tipo, String erro) {
+            if ("perguntar".equals(tipo)) { instalacao(id, antiga, "fase", "confirme"); return; }
+            String m = "permissao".equals(tipo) ? "permita instalar por este app, volte e toque de novo." : "cancelada".equals(tipo) ? "você não confirmou, ou o Android barrou. Nada mudou." : "não instalou: " + erro;
+            if (tipo.matches("cancelada|erro|prazo")) { // com os outros caminhos na tela
+                evento("app", obj("id", id, "erro", m, "calado", true));
+                instalacao(id, antiga, "fase", "falhou", "motivo", "cancelada".equals(tipo) ? "você não confirmou, ou o Android barrou" : erro, "espera", "prazo".equals(tipo));
+                return;
+            }
             if ("feita".equals(tipo)) { antigas.remove(id); evento("app", obj("id", id, "feita", true)); }
             else if (id.equals(Apps.MEU)) evento("atualizacao", obj("erro", m));
             else evento("app", obj("id", id, "erro", m));
         }
     };
+
+    private void instalacao(String id, boolean antiga, Object... mais) {
+        try {
+            String[] app = Apps.achar(id);
+            evento("instalacao", obj(mais).put("id", id).put("nome", Apps.nome(this, app)).put("meu", id.equals(Apps.MEU)).put("antiga", antiga).put("versao", Apps.local(this, app).optString("instalada")));
+        } catch (Exception e) { evento("atualizacao", obj("erro", "não consegui contar o resultado. Confira a versão em Central dos apps.")); }
+    }
 
     // ------------------------------------------------------------------ a página
     static JSONObject obj(Object... kv) {
@@ -204,7 +233,7 @@ public class MainActivity extends Activity {
 
     private void fazer(String id, String acao, JSONObject a) throws Exception {
         SharedPreferences p = Rede.pref(this);
-        if (acao.startsWith("cofre") || acao.startsWith("nuvem") || acao.equals("travaLigar")) {
+        if (acao.startsWith("cofre") || acao.startsWith("nuvem") || acao.equals("travaLigar") || acao.startsWith("mestra")) {
             nuvem.fazer(acao, a, new Nuvem.Volta() { @Override public void ok(Object d) { MainActivity.this.ok(id, d); } @Override public void erro(String m) { falhou(id, m); } });
             return;
         }
@@ -215,13 +244,13 @@ public class MainActivity extends Activity {
                 String resumo;
                 try { resumo = Cofre.resumo(Cofre.dono(this)); } catch (Exception e) { resumo = ""; }
                 ok(id, obj("servidor", Rede.servidor(this), "resumoDono", resumo, "versao", getPackageManager().getPackageInfo(getPackageName(), 0).versionName,
-                        "vigia", p.getBoolean("vigia", false), "vigiaRecado", p.getBoolean("vigiaRecado", false), "vigiaServidor", p.getBoolean("vigiaServidor", false), "vigiaFalha", p.getBoolean("vigiaFalha", false), "enderecos", Servidores.enderecos(this), "abrir", tela));
+                        "vigia", p.getBoolean("vigia", false), "vigiaRecado", p.getBoolean("vigiaRecado", false), "vigiaServidor", p.getBoolean("vigiaServidor", false), "vigiaFalha", p.getBoolean("vigiaFalha", false), "enderecos", Servidores.enderecos(this), "abrir", tela, "atualizou", atualizador.aoAbrir()));
                 return;
             }
             case "rede": {
                 String metodo = a.getString("metodo"), caminho = a.getString("caminho");
                 if (!metodo.matches("GET|POST|PUT|DELETE") || !caminho.startsWith("/") || caminho.contains("..")) throw new Exception("Pedido desconhecido.");
-                if (!metodo.equals("GET") && (caminho.contains("consenso") || caminho.contains("publicar") || caminho.contains("%") || ((caminho.contains("chave") || caminho.contains("trava")) && !metodo.equals("DELETE")))) throw new Exception("Isto só sai com a sua confirmação.");
+                if (!metodo.equals("GET") && (caminho.contains("consenso") || caminho.contains("mestra") || caminho.contains("publicar") || caminho.contains("%") || ((caminho.contains("chave") || caminho.contains("trava")) && !metodo.equals("DELETE")))) throw new Exception("Isto só sai com a sua confirmação.");
                 JSONObject r = Rede.pedir(this, metodo, caminho, a.optJSONObject("corpo"));
                 if (r.has("elas")) Vigia.viu(this, r);
                 ok(id, r);
@@ -231,7 +260,8 @@ public class MainActivity extends Activity {
                 String cons = a.getString("id"), oque = a.getString("acao");
                 if (!cons.matches("c[0-9]{1,9}") || !oque.matches("aprovar|recusar|perguntar")) throw new Exception("Pedido desconhecido.");
                 Runnable manda = () -> fila.execute(() -> { try { ok(id, Rede.pedir(this, "POST", "/consenso/" + cons, obj("acao", oque, "texto", a.optString("texto")))); } catch (Exception e) { falhou(id, e.getMessage()); } });
-                if (oque.equals("perguntar")) manda.run();
+                if (oque.equals("aprovar") && a.optBoolean("critico")) nuvem.fazer("mestraAprovar", a, new Nuvem.Volta() { @Override public void ok(Object d) { MainActivity.this.ok(id, d); } @Override public void erro(String m) { falhou(id, m); } }); // se a página não disser que é crítico, o servidor recusa
+                else if (oque.equals("perguntar")) manda.run();
                 else h.post(() -> confirmar((oque.equals("aprovar") ? "Aprovar: " : "Recusar: ") + a.optString("titulo"), manda, m -> falhou(id, m)));
                 return;
             }
@@ -306,6 +336,17 @@ public class MainActivity extends Activity {
             case "shizukuPedir": ComShizuku.pedir(); ok(id, "{}"); return;
             case "shizukuAbrir": h.post(() -> { try { startActivity(ComShizuku.abrir(this)); ok(id, "{}"); } catch (Exception e) { falhou(id, "Não consegui abrir. Procure por Shizuku na Play Store."); } }); return;
             case "appInstalar": Fila.livre(); doApp(Apps.achar(a.getString("id"))).baixar(); ok(id, "{}"); return;
+            case "apkNoSistema": {
+                Fila.livre();
+                String[] app = Apps.achar(a.getString("id"));
+                Atualizar x = null;
+                if (a.optBoolean("antiga")) { synchronized (antigas) { x = antigas.get(app[0]); } if (x == null) throw new Exception("Baixe antes a versão anterior."); }
+                Atualizar de = x == null ? doApp(app) : x;
+                if (de.ocupado()) throw new Exception("Ainda estou baixando.");
+                Intent i = de.noSistema();
+                h.post(() -> { try { antesDoSistema = de.versaoInstalada(); startActivity(i); noSistema = de; ok(id, "{}"); } catch (Exception e) { falhou(id, "O Android não abriu a tela de instalação. Use Baixar pelo navegador."); } });
+                return;
+            }
             case "antigas": ok(id, Apps.antigas(this, a.getString("id"))); return;
             case "antigaBaixar": {
                 Fila.livre();
@@ -361,7 +402,7 @@ public class MainActivity extends Activity {
                 }
                 if (qual.equals("execucao") && !a.optString("id").matches("[0-9]{1,20}")) throw new Exception("Execução desconhecida.");
                 if (qual.equals("apkantigo") && !a.optString("commit").matches("[a-f0-9]{40}")) throw new Exception("Versão desconhecida.");
-                String u = qual.equals("apkantigo") ? Apps.RAW + a.getString("commit") + "/downloads/" + Apps.achar(a.getString("id"))[0] + ".apk" : REPO + (qual.equals("execucao") ? "actions/runs/" + a.optString("id") : qual.equals("fluxo") ? "actions/workflows/" + Sinal.fluxo(servidor(a)) : qual.equals("segredos") ? "settings/secrets/actions" : "actions/workflows/caixa-meninas-servidor.yml");
+                String u = qual.equals("apknovo") ? REPO + "raw/main/downloads/" + Apps.achar(a.getString("id"))[0] + ".apk" : qual.equals("apkantigo") ? Apps.RAW + a.getString("commit") + "/downloads/" + Apps.achar(a.getString("id"))[0] + ".apk" : REPO + (qual.equals("execucao") ? "actions/runs/" + a.optString("id") : qual.equals("fluxo") ? "actions/workflows/" + Sinal.fluxo(servidor(a)) : qual.equals("segredos") ? "settings/secrets/actions" : "actions/workflows/caixa-meninas-servidor.yml");
                 h.post(() -> { try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(u))); ok(id, "{}"); } catch (Exception e) { falhou(id, "Não achei um navegador."); } });
                 return;
             }

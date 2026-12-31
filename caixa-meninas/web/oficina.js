@@ -99,7 +99,7 @@ TELAS.apps = async () => {
     const c = cartoes[d.id], r = sabe[d.id]; if (!r || !resumo.isConnected) return;
     if (d.progresso !== undefined) { escreveNaTela(c.andar, d.progresso >= 100 ? 'Baixado. Confirme na janela do Android, se ela aparecer.' : 'Baixando, ' + d.progresso + ' por cento.'); if (d.progresso === 50 || d.progresso >= 100) falar(c.andar.textContent, true); return; }
     c.ocupado = false;
-    if (d.erro) { escreveNaTela(c.andar, r.nome + ': ' + d.erro); return falar(c.andar.textContent, true); }
+    if (d.erro) { escreveNaTela(c.andar, r.nome + ': ' + d.erro); return d.calado ? undefined : falar(c.andar.textContent, true); }
     if (d.feita) { const a = (await pedir('apps')).find((x) => x.id === d.id), novo = { ...r, ...a }, velho = $('#ap-' + d.id), tinha = velho.contains(document.activeElement); sabe[d.id] = novo; const n = cartao(novo); velho.replaceWith(n); if (tinha) focar(n.querySelector('h3')); falar(r.nome + ' instalado, versão ' + novo.instalada + '.'); }
   };
   setTimeout(() => conferir().catch((e) => falar(e.message)), 0);
@@ -228,18 +228,48 @@ TELAS.falhas = async () => {
 };
 const fraseFalhas = (r) => (r.falhas.length ? plural(r.falhas.length + r.mais, 'compilação falhou', 'compilações falharam') + '. ' + r.falhas.map((f) => semPonto(f.nome) + '. ' + f.motivo).join(' ') : '');
 
+// ---------------------------------------------------------------- quando a instalação não anda
+/** O que o Java conta de uma instalação: pedindo, confirme, falhou (com o motivo) ou igual (voltou da tela do sistema e a versão é a mesma). */
+async function instalacao(d) {
+  if (d.fase === 'pedindo') return falar(d.meu ? 'Baixado. Vou pedir a instalação ao Android. Se der certo, este app fecha: abra de novo.' : 'Baixado. Vou pedir a instalação ao Android.');
+  if (d.fase === 'confirme') return falar('O Android quer a sua confirmação. Procure Atualizar ou Instalar na janela dele.');
+  const situacao = d.fase === 'igual' ? 'A versão instalada de ' + d.nome + ' ainda é a mesma' + (d.versao ? ', ' + d.versao : '') + '. Se o Android ainda estiver instalando, espere um pouco.' : (d.espera ? 'Sem resposta' : 'Não instalou') + ': ' + semPonto(d.motivo || 'o Android não disse o motivo') + '.' + (d.versao ? ' ' + d.nome + ' continua na versão ' + d.versao + '.' : '');
+  const x = { id: d.id, nome: d.nome, antiga: d.antiga, situacao }; if (atual === 'instalacao') { await ir('instalacao', { ...x, volta: true }); return falar(situacao); }
+  if ($('#dialogo').open) $('#dialogo').close(); await new Promise((r) => setTimeout(r, 50));
+  if (await perguntar({ titulo: d.nome + (d.versao ? ' não atualizou' : ' não instalou'), texto: [situacao, 'Há outros caminhos para instalar.'], sim: 'Ver os outros caminhos', nao: 'Fechar' })) ir('instalacao', x);
+}
+TELAS.instalacao = async ({ id, nome, antiga, situacao }) => {
+  return [el('h2', {}, 'Instalar ' + nome), el('p', { cls: 'cartao resumo' }, situacao),
+    el('section', { cls: 'cartao' }, el('h3', {}, 'Abrir no instalador do Android'), el('p', {}, 'Usa o arquivo que já está baixado e conferido. O Android abre a tela dele e pergunta.'), botao('Abrir no instalador do Android', () => tentar(() => pedir('apkNoSistema', { id, antiga: !!antiga }), 'Abrindo a tela de instalação do Android.'), 'principal larga')),
+    el('section', { cls: 'cartao' }, el('h3', {}, 'Tentar de novo por aqui'), el('p', {}, 'Com o Shizuku ligado e autorizado, a atualização entra sem a janela do Android.'), botao('Tentar de novo', () => tentar(() => pedir(antiga ? 'antigaInstalar' : 'appInstalar', { id }), 'Tentando de novo.'), 'larga')),
+    !antiga && el('section', { cls: 'cartao' }, el('h3', {}, 'Baixar pelo navegador'), el('p', {}, 'Quando o download acabar, abra o arquivo pela notificação dele. Se o Android pedir, permita ao navegador instalar.'), botao('Baixar pelo navegador', () => tentar(() => pedir('abrir', { qual: 'apknovo', id }), 'Abrindo o navegador.'), 'larga')),
+    el('p', { cls: 'suave' }, 'Não desinstale ' + nome + ' para atualizar: isso apaga os dados dele.')];
+};
+
 // ---------------------------------------------------------------- testar campainha
+/** Sem campainha, o teste de Muse é um recado de texto fixo. O servidor não toca nada nem gasta do dia; o app olha quando ele deixa de estar por ler. */
+const TESTE_MUSE = { titulo: 'Teste de leitura', texto: 'Teste de leitura, pedido por quem é dono, no app. Basta ler este recado: não precisa responder nem fazer nada.' };
+const lendoTeste = () => { const t = guardado('testeMuse', null); return t && !t.leu; };
+const tempoDe = (ms) => { const s = Math.max(1, Math.round(ms / 1000)); return s < 100 ? plural(s, 'segundo', 'segundos') : plural(Math.round(s / 60), 'minuto', 'minutos'); };
+const horaDe = (t) => new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+/** Compara com o que a caixa diz agora. visto: a última vez que ainda estava por ler. */
+function olharTeste() { const t = guardado('testeMuse', null); if (!t || t.leu) return; if (est.elas.muse.por_ler) t.visto = Date.now(); else t.leu = Date.now(); guardar('testeMuse', t); }
+function fraseTeste() {
+  const t = guardado('testeMuse', null); if (!t) return 'Nenhum teste mandado por este celular.';
+  if (!t.leu) return 'Teste mandado ' + ha(t.quando) + '. Muse ainda não leu.' + (est.elas.muse.pausada ? ' Ela está em pausa.' : Date.now() - t.quando > 5 * 60000 ? ' Já passou de 5 minutos: o script dela pode estar parado. Peça à Muse para conferir a caixa.' : '');
+  return t.leu - t.visto < 30000 ? 'Muse leu o teste às ' + horaDe(t.leu) + ', cerca de ' + tempoDe(t.leu - t.quando) + ' depois do envio.' : 'Muse leu o teste. A hora certa eu não vi, porque esta tela estava fechada: foi entre ' + dataHora(t.visto) + ' e ' + dataHora(t.leu) + '.';
+}
 const ACEITOU = { claude: 'a Anthropic aceitou abrir a sessão', muse: 'a Cloudflare aceitou o e-mail' };
 TELAS.campainhas = async () => {
   if (precisaServidor()) return TELAS.inicio();
-  await atualizar(); const linhas = {}, esperando = {}; let voltas = 0;
-  const frase = (q) => { const u = est.elas[q].ultima_campainha; if (!u) return 'Ainda não tocou.'; if (u.ok === false) return 'A última, ' + ha(u.quando) + ', falhou: ' + semPonto(u.motivo) + '.'; if (u.ok === null) return 'Tocando agora.'; return 'Tocou ' + ha(u.quando) + ': ' + ACEITOU[q] + '. ' + (u.leu ? NOME[q] + ' leu os recados' + (u.leu_em ? ' ' + ha(u.leu_em) : '') + '.' : NOME[q] + ' ainda não leu.'); };
-  const mostrar = () => { for (const q of ELAS) { const e = est.elas[q]; escreveNaTela(linhas[q], frase(q) + ' Hoje: ' + e.campainhas_hoje + ' de ' + est.campainhas_dia + ' campainhas.'); } };
-  const vigiar = () => setTimeout(async () => { // enquanto a tela está aberta, por até 10 minutos
-    if (!linhas.claude.isConnected || ++voltas > 40 || !Object.values(esperando).some(Boolean)) return;
-    if (!document.hidden) { try { await atualizar(); } catch (e) { return vigiar(); } if (!linhas.claude.isConnected) return; mostrar(); for (const q of ELAS) { const u = est.elas[q].ultima_campainha; if (esperando[q] && u && u.leu) { esperando[q] = false; falar(NOME[q] + ' leu o recado do teste.', true); } } }
+  await atualizar(); olharTeste(); const linhas = {}, esperando = {}, semSino = () => !tocaSino(est, 'muse'); let voltas = 0;
+  const frase = (q) => { if (q === 'muse' && semSino()) return fraseTeste(); const u = est.elas[q].ultima_campainha; if (!u) return 'Ainda não tocou.'; if (u.ok === false) return 'A última, ' + ha(u.quando) + ', falhou: ' + semPonto(u.motivo) + '.'; if (u.ok === null) return 'Tocando agora.'; return 'Tocou ' + ha(u.quando) + ': ' + ACEITOU[q] + '. ' + (u.leu ? NOME[q] + ' leu os recados' + (u.leu_em ? ' ' + ha(u.leu_em) : '') + '.' : NOME[q] + ' ainda não leu.'); };
+  const mostrar = () => { for (const q of ELAS) { const e = est.elas[q]; escreveNaTela(linhas[q], frase(q) + (tocaSino(est, q) ? ' Hoje: ' + e.campainhas_hoje + ' de ' + est.campainhas_dia + ' campainhas.' : '')); } };
+  let relogio; const vigiar = () => { clearTimeout(relogio); relogio = setTimeout(async () => { // enquanto a tela está aberta, por até 10 minutos
+    if (!linhas.claude.isConnected || ++voltas > 60 || !(Object.values(esperando).some(Boolean) || (semSino() && lendoTeste()))) return;
+    if (!document.hidden) { try { await atualizar(); } catch (e) { return vigiar(); } const lendo = lendoTeste(); olharTeste(); if (!linhas.claude.isConnected) return; mostrar(); if (lendo && !lendoTeste()) falar(fraseTeste(), true); for (const q of ELAS) { const u = est.elas[q].ultima_campainha; if (esperando[q] && u && u.leu) { esperando[q] = false; falar(NOME[q] + ' leu o recado do teste.', true); } } }
     vigiar();
-  }, 15000);
+  }, 10000); };
   const testar = async (q, b) => {
     if (!await perguntar({ titulo: 'Tocar a campainha de ' + NOME[q] + '?', texto: [q === 'claude' ? 'Toca de verdade: abre uma sessão de Claude e gasta do seu plano.' : 'Toca de verdade: manda um e-mail curto para a Muse.', 'Conta no limite de ' + est.campainhas_dia + ' campainhas por dia. Vai junto um recado de teste, que não pede resposta.'], sim: 'Tocar' })) return;
     b.disabled = true; falar('Tocando.'); let r; try { r = await rede('POST', '/sino/' + q, {}); } catch (e) { r = { tocou: false, motivo: e.message === 'Não existe.' ? 'o servidor da caixa ainda é o antigo e não tem este teste. Em Servidores, peça para publicar a Caixa de recados' : e.message }; }
@@ -247,8 +277,17 @@ TELAS.campainhas = async () => {
     if (!r.tocou) return falar((r.gastou ? 'Falhou: ' : 'Não tocou: ') + semPonto(r.motivo) + '.');
     esperando[q] = true; voltas = 0; vigiar(); falar('Tocou: ' + ACEITOU[q] + '. Aviso aqui quando ' + NOME[q] + ' ler.');
   };
-  const cartoes = ELAS.map((q) => { linhas[q] = el('p', {}); return el('section', { cls: 'cartao recado ' + q, id: 'cp-' + q }, el('h3', {}, NOME[q]), linhas[q], botao('Testar a campainha de ' + NOME[q], (ev) => testar(q, ev.currentTarget), 'principal larga')); }); mostrar();
-  return [el('h2', {}, 'Testar campainha'), el('p', { cls: 'suave' }, 'Tocar quer dizer que o serviço aceitou o chamado. Ler é quando ela busca os recados na caixa.'), cartoes, botao('Ver de novo', async () => { if (await tentar(atualizar)) { mostrar(); falar(ELAS.map((q) => NOME[q] + '. ' + frase(q)).join(' ')); } })];
+  const testarLeitura = async (b) => {
+    await tentar(atualizar); olharTeste(); mostrar(); const m = est.elas.muse;
+    if (!m.ligada) return falar('Muse ainda não tem chave da caixa. Crie em Assistentes e chaves.');
+    if (m.pausada) return falar('Muse está em pausa e não lê nada. Ligue a conversa e teste de novo.');
+    if (lendoTeste()) { voltas = 0; vigiar(); return falar('Não mandei outro: o teste de antes ainda não foi lido. ' + fraseTeste()); }
+    b.disabled = true; const quando = Date.now(), r = await tentar(() => rede('POST', '/recados', { para: ['muse'], ...TESTE_MUSE, rotina: true })); b.disabled = false; b.focus(); if (!r) return;
+    guardar('testeMuse', { quando, visto: quando, leu: 0 }); if (!linhas.muse.isConnected) return; mostrar(); voltas = 0; vigiar(); falar('Recado de teste mandado. Com esta tela aberta, aviso quando Muse ler. Costuma levar até uns 2 minutos.');
+  };
+  if (semSino() && lendoTeste()) setTimeout(vigiar, 0);
+  const cartoes = ELAS.map((q) => { linhas[q] = el('p', {}); if (q === 'muse' && semSino()) return el('section', { cls: 'cartao recado muse', id: 'cp-muse' }, el('h3', {}, 'Muse'), el('p', { cls: 'suave' }, SEM_SINO + ' O teste manda um recado e diz quando ela leu. Não gasta campainha.'), linhas.muse, botao('Mandar recado de teste para Muse', (ev) => testarLeitura(ev.currentTarget), 'principal larga')); return el('section', { cls: 'cartao recado ' + q, id: 'cp-' + q }, el('h3', {}, NOME[q]), linhas[q], botao('Testar a campainha de ' + NOME[q], (ev) => testar(q, ev.currentTarget), 'principal larga')); }); mostrar();
+  return [el('h2', {}, 'Testar campainha'), el('p', { cls: 'suave' }, semSino() ? 'Tocar a de Claude quer dizer que o serviço aceitou o chamado. Ler é quando ela busca os recados na caixa.' : 'Tocar quer dizer que o serviço aceitou o chamado. Ler é quando ela busca os recados na caixa.'), cartoes, botao('Ver de novo', async () => { if (await tentar(atualizar)) { olharTeste(); mostrar(); falar(ELAS.map((q) => NOME[q] + ': ' + frase(q)).join(' ')); } })];
 };
 
 // ---------------------------------------------------------------- Meu dia
