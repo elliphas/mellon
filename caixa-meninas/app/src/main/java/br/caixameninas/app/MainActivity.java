@@ -186,7 +186,7 @@ public class MainActivity extends Activity {
 
     private void fazer(String id, String acao, JSONObject a) throws Exception {
         SharedPreferences p = Rede.pref(this);
-        if (acao.startsWith("cofre") || acao.startsWith("nuvem")) {
+        if (acao.startsWith("cofre") || acao.startsWith("nuvem") || acao.equals("travaLigar")) {
             nuvem.fazer(acao, a, new Nuvem.Volta() { @Override public void ok(Object d) { MainActivity.this.ok(id, d); } @Override public void erro(String m) { falhou(id, m); } });
             return;
         }
@@ -203,7 +203,7 @@ public class MainActivity extends Activity {
             case "rede": {
                 String metodo = a.getString("metodo"), caminho = a.getString("caminho");
                 if (!metodo.matches("GET|POST|PUT|DELETE") || !caminho.startsWith("/") || caminho.contains("..")) throw new Exception("Pedido desconhecido.");
-                if (!metodo.equals("GET") && (caminho.contains("consenso") || caminho.contains("publicar") || caminho.contains("%") || (caminho.contains("chave") && !metodo.equals("DELETE")))) throw new Exception("Isto só sai com a sua confirmação.");
+                if (!metodo.equals("GET") && (caminho.contains("consenso") || caminho.contains("publicar") || caminho.contains("%") || ((caminho.contains("chave") || caminho.contains("trava")) && !metodo.equals("DELETE")))) throw new Exception("Isto só sai com a sua confirmação.");
                 JSONObject r = Rede.pedir(this, metodo, caminho, a.optJSONObject("corpo"));
                 if (r.has("elas")) Vigia.viu(this, r);
                 ok(id, r);

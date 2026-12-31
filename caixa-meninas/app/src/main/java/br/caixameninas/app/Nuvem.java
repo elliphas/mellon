@@ -48,6 +48,7 @@ final class Nuvem {
     private interface Muda { JSONObject agora(Cloudflare c) throws Exception; }
 
     private static final String APELIDO = "cofre-nuvem", CASA = "https://api.cloudflare.com/client/v4";
+    private static final int TRAVA_SENHA = 4; // igual ao servidor/caixa.js
     private static CofreSenha cofre; // um só, na memória do app: some quando o processo acaba
     private final Activity tela;
     private final ExecutorService fila;
@@ -202,6 +203,13 @@ final class Nuvem {
                         () -> confirmar("Última confirmação", "Quem usa " + w + " passa para a " + nome + " na hora. Para desfazer, só publicando de novo.", "Voltar agora", () -> mudar(x -> x.voltar(vistas, id), v), v), v));
                 return;
             }
+            case "travaLigar": { // a senha da liberação é digitada aqui, vai direto para a caixa e não volta para a página
+                int m = a.getInt("minutos");
+                boolean unica = a.getBoolean("unica");
+                if (m < 1 || m > 1440) throw new Exception("O tempo vai de 1 minuto a 24 horas.");
+                h.post(() -> liberar(m, unica, v));
+                return;
+            }
             default: throw new Exception("Pedido desconhecido.");
         }
     }
@@ -314,6 +322,17 @@ final class Nuvem {
                     if (!c.digital()) { abre.agora(); return; }
                     h.post(() -> digital.pedir("Destrancar o cofre", () -> correr(abre, v), m -> { Arrays.fill(k, (byte) 0); v.erro("O cofre continua trancado. " + m); }));
                 }, v), v);
+    }
+    private void liberar(int minutos, boolean unica, Volta v) {
+        int horas = minutos / 60, resto = minutos % 60;
+        String tempo = (horas == 0 ? "" : horas == 1 ? "1 hora" : horas + " horas") + (horas > 0 && resto > 0 ? " e " : "") + (resto == 0 ? "" : CofreSenha.tempo(resto * 60000L));
+        digitar("Senha desta liberação", "Crie uma senha só para agora, por " + tempo + (unica ? ", para uma compilação só" : "") + ". É ela que você vai dizer à Muse. Não use a senha de outra coisa. Maiúscula e minúscula dão no mesmo.", "Continuar",
+                new String[]{"Senha, com pelo menos " + TRAVA_SENHA + " letras ou números", "A mesma senha, de novo"},
+                x -> { String s = new String(x[0]).trim(); return s.length() < TRAVA_SENHA ? "A senha precisa ter pelo menos " + TRAVA_SENHA + " letras ou números." : s.length() > 64 ? "A senha pode ter até 64 letras." : !Arrays.equals(x[0], x[1]) ? "As duas senhas não são iguais." : ""; },
+                x -> digital.pedir("A Muse pode pedir compilação por " + tempo, () -> correr(() -> {
+                    try { v.ok(Rede.pedir(tela, "PUT", "/trava", new JSONObject().put("minutos", minutos).put("unica", unica).put("senha", new String(x[0])))); }
+                    finally { for (char[] y : x) Arrays.fill(y, ' '); }
+                }, v), m -> { for (char[] y : x) Arrays.fill(y, ' '); v.erro("Continua trancado. " + m); }), v);
     }
     /** A chave costuma vir colada: depois de guardada, a área de transferência é esvaziada, sem ser lida. */
     private void limparCopia() {
