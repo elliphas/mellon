@@ -1,15 +1,16 @@
 // A tela Servidores: confere pelo celular e pede publicação pela caixa. Carregado depois de app.js, que abre a primeira tela no fim da carga.
 // Regra: só mostra o que o servidor, o GitHub ou a caixa disseram. O que ninguém disse aparece como "não informado". Pedido nunca aparece como feito.
 'use strict';
-const SERVIDORES = [['loja', 'Loja do Ânima'], ['conector', 'Conector do Ânima'], ['mesa', 'Servidor da mesa'], ['caixa', 'Caixa de recados']], NAO_DITO = 'não informado';
-const nomeDe = (id) => SERVIDORES.find((s) => s[0] === id)[1];
+const NAO_DITO = 'não informado', doCad = (id) => CAD.servidores.find((x) => x.id === id) || {};
+const nomeDe = (id) => doCad(id).nome || id;
 const tempo = (ms) => (ms < 1000 ? plural(ms, 'milissegundo', 'milissegundos') : (ms / 1000).toFixed(1).replace('.', ',') + (ms < 2000 ? ' segundo' : ' segundos'));
 const tamanho = (b) => (b < 1048576 ? 'menos de 1 megabyte' : b < 1e9 ? plural(Math.round(b / 1048576), 'megabyte', 'megabytes') : (b / 1e9).toFixed(1).replace('.', ',') + ' gigabytes');
 
-function resumoServidores(l) {
+function resumoServidores(todos_) {
+  const l = todos_.filter((r) => !r.falta); if (!l.length) return 'Nenhum servidor com endereço para conferir.';
   const fora = l.filter((r) => !r.ok), rede = fora.filter((r) => r.semInternet);
   if (rede.length) return 'O celular está sem internet. Não dá para saber dos servidores.';
-  if (!fora.length) return 'Os ' + l.length + ' servidores estão no ar.';
+  if (!fora.length) return l.length === 1 ? nomeDe(l[0].id) + ' está no ar.' : 'Os ' + l.length + ' servidores estão no ar.';
   return (fora.length === 1 ? '1 servidor fora do ar. ' : fora.length + ' servidores fora do ar. ') + fora.map((r) => nomeDe(r.id) + ': ' + r.motivo + '.').join(' ') + (fora.length < l.length ? ' ' + (l.length - fora.length === 1 ? 'O outro está no ar.' : 'Os outros ' + (l.length - fora.length) + ' estão no ar.') : '');
 }
 const andando = (v) => v.estado !== 'completed', certo = (v) => v.fim === 'success';
@@ -35,20 +36,20 @@ TELAS.servidores = async () => {
   const linha = (rotulo) => { const v = el('span', {}, 'conferindo'); return { p: el('p', {}, el('strong', {}, rotulo + ': '), v), diz: (t) => { v.textContent = t + '.'; } }; };
   const resumo = el('p', { cls: 'cartao resumo', id: 'sv-resumo' }, 'Conferindo.');
   const publicar = async (id) => {
-    const texto = ['O app não publica. Ele manda, pela caixa, um pedido seu para Claude rodar a publicação no GitHub uma vez.', 'Vai ao ar o que já está na main. A versão de agora é trocada na hora.', id === 'caixa' && 'Se a caixa estiver fora do ar, o pedido não chega. Nesse caso, use Ver no GitHub.'].filter(Boolean);
+    const texto = [nos('O app não publica. Ele manda, pela caixa, um pedido seu para Claude rodar a publicação no GitHub uma vez.'), 'Vai ao ar o que já está na ' + CAD.principal + '. A versão de agora é trocada na hora.', id === 'caixa' && 'Se a caixa estiver fora do ar, o pedido não chega. Nesse caso, use Ver no GitHub.'].filter(Boolean);
     if (!await perguntar({ titulo: 'Pedir para publicar: ' + nomeDe(id) + '?', texto, sim: 'Pedir com digital' })) return;
     const r = await tentar(() => pedir('publicar', { id })); if (!r) return;
     sabido[id].pedido = { quando: r.quando, assunto_id: r.assunto_id, titulo: 'Publicar de novo: ' + nomeDe(id) }; mostrarPedido(id);
-    falar('Pedido enviado. Ainda não foi publicado. ' + (r.chamou ? 'Claude está sendo chamado.' : MOTIVO_SEM_CHAMAR[r.motivo] || 'Claude não foi chamado agora.'));
+    falar('Pedido enviado. Ainda não foi publicado. ' + (r.chamou ? nos('Claude está sendo chamado.') : (MOTIVO_SEM_CHAMAR[r.motivo] && nos(MOTIVO_SEM_CHAMAR[r.motivo])) || nos('Claude não foi chamado agora.')));
   };
   const mostrarPedido = (id) => { const s = sabido[id], c = cartoes[id], p = s.pedido && Date.now() - s.pedido.quando < 7 * 86400000 ? s.pedido : null; c.pedido.hidden = c.conversa.hidden = !p; c.pedido.textContent = frasePedido(p, s.vezes); };
   const cartao = ([id, nome]) => {
-    const c = cartoes[id] = { estado: el('p', { cls: 'sv-estado' }, 'Conferindo.'), versao: linha('Versão'), publicacao: linha('Última publicação'), uso: linha('Plano grátis'), pedido: el('p', { hidden: true }), situacao: id === 'loja' ? linha('Situação') : null }; sabido[id] = {};
+    const c = cartoes[id] = { estado: el('p', { cls: 'sv-estado' }, 'Conferindo.'), versao: linha('Versão'), publicacao: linha('Última publicação'), uso: linha('Plano grátis'), pedido: el('p', { hidden: true }), situacao: doCad(id).loja ? linha('Situação') : null }; sabido[id] = {};
     c.conversa = el('button', { type: 'button', hidden: true, 'aria-label': 'Ver a conversa do pedido: ' + nome, ao: () => ir('assunto', { id: sabido[id].pedido.assunto_id, titulo: sabido[id].pedido.titulo }) }, 'Ver a conversa do pedido');
-    c.uso.diz(id === 'loja' ? NAO_DITO + ' aqui. No Ânima, veja em Loja, Uso do servidor' : id === 'caixa' && ligado ? 'conferindo' : NAO_DITO);
+    c.uso.diz(doCad(id).loja ? NAO_DITO + ' aqui. No Ânima, veja em Loja, Uso do servidor' : id === 'caixa' && ligado ? 'conferindo' : NAO_DITO);
     if (id === 'caixa' && ligado) { c.pausa = el('button', { type: 'button', id: 'sv-pausa', hidden: true, ao: async () => { const liga = !est.pausa.tudo, r = await tentar(() => rede('PUT', '/ajustes', { pausa: { tudo: liga } }), liga ? 'Caixa em pausa. Ninguém lê, escreve nem é chamado.' : 'Caixa reaberta.'); if (r) { est = r; mostrarPausa(); } } }); }
     return el('section', { cls: 'cartao servidor', id: 'sv-' + id }, el('h3', {}, nome), c.estado, c.situacao && c.situacao.p, c.versao.p, c.publicacao.p, c.uso.p, c.pedido,
-      el('div', { cls: 'linha' }, ligado && botao('Pedir para publicar', () => publicar(id), '', 'Pedir para publicar de novo: ' + nome), id === 'loja' && botao('Pausar ou reabrir a loja', () => ir('pausarloja')), c.pausa, c.conversa, botao('Ver no GitHub', () => tentar(() => pedir('abrir', { qual: 'fluxo', id })), '', 'Ver no GitHub a publicação: ' + nome)));
+      el('div', { cls: 'linha' }, ligado && app.deus && doCad(id).fluxo && quemFaz() && botao('Pedir para publicar', () => publicar(id), '', 'Pedir para publicar de novo: ' + nome), doCad(id).loja && botao('Pausar ou reabrir a loja', () => ir('pausarloja')), c.pausa, c.conversa, CAD.repositorio && doCad(id).fluxo && botao('Ver no GitHub', () => tentar(() => pedir('abrir', { qual: 'fluxo', id })), '', 'Ver no GitHub a publicação: ' + nome)));
   };
   const mostrarPausa = () => { const b = cartoes.caixa.pausa; b.hidden = false; b.textContent = est.pausa.tudo ? 'Reabrir a caixa' : 'Pausar a caixa'; };
   let vez = 0;
@@ -57,8 +58,8 @@ TELAS.servidores = async () => {
     const l = await Promise.all(SERVIDORES.map(async ([id]) => {
       let r; try { r = await pedir('conferir', { id }); } catch (e) { r = { id, ok: false, motivo: e.message }; }
       if (!vale()) return r; const c = cartoes[id], sec = $('#sv-' + id);
-      sec.classList.toggle('fora', !r.ok && !r.semInternet); sec.classList.toggle('no-ar', !!r.ok);
-      c.estado.textContent = r.ok ? 'No ar. Respondeu em ' + tempo(r.ms) + '.' : r.semInternet ? 'Não sei: o celular está sem internet.' : 'Fora do ar: ' + r.motivo + '.';
+      sec.classList.toggle('fora', !r.ok && !r.semInternet && !r.falta); sec.classList.toggle('no-ar', !!r.ok);
+      c.estado.textContent = r.ok ? 'No ar. Respondeu em ' + tempo(r.ms) + '.' : r.falta ? 'Não conferi: ' + r.motivo + '.' : r.semInternet ? 'Não sei: o celular está sem internet.' : 'Fora do ar: ' + r.motivo + '.';
       c.versao.diz(r.versao || NAO_DITO); if (c.situacao) c.situacao.diz(r.pronta === false ? 'incompleta, ainda não abre' : r.pausada === true ? 'em pausa' : r.pausada === false ? 'aberta' : NAO_DITO);
       return r;
     }));
@@ -81,13 +82,14 @@ TELAS.servidores = async () => {
   return [el('h2', {}, 'Servidores'), resumo,
     el('div', { cls: 'linha' }, botao('Conferir de novo', () => { falar('Conferindo.'); tudo(); }, 'principal'), botao('Ouvir o resumo', () => ouvir([{ quem: 'dono', texto: ultimaFala }]))),
     !ligado && el('p', { cls: 'cartao' }, 'Para pedir publicação, ligue este app à caixa em Mais, Servidor.'),
-    SERVIDORES.map(cartao), chaveAviso('vigiaServidor', 'Avisar no celular quando algum cair ou voltar'), botao('Cofre e nuvem: diagnóstico, DNS e versões', () => ir('nuvem'), 'larga'), botao('Mudar os endereços', () => ir('enderecos'), 'larga'),
-    el('p', { cls: 'suave' }, 'Quem confere é este celular. O conector e o servidor da mesa só dizem que respondem, não se tudo neles funciona. O limite diário do plano grátis é um só para a conta inteira.')];
+    ligado && !app.deus && el('p', { cls: 'suave' }, 'Para pedir publicação e mexer na nuvem, abra o modo deus, em Mais.'),
+    SERVIDORES.map(cartao), chaveAviso('vigiaServidor', 'Avisar no celular quando algum cair ou voltar'), app.deus && botao('Cofre e nuvem: diagnóstico, DNS e versões', () => ir('nuvem'), 'larga'), botao('Mudar os endereços', () => ir('enderecos'), 'larga'), app.deus && botao('Incluir ou tirar servidores', () => ir('cadservidores'), 'larga'),
+    el('p', { cls: 'suave' }, 'Quem confere é este celular. Responder não quer dizer que tudo no servidor funciona. O limite diário do plano grátis é um só para a conta inteira.')];
 };
 TELAS.enderecos = async () => {
   app = { ...app, ...(await pedir('estadoApp')) };
-  return [el('h2', {}, 'Endereços'), el('p', { cls: 'suave' }, 'Deixe vazio e guarde para voltar ao endereço de fábrica.'), SERVIDORES.flatMap(([id, nome]) => {
-    const c = el('input', { type: 'url', id: 'ed-' + id, value: app.enderecos[id], autocapitalize: 'none', spellcheck: 'false' });
+  return [el('h2', {}, 'Endereços'), el('p', { cls: 'suave' }, 'Deixe vazio e guarde para voltar ao endereço do cadastro. Vale só neste celular. O da caixa não pode ficar vazio.'), SERVIDORES.flatMap(([id, nome]) => {
+    const c = el('input', { type: 'url', id: 'ed-' + id, value: app.enderecos[id] || '', autocapitalize: 'none', spellcheck: 'false' });
     return [el('label', { for: 'ed-' + id }, nome), c, el('div', { cls: 'linha' }, botao('Guardar', async () => { const r = await tentar(() => pedir('endereco', { id, endereco: c.value.trim() }), 'Endereço guardado: ' + nome + '.'); if (r) c.value = r.endereco; }, '', 'Guardar endereço: ' + nome))];
   })];
 };

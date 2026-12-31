@@ -2,7 +2,7 @@
 const CHAVES = [
   /-----BEGIN [A-Z ]*PRIVATE KEY-----/, /\b(?:sk|pk|rk)[-_][A-Za-z0-9_-]{16,}/, /\bgh[pousr]_[A-Za-z0-9]{20,}/, /\bgithub_pat_[A-Za-z0-9_]{20,}/, /\bglpat-[A-Za-z0-9_-]{16,}/,
   /\bAKIA[0-9A-Z]{16}\b/, /\bAIza[0-9A-Za-z_-]{30,}/, /\bgsk_[A-Za-z0-9]{20,}/, /\bxai-[A-Za-z0-9]{20,}/, /\bxox[abprs]-[A-Za-z0-9-]{10,}/, /\bya29\.[A-Za-z0-9_-]{20,}/,
-  /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\./, /\b\d{8,10}:[A-Za-z0-9_-]{30,}/, /\b(?:claude|muse|dono|gpt)_[a-f0-9]{32,}/i, /\/mcp\/[A-Za-z0-9_-]{16,}/, /\bBearer\s+[A-Za-z0-9._~+/-]{16,}/i,
+  /\beyJ[A-Za-z0-9_-]{8,}\.[A-Za-z0-9_-]{8,}\./, /\b\d{8,10}:[A-Za-z0-9_-]{30,}/, /\b[a-z][a-z0-9]{1,15}_[a-f0-9]{32,}/i, /\/mcp\/[A-Za-z0-9_-]{16,}/, /\bBearer\s+[A-Za-z0-9._~+/-]{16,}/i,
   /[a-z]+:\/\/[^\s/:@]+:[^\s/@]+@/i
 ];
 const NOME = '(?:senhas?|passwords?|passwd|pwd|secret|token|api[ _-]?key|chave(?: de api| secreta| de acesso)?|pin|c[oó]digo de acesso)';

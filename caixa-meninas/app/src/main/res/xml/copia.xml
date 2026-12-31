@@ -1,12 +1,14 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- allowBackup desliga a cópia na nuvem, mas o Android 12 em diante ainda copia de um celular para o outro: os dois cofres ficam de fora -->
+<!-- allowBackup desliga a cópia na nuvem, mas o Android 12 em diante ainda copia de um celular para o outro: os três cofres ficam de fora -->
 <data-extraction-rules>
     <cloud-backup>
         <exclude domain="sharedpref" path="cofre.xml" />
         <exclude domain="sharedpref" path="nuvem.xml" />
+        <exclude domain="sharedpref" path="senhas.xml" />
     </cloud-backup>
     <device-transfer>
         <exclude domain="sharedpref" path="cofre.xml" />
         <exclude domain="sharedpref" path="nuvem.xml" />
+        <exclude domain="sharedpref" path="senhas.xml" />
     </device-transfer>
 </data-extraction-rules>

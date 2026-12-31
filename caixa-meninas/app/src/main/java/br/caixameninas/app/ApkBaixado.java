@@ -24,7 +24,7 @@ public class ApkBaixado extends ContentProvider {
         List<String> p = u.getPathSegments();
         if (p.size() != 2 || !p.get(0).matches("nova|antiga") || !p.get(1).endsWith(".apk")) throw new FileNotFoundException("Não existe.");
         String id = p.get(1).substring(0, p.get(1).length() - 4);
-        try { Apps.achar(id); } catch (Exception e) { throw new FileNotFoundException("Não existe."); } // só pasta conhecida: não há caminho a escolher
+        try { Apps.achar(getContext(), id); } catch (Exception e) { throw new FileNotFoundException("Não existe."); } // só pasta conhecida: não há caminho a escolher
         File f = new File(new File(p.get(0).equals("antiga") ? getContext().getFilesDir() : getContext().getCacheDir(), "atualizacao"), id + ".apk");
         if (!f.exists()) throw new FileNotFoundException("O arquivo não está mais guardado.");
         return f;

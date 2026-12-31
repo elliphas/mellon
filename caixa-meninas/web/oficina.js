@@ -9,42 +9,42 @@ const escreveNaTela = (p, t) => { p.textContent = t; };
 // ---------------------------------------------------------------- pedidos fixos para Claude (os textos estão no CONTEXTO.md: mude nos dois)
 const HOJE = () => new Date().toLocaleDateString('pt-BR');
 const FIXOS = {
-  ideia: { feito: /^\W*anotad[ao](?![\p{L}])/iu, titulo: (d) => 'Anotar ideia: ' + d.app, texto: (d) => 'Pedido fixo do app ' + NOME_DO_APP + ', do tipo rotina. Anote esta ideia no CADERNO.md do repositório elliphas/mellon, na parte Para fazer, em ' + d.app + ', com a data ' + HOJE() + '. Só anote: não faça a ideia, não compile e não apague nada. Depois responda neste assunto. Comece com Anotada, se ela já estiver gravada no arquivo, ou com Não anotei e o motivo.\n\nIdeia, nas minhas palavras:\n' + d.texto },
-  erro: { feito: /^\W*registrad[ao](?![\p{L}])/iu, titulo: (d) => 'Registrar erro: ' + d.app, texto: (d) => 'Pedido fixo do app ' + NOME_DO_APP + ', do tipo rotina. Registre este erro no BUGS.md de ' + d.app + (d.pasta ? ' (pasta ' + d.pasta + ')' : '') + ' do repositório elliphas/mellon. Versão instalada no meu celular: ' + (d.versao || 'não sei') + '. Data: ' + HOJE() + '. O repositório é público: se o texto tiver nome ou dado de cliente, não registre e me avise. Só registre: não conserte e não compile. Depois responda neste assunto. Comece com Registrado, se já estiver gravado no arquivo, ou com Não registrei e o motivo.\n\nErro, como chegou até mim:\n' + d.texto },
+  ideia: { feito: /^\W*anotad[ao](?![\p{L}])/iu, titulo: (d) => 'Anotar ideia: ' + d.app, texto: (d) => 'Pedido fixo do app ' + NOME_DO_APP + ', do tipo rotina. Anote esta ideia no CADERNO.md do repositório ' + CAD.repositorio + ', na parte Para fazer, em ' + d.app + ', com a data ' + HOJE() + '. Só anote: não faça a ideia, não compile e não apague nada. Depois responda neste assunto. Comece com Anotada, se ela já estiver gravada no arquivo, ou com Não anotei e o motivo.\n\nIdeia, nas minhas palavras:\n' + d.texto },
+  erro: { feito: /^\W*registrad[ao](?![\p{L}])/iu, titulo: (d) => 'Registrar erro: ' + d.app, texto: (d) => 'Pedido fixo do app ' + NOME_DO_APP + ', do tipo rotina. Registre este erro no BUGS.md de ' + d.app + (d.pasta ? ' (pasta ' + d.pasta + ')' : '') + ' do repositório ' + CAD.repositorio + '. Versão instalada no meu celular: ' + (d.versao || 'não sei') + '. Data: ' + HOJE() + '. O repositório é público: se o texto tiver nome ou dado de cliente, não registre e me avise. Só registre: não conserte e não compile. Depois responda neste assunto. Comece com Registrado, se já estiver gravado no arquivo, ou com Não registrei e o motivo.\n\nErro, como chegou até mim:\n' + d.texto },
   loja: { titulo: () => 'Pedidos da loja', texto: () => 'Pedido fixo do app ' + NOME_DO_APP + ', do tipo rotina. Conte quantos pedidos da loja estão sem resposta e quantos prazos vencem hoje. Só números, sem nome nem dado de cliente. Não responda nem publique nada na loja. Se não der para contar, diga por quê e não estime. Responda neste assunto.' }
 };
 const FIXO_MAX = 3000;
 async function mandarFixo(tipo, d) {
-  const f = FIXOS[tipo], r = await rede('POST', '/recados', { para: ['claude'], titulo: f.titulo(d).slice(0, 120), texto: f.texto(d), rotina: true });
+  const f = FIXOS[tipo], r = await rede('POST', '/recados', { para: [idFaz()], titulo: f.titulo(d).slice(0, 120), texto: f.texto(d), rotina: true });
   guardar('fixos.' + tipo, [{ id: r.assunto_id, titulo: f.titulo(d).slice(0, 120), quando: Date.now(), resumo: (d.texto || '').replace(/\s+/g, ' ').slice(0, 90) }, ...guardado('fixos.' + tipo, [])].slice(0, 15));
   return r;
 }
 /** O que Claude respondeu em cada pedido. Só vale como feito a resposta que começa dizendo isso. */
 async function lerFixos(tipo) {
   const l = guardado('fixos.' + tipo, []); if (!l.length) return [];
-  const { recados } = await rede('GET', '/recados?autor=claude&dias=30&limite=100');
+  const { recados } = await rede('GET', '/recados?autor=' + idFaz() + '&dias=30&limite=100');
   return l.map((x) => { const r = recados.find((y) => y.assunto_id === x.id); return { ...x, resposta: r || null, feito: !!r && !!FIXOS[tipo].feito && FIXOS[tipo].feito.test(r.texto) }; });
 }
 function listaFixos(tipo, feito, raiz) {
   const caixa = el('div', {});
   const encher = async () => {
     let l; try { l = await lerFixos(tipo); } catch (e) { caixa.replaceChildren(el('p', { cls: 'cartao' }, 'Não consegui ver as respostas: ' + e.message)); return null; }
-    caixa.replaceChildren(...(l.length ? l.map((x) => el('article', { cls: 'cartao pedido' + (x.feito ? ' feito' : '') }, el('h3', {}, x.titulo), el('p', { cls: 'sv-estado' }, x.feito ? feito + ', disse Claude ' + ha(x.resposta.quando) + '.' : x.resposta ? 'Claude respondeu, mas não disse que está ' + feito.toLowerCase() + '. Veja a conversa.' : 'Pedido enviado ' + ha(x.quando) + '. Claude ainda não respondeu.'),
+    caixa.replaceChildren(...(l.length ? l.map((x) => el('article', { cls: 'cartao pedido' + (x.feito ? ' feito' : '') }, el('h3', {}, x.titulo), el('p', { cls: 'sv-estado' }, x.feito ? feito + nos(', disse Claude ') + ha(x.resposta.quando) + '.' : x.resposta ? nos('Claude respondeu, mas não disse que está ') + feito.toLowerCase() + '. Veja a conversa.' : 'Pedido enviado ' + ha(x.quando) + nos('. Claude ainda não respondeu.')),
       x.resumo && el('p', { cls: 'suave' }, x.resumo), botao('Ver a conversa', () => ir('assunto', { id: x.id, titulo: x.titulo }), '', 'Ver a conversa: ' + x.titulo + ', ' + (x.resumo || '')))) : [el('p', { cls: 'suave' }, 'Nenhum pedido enviado deste celular.')]));
     return l;
   };
   setTimeout(encher, 0);
-  return [el('h3', {}, raiz), el('div', { cls: 'linha' }, botao('Ver se já responderam', async () => { const l = await encher(); if (l) { const n = l.filter((x) => x.feito).length, s = l.filter((x) => !x.resposta).length; falar(!l.length ? 'Nenhum pedido enviado.' : plural(n, 'confirmado', 'confirmados') + ' por Claude, ' + s + ' sem resposta.'); } })), caixa];
+  return [el('h3', {}, raiz), el('div', { cls: 'linha' }, botao('Ver se já responderam', async () => { const l = await encher(); if (l) { const n = l.filter((x) => x.feito).length, s = l.filter((x) => !x.resposta).length; falar(!l.length ? 'Nenhum pedido enviado.' : plural(n, 'confirmado', 'confirmados') + nos(' por Claude, ') + s + ' sem resposta.'); } })), caixa];
 }
 function escolha(id, rotulo, ops, valor) { return [el('label', { for: id }, rotulo), el('select', { id }, ops.map(([v, t]) => el('option', { value: v, selected: v === valor }, t)))]; }
-const depoisDeMandar = (nao) => 'Pedido enviado para Claude. ' + nao + (est && est.elas && !est.elas.claude.ligada ? ' Claude ainda não tem chave da caixa: o pedido fica esperando.' : '');
+const depoisDeMandar = (nao) => nos('Pedido enviado para Claude. ') + nao + (est && quemFaz() && !est.elas[idFaz()].ligada ? nos(' Claude ainda não tem chave da caixa: o pedido fica esperando.') : '');
 
 TELAS.caderno = async () => {
   if (precisaServidor()) return TELAS.inicio();
   const apps = await pedir('apps'), r = guardado('rascunho.ideia', { texto: '', app: '' }), campos = comDitar('i-texto', 'A ideia', r.texto, FIXO_MAX);
   const ops = [['Geral', 'Geral, sem app'], ['App novo', 'App novo'], ['Programas do PC', 'Programas do PC'], ...apps.map((a) => [a.nome, a.nome])], qual = escolha('i-app', 'De qual app', ops, r.app);
   const salvar = () => guardar('rascunho.ideia', { texto: campos[1].value, app: qual[1].value }); campos[1].addEventListener('input', salvar); qual[1].addEventListener('change', salvar);
-  return [el('h2', {}, 'Caderno de ideias'), el('p', { cls: 'suave' }, 'A ideia vai para Claude pela caixa, com o pedido de anotar no caderno do repositório, que é público. Não escreva senha nem dado de cliente.'), campos, qual,
+  return [el('h2', {}, 'Caderno de ideias'), el('p', { cls: 'suave' }, nos('A ideia vai para Claude pela caixa, com o pedido de anotar no caderno do repositório, que é público. Não escreva senha nem dado de cliente.')), campos, qual,
     botao('Mandar anotar', async (ev) => {
       const texto = campos[1].value.trim(), b = ev.currentTarget; if (!texto) { falar('Escreva ou dite a ideia.'); return campos[1].focus(); }
       b.disabled = true; const x = await tentar(() => mandarFixo('ideia', { app: qual[1].value, texto })); b.disabled = false; if (!x) return b.focus();
@@ -66,7 +66,7 @@ TELAS.erro = async ({ app: pedido }) => {
       if (!await perguntar({ titulo: 'Mandar registrar?', texto: ['O texto vai para um arquivo público. Confira se não há nome nem dado de cliente.', texto.length > 600 ? texto.slice(0, 600) + '…' : texto], sim: 'Conferi, pode mandar' })) return;
       b.disabled = true; const x = await tentar(() => mandarFixo('erro', { app: a ? a.nome : 'outro app, dito no texto', pasta: a && a.id, versao: a && a.instalada, texto })); b.disabled = false; if (!x) return b.focus();
       guardar('rascunho.erro', { texto: '', app: '' }); await ir('erro', { volta: true }); falar(depoisDeMandar('Ainda não foi registrado.'));
-    }, 'principal larga'), el('p', { cls: 'suave' }, 'Dá para chegar aqui de outro app: selecione o texto do erro, toque em Compartilhar e escolha Enviar erro para Claude.'), listaFixos('erro', 'Registrado', 'Erros enviados')];
+    }, 'principal larga'), el('p', { cls: 'suave' }, nos('Dá para chegar aqui de outro app: selecione o texto do erro, toque em Compartilhar e escolha Enviar erro para Claude.')), listaFixos('erro', 'Registrado', 'Erros enviados')];
 };
 
 // ---------------------------------------------------------------- central dos apps
@@ -218,13 +218,13 @@ TELAS.falhas = async () => {
   const conferir = async () => {
     let r; try { r = await pedir('falhas', { viu: true }); } catch (e) { dito = 'Não consegui conferir, porque ' + semPonto(e.message) + '.'; if (resumo.isConnected) { escreveNaTela(resumo, dito); falar(dito, true); } return; }
     if (!resumo.isConnected) return;
-    dito = fraseFalhas(r) || 'Nenhuma compilação falhando na main.'; escreveNaTela(resumo, r.falhas.length ? plural(r.falhas.length + r.mais, 'fluxo falhando', 'fluxos falhando') + ' na main.' : dito); falar(dito, true);
+    dito = fraseFalhas(r) || 'Nenhuma compilação falhando na ' + CAD.principal + '.'; escreveNaTela(resumo, r.falhas.length ? plural(r.falhas.length + r.mais, 'fluxo falhando', 'fluxos falhando') + ' na ' + CAD.principal + '.' : dito); falar(dito, true);
     corpo.replaceChildren(...r.falhas.map((f) => el('article', { cls: 'cartao servidor fora' }, el('h3', {}, f.nome), el('p', { cls: 'suave' }, ha(f.quando)), el('p', {}, f.motivo), botao('Ver no GitHub', () => tentar(() => pedir('abrir', { qual: 'execucao', id: String(f.id) })), '', 'Ver no GitHub: ' + f.nome))),
       r.mais ? el('p', {}, 'Há mais ' + r.mais + ' fora desta lista.') : '', r.resolvidas.length ? el('p', { cls: 'suave' }, 'Falharam e já deram certo depois: ' + juntar(r.resolvidas.map((f) => f.nome)) + '.') : '');
   };
   setTimeout(conferir, 0); app = { ...app, ...(await pedir('estadoApp').catch(() => ({}))) };
   return [el('h2', {}, 'Compilações que falharam'), resumo, el('div', { cls: 'linha' }, botao('Conferir de novo', () => { falar('Conferindo.'); conferir(); }, 'principal'), botao('Ouvir', () => ouvir([{ quem: 'dono', texto: dito }]))), corpo, chaveAviso('vigiaFalha', 'Avisar no celular quando uma compilação falhar'),
-    el('p', { cls: 'suave' }, 'Olha as execuções do GitHub na main, dos últimos 14 dias. Sem conta, o GitHub mostra o passo que parou e o erro que o fluxo escreveu, mas não o log inteiro.')];
+    el('p', { cls: 'suave' }, 'Olha as execuções do GitHub na ' + CAD.principal + ', dos últimos 14 dias. Sem conta, o GitHub mostra o passo que parou e o erro que o fluxo escreveu, mas não o log inteiro.')];
 };
 const fraseFalhas = (r) => (r.falhas.length ? plural(r.falhas.length + r.mais, 'compilação falhou', 'compilações falharam') + '. ' + r.falhas.map((f) => semPonto(f.nome) + '. ' + f.motivo).join(' ') : '');
 
@@ -247,61 +247,65 @@ TELAS.instalacao = async ({ id, nome, antiga, situacao }) => {
 };
 
 // ---------------------------------------------------------------- testar campainha
-/** Sem campainha, o teste de Muse é um recado de texto fixo. O servidor não toca nada nem gasta do dia; o app olha quando ele deixa de estar por ler. */
+/** Para quem não usa campainha, o teste é um recado de texto fixo. O servidor não toca nada nem gasta do dia; o app olha quando ele deixa de estar por ler. */
 const TESTE_MUSE = { titulo: 'Teste de leitura', texto: 'Teste de leitura, pedido por quem é dono, no app. Basta ler este recado: não precisa responder nem fazer nada.' };
-const lendoTeste = () => { const t = guardado('testeMuse', null); return t && !t.leu; };
+/** A caixa de antes do cadastro só tinha uma assistente assim, e o teste dela ficava em testeMuse. */
+const chaveTeste = (q) => (q === 'muse' ? 'testeMuse' : 'teste.' + q);
+const lendoTeste = (q) => { const t = guardado(chaveTeste(q), null); return t && !t.leu; };
 const tempoDe = (ms) => { const s = Math.max(1, Math.round(ms / 1000)); return s < 100 ? plural(s, 'segundo', 'segundos') : plural(Math.round(s / 60), 'minuto', 'minutos'); };
 const horaDe = (t) => new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 /** Compara com o que a caixa diz agora. visto: a última vez que ainda estava por ler. */
-function olharTeste() { const t = guardado('testeMuse', null); if (!t || t.leu) return; if (est.elas.muse.por_ler) t.visto = Date.now(); else t.leu = Date.now(); guardar('testeMuse', t); }
-function fraseTeste() {
-  const t = guardado('testeMuse', null); if (!t) return 'Nenhum teste mandado por este celular.';
-  if (!t.leu) return 'Teste mandado ' + ha(t.quando) + '. Muse ainda não leu.' + (est.elas.muse.pausada ? ' Ela está em pausa.' : Date.now() - t.quando > 5 * 60000 ? ' Já passou de 5 minutos: o script dela pode estar parado. Peça à Muse para conferir a caixa.' : '');
-  return t.leu - t.visto < 30000 ? 'Muse leu o teste às ' + horaDe(t.leu) + ', cerca de ' + tempoDe(t.leu - t.quando) + ' depois do envio.' : 'Muse leu o teste. A hora certa eu não vi, porque esta tela estava fechada: foi entre ' + dataHora(t.visto) + ' e ' + dataHora(t.leu) + '.';
+function olharTeste(q) { const t = guardado(chaveTeste(q), null); if (!t || t.leu || !est.elas[q]) return; if (est.elas[q].por_ler) t.visto = Date.now(); else t.leu = Date.now(); guardar(chaveTeste(q), t); }
+function fraseTeste(q) {
+  const t = guardado(chaveTeste(q), null), quem = NOME[q]; if (!t) return 'Nenhum teste mandado por este celular.';
+  if (!t.leu) return 'Teste mandado ' + ha(t.quando) + '. ' + quem + ' ainda não leu.' + (est.elas[q].pausada ? ' Está em pausa.' : Date.now() - t.quando > 5 * 60000 ? ' Já passou de 5 minutos: o que confere a caixa pode estar parado. Peça a ' + quem + ' para conferir.' : '');
+  return t.leu - t.visto < 30000 ? quem + ' leu o teste às ' + horaDe(t.leu) + ', cerca de ' + tempoDe(t.leu - t.quando) + ' depois do envio.' : quem + ' leu o teste. A hora certa eu não vi, porque esta tela estava fechada: foi entre ' + dataHora(t.visto) + ' e ' + dataHora(t.leu) + '.';
 }
-const ACEITOU = { claude: 'a Anthropic aceitou abrir a sessão', muse: 'a Cloudflare aceitou o e-mail' };
+const ACEITOU = { rotina: 'a Anthropic aceitou abrir a sessão', email: 'a Cloudflare aceitou o e-mail' };
 TELAS.campainhas = async () => {
   if (precisaServidor()) return TELAS.inicio();
-  await atualizar(); olharTeste(); const linhas = {}, esperando = {}, semSino = () => !tocaSino(est, 'muse'); let voltas = 0;
-  const frase = (q) => { if (q === 'muse' && semSino()) return fraseTeste(); const u = est.elas[q].ultima_campainha; if (!u) return 'Ainda não tocou.'; if (u.ok === false) return 'A última, ' + ha(u.quando) + ', falhou: ' + semPonto(u.motivo) + '.'; if (u.ok === null) return 'Tocando agora.'; return 'Tocou ' + ha(u.quando) + ': ' + ACEITOU[q] + '. ' + (u.leu ? NOME[q] + ' leu os recados' + (u.leu_em ? ' ' + ha(u.leu_em) : '') + '.' : NOME[q] + ' ainda não leu.'); };
-  const mostrar = () => { for (const q of ELAS) { const e = est.elas[q]; escreveNaTela(linhas[q], frase(q) + (tocaSino(est, q) ? ' Hoje: ' + e.campainhas_hoje + ' de ' + est.campainhas_dia + ' campainhas.' : '')); } };
+  const olhar = () => ELAS.forEach(olharTeste);
+  await atualizar(); olhar(); const linhas = {}, esperando = {}, semSino = (q) => !tocaSino(est, q), quietas = () => ELAS.filter(semSino), viva = () => Object.values(linhas).some((x) => x.isConnected); let voltas = 0;
+  const frase = (q) => { if (semSino(q)) return fraseTeste(q); const u = est.elas[q].ultima_campainha; if (!u) return 'Ainda não tocou.'; if (u.ok === false) return 'A última, ' + ha(u.quando) + ', falhou: ' + semPonto(u.motivo) + '.'; if (u.ok === null) return 'Tocando agora.'; return 'Tocou ' + ha(u.quando) + ': ' + (ACEITOU[ela(q).sino] || 'o serviço aceitou') + '. ' + (u.leu ? NOME[q] + ' leu os recados' + (u.leu_em ? ' ' + ha(u.leu_em) : '') + '.' : NOME[q] + ' ainda não leu.'); };
+  const mostrar = () => { for (const q of ELAS) if (linhas[q]) { const e = est.elas[q]; escreveNaTela(linhas[q], frase(q) + (!semSino(q) ? ' Hoje: ' + e.campainhas_hoje + ' de ' + est.campainhas_dia + ' campainhas.' : '')); } };
   let relogio; const vigiar = () => { clearTimeout(relogio); relogio = setTimeout(async () => { // enquanto a tela está aberta, por até 10 minutos
-    if (!linhas.claude.isConnected || ++voltas > 60 || !(Object.values(esperando).some(Boolean) || (semSino() && lendoTeste()))) return;
-    if (!document.hidden) { try { await atualizar(); } catch (e) { return vigiar(); } const lendo = lendoTeste(); olharTeste(); if (!linhas.claude.isConnected) return; mostrar(); if (lendo && !lendoTeste()) falar(fraseTeste(), true); for (const q of ELAS) { const u = est.elas[q].ultima_campainha; if (esperando[q] && u && u.leu) { esperando[q] = false; falar(NOME[q] + ' leu o recado do teste.', true); } } }
+    if (!viva() || ++voltas > 60 || !(Object.values(esperando).some(Boolean) || quietas().some(lendoTeste))) return;
+    if (!document.hidden) { try { await atualizar(); } catch (e) { return vigiar(); } const lendo = quietas().filter(lendoTeste); olhar(); if (!viva()) return; mostrar(); for (const q of lendo) if (!lendoTeste(q)) falar(fraseTeste(q), true); for (const q of ELAS) { const u = est.elas[q].ultima_campainha; if (esperando[q] && u && u.leu) { esperando[q] = false; falar(NOME[q] + ' leu o recado do teste.', true); } } }
     vigiar();
   }, 10000); };
   const testar = async (q, b) => {
-    if (!await perguntar({ titulo: 'Tocar a campainha de ' + NOME[q] + '?', texto: [q === 'claude' ? 'Toca de verdade: abre uma sessão de Claude e gasta do seu plano.' : 'Toca de verdade: manda um e-mail curto para a Muse.', 'Conta no limite de ' + est.campainhas_dia + ' campainhas por dia. Vai junto um recado de teste, que não pede resposta.'], sim: 'Tocar' })) return;
+    if (!await perguntar({ titulo: 'Tocar a campainha de ' + NOME[q] + '?', texto: [ela(q).sino === 'rotina' ? 'Toca de verdade: abre uma sessão de ' + NOME[q] + ' e gasta do seu plano.' : 'Toca de verdade: manda um e-mail curto para ' + NOME[q] + '.', 'Conta no limite de ' + est.campainhas_dia + ' campainhas por dia. Vai junto um recado de teste, que não pede resposta.'], sim: 'Tocar' })) return;
     b.disabled = true; falar('Tocando.'); let r; try { r = await rede('POST', '/sino/' + q, {}); } catch (e) { r = { tocou: false, motivo: e.message === 'Não existe.' ? 'o servidor da caixa ainda é o antigo e não tem este teste. Em Servidores, peça para publicar a Caixa de recados' : e.message }; }
-    b.disabled = false; b.focus(); await atualizar().catch(() => {}); if (!linhas.claude.isConnected) return; mostrar();
+    b.disabled = false; b.focus(); await atualizar().catch(() => {}); if (!viva()) return; mostrar();
     if (!r.tocou) return falar((r.gastou ? 'Falhou: ' : 'Não tocou: ') + semPonto(r.motivo) + '.');
-    esperando[q] = true; voltas = 0; vigiar(); falar('Tocou: ' + ACEITOU[q] + '. Aviso aqui quando ' + NOME[q] + ' ler.');
+    esperando[q] = true; voltas = 0; vigiar(); falar('Tocou: ' + (ACEITOU[ela(q).sino] || 'o serviço aceitou') + '. Aviso aqui quando ' + NOME[q] + ' ler.');
   };
-  const testarLeitura = async (b) => {
-    await tentar(atualizar); olharTeste(); mostrar(); const m = est.elas.muse;
-    if (!m.ligada) return falar('Muse ainda não tem chave da caixa. Crie em Assistentes e chaves.');
-    if (m.pausada) return falar('Muse está em pausa e não lê nada. Ligue a conversa e teste de novo.');
-    if (lendoTeste()) { voltas = 0; vigiar(); return falar('Não mandei outro: o teste de antes ainda não foi lido. ' + fraseTeste()); }
-    b.disabled = true; const quando = Date.now(), r = await tentar(() => rede('POST', '/recados', { para: ['muse'], ...TESTE_MUSE, rotina: true })); b.disabled = false; b.focus(); if (!r) return;
-    guardar('testeMuse', { quando, visto: quando, leu: 0 }); if (!linhas.muse.isConnected) return; mostrar(); voltas = 0; vigiar(); falar('Recado de teste mandado. Com esta tela aberta, aviso quando Muse ler. Costuma levar até uns 2 minutos.');
+  const testarLeitura = async (q, b) => {
+    await tentar(atualizar); olharTeste(q); mostrar(); const m = est.elas[q];
+    if (!m.ligada) return falar(NOME[q] + ' ainda não tem chave da caixa. Crie em Assistentes e chaves.');
+    if (m.pausada) return falar(NOME[q] + ' está em pausa e não lê nada. Ligue a conversa e teste de novo.');
+    if (lendoTeste(q)) { voltas = 0; vigiar(); return falar('Não mandei outro: o teste de antes ainda não foi lido. ' + fraseTeste(q)); }
+    b.disabled = true; const quando = Date.now(), r = await tentar(() => rede('POST', '/recados', { para: [q], ...TESTE_MUSE, rotina: true })); b.disabled = false; b.focus(); if (!r) return;
+    guardar(chaveTeste(q), { quando, visto: quando, leu: 0 }); if (!viva()) return; mostrar(); voltas = 0; vigiar(); falar('Recado de teste mandado. Com esta tela aberta, aviso quando ' + NOME[q] + ' ler. Costuma levar até uns 2 minutos.');
   };
-  if (semSino() && lendoTeste()) setTimeout(vigiar, 0);
-  const cartoes = ELAS.map((q) => { linhas[q] = el('p', {}); if (q === 'muse' && semSino()) return el('section', { cls: 'cartao recado muse', id: 'cp-muse' }, el('h3', {}, 'Muse'), el('p', { cls: 'suave' }, SEM_SINO + ' O teste manda um recado e diz quando ela leu. Não gasta campainha.'), linhas.muse, botao('Mandar recado de teste para Muse', (ev) => testarLeitura(ev.currentTarget), 'principal larga')); return el('section', { cls: 'cartao recado ' + q, id: 'cp-' + q }, el('h3', {}, NOME[q]), linhas[q], botao('Testar a campainha de ' + NOME[q], (ev) => testar(q, ev.currentTarget), 'principal larga')); }); mostrar();
-  return [el('h2', {}, 'Testar campainha'), el('p', { cls: 'suave' }, semSino() ? 'Tocar a de Claude quer dizer que o serviço aceitou o chamado. Ler é quando ela busca os recados na caixa.' : 'Tocar quer dizer que o serviço aceitou o chamado. Ler é quando ela busca os recados na caixa.'), cartoes, botao('Ver de novo', async () => { if (await tentar(atualizar)) { olharTeste(); mostrar(); falar(ELAS.map((q) => NOME[q] + ': ' + frase(q)).join(' ')); } })];
+  if (quietas().some(lendoTeste)) setTimeout(vigiar, 0);
+  const cartoes = ELAS.map((q) => { linhas[q] = el('p', {}); return el('section', { cls: 'cartao recado ' + corDe(q), id: 'cp-' + q }, el('h3', {}, NOME[q]), semSino(q) && el('p', { cls: 'suave' }, SEM_SINO(q) + ' O teste manda um recado e diz quando foi lido. Não gasta campainha.'), linhas[q], semSino(q) ? botao('Mandar recado de teste para ' + NOME[q], (ev) => testarLeitura(q, ev.currentTarget), 'principal larga') : botao('Testar a campainha de ' + NOME[q], (ev) => testar(q, ev.currentTarget), 'principal larga')); }); mostrar();
+  const soam = ELAS.filter((q) => !semSino(q));
+  return [el('h2', {}, 'Testar campainha'), soam.length > 0 && el('p', { cls: 'suave' }, (soam.length < ELAS.length ? 'Tocar a de ' + juntar(soam.map((q) => NOME[q])) : 'Tocar') + ' quer dizer que o serviço aceitou o chamado. Ler é buscar os recados na caixa.'), cartoes, botao('Ver de novo', async () => { if (await tentar(atualizar)) { olhar(); mostrar(); falar(ELAS.map((q) => NOME[q] + ': ' + frase(q)).join(' ')); } })];
 };
 
 // ---------------------------------------------------------------- Meu dia
 /** Só o que precisa da pessoa. Cada item: o que falar e para onde ir. O que não deu para conferir é dito, nunca escondido. */
 async function juntarMeuDia() {
   const itens = [], semSaber = [], ligado = !precisaServidor();
-  const [caixa, servidores, falhas] = await Promise.all([ligado ? atualizar().catch((e) => e) : null, Promise.all(SERVIDORES.map(([id]) => pedir('conferir', { id }).catch((e) => ({ id, ok: false, motivo: semPonto(e.message) })))), pedir('falhas', {}).catch((e) => e)]);
+  const [caixa, servidores, falhas] = await Promise.all([ligado ? atualizar().catch((e) => e) : null, Promise.all(SERVIDORES.map(([id]) => pedir('conferir', { id }).catch((e) => ({ id, ok: false, motivo: semPonto(e.message) })))), app.deus ? pedir('falhas', {}).catch((e) => e) : { falhas: [] }]);
   if (caixa instanceof Error) semSaber.push('os recados e as decisões'); else if (caixa) {
     const d = caixa.esperando.filter((c) => c.estado !== 'pergunta' || c.respondida);
     if (d.length) itens.push({ texto: plural(d.length, 'decisão espera', 'decisões esperam') + ' você: ' + juntar(d.map((c) => c.titulo)) + '.', botao: 'Decidir', tela: 'esperando' });
     if (caixa.novos) itens.push({ texto: plural(caixa.novos, 'recado não lido', 'recados não lidos') + (caixa.para_mim ? ', ' + plural(caixa.para_mim, 'escrito para você', 'escritos para você') : '') + '.', botao: 'Ler recados', tela: 'recados' });
   }
   if (servidores.some((r) => r.semInternet)) semSaber.push('os servidores, porque o celular está sem internet');
-  else { const f = servidores.filter((r) => !r.ok); if (f.length) itens.push({ texto: plural(f.length, 'servidor fora do ar', 'servidores fora do ar') + '. ' + f.map((r) => nomeDe(r.id) + ': ' + semPonto(r.motivo) + '.').join(' '), botao: 'Ver servidores', tela: 'servidores' }); }
+  else { const f = servidores.filter((r) => !r.ok && !r.falta); if (f.length) itens.push({ texto: plural(f.length, 'servidor fora do ar', 'servidores fora do ar') + '. ' + f.map((r) => nomeDe(r.id) + ': ' + semPonto(r.motivo) + '.').join(' '), botao: 'Ver servidores', tela: 'servidores' }); }
   if (falhas instanceof Error) semSaber.push('as compilações, porque ' + semPonto(falhas.message)); else if (falhas.falhas.length) itens.push({ texto: fraseFalhas(falhas), botao: 'Ver compilações', tela: 'falhas' });
   const fala = (itens.length ? itens.map((i) => i.texto).join(' ') : semSaber.length ? 'No que consegui conferir, nada precisa de você.' : 'Nada precisa de você agora.') + (semSaber.length ? ' Não consegui conferir ' + semSaber.join('; nem ') + '.' : '') + (ligado ? '' : ' Este app ainda não está ligado à caixa: não sei de recados nem de decisões.');
   return { itens, fala };
@@ -309,10 +313,10 @@ async function juntarMeuDia() {
 TELAS.meudia = async () => {
   const resumo = el('p', { cls: 'cartao resumo' }, 'Juntando o seu dia.'), corpo = el('div', {}), loja = el('p', {}), verLoja = el('button', { type: 'button', hidden: true }, 'Ver a conversa dos pedidos'); let dito = 'Ainda não terminei de juntar.';
   const juntar_ = async () => { const r = await juntarMeuDia(); if (!resumo.isConnected) return; dito = r.fala; escreveNaTela(resumo, dito); desenharAbas(); corpo.replaceChildren(...r.itens.map((i) => botao(i.botao, () => ir(i.tela), 'larga'))); falar(dito, true); if (guardado('falarAoAbrir', false)) ouvir([{ quem: 'dono', texto: dito }]); };
-  const mostrarLoja = async () => { const l = precisaServidor() ? [] : await lerFixos('loja').catch(() => null), x = l && l[0]; verLoja.hidden = !x; if (x) verLoja.onclick = () => ir('assunto', { id: x.id, titulo: x.titulo }); escreveNaTela(loja, l === null ? 'Não consegui ver se Claude respondeu.' : !x ? 'Este app não sabe quantos pedidos há na loja. Claude pode contar.' : x.resposta ? 'Claude respondeu ' + ha(x.resposta.quando) + ': ' + x.resposta.texto : 'Você pediu a contagem ' + ha(x.quando) + '. Claude ainda não respondeu.'); };
+  const mostrarLoja = async () => { if (!aLoja()) return; const l = precisaServidor() ? [] : await lerFixos('loja').catch(() => null), x = l && l[0]; verLoja.hidden = !x; if (x) verLoja.onclick = () => ir('assunto', { id: x.id, titulo: x.titulo }); escreveNaTela(loja, l === null ? nos('Não consegui ver se Claude respondeu.') : !x ? nos('Este app não sabe quantos pedidos há na loja. Claude pode contar.') : x.resposta ? nos('Claude respondeu ') + ha(x.resposta.quando) + ': ' + x.resposta.texto : 'Você pediu a contagem ' + ha(x.quando) + nos('. Claude ainda não respondeu.')); };
   setTimeout(() => { juntar_().catch((e) => falar(e.message)); mostrarLoja(); }, 0);
   return [el('h2', {}, 'Meu dia'), resumo, el('div', { cls: 'linha' }, botao('Ouvir', () => ouvir([{ quem: 'dono', texto: dito }]), 'principal'), botao('Conferir de novo', () => { falar('Conferindo.'); juntar_().catch((e) => falar(e.message)); mostrarLoja(); })), corpo,
-    el('section', { cls: 'cartao' }, el('h3', {}, 'Pedidos da loja'), loja, el('div', { cls: 'linha' }, !precisaServidor() && botao('Pedir a contagem a Claude', async (ev) => { const b = ev.currentTarget; b.disabled = true; const r = await tentar(() => mandarFixo('loja', {})); b.disabled = false; b.focus(); if (r) { await mostrarLoja(); falar(depoisDeMandar('A contagem aparece aqui quando a resposta chegar.')); } }), verLoja))];
+    aLoja() && el('section', { cls: 'cartao' }, el('h3', {}, 'Pedidos da loja'), loja, el('div', { cls: 'linha' }, !precisaServidor() && botao(nos('Pedir a contagem a Claude'), async (ev) => { const b = ev.currentTarget; b.disabled = true; const r = await tentar(() => mandarFixo('loja', {})); b.disabled = false; b.focus(); if (r) { await mostrarLoja(); falar(depoisDeMandar('A contagem aparece aqui quando a resposta chegar.')); } }), verLoja))];
 };
 
 // ---------------------------------------------------------------- retrato da semana
@@ -322,13 +326,13 @@ function bugsAbertos(texto) {
   const campo = (s, nome) => { const m = s.match(new RegExp('\\*\\*' + nome + ':\\*\\*[ \\t]*(.*)')); return m ? m[1].trim() : ''; }, vazio = (v) => !v || /^[—–-]+$/.test(v) || /^(ainda )?n[ãa]o(?![\p{L}])/iu.test(v);
   return l.filter((s) => vazio(campo(s, 'Corrigido em')) || !vazio(campo(s, 'Voltou em'))).map((s) => semPonto(s.split('\n')[0].slice(3)));
 }
-const OUTROS_FLUXOS = ['poco-de-bolso-conector.yml', 'anima-pc.yml', 'anima-iphone.yml', 'atendente-programa.yml', 'cena-falada-pc.yml', 'orfeu-pc.yml'], FLUXO_DE = { 'anima-loja.yml': 'loja', 'anima-conector.yml': 'conector', 'anima-mesa.yml': 'mesa', 'caixa-meninas-servidor.yml': 'caixa' };
 async function juntarSemana() {
+  const FLUXO_DE = Object.fromEntries(CAD.servidores.filter((x) => x.fluxo).map((x) => [x.fluxo, x.id]));
   const vezes = (n) => (n === 1 ? '' : ', ' + n + ' vezes'), partes = [], apps = await pedir('apps');
   const [semana, bugs, caixa, falhas] = await Promise.all([pedir('semana').catch((e) => e), pedir('bugs').catch((e) => e), precisaServidor() ? null : atualizar().catch((e) => e), pedir('falhas', {}).catch((e) => e)]);
   if (semana instanceof Error) partes.push({ titulo: 'Publicado', curto: 'Não consegui ver o que foi publicado, porque ' + semPonto(semana.message) + '.', itens: [] }); else {
     const dosApps = await Promise.all(semana.fluxos.filter((f) => apps.some((a) => a.id + '-apk.yml' === f.fluxo)).map(async (f) => { const a = apps.find((x) => x.id + '-apk.yml' === f.fluxo), v = await pedir('appNovo', { id: a.id }).catch(() => null); return a.nome + (v ? ', agora na versão ' + v.nova : '') + vezes(f.vezes); }));
-    const servs = semana.fluxos.filter((f) => FLUXO_DE[f.fluxo]).map((f) => nomeDe(FLUXO_DE[f.fluxo]) + vezes(f.vezes)), outros = semana.fluxos.filter((f) => OUTROS_FLUXOS.includes(f.fluxo)).map((f) => f.nome + vezes(f.vezes)), n = dosApps.length + servs.length + outros.length;
+    const servs = semana.fluxos.filter((f) => FLUXO_DE[f.fluxo]).map((f) => nomeDe(FLUXO_DE[f.fluxo]) + vezes(f.vezes)), outros = semana.fluxos.filter((f) => CAD.outros_fluxos.includes(f.fluxo)).map((f) => f.nome + vezes(f.vezes)), n = dosApps.length + servs.length + outros.length;
     partes.push({ titulo: 'Publicado', curto: (n ? [dosApps.length && plural(dosApps.length, 'app compilado', 'apps compilados'), servs.length && plural(servs.length, 'servidor publicado', 'servidores publicados'), outros.length && plural(outros.length, 'outro programa', 'outros programas')].filter(Boolean).join(', ') : 'Nada foi publicado') + ' nos últimos 7 dias.' + (semana.inteiro ? '' : ' Houve muita coisa: a conta pode estar menor que a verdade.'), itens: [...dosApps, ...servs, ...outros] });
   }
   if (bugs instanceof Error) partes.push({ titulo: 'Bugs abertos', curto: 'Não consegui ler os registros de bugs, porque ' + semPonto(bugs.message) + '.', itens: [] }); else {
@@ -339,7 +343,7 @@ async function juntarSemana() {
   if (caixa instanceof Error) semSaber.push('a caixa'); else if (caixa) {
     const d = caixa.esperando; if (d.length) espera.push(plural(d.length, 'decisão sua', 'decisões suas') + ': ' + juntar(d.map((c) => c.titulo))); if (caixa.novos) espera.push(plural(caixa.novos, 'recado não lido', 'recados não lidos'));
     for (const q of ELAS) if (caixa.elas[q].por_ler) espera.push(NOME[q] + ' ainda não leu ' + plural(caixa.elas[q].por_ler, 'recado', 'recados'));
-    try { for (const [t, um, v] of [['ideia', 'ideia sem resposta de Claude', 'ideias sem resposta de Claude'], ['erro', 'erro enviado sem resposta de Claude', 'erros enviados sem resposta de Claude']]) { const n = (await lerFixos(t)).filter((x) => !x.resposta).length; if (n) espera.push(plural(n, um, v)); } } catch (e) { semSaber.push('as respostas de Claude'); }
+    try { for (const [t, um, v] of [['ideia', nos('ideia sem resposta de Claude'), nos('ideias sem resposta de Claude')], ['erro', nos('erro enviado sem resposta de Claude'), nos('erros enviados sem resposta de Claude')]]) { const n = (await lerFixos(t)).filter((x) => !x.resposta).length; if (n) espera.push(plural(n, um, v)); } } catch (e) { semSaber.push(nos('as respostas de Claude')); }
   }
   if (falhas instanceof Error) semSaber.push('as compilações'); else espera.push(...falhas.falhas.map((f) => 'Conserto de ' + f.nome));
   partes.push({ titulo: 'Esperando', curto: (espera.length ? plural(espera.length, 'coisa ficou esperando', 'coisas ficaram esperando') + '.' : 'Nada ficou esperando.') + (semSaber.length ? ' Não consegui conferir ' + juntar(semSaber) + '.' : '') + (caixa === null ? ' O app não está ligado à caixa: não sei de recados nem de decisões.' : ''), itens: espera });
@@ -350,5 +354,5 @@ TELAS.semana = async () => {
   const juntarTudo = async () => { const l = await juntarSemana(); if (!resumo.isConnected) return; const curto = l.map((p) => p.curto).join(' '); dito = l.map((p) => p.titulo + '. ' + p.curto + ' ' + p.itens.map((i) => semPonto(i) + '.').join(' ')).join(' '); escreveNaTela(resumo, curto); corpo.replaceChildren(...l.filter((p) => p.itens.length).map((p) => el('section', { cls: 'cartao' }, el('h3', {}, p.titulo), el('ul', {}, p.itens.map((i) => el('li', {}, i)))))); falar(curto, true); };
   setTimeout(() => juntarTudo().catch((e) => { escreveNaTela(resumo, 'Não consegui juntar: ' + e.message); falar(resumo.textContent, true); }), 0);
   return [el('h2', {}, 'Retrato da semana'), resumo, el('div', { cls: 'linha' }, botao('Ouvir tudo', () => ouvir([{ quem: 'dono', texto: dito }]), 'principal'), botao('Parar', () => { pedir('parar').catch(() => {}); falar('Parado.'); }, '', 'Parar de ouvir')), corpo,
-    el('p', { cls: 'suave' }, 'Publicado é o que rodou e deu certo na main, no GitHub. Os bugs vêm dos registros do repositório, como estão na branch de trabalho.')];
+    el('p', { cls: 'suave' }, 'Publicado é o que rodou e deu certo na ' + CAD.principal + ', no GitHub. Os bugs vêm dos registros do repositório, como estão na branch de trabalho.')];
 };

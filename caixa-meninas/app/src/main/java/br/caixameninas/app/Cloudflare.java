@@ -17,7 +17,7 @@ import java.util.TimeZone;
 /**
  * O que o celular sabe fazer na Cloudflare: só as operações da lista Op, com método e caminho fixos. Sem Android, para testar com a API simulada.
  * Endereços, corpos e permissões conferidos em 31/12/2026 na especificação oficial: https://github.com/cloudflare/api-schemas (openapi.json).
- * Nada aqui apaga domínio, Worker ou dado. Registro de DNS só sai pelo plano do e-mail (Plano), e só MX nulo e SPF que recusa tudo.
+ * Publicar a caixa é em CaixaNova.java. Nada aqui apaga domínio, Worker ou dado. Registro de DNS só sai pelo plano do e-mail (Plano), e só MX nulo e SPF que recusa tudo.
  */
 final class Cloudflare {
     /** Quem leva o pedido: caminho sempre dentro de https://api.cloudflare.com/client/v4. Devolve o código e o texto. */
@@ -38,6 +38,13 @@ final class Cloudflare {
         VERSOES("GET", "/accounts/{}/workers/scripts/{}/versions?per_page=100", TRABALHO),
         PUBLICACOES("GET", "/accounts/{}/workers/scripts/{}/deployments?per_page=50", TRABALHO),
         VOLTAR("POST", "/accounts/{}/workers/scripts/{}/deployments", TRABALHO_MUDA),
+        CONTAS("GET", "/accounts?per_page=50", "Conta, Workers Scripts, Edit"),
+        CASA_LER("GET", "/accounts/{}/workers/subdomain", TRABALHO),
+        CASA_CRIAR("PUT", "/accounts/{}/workers/subdomain", TRABALHO_MUDA),
+        CAIXA_AJUSTES("GET", "/accounts/{}/workers/scripts/caixa-meninas/settings", TRABALHO),
+        CAIXA_PUBLICAR("PUT", "/accounts/{}/workers/scripts/caixa-meninas", TRABALHO_MUDA),
+        CAIXA_ENDERECO("POST", "/accounts/{}/workers/scripts/caixa-meninas/subdomain", TRABALHO_MUDA),
+        CAIXA_SEGREDO("PUT", "/accounts/{}/workers/scripts/caixa-meninas/secrets", TRABALHO_MUDA),
         NUMEROS("POST", "/graphql", "Conta, Account Analytics, Read");
         final String metodo, caminho, permissao;
         Op(String m, String c, String p) { metodo = m; caminho = c; permissao = p; }
@@ -49,20 +56,22 @@ final class Cloudflare {
     Cloudflare(Fio fio, String chave) { this.fio = fio; this.chave = chave; }
 
     // ---------------------------------------------------------------- pedir
-    private JSONObject pedir(Op op, JSONObject corpo, String... partes) throws Exception {
+    JSONObject pedir(Op op, JSONObject corpo, String... partes) throws Exception { return enviar(op, corpo == null ? null : corpo.toString(), partes); }
+    JSONObject enviar(Op op, String corpo, String... partes) throws Exception {
         String c = op.caminho;
         for (String p : partes) {
             if (!p.matches("[A-Za-z0-9_-]{1,64}")) throw new Exception("Pedido desconhecido.");
             c = c.replaceFirst("\\{\\}", p);
         }
         if (c.contains("{}")) throw new Exception("Pedido incompleto.");
-        Object[] r = fio.mandar(op.metodo, c, corpo == null ? null : corpo.toString(), chave);
+        Object[] r = fio.mandar(op.metodo, c, corpo, chave);
         int codigo = (Integer) r[0];
         JSONObject j;
         try { j = new JSONObject((String) r[1]); } catch (Exception e) { throw new Exception("A Cloudflare respondeu " + codigo + ", sem explicar. Tente daqui a pouco."); }
         boolean certo = op == Op.NUMEROS ? j.optJSONArray("errors") == null || j.optJSONArray("errors").length() == 0 : j.optBoolean("success");
         if (codigo < 300 && certo) return j;
-        throw new Exception(motivo(op, codigo, j));
+        JSONArray er = j.optJSONArray("errors");
+        throw new CaixaNova.Falha(motivo(op, codigo, j), codigo, er == null || er.optJSONObject(0) == null ? 0 : er.optJSONObject(0).optInt("code"));
     }
     private String motivo(Op op, int codigo, JSONObject j) {
         JSONArray l = j.optJSONArray("errors");
@@ -99,6 +108,13 @@ final class Cloudflare {
     JSONArray dominios() throws Exception {
         JSONArray l = zonas(), s = new JSONArray();
         for (int i = 0; i < l.length(); i++) s.put(new JSONObject().put("id", l.getJSONObject(i).optString("id")).put("nome", l.getJSONObject(i).optString("name")));
+        return s;
+    }
+    /** Para publicar a caixa: a conta não precisa ter domínio. Se a lista vier vazia, vale a dos domínios. */
+    JSONArray minhasContas() throws Exception {
+        JSONArray l = pedir(Op.CONTAS, null).optJSONArray("result"), s = new JSONArray();
+        for (int i = 0; l != null && i < l.length(); i++) if (l.getJSONObject(i).optString("id").matches("[a-f0-9]{32}")) s.put(new JSONObject().put("id", l.getJSONObject(i).optString("id")).put("nome", limpo(l.getJSONObject(i).optString("name", "sem nome"))));
+        if (s.length() == 0) for (String id : contas()) s.put(new JSONObject().put("id", id).put("nome", "conta do domínio"));
         return s;
     }
     /** As contas vêm dos domínios: assim a chave não precisa de permissão para ler a conta. */

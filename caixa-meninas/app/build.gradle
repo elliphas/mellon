@@ -13,15 +13,15 @@ android {
         applicationId 'br.caixameninas.app'
         minSdk 26
         targetSdk 35
-        versionCode 8
-        versionName '0.8'
+        versionCode 9
+        versionName '0.9'
         resValue 'string', 'app_name', nomeDoApp
     }
 
-    // a página vem direto de web/
+    // a página vem direto de web/; modelo/servidor é a caixa que o app publica sem o GitHub (ferramentas/gerar-modelo.mjs)
     sourceSets {
         main {
-            assets.srcDirs = ['../web']
+            assets.srcDirs = ['../web', '../modelo']
         }
     }
 

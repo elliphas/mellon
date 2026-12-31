@@ -55,7 +55,7 @@ import rikka.shizuku.Shizuku;
  */
 public class MainActivity extends Activity {
     private static final int DITAR = 21, SENHA = 22, AVISOS = 23;
-    private static final String REPO = "https://github.com/elliphas/mellon/";
+    private static final String GITHUB = "https://github.com/";
     private final Handler h = new Handler(Looper.getMainLooper());
     private final ExecutorService fila = Executors.newFixedThreadPool(6);
     private FrameLayout moldura;
@@ -207,7 +207,7 @@ public class MainActivity extends Activity {
 
     private void instalacao(String id, boolean antiga, Object... mais) {
         try {
-            String[] app = Apps.achar(id);
+            String[] app = Apps.achar(this, id);
             evento("instalacao", obj(mais).put("id", id).put("nome", Apps.nome(this, app)).put("meu", id.equals(Apps.MEU)).put("antiga", antiga).put("versao", Apps.local(this, app).optString("instalada")));
         } catch (Exception e) { evento("atualizacao", obj("erro", "não consegui contar o resultado. Confira a versão em Central dos apps.")); }
     }
@@ -233,7 +233,8 @@ public class MainActivity extends Activity {
 
     private void fazer(String id, String acao, JSONObject a) throws Exception {
         SharedPreferences p = Rede.pref(this);
-        if (acao.startsWith("cofre") || acao.startsWith("nuvem") || acao.equals("travaLigar") || acao.startsWith("mestra")) {
+        if (ModoDeus.precisa(acao, a.optString("id"), a.optString("alcance")) && !Nuvem.deus(this)) throw new Exception(ModoDeus.FECHADO);
+        if (acao.startsWith("cofre") || acao.startsWith("nuvem") || acao.equals("travaLigar") || acao.startsWith("mestra") || acao.startsWith("deus")) {
             nuvem.fazer(acao, a, new Nuvem.Volta() { @Override public void ok(Object d) { MainActivity.this.ok(id, d); } @Override public void erro(String m) { falhou(id, m); } });
             return;
         }
@@ -244,13 +245,13 @@ public class MainActivity extends Activity {
                 String resumo;
                 try { resumo = Cofre.resumo(Cofre.dono(this)); } catch (Exception e) { resumo = ""; }
                 ok(id, obj("servidor", Rede.servidor(this), "resumoDono", resumo, "versao", getPackageManager().getPackageInfo(getPackageName(), 0).versionName,
-                        "vigia", p.getBoolean("vigia", false), "vigiaRecado", p.getBoolean("vigiaRecado", false), "vigiaServidor", p.getBoolean("vigiaServidor", false), "vigiaFalha", p.getBoolean("vigiaFalha", false), "enderecos", Servidores.enderecos(this), "abrir", tela, "atualizou", atualizador.aoAbrir()));
+                        "vigia", p.getBoolean("vigia", false), "vigiaRecado", p.getBoolean("vigiaRecado", false), "vigiaServidor", p.getBoolean("vigiaServidor", false), "vigiaFalha", p.getBoolean("vigiaFalha", false), "enderecos", Servidores.enderecos(this), "deus", Nuvem.deus(this), "cadastro", Cadastro.ler(this), "abrir", tela, "atualizou", atualizador.aoAbrir()));
                 return;
             }
             case "rede": {
                 String metodo = a.getString("metodo"), caminho = a.getString("caminho");
                 if (!metodo.matches("GET|POST|PUT|DELETE") || !caminho.startsWith("/") || caminho.contains("..")) throw new Exception("Pedido desconhecido.");
-                if (!metodo.equals("GET") && (caminho.contains("consenso") || caminho.contains("mestra") || caminho.contains("publicar") || caminho.contains("%") || ((caminho.contains("chave") || caminho.contains("trava")) && !metodo.equals("DELETE")))) throw new Exception("Isto só sai com a sua confirmação.");
+                if (!metodo.equals("GET") && (caminho.contains("consenso") || caminho.contains("mestra") || caminho.contains("publicar") || caminho.contains("cadastro") || caminho.contains("%") || ((caminho.contains("chave") || caminho.contains("trava")) && !metodo.equals("DELETE")))) throw new Exception("Isto só sai com a sua confirmação.");
                 JSONObject r = Rede.pedir(this, metodo, caminho, a.optJSONObject("corpo"));
                 if (r.has("elas")) Vigia.viu(this, r);
                 ok(id, r);
@@ -271,25 +272,41 @@ public class MainActivity extends Activity {
                 ok(id, r);
                 return;
             }
-            case "publicacao": ok(id, Servidores.publicacao(servidor(a))); return;
+            case "publicacao": ok(id, Servidores.publicacao(this, servidor(a))); return;
             case "endereco": ok(id, obj("endereco", Servidores.guardar(this, servidor(a), a.getString("endereco")))); return;
             case "publicar": {
                 String qual = servidor(a);
                 Runnable manda = () -> fila.execute(() -> { try { ok(id, Rede.pedir(this, "POST", "/publicar", obj("servidor", qual))); } catch (Exception e) { falhou(id, e.getMessage()); } });
-                h.post(() -> confirmar("Pedir para publicar: " + Sinal.nome(qual), manda, m -> falhou(id, m)));
+                h.post(() -> confirmar("Pedir para publicar: " + Cadastro.nomeServidor(this, qual), manda, m -> falhou(id, m)));
                 return;
             }
             case "confirmarCompilar": {
-                String nome = Apps.nome(this, Apps.achar(a.getString("id")));
+                String nome = Apps.nome(this, Apps.achar(this, a.getString("id")));
                 h.post(() -> confirmar("Pedir para compilar e publicar: " + nome, () -> ok(id, "{}"), m -> falhou(id, m)));
+                return;
+            }
+            case "guiaConferir": ok(id, Guia.conferir(a)); return;
+            case "cadastroBuscar": { JSONObject c = Cadastro.buscar(this); synchronized (dosApps) { dosApps.clear(); } ok(id, c); return; }
+            case "cadastroGuardar": {
+                JSONObject novo = a.getJSONObject("cadastro");
+                if (Cadastro.mudaMais(Cadastro.ler(this), novo) && !Nuvem.deus(this)) throw new Exception(ModoDeus.FECHADO);
+                h.post(() -> confirmar("Mudar o cadastro: " + a.optString("oque"), () -> fila.execute(() -> { try { JSONObject c = Cadastro.mandar(this, novo, a.getLong("em")); synchronized (dosApps) { dosApps.clear(); } ok(id, c); } catch (Exception e) { falhou(id, e.getMessage()); } }), m -> falhou(id, m)));
+                return;
+            }
+            case "senhasEstado": ok(id, Senhas.resumo(this)); return;
+            case "senhasAbrir": { // só as cores vão da página para o cofre; de lá não volta nada
+                Intent i = new Intent(this, Senhas.class).putExtra("claro", a.optBoolean("claro"));
+                JSONObject c = a.optJSONObject("cores");
+                for (String k : new String[]{"fundo", "cartao", "borda", "texto", "suave", "destaque", "sobre", "perigo", "campo"}) if (c != null && c.optString(k).matches("#[0-9a-fA-F]{6}")) i.putExtra("cor-" + k, c.optString(k));
+                h.post(() -> { startActivity(i); ok(id, "{}"); });
                 return;
             }
             case "novaChave": {
                 String quem = a.getString("quem");
-                if (!quem.matches("claude|muse")) throw new Exception("Pedido desconhecido.");
+                boolean noEndereco = Cadastro.assistente(this, quem).getString("jeito").equals("mcp"); // o conector só tem onde pôr o endereço: a chave vai nele
                 String k = Cofre.sortear(quem);
                 Rede.pedir(this, "PUT", "/chave/" + quem, obj("resumo", Cofre.resumo(k)));
-                ok(id, obj("texto", quem.equals("claude") ? Rede.servidor(this) + "/mcp/" + k : k));
+                ok(id, obj("texto", noEndereco ? Rede.servidor(this) + "/mcp/" + k : k));
                 return;
             }
             case "chaveDonoNova": Cofre.trocar(this); ok(id, "{}"); return;
@@ -316,16 +333,16 @@ public class MainActivity extends Activity {
             case "atualizar": Fila.livre(); atualizador.baixar(); ok(id, "{}"); return;
             case "apps": ok(id, Apps.lista(this)); return;
             case "appNovo": {
-                String[] app = Apps.achar(a.getString("id"));
+                String[] app = Apps.achar(this, a.getString("id"));
                 JSONObject j = doApp(app).consultar(), o = Apps.local(this, app);
                 String nov = j.optString("novidades");
-                ok(id, o.put("nova", j.optString("versionName")).put("codigoNovo", j.optInt("versionCode")).put("tamanho", j.optLong("tamanho")).put("novidades", nov.isEmpty() ? Apps.novidades(app[0]) : nov));
+                ok(id, o.put("nova", j.optString("versionName")).put("codigoNovo", j.optInt("versionCode")).put("tamanho", j.optLong("tamanho")).put("novidades", nov.isEmpty() ? Apps.novidades(this, app[0]) : nov));
                 return;
             }
             case "filaComecar": {
                 org.json.JSONArray l = a.getJSONArray("ids");
                 ArrayList<String> ids = new ArrayList<>();
-                for (int i = 0; i < l.length(); i++) ids.add(Apps.achar(l.getString(i))[0]); // só pasta conhecida
+                for (int i = 0; i < l.length(); i++) ids.add(Apps.achar(this, l.getString(i))[0]); // só pasta conhecida
                 Fila.comecar(this, ids);
                 ok(id, "{}");
                 return;
@@ -335,10 +352,10 @@ public class MainActivity extends Activity {
             case "shizuku": ok(id, obj("estado", ComShizuku.estado(this))); return;
             case "shizukuPedir": ComShizuku.pedir(); ok(id, "{}"); return;
             case "shizukuAbrir": h.post(() -> { try { startActivity(ComShizuku.abrir(this)); ok(id, "{}"); } catch (Exception e) { falhou(id, "Não consegui abrir. Procure por Shizuku na Play Store."); } }); return;
-            case "appInstalar": Fila.livre(); doApp(Apps.achar(a.getString("id"))).baixar(); ok(id, "{}"); return;
+            case "appInstalar": Fila.livre(); doApp(Apps.achar(this, a.getString("id"))).baixar(); ok(id, "{}"); return;
             case "apkNoSistema": {
                 Fila.livre();
-                String[] app = Apps.achar(a.getString("id"));
+                String[] app = Apps.achar(this, a.getString("id"));
                 Atualizar x = null;
                 if (a.optBoolean("antiga")) { synchronized (antigas) { x = antigas.get(app[0]); } if (x == null) throw new Exception("Baixe antes a versão anterior."); }
                 Atualizar de = x == null ? doApp(app) : x;
@@ -350,7 +367,7 @@ public class MainActivity extends Activity {
             case "antigas": ok(id, Apps.antigas(this, a.getString("id"))); return;
             case "antigaBaixar": {
                 Fila.livre();
-                String[] app = Apps.achar(a.getString("id"));
+                String[] app = Apps.achar(this, a.getString("id"));
                 if (app[0].equals(Apps.MEU)) throw new Exception("Este app não pode se desinstalar. Baixe pelo navegador.");
                 Atualizar x = Atualizar.antiga(this, app[0], app[2], a.getString("commit"));
                 synchronized (antigas) { antigas.put(app[0], x); }
@@ -360,7 +377,7 @@ public class MainActivity extends Activity {
             }
             case "desinstalar": {
                 Fila.livre();
-                String[] app = Apps.achar(a.getString("id"));
+                String[] app = Apps.achar(this, a.getString("id"));
                 Atualizar x;
                 synchronized (antigas) { x = antigas.get(app[0]); }
                 if (app[0].equals(Apps.MEU) || x == null || !x.temArquivo()) throw new Exception("Baixe antes a versão anterior. Nada foi apagado.");
@@ -380,7 +397,7 @@ public class MainActivity extends Activity {
                 return;
             }
             case "falhas": { JSONObject r = Compilacoes.falhas(this); if (a.optBoolean("viu")) Compilacoes.viu(this, r); ok(id, r); return; }
-            case "semana": ok(id, Compilacoes.semana()); return;
+            case "semana": ok(id, Compilacoes.semana(this)); return;
             case "bugs": ok(id, Apps.bugs(this)); return;
             case "compartilhado": {
                 String t = compartilhado;
@@ -402,7 +419,7 @@ public class MainActivity extends Activity {
                 }
                 if (qual.equals("execucao") && !a.optString("id").matches("[0-9]{1,20}")) throw new Exception("Execução desconhecida.");
                 if (qual.equals("apkantigo") && !a.optString("commit").matches("[a-f0-9]{40}")) throw new Exception("Versão desconhecida.");
-                String u = qual.equals("apknovo") ? REPO + "raw/main/downloads/" + Apps.achar(a.getString("id"))[0] + ".apk" : qual.equals("apkantigo") ? Apps.RAW + a.getString("commit") + "/downloads/" + Apps.achar(a.getString("id"))[0] + ".apk" : REPO + (qual.equals("execucao") ? "actions/runs/" + a.optString("id") : qual.equals("fluxo") ? "actions/workflows/" + Sinal.fluxo(servidor(a)) : qual.equals("segredos") ? "settings/secrets/actions" : "actions/workflows/caixa-meninas-servidor.yml");
+                String u = endereco(qual, a);
                 h.post(() -> { try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(u))); ok(id, "{}"); } catch (Exception e) { falhou(id, "Não achei um navegador."); } });
                 return;
             }
@@ -410,13 +427,28 @@ public class MainActivity extends Activity {
         }
     }
 
+    /** Os endereços que o app abre no navegador: todos montados aqui, nunca pela página. */
+    private String endereco(String qual, JSONObject a) throws Exception {
+        if (qual.equals("guia")) return Guia.endereco(a);
+        if (qual.equals("apknovo") || qual.equals("apkantigo")) {
+            String app = Apps.achar(this, a.getString("id"))[0];
+            return qual.equals("apkantigo") ? Apps.raw(this, app, a.getString("commit")) + "downloads/" + app + ".apk" : GITHUB + Apps.repositorio(this, app) + "/raw/" + Apps.principal(this, app) + "/downloads/" + app + ".apk";
+        }
+        String repo = GITHUB + Cadastro.repositorio(this) + "/";
+        if (qual.equals("execucao")) return repo + "actions/runs/" + a.optString("id");
+        if (qual.equals("segredos")) return repo + "settings/secrets/actions";
+        String fluxo = Cadastro.servidor(this, qual.equals("fluxo") ? servidor(a) : "caixa").optString("fluxo");
+        return repo + (fluxo.isEmpty() ? "actions" : "actions/workflows/" + fluxo);
+    }
+
     /** Um atualizador para cada app, com a versão que ele já consultou. O deste app é o de sempre. */
-    Atualizar doApp(String[] app) {
+    Atualizar doApp(String[] app) throws Exception {
+        if (app[2].isEmpty()) throw new Exception("O cadastro não diz o pacote deste app, e sem ele não dá para conferir o que foi baixado.");
         if (app[0].equals(Apps.MEU)) return atualizador;
         synchronized (dosApps) { Atualizar x = dosApps.get(app[0]); if (x == null) dosApps.put(app[0], x = new Atualizar(this, app[0], app[2])); return x; }
     }
 
-    private static String servidor(JSONObject a) throws Exception { String s = a.getString("id"); if (!Sinal.existe(s)) throw new Exception("Servidor desconhecido."); return s; }
+    private String servidor(JSONObject a) throws Exception { return Cadastro.servidor(this, a.getString("id")).getString("id"); }
 
     // ------------------------------------------------------------------ digital, ou a senha do aparelho
     interface Negado { void motivo(String m); }

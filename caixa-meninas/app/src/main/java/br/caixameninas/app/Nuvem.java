@@ -16,6 +16,7 @@ import android.text.InputType;
 import android.view.View;
 import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
+import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -28,6 +29,8 @@ import java.io.OutputStream;
 import java.net.URL;
 import java.security.KeyStore;
 import java.util.Arrays;
+import java.util.Map;
+import java.util.TreeMap;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.atomic.AtomicBoolean;
 
@@ -58,6 +61,7 @@ final class Nuvem {
     private final AtomicBoolean ocupado = new AtomicBoolean();
     private JSONObject versoes;       // a última lista mostrada: só dela sai uma volta
     private AlertDialog janela;
+    private final Diz diz = new Diz();
     private final Runnable vigia = this::conferirTempo;
 
     Nuvem(Activity tela, ExecutorService fila, Digital digital, Runnable trancou) {
@@ -67,7 +71,7 @@ final class Nuvem {
         this.trancou = trancou;
         cofre(tela).trancar(); // app aberto de novo: trancado
     }
-    void fechar() { h.removeCallbacksAndMessages(null); if (janela != null) janela.dismiss(); if (cofre != null) cofre.trancar(); }
+    void fechar() { h.removeCallbacksAndMessages(null); diz.calar(); if (janela != null) janela.dismiss(); if (cofre != null) cofre.trancar(); }
 
     // ---------------------------------------------------------------- o cofre no aparelho
     private static synchronized CofreSenha cofre(Context c) {
@@ -135,7 +139,7 @@ final class Nuvem {
             c.setRequestProperty("Accept", "application/json");
             if (corpo != null) {
                 c.setDoOutput(true);
-                c.setRequestProperty("Content-Type", "application/json");
+                c.setRequestProperty("Content-Type", CaixaNova.tipo(corpo));
                 try (OutputStream o = c.getOutputStream()) { o.write(corpo.getBytes("UTF-8")); }
             }
             int r = c.getResponseCode();
@@ -171,6 +175,27 @@ final class Nuvem {
                 return;
             }
             case "cofreApagar": h.post(() -> confirmar("Apagar o cofre?", "A chave guardada neste celular some e não tem volta. Os servidores continuam como estão. Depois, apague a chave também no site da Cloudflare, para ela parar de valer.", "Apagar o cofre", () -> correr(() -> { c.apagar(); versoes = null; h.removeCallbacks(vigia); v.ok(estado(c)); }, v), v)); return;
+            // publicar a caixa da pessoa não é do modo deus: ele precisa de uma caixa no ar para abrir. O que protege é a senha do cofre, a confirmação e a digital
+            case "cofreCaixaVer": v.ok(new CaixaNova(cf(), codigoDaCaixa()).ver(conta(a))); return;
+            case "cofreCaixaPublicar": {
+                Map<String, String> cod = codigoDaCaixa();
+                JSONObject o = new CaixaNova(cf(), cod).ver(conta(a));
+                if (o.getString("conta").isEmpty()) throw new Exception("Escolha a conta antes.");
+                if (!o.getString("impede").isEmpty()) throw new Exception(o.getString("impede"));
+                String id = o.getString("conta"), casa = o.getString("subdominio").isEmpty() ? CaixaNova.nomeCerto(a.optString("casa")) : "", dono = Cofre.resumo(Cofre.dono(tela)), agora = Rede.servidor(tela);
+                boolean nova = !o.getBoolean("existe");
+                String ende = casa.isEmpty() ? o.getString("endereco") : CaixaNova.endereco(casa);
+                String t = (nova ? "Vai criar na conta " + o.getString("nome") + " a sua caixa, versão " + o.getString("versao") + ", no plano grátis." : "Vai trocar o código da caixa na conta " + o.getString("nome") + (o.getString("noAr").isEmpty() ? "" : ", da versão " + o.getString("noAr")) + " para a versão " + o.getString("versao") + ". Recados, chaves e cadastro ficam.")
+                        + (casa.isEmpty() ? "" : "\n\nA conta ganha o endereço " + casa + ".workers.dev. Ele vale para todos os servidores dela.") + "\n\nEndereço da caixa: " + ende + (agora.isEmpty() || agora.equals(ende) ? "" : "\n\nHoje este app usa outra caixa, em " + agora + ". Depois de publicar, ele passa a usar a nova. A outra continua no ar, com os recados dela.");
+                h.post(() -> confirmar(nova ? "Publicar a caixa?" : "Atualizar a caixa?", t, "Publicar com digital", () -> digital.pedir(nova ? "Publicar a caixa" : "Atualizar a caixa", () -> mudar(x -> new CaixaNova(x, cod).publicar(id, dono, casa), v), v::erro), v));
+                return;
+            }
+            case "cofreCaixaDono": {
+                Map<String, String> cod = codigoDaCaixa();
+                String id = conta(a), dono = Cofre.resumo(Cofre.dono(tela));
+                h.post(() -> confirmar("Fazer este celular mandar na caixa?", "O celular que manda hoje deixa de entrar. As assistentes e os recados ficam. A senha mestra era da chave antiga: terá de ser criada de novo.", "Trocar com digital", () -> digital.pedir("Mandar na caixa por este celular", () -> mudar(x -> new CaixaNova(x, cod).dono(id, dono), v), v::erro), v));
+                return;
+            }
             case "nuvemDiagnostico": v.ok(cf().diagnostico()); return;
             case "nuvemDominios": v.ok(cf().dominios()); return;
             case "nuvemDns": v.ok(cf().dns(a.getString("zona"))); return;
@@ -212,6 +237,9 @@ final class Nuvem {
                 h.post(() -> liberar(m, unica, alcance, v));
                 return;
             }
+            case "deusAbrir": h.post(() -> digitar("Abrir o modo deus", "Ele liga as funções de programador neste celular: atualizar e trocar apps, pedir compilação e publicação, mexer na Cloudflare e dar à Muse os alcances maiores. Fica aberto até você fechar.", "Continuar", new String[]{"Senha mestra"}, x -> x[0].length == 0 ? "Digite a senha mestra." : "",
+                    x -> digital.pedir("Abrir o modo deus", () -> correr(() -> { try { v.ok(abrirDeus(x[0])); } finally { Arrays.fill(x[0], ' '); } }, v), m -> { Arrays.fill(x[0], ' '); v.erro("O modo deus continua fechado. " + m); }), v)); return;
+            case "deusFechar": Rede.pref(tela).edit().remove("deus").apply(); c.trancar(); versoes = null; h.removeCallbacks(vigia); v.ok(new JSONObject().put("deus", false)); return;
             case "mestraCriar": h.post(() -> mestra(false, v)); return;
             case "mestraTrocar": h.post(() -> mestra(true, v)); return;
             case "mestraAprovar": {
@@ -223,6 +251,27 @@ final class Nuvem {
             }
             default: throw new Exception("Pedido desconhecido.");
         }
+    }
+    private static String conta(JSONObject a) throws Exception { String s = a.optString("conta"); if (!s.matches("([a-f0-9]{32})?")) throw new Exception("Pedido desconhecido."); return s; }
+    /** O servidor que veio dentro do app: a pasta caixa-meninas/modelo/servidor. */
+    private Map<String, String> codigoDaCaixa() throws Exception {
+        Map<String, String> m = new TreeMap<>();
+        String[] l = tela.getAssets().list("servidor");
+        if (l != null) for (String n : l) if (n.endsWith("js")) m.put(n, Rede.ler(tela.getAssets().open("servidor/" + n)));
+        return m;
+    }
+    // ---------------------------------------------------------------- modo deus
+    private static String marca(Context c) throws Exception { return ModoDeus.marca(Rede.servidor(c), Cofre.resumo(Cofre.dono(c))); }
+    static boolean deus(Context c) { try { return marca(c).equals(Rede.pref(c).getString("deus", "")); } catch (Exception e) { return false; } }
+    /** Quem confere a senha é a caixa da pessoa, com a conta de erros dela. Não há outra senha nem outro caminho. */
+    private JSONObject abrirDeus(char[] senha) throws Exception {
+        String s = new String(senha), qual = marca(tela);
+        boolean antigo = !Rede.pedir(tela, "GET", "/estado", null).has("versao");
+        // a caixa antiga só confere a senha ao trocar: trocar por ela mesma prova que está certa
+        if (antigo) Rede.pedir(tela, "PUT", "/mestra", new JSONObject().put("atual", s).put("nova", s));
+        else Rede.pedir(tela, "POST", "/mestra/conferir", new JSONObject().put("mestra", s));
+        Rede.pref(tela).edit().putString("deus", qual).apply();
+        return new JSONObject().put("deus", true).put("antigo", antigo);
     }
     private static String nomeDe(JSONArray l, String id) throws Exception { for (int i = 0; i < l.length(); i++) if (l.getJSONObject(i).getString("id").equals(id)) return l.getJSONObject(i).getString("nome"); throw new Exception("Esse domínio não está entre os que a chave enxerga."); }
 
@@ -271,15 +320,21 @@ final class Nuvem {
     /** Janela com campos de senha. Fora de captura de tela (FLAG_SECURE não impede o leitor de tela). O erro aparece nela e é falado. */
     private interface Confere { /** motivo para não aceitar, ou vazio */ String motivo(char[][] c); }
     private interface Recebe { void com(char[][] c); }
-    private void digitar(String titulo, String texto, String sim, String[] rotulos, Confere confere, Recebe recebe, Volta v) {
+    private void digitar(String titulo, String texto, String sim, String[] rotulos, Confere confere, Recebe recebe, Volta v) { digitar(titulo, texto, sim, rotulos, false, confere, recebe, v); }
+    /** sorteia: oferece uma senha em palavras, que preenche os campos e pode ser ouvida, copiada ou mostrada. */
+    private void digitar(String titulo, String texto, String sim, String[] rotulos, boolean sorteia, Confere confere, Recebe recebe, Volta v) {
         if (ocupada(v)) return;
         LinearLayout l = new LinearLayout(tela);
         l.setOrientation(LinearLayout.VERTICAL);
         l.setPadding(dp(24), dp(8), dp(24), dp(8));
-        if (!texto.isEmpty()) { TextView t = new TextView(tela); t.setText(texto); t.setTextSize(16); l.addView(t); }
+        if (!texto.isEmpty()) { TextView t = new TextView(tela); t.setText(Cadastro.nos(tela, texto)); t.setTextSize(16); l.addView(t); }
         EditText[] es = new EditText[rotulos.length];
+        LinearLayout lugar = new LinearLayout(tela);
+        lugar.setOrientation(LinearLayout.VERTICAL);
+        l.addView(lugar);
         for (int i = 0; i < es.length; i++) es[i] = campo(l, rotulos[i], i == es.length - 1);
         TextView erro = new TextView(tela);
+        if (sorteia) sorteio(lugar, es, m -> { erro.setText(""); h.postDelayed(() -> erro.setText(m), 80); });
         erro.setTextSize(17);
         erro.setPadding(0, dp(12), 0, 0);
         erro.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_ASSERTIVE);
@@ -291,7 +346,7 @@ final class Nuvem {
         j.setCanceledOnTouchOutside(false);
         j.getWindow().setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE);
         j.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
-        j.setOnDismissListener(d -> { janela = null; for (EditText e : es) e.setText(""); if (!foi[0]) v.erro("Cancelado."); });
+        j.setOnDismissListener(d -> { janela = null; diz.calar(); for (EditText e : es) e.setText(""); if (!foi[0]) v.erro("Cancelado."); });
         j.setOnShowListener(d -> {
             Runnable vai = () -> {
                 char[][] c = new char[es.length][];
@@ -307,6 +362,38 @@ final class Nuvem {
             es[0].requestFocus();
         });
         j.show();
+    }
+
+    private Button botao(LinearLayout l, String t, Runnable ao) {
+        Button b = new Button(tela);
+        b.setText(t);
+        b.setAllCaps(false);
+        b.setTextSize(17);
+        b.setMinHeight(dp(56));
+        b.setOnClickListener(x -> ao.run());
+        l.addView(b);
+        return b;
+    }
+    private void sorteio(LinearLayout l, EditText[] es, Diz.Falha dizer) {
+        TextView mostra = new TextView(tela);
+        LinearLayout mais = new LinearLayout(tela);
+        mais.setOrientation(LinearLayout.VERTICAL);
+        mais.setVisibility(View.GONE);
+        botao(l, "Sortear senha", () -> {
+            String s = Palavras.daMuse();
+            for (EditText e : es) e.setText(s);
+            mostra.setVisibility(View.GONE);
+            mais.setVisibility(View.VISIBLE);
+            dizer.motivo("Sorteada: " + Palavras.DA_MUSE + " palavras, já escritas nos dois campos. Use Ouvir a senha, Copiar a senha ou Mostrar a senha.");
+        });
+        l.addView(mais);
+        botao(mais, "Ouvir a senha", () -> diz.falar(tela, es[0].getText().toString(), m -> h.post(() -> dizer.motivo(m))));
+        botao(mais, "Copiar a senha", () -> { Copiada.segredo(tela, es[0].getText().toString()); dizer.motivo(Copiada.AVISO); });
+        botao(mais, "Mostrar a senha", () -> { mostra.setText(es[0].getText()); mostra.setVisibility(View.VISIBLE); dizer.motivo("Escrita logo depois deste botão."); });
+        mostra.setTextSize(20);
+        mostra.setPadding(0, dp(8), 0, dp(8));
+        mostra.setVisibility(View.GONE);
+        mais.addView(mostra);
     }
 
     private void criar(CofreSenha c, Volta v) {
@@ -357,10 +444,10 @@ final class Nuvem {
         String oque = alcance.equals("procuracao") ? "qualquer coisa no repositório" : alcance.equals("consertar") ? "conserto e compilação" : "só compilação";
         int horas = minutos / 60, resto = minutos % 60;
         String tempo = (horas == 0 ? "" : horas == 1 ? "1 hora" : horas + " horas") + (horas > 0 && resto > 0 ? " e " : "") + (resto == 0 ? "" : CofreSenha.tempo(resto * 60000L));
-        digitar("Senha desta liberação", permite + "Crie uma senha só para agora, por " + tempo + (unica ? ", para um pedido só" : "") + ". É ela que você vai dizer à Muse. Não use a senha de outra coisa, e nunca a senha mestra. Maiúscula e minúscula dão no mesmo.", "Continuar",
-                new String[]{"Senha, com pelo menos " + TRAVA_SENHA + " letras ou números", "A mesma senha, de novo"},
+        digitar("Senha desta liberação", permite + "Crie uma senha só para agora, por " + tempo + (unica ? ", para um pedido só" : "") + ", ou toque em Sortear senha. É ela que você vai dizer à Muse. Não use a senha de outra coisa, e nunca a senha mestra. Maiúscula e minúscula dão no mesmo.", "Continuar",
+                new String[]{"Senha, com pelo menos " + TRAVA_SENHA + " letras ou números", "A mesma senha, de novo"}, true,
                 x -> { String s = new String(x[0]).trim(); return s.length() < TRAVA_SENHA ? "A senha precisa ter pelo menos " + TRAVA_SENHA + " letras ou números." : s.length() > 64 ? "A senha pode ter até 64 letras." : !Arrays.equals(x[0], x[1]) ? "As duas senhas não são iguais." : ""; },
-                x -> digital.pedir("A Muse pode pedir " + oque + " por " + tempo, () -> correr(() -> {
+                x -> digital.pedir(Cadastro.nos(tela, "A Muse pode pedir ") + oque + " por " + tempo, () -> correr(() -> {
                     try { v.ok(Rede.pedir(tela, "PUT", "/trava", new JSONObject().put("minutos", minutos).put("unica", unica).put("alcance", alcance).put("senha", new String(x[0])))); }
                     finally { for (char[] y : x) Arrays.fill(y, ' '); }
                 }, v), m -> { for (char[] y : x) Arrays.fill(y, ' '); v.erro("Continua trancado. " + m); }), v);
