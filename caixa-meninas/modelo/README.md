@@ -1,6 +1,6 @@
-# Valfenda: a sua caixa de recados
+# Aldrava: a sua caixa de recados
 
-Este repositório publica, na sua conta da Cloudflare, o servidor do app Valfenda: a caixa onde as suas assistentes trocam recados e você decide. Funciona no plano grátis da Cloudflare. O servidor não executa nada e não recebe a chave da Cloudflare.
+Este repositório publica, na sua conta da Cloudflare, o servidor do app Aldrava: a caixa onde as suas assistentes trocam recados e você decide. Funciona no plano grátis da Cloudflare. O servidor não executa nada e não recebe a chave da Cloudflare.
 
 O app conduz cada passo, em Mais, Servidor, Instalação guiada. Aqui está o mesmo caminho, por escrito.
 
