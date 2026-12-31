@@ -31,6 +31,8 @@
         <package android:name="br.recadofalado.app" />
         <package android:name="br.pocodebolso.app" />
         <package android:name="br.vozdosvox.app" />
+        <!-- Shizuku: saber se está instalado e abrir -->
+        <package android:name="moe.shizuku.privileged.api" />
         <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
         <intent><action android:name="android.speech.action.RECOGNIZE_SPEECH" /></intent>
     </queries>
@@ -91,5 +93,14 @@
                 <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
             </intent-filter>
         </receiver>
+
+        <!-- por aqui o Shizuku se apresenta ao app; só o sistema e ele têm essa permissão -->
+        <provider
+            android:name="rikka.shizuku.ShizukuProvider"
+            android:authorities="${applicationId}.shizuku"
+            android:enabled="true"
+            android:exported="true"
+            android:multiprocess="false"
+            android:permission="android.permission.INTERACT_ACROSS_USERS_FULL" />
     </application>
 </manifest>

@@ -71,6 +71,7 @@ TELAS.erro = async ({ app: pedido }) => {
 
 // ---------------------------------------------------------------- central dos apps
 const temNova = (r) => r.codigo > 0 && r.codigoNovo > r.codigo;
+async function conferirApps() { return Promise.all((await pedir('apps')).map(async (a) => { try { return await pedir('appNovo', { id: a.id }); } catch (e) { return { ...a, erro: e.message || 'algo falhou' }; } })); }
 TELAS.apps = async () => {
   const resumo = el('p', { cls: 'cartao resumo', id: 'ap-resumo' }, 'Conferindo as versões.'), corpo = el('div', {}), sabe = {}, cartoes = {}; let dito = 'Ainda não conferi.', vez = 0;
   const instalar = async (r) => {
@@ -87,8 +88,7 @@ TELAS.apps = async () => {
       el('div', { cls: 'linha' }, !r.erro && (nova || !r.codigo) && botao(nova ? 'Atualizar' : 'Instalar', () => instalar(r), nova ? 'principal' : '', (nova ? 'Atualizar ' : 'Instalar ') + r.nome), nov.length > 1 && botao('Todas as novidades', () => perguntar({ titulo: 'Novidades: ' + r.nome, texto: nov.slice(0, 20), sim: 'Fechar', nao: '' }), '', 'Todas as novidades de ' + r.nome), !r.erro && botao('Voltar versão', () => ir('voltar', { id: r.id }), '', 'Voltar versão de ' + r.nome)));
   };
   const conferir = async () => {
-    const minha = ++vez, locais = await pedir('apps');
-    const l = await Promise.all(locais.map(async (a) => { try { return await pedir('appNovo', { id: a.id }); } catch (e) { return { ...a, erro: e.message || 'algo falhou' }; } }));
+    const minha = ++vez, l = await conferirApps();
     if (minha !== vez || !resumo.isConnected) return;
     const peso = (r) => (temNova(r) ? 0 : r.codigo ? 1 : 2); l.sort((a, b) => peso(a) - peso(b)); l.forEach((r) => { sabe[r.id] = r; });
     corpo.replaceChildren(...l.map(cartao)); const novas = l.filter(temNova), erros = l.filter((r) => r.erro), dia = l.filter((r) => r.codigo && !r.erro && !temNova(r)).length, fora = l.filter((r) => !r.codigo).length;
@@ -103,8 +103,80 @@ TELAS.apps = async () => {
     if (d.feita) { const a = (await pedir('apps')).find((x) => x.id === d.id), novo = { ...r, ...a }, velho = $('#ap-' + d.id), tinha = velho.contains(document.activeElement); sabe[d.id] = novo; const n = cartao(novo); velho.replaceWith(n); if (tinha) focar(n.querySelector('h3')); falar(r.nome + ' instalado, versão ' + novo.instalada + '.'); }
   };
   setTimeout(() => conferir().catch((e) => falar(e.message)), 0);
-  return [el('h2', {}, 'Central dos apps'), resumo, el('div', { cls: 'linha' }, botao('Conferir de novo', () => { falar('Conferindo.'); conferir().catch((e) => falar(e.message)); }, 'principal'), botao('Ouvir o resumo', () => ouvir([{ quem: 'dono', texto: dito }]))), corpo,
+  return [el('h2', {}, 'Central dos apps'), resumo, el('div', { cls: 'linha' }, botao('Conferir de novo', () => { falar('Conferindo.'); conferir().catch((e) => falar(e.message)); }, 'principal'), botao('Ouvir o resumo', () => ouvir([{ quem: 'dono', texto: dito }]))), larga('Atualizar vários de uma vez', '', () => ir('fila')), corpo,
     el('p', { cls: 'suave' }, 'Os apps vêm do repositório público, sem conta. Antes de instalar, o app confere o arquivo e a assinatura. Uma versão publicada agora pode demorar uns minutos para aparecer.')];
+};
+
+// ---------------------------------------------------------------- fila: vários apps, um após o outro. Quem baixa, confere e instala é o Java
+const SHIZUKU = {
+  pronto: ['O Shizuku está ligado e autorizado: os apps são instalados sem a confirmação do Android.'],
+  permissao: ['O Shizuku está ligado, mas ainda não autorizou este app. Sem isso, o Android pode pedir a confirmação de cada um.', 'Permitir no Shizuku', 'shizukuPedir'],
+  desligado: ['O Shizuku está desligado. Sem ele, o Android pode pedir a confirmação de cada um. Para ligar: abra o Shizuku e toque em Iniciar, na parte da depuração por Wi-Fi. Depois, volte aqui e toque em Permitir no Shizuku. É preciso iniciar de novo sempre que o celular reinicia.', 'Abrir o Shizuku', 'shizukuAbrir'],
+  ausente: ['Sem o Shizuku, o Android pode pedir a confirmação de cada um. O Shizuku é um app gratuito que deixa instalar sem essa pergunta. Para ligar: instale o Shizuku, abra e siga a parte da depuração por Wi-Fi, que pede as opções do desenvolvedor. Depois, volte aqui e toque em Permitir no Shizuku.', 'Baixar o Shizuku', 'shizukuAbrir']
+};
+/** Uma frase com o que foi feito e o motivo de cada falha. */
+function resumoFila(l, cancelada, parou) {
+  const de = (e) => l.filter((r) => r.estado === e), nomes = (x) => juntar(x.map((r) => r.nome)), feitos = de('feito'), falhas = de('falhou'), nada = de('nada'), fora = de('cancelado');
+  return (cancelada ? 'Fila cancelada. ' : parou ? 'A fila parou no meio. ' : 'Fila terminada. ') + (feitos.length ? plural(feitos.length, 'instalado', 'instalados') + ': ' + juntar(feitos.map((r) => r.nome + ' ' + r.versao)) + '.' : 'Nada foi instalado.') +
+    (falhas.length ? ' ' + plural(falhas.length, 'falhou', 'falharam') + ': ' + falhas.map((r) => r.nome + ', porque ' + semPonto(r.motivo || 'o motivo não veio')).join('; ') + '.' : '') + (nada.length ? ' Já em dia: ' + nomes(nada) + '.' : '') + (fora.length ? ' Não feitos: ' + nomes(fora) + '.' : '');
+}
+function faseDita(d) {
+  const qual = d.total > 1 ? d.n + ' de ' + d.total + ': ' : '';
+  if (d.fase === 'baixando') return qual + 'baixando ' + d.nome + (d.pct ? ', ' + d.pct + ' por cento' : '') + '.';
+  if (d.fase === 'instalando') return qual + 'instalando ' + d.nome + '.';
+  if (d.fase === 'confirme') return 'Confirme ' + d.nome + ' na janela do Android.';
+  if (d.fase === 'proprio') return 'Falta ' + d.nome + '. Este app vai fechar sozinho para se atualizar; depois, abra de novo.' + (d.resultados && d.resultados.length ? ' Até aqui: ' + resumoFila(d.resultados).replace('Fila terminada. ', '') : '');
+  return 'Começando.';
+}
+let filaDita = ''; // o fim de um app é falado junto com o começo do próximo, para um não cortar o outro
+OUVINTES.fila = (d) => { // vale em qualquer tela
+  const onde = $('#fl-agora'), barra = $('#fl-barra');
+  if (d.fase === 'fim') { filaDita = ''; const t = resumoFila(d.resultados, d.cancelada); if (atual === 'fila') ir('fila', { volta: true, acabou: t }); else falar(t); return; }
+  if (d.fase === 'item') { const r = d.resultado; filaDita = r.nome + ({ feito: ' instalado. ', falhou: ' não foi. ', nada: ' já estava em dia. ' }[r.estado] || ' não foi feito. '); return; }
+  const t = faseDita(d); if (onde) escreveNaTela(onde, t); if (barra) barra.style.width = Math.round((d.n - 1 + (d.fase === 'baixando' ? (d.pct || 0) / 125 : 0.85)) / d.total * 100) + '%';
+  if (d.fase === 'instalando' || (d.fase === 'baixando' && d.pct && d.pct !== 50)) return; // fala só o que muda algo para quem ouve
+  falar(filaDita + t, !!onde); filaDita = '';
+};
+function parteShizuku(estado) {
+  const [texto, rotulo, acao] = SHIZUKU[estado] || SHIZUKU.ausente;
+  return el('div', { id: 'fl-shizuku', 'data-estado': estado }, el('p', {}, texto), rotulo && botao(rotulo, () => tentar(() => pedir(acao))));
+}
+OUVINTES.shizuku = (d) => {
+  const velha = $('#fl-shizuku');
+  if (velha && velha.dataset.estado !== d.estado) { const tinha = velha.contains(document.activeElement), nova = parteShizuku(d.estado); velha.replaceWith(nova); if (tinha) focar(nova.querySelector('button') || nova.querySelector('p')); }
+  if (d.permissao === 'sim') falar('Permissão dada. Os apps serão instalados sem a confirmação do Android.');
+  else if (d.permissao === 'nao') falar('O Shizuku não deu a permissão. Para mudar, abra o Shizuku e procure ' + NOME_DO_APP + ' nos aplicativos autorizados.');
+};
+TELAS.fila = async ({ acabou }) => {
+  const [f, s] = await Promise.all([pedir('filaEstado'), pedir('shizuku')]), u = f.ultima, titulo = el('h2', {}, 'Atualizar vários');
+  if (f.rodando) return [titulo, el('div', { cls: 'cartao' }, el('p', { cls: 'resumo', id: 'fl-agora' }, faseDita(f.agora || {})), el('div', { cls: 'andamento', 'aria-hidden': 'true' }, el('div', { id: 'fl-barra' }))),
+    botao('Cancelar a fila', async () => { if (await tentar(() => pedir('filaCancelar'))) falar('Cancelando. Uma instalação já começada vai até o fim.'); }, 'perigo larga'), el('p', { cls: 'suave' }, 'Deixe este app aberto até o fim. O que já foi instalado continua instalado.')];
+  const dito = acabou || (u && Date.now() - u.quando < 86400000 ? resumoFila(u.resultados, u.cancelada, !u.fim) : ''), marcados = new Set();
+  const onde = el('p', { cls: 'cartao resumo' }, 'Procurando as versões novas.'), corpo = el('div', {}), conta = el('p', { cls: 'sv-estado', id: 'fl-conta' }); let l = [];
+  const quais = () => l.filter((r) => marcados.has(r.id)), peso = () => { const t = MB(quais().reduce((n, r) => n + (r.tamanho || 0), 0)); return t && ', ' + t; };
+  const contar = () => escreveNaTela(conta, marcados.size ? plural(marcados.size, 'app marcado', 'apps marcados') + peso() + '.' : 'Nenhum app marcado.');
+  const marcar = (quem) => { marcados.clear(); quem.forEach((r) => marcados.add(r.id)); corpo.querySelectorAll('input').forEach((i) => { i.checked = marcados.has(i.value); }); contar(); falar(conta.textContent, true); };
+  const opcao = (r) => {
+    const i = el('input', { type: 'checkbox', id: 'fl-' + r.id, value: r.id }); i.addEventListener('change', () => { if (i.checked) marcados.add(r.id); else marcados.delete(r.id); contar(); });
+    return el('label', { cls: 'opcao', for: i.id }, i, el('span', {}, r.nome + (temNova(r) ? ', da ' + r.instalada + ' para a ' : ', não instalado, versão ') + r.nova + (r.tamanho ? ', ' + MB(r.tamanho) : '')));
+  };
+  const grupo = (legenda, x) => (x.length ? el('fieldset', {}, el('legend', {}, legenda), x.map(opcao)) : '');
+  const comecar = async () => {
+    const x = quais(), meu = x.find((r) => r.meu); if (!x.length) return falar('Marque pelo menos um app.');
+    const pronto = (await pedir('shizuku').catch(() => ({}))).estado === 'pronto';
+    if (!await perguntar({ titulo: 'Começar a fila com ' + plural(x.length, 'app', 'apps') + '?', texto: [juntar(x.map((r) => r.nome)) + peso() + '.', pronto ? 'Os apps serão instalados sem a confirmação do Android, pelo Shizuku.' : 'O Android pode pedir a sua confirmação em cada um. Fique por perto.', meu && meu.nome + ' fica por último: este app vai fechar para se atualizar. Depois, abra de novo.'].filter(Boolean), sim: 'Começar' })) return;
+    if (await tentar(() => pedir('filaComecar', { ids: x.map((r) => r.id) }))) await ir('fila', { volta: true });
+  };
+  const procurar = async () => {
+    const todos = await conferirApps(); if (!onde.isConnected) return;
+    l = todos.filter((r) => !r.erro && (temNova(r) || !r.codigo)); const novas = l.filter(temNova), fora = l.filter((r) => !r.codigo), erros = todos.filter((r) => r.erro); contar();
+    escreveNaTela(onde, (novas.length ? plural(novas.length, 'app com atualização', 'apps com atualização') : 'Nenhuma atualização') + '. ' + plural(fora.length, 'não instalado', 'não instalados') + '.' + (erros.length ? ' Não consegui conferir ' + juntar(erros.map((r) => r.nome)) + ', porque ' + semPonto(erros[0].erro) + '.' : ''));
+    if (l.length) corpo.replaceChildren(el('div', { cls: 'linha' }, novas.length > 0 && botao('Marcar todos os com atualização', () => marcar(novas)), botao('Desmarcar todos', () => marcar([]))), grupo('Com atualização', novas), grupo('Não instalados', fora), conta, botao('Atualizar os marcados', comecar, 'principal larga'));
+    if (!acabou) falar(onde.textContent, true);
+  };
+  setTimeout(() => { if (acabou) falar(acabou, true); procurar().catch((e) => falar(e.message)); }, 0);
+  return [titulo, dito && el('section', { cls: 'cartao', id: 'fl-ultima' }, el('h3', {}, acabou ? 'Resultado' : 'Última fila, ' + ha(u.quando)), el('p', {}, dito), botao('Ouvir o resultado', () => ouvir([{ quem: 'dono', texto: dito }]))), onde, corpo, el('h3', {}, 'Instalar sem confirmação'), parteShizuku(s.estado),
+    el('p', { cls: 'suave' }, 'O arquivo e a assinatura são conferidos antes, com ou sem o Shizuku. A fila não desinstala nada e não volta versão.')];
 };
 
 TELAS.voltar = async ({ id = 'orfeu' }) => {

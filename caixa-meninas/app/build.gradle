@@ -13,8 +13,8 @@ android {
         applicationId 'br.caixameninas.app'
         minSdk 26
         targetSdk 35
-        versionCode 6
-        versionName '0.6'
+        versionCode 7
+        versionName '0.7'
         resValue 'string', 'app_name', nomeDoApp
     }
 
@@ -52,3 +52,8 @@ android {
     }
 }
 
+// só para a fila de atualização instalar sem a confirmação do Android (as mesmas versões do Sam, o Poco de Bolso)
+dependencies {
+    implementation 'dev.rikka.shizuku:api:13.1.5'
+    implementation 'dev.rikka.shizuku:provider:13.1.5'
+}
