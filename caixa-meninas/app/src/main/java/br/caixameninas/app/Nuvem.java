@@ -10,8 +10,6 @@ import android.os.Handler;
 import android.os.Looper;
 import android.os.SystemClock;
 import android.provider.Settings;
-import android.security.keystore.KeyGenParameterSpec;
-import android.security.keystore.KeyProperties;
 import android.text.InputType;
 import android.view.View;
 import android.view.WindowManager;
@@ -35,13 +33,12 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.atomic.AtomicBoolean;
 
 import javax.crypto.Cipher;
-import javax.crypto.KeyGenerator;
 import javax.crypto.SecretKey;
 import javax.crypto.spec.GCMParameterSpec;
 import javax.net.ssl.HttpsURLConnection;
 
 /**
- * O cofre e as ações na Cloudflare, para a página. A senha e a chave são digitadas em janelas do Android, nunca na página,
+ * A chave da Cloudflare e o que se faz com ela, e as senhas mestra e da liberação. Tudo é digitado em janelas do Android, nunca na página,
  * e o que muda algo na Cloudflare pede confirmação aqui, com o texto feito aqui: a página só diz qual ação e sobre o quê.
  */
 final class Nuvem {
@@ -50,9 +47,9 @@ final class Nuvem {
     private interface Faz { void agora() throws Exception; }
     private interface Muda { JSONObject agora(Cloudflare c) throws Exception; }
 
-    private static final String APELIDO = "cofre-nuvem", CASA = "https://api.cloudflare.com/client/v4";
+    private static final String ANTIGO = "cofre-nuvem", CASA = "https://api.cloudflare.com/client/v4";
     private static final int TRAVA_SENHA = 4, MESTRA_MIN = 8; // iguais ao servidor/caixa.js
-    private static CofreSenha cofre; // um só, na memória do app: some quando o processo acaba
+    private static CofreSenha cofre; // um só, na memória do app: a chave aberta some quando o processo acaba
     private final Activity tela;
     private final ExecutorService fila;
     private final Digital digital;
@@ -73,7 +70,7 @@ final class Nuvem {
     }
     void fechar() { h.removeCallbacksAndMessages(null); diz.calar(); if (janela != null) janela.dismiss(); if (cofre != null) cofre.trancar(); }
 
-    // ---------------------------------------------------------------- o cofre no aparelho
+    // ---------------------------------------------------------------- a chave da Cloudflare no aparelho
     private static synchronized CofreSenha cofre(Context c) {
         if (cofre != null) return cofre;
         Context app = c.getApplicationContext();
@@ -86,38 +83,26 @@ final class Nuvem {
                 if (!e.commit()) throw new Exception("Não consegui gravar neste celular. Veja se há espaço livre.");
             }
         }, new CofreSenha.Embrulho() {
-            @Override public byte[] fechar(byte[] b) throws Exception {
-                Cipher x = Cipher.getInstance("AES/GCM/NoPadding");
-                x.init(Cipher.ENCRYPT_MODE, doAparelho(true));
-                byte[] iv = x.getIV(), d = x.doFinal(b), s = Arrays.copyOf(iv, iv.length + d.length);
-                System.arraycopy(d, 0, s, iv.length, d.length);
-                return s;
-            }
             @Override public byte[] abrir(byte[] b) throws Exception {
+                KeyStore ks = KeyStore.getInstance("AndroidKeyStore");
+                ks.load(null);
+                SecretKey k = (SecretKey) ks.getKey(ANTIGO, null);
+                if (k == null) throw new Exception("sem a chave do aparelho");
                 Cipher x = Cipher.getInstance("AES/GCM/NoPadding");
-                x.init(Cipher.DECRYPT_MODE, doAparelho(false), new GCMParameterSpec(128, b, 0, 12));
+                x.init(Cipher.DECRYPT_MODE, k, new GCMParameterSpec(128, b, 0, 12));
                 return x.doFinal(b, 12, b.length - 12);
             }
         }, new CofreSenha.Relogio() {
             @Override public long ligadoHa() { return SystemClock.elapsedRealtime(); }
             @Override public int partida() { return Settings.Global.getInt(app.getContentResolver(), Settings.Global.BOOT_COUNT, 0); }
-        }, CofreSenha.ITERACOES);
+        });
         return cofre;
     }
-    private static SecretKey doAparelho(boolean cria) throws Exception {
-        KeyStore ks = KeyStore.getInstance("AndroidKeyStore");
-        ks.load(null);
-        SecretKey k = (SecretKey) ks.getKey(APELIDO, null);
-        if (k != null) return k;
-        if (!cria) throw new Exception("sem a chave do aparelho");
-        KeyGenerator g = KeyGenerator.getInstance(KeyProperties.KEY_ALGORITHM_AES, "AndroidKeyStore");
-        g.init(new KeyGenParameterSpec.Builder(APELIDO, KeyProperties.PURPOSE_ENCRYPT | KeyProperties.PURPOSE_DECRYPT)
-                .setBlockModes(KeyProperties.BLOCK_MODE_GCM).setEncryptionPaddings(KeyProperties.ENCRYPTION_PADDING_NONE).setKeySize(256).build());
-        return g.generateKey();
-    }
-    private static JSONObject estado(CofreSenha c) throws Exception {
+    private JSONObject estado(CofreSenha c) throws Exception {
         long r = c.resta();
-        return new JSONObject().put("existe", c.existe()).put("aberto", r > 0).put("resta", r).put("minutos", c.minutos()).put("digital", c.digital()).put("espera", c.falta());
+        boolean perdida = false;
+        if (r <= 0 && c.existe() && !c.antiga()) try { Forte.paraAbrir(c.apelido(), c.embrulhada()); } catch (Forte.Perdida e) { perdida = true; } catch (Exception e) { /* o Android não respondeu agora: quem tentar abrir vê o motivo */ }
+        return new JSONObject().put("existe", c.existe()).put("aberto", r > 0).put("resta", r).put("minutos", c.minutos()).put("antiga", c.antiga()).put("perdida", perdida).put("impede", Forte.impede(tela)).put("espera", c.antiga() ? c.falta() : 0);
     }
     private void conferirTempo() {
         h.removeCallbacks(vigia);
@@ -156,10 +141,9 @@ final class Nuvem {
         CofreSenha c = cofre(tela);
         switch (acao) {
             case "cofreEstado": v.ok(estado(c)); return;
-            case "cofreCriar": if (c.existe()) throw new Exception("Já existe um cofre. Apague antes de criar outro."); h.post(() -> criar(c, v)); return;
+            case "cofreCriar": h.post(() -> colar(c, v)); return;
             case "cofreAbrir": {
-                if (!c.existe()) throw new Exception("Ainda não há cofre.");
-                long f = c.falta();
+                long f = c.antiga() ? c.falta() : 0;
                 if (f > 0) throw new Exception("Espere " + CofreSenha.tempo(f) + " para tentar de novo.");
                 h.post(() -> abrir(c, v));
                 return;
@@ -167,15 +151,13 @@ final class Nuvem {
             case "cofreTrancar": c.trancar(); versoes = null; h.removeCallbacks(vigia); v.ok(estado(c)); return;
             case "cofreAjustar": {
                 int m = a.getInt("minutos");
-                boolean d = a.getBoolean("digital");
-                Faz grava = () -> { c.ajustar(m, d); h.post(this::conferirTempo); v.ok(estado(c)); };
-                if (c.resta() <= 0) throw new Exception("Destranque o cofre para mudar os ajustes.");
-                if (d && !c.digital()) h.post(() -> digital.pedir("Pedir a digital ao destrancar", () -> correr(grava, v), v::erro)); // prova que ela funciona antes de exigir
-                else grava.agora();
+                c.ajustar(m);
+                h.post(this::conferirTempo);
+                v.ok(estado(c));
                 return;
             }
-            case "cofreApagar": h.post(() -> confirmar("Apagar o cofre?", "A chave guardada neste celular some e não tem volta. Os servidores continuam como estão. Depois, apague a chave também no site da Cloudflare, para ela parar de valer.", "Apagar o cofre", () -> correr(() -> { c.apagar(); versoes = null; h.removeCallbacks(vigia); v.ok(estado(c)); }, v), v)); return;
-            // publicar a caixa da pessoa não é do modo deus: ele precisa de uma caixa no ar para abrir. O que protege é a senha do cofre, a confirmação e a digital
+            case "cofreApagar": h.post(() -> confirmar("Apagar a chave deste celular?", "Ela some daqui e não tem volta. Os servidores continuam como estão. Depois, apague a chave também no site da Cloudflare, para ela parar de valer.", "Apagar a chave", () -> correr(() -> { String ap = c.apelido(); c.apagar(); Forte.esquecer(ap); Forte.esquecer(ANTIGO); versoes = null; h.removeCallbacks(vigia); v.ok(estado(c)); }, v), v)); return;
+            // publicar a caixa da pessoa não é do modo deus: ele precisa de uma caixa no ar para abrir. O que protege é a chave guardada, a confirmação e a digital
             case "cofreCaixaVer": v.ok(new CaixaNova(cf(), codigoDaCaixa()).ver(conta(a))); return;
             case "cofreCaixaPublicar": {
                 Map<String, String> cod = codigoDaCaixa();
@@ -388,7 +370,7 @@ final class Nuvem {
         });
         l.addView(mais);
         botao(mais, "Ouvir a senha", () -> diz.falar(tela, es[0].getText().toString(), m -> h.post(() -> dizer.motivo(m))));
-        botao(mais, "Copiar a senha", () -> { Copiada.segredo(tela, es[0].getText().toString()); dizer.motivo(Copiada.AVISO); });
+        botao(mais, "Copiar a senha", () -> { Copiada.segredo(tela, es[0].getText().toString()); dizer.motivo(Copiada.aviso(tela)); });
         botao(mais, "Mostrar a senha", () -> { mostra.setText(es[0].getText()); mostra.setVisibility(View.VISIBLE); dizer.motivo("Escrita logo depois deste botão."); });
         mostra.setTextSize(20);
         mostra.setPadding(0, dp(8), 0, dp(8));
@@ -396,30 +378,55 @@ final class Nuvem {
         mais.addView(mostra);
     }
 
-    private void criar(CofreSenha c, Volta v) {
-        digitar("Criar o cofre", "A senha não é guardada em lugar nenhum. Se esquecer, só resta apagar o cofre e criar outra chave.", "Conferir e guardar",
-                new String[]{"Chave da Cloudflare", "Senha do cofre, com pelo menos " + CofreSenha.SENHA_MIN + " letras ou números", "A mesma senha, de novo"},
-                x -> { String k = new String(x[0]).trim(); return k.isEmpty() ? "Cole ou digite a chave da Cloudflare." : !CofreSenha.pareceChave(k) ? "Isto não parece uma chave da Cloudflare. Copie de novo, inteira e sem espaços." : CofreSenha.motivoDaSenha(x[1], x[2]); },
+    /** Cola uma chave, a primeira ou outra no lugar. A que está guardada só sai quando a nova, conferida na Cloudflare e fechada com a digital, já entrou. */
+    private void colar(CofreSenha c, Volta v) {
+        String falta = Forte.impede(tela);
+        if (!falta.isEmpty()) { v.erro(falta); return; }
+        digitar(c.existe() ? "Colar a chave de novo" : "Guardar a chave", "O app confere a chave na Cloudflare e pede a sua digital. Depois disso, ela só abre com a digital." + (c.existe() ? " A guardada hoje só sai quando esta entrar." : ""), "Conferir e guardar",
+                new String[]{"Chave da Cloudflare"},
+                x -> { String k = new String(x[0]).trim(); return k.isEmpty() ? "Cole ou digite a chave da Cloudflare." : !CofreSenha.pareceChave(k) ? "Isto não parece uma chave da Cloudflare. Copie de novo, inteira e sem espaços." : ""; },
                 x -> correr(() -> {
-                    try {
-                        String k = new String(x[0]).trim();
-                        try { new Cloudflare(FIO, k).confere(); } catch (Exception e) { throw new Exception("Não guardei: " + e.getMessage()); }
-                        c.criar(x[1], k.getBytes("US-ASCII"));
-                        c.abrir(k.getBytes("US-ASCII"));
-                    } finally { for (char[] y : x) Arrays.fill(y, ' '); }
-                    h.post(() -> { limparCopia(); conferirTempo(); });
-                    v.ok(estado(c));
+                    String k;
+                    try { k = new String(x[0]).trim(); } finally { Arrays.fill(x[0], ' '); }
+                    try { new Cloudflare(FIO, k).confere(); } catch (Exception e) { throw new Exception("Não guardei: " + e.getMessage()); }
+                    byte[] b = k.getBytes("US-ASCII");
+                    h.post(() -> fecharComDigital(c, b, "Guardar a chave", "Não guardei a chave. ", true, v));
                 }, v), v);
     }
+    /** Fecha a chave com uma digital nova do Android e troca o que estava guardado, tudo ou nada. */
+    private void fecharComDigital(CofreSenha c, byte[] k, String oque, String senao, boolean colada, Volta v) {
+        Forte.Negado nao = m -> { Arrays.fill(k, (byte) 0); v.erro((senao + m).trim()); };
+        try {
+            String velho = c.apelido(), novo = c.outroApelido();
+            Forte.pedir(tela, "Chave da Cloudflare", oque, Forte.paraFechar(novo), x -> {
+                c.guardar(Forte.fechar(x, k), novo);
+                Forte.esquecer(velho);
+                Forte.esquecer(ANTIGO);
+                versoes = null;
+                c.abrir(k);
+                conferirTempo();
+                if (colada) limparCopia();
+                v.ok(estado(c));
+            }, nao);
+        } catch (Exception e) { nao.motivo("O Android não preparou a digital. " + (e.getMessage() == null ? "" : e.getMessage())); }
+    }
     private void abrir(CofreSenha c, Volta v) {
-        digitar("Destrancar o cofre", "", "Destrancar", new String[]{"Senha do cofre"}, x -> x[0].length == 0 ? "Digite a senha." : "",
-                x -> correr(() -> {
-                    byte[] k;
-                    try { k = c.conferir(x[0]); } finally { Arrays.fill(x[0], ' '); }
-                    Faz abre = () -> { c.abrir(k); h.post(this::conferirTempo); v.ok(estado(c)); };
-                    if (!c.digital()) { abre.agora(); return; }
-                    h.post(() -> digital.pedir("Destrancar o cofre", () -> correr(abre, v), m -> { Arrays.fill(k, (byte) 0); v.erro("O cofre continua trancado. " + m); }));
-                }, v), v);
+        String falta = Forte.impede(tela);
+        if (!falta.isEmpty()) { v.erro(falta); return; }
+        if (c.antiga()) {
+            digitar("Trocar a senha pela digital", "É a última vez que esta senha é pedida. A chave continua a mesma; daqui em diante, ela abre só com a digital.", "Continuar", new String[]{"Senha antiga da chave"}, x -> x[0].length == 0 ? "Digite a senha." : "",
+                    x -> correr(() -> {
+                        byte[] k;
+                        try { k = c.conferir(x[0]); } finally { Arrays.fill(x[0], ' '); }
+                        h.post(() -> fecharComDigital(c, k, "Passar a abrir com a digital", "Nada mudou: a chave continua guardada com a senha antiga. ", false, v));
+                    }, v), v);
+            return;
+        }
+        try {
+            byte[] emb = c.embrulhada();
+            Forte.pedir(tela, "Chave da Cloudflare", "Abrir a chave", Forte.paraAbrir(c.apelido(), emb), x -> { c.abrir(Forte.abrir(x, emb)); conferirTempo(); v.ok(estado(c)); }, m -> v.erro(("A chave continua trancada. " + m).trim()));
+        } catch (Forte.Perdida e) { v.erro("As digitais deste celular mudaram, e a chave guardada não abre mais. Em Mais, Cofre, Chave da Cloudflare, cole a chave de novo.");
+        } catch (Exception e) { v.erro("O Android não abriu a chave agora. Tente de novo. " + (e.getMessage() == null ? "" : e.getMessage())); }
     }
     private interface Corpo { JSONObject pronto() throws Exception; }
     /** Digital e envio. O que foi digitado é apagado no fim, com ou sem erro. */

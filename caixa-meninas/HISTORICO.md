@@ -58,3 +58,7 @@ Não testado: Cloudflare de verdade, GitHub de verdade, rotina da Anthropic, Ema
 - Pedir para publicar: digital, recado e decisão já aprovada para o Claude, e a campainha. A tela só fala em publicado quando o GitHub mostra.
 - Pausar a loja: só no Ânima, explicado na tela. A caixa pausa pelo app. Conector e mesa não têm pausa.
 - Rotinas saiu da barra de baixo: está em Início e em Mais.
+
+## Arquivado do CONTEXTO.md em 2026-12-31
+
+**Cofre de senhas, para a próxima versão, só em código (31/12/2026):** Mais, Cofre de senhas. Tela do Android à parte (`Senhas.java`), com guardar, buscar, editar, apagar, copiar, ouvir e mostrar. Abre só com biometria forte, sem PIN. Cópia em arquivo cifrado com código de 8 palavras, e restauração, inclusive depois de as digitais mudarem. Na Liberação da Muse, Sortear senha.

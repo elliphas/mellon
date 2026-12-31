@@ -13,7 +13,10 @@ import org.json.JSONObject;
 
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 
 /**
  * As execuções do GitHub Actions na branch principal, pela página pública e sem conta (60 perguntas por hora para todo o app).
@@ -107,23 +110,22 @@ final class Compilacoes {
     static void vigiar(Context c) throws Exception {
         if (Rede.pref(c).getLong("silencio", 0) > System.currentTimeMillis()) return; // não marca: avisa quando acabar
         long vista = guarda(c).getLong("vista", 0), nova = vista;
+        Map<String, String> falhas = new LinkedHashMap<>();
         List<String> linhas = new ArrayList<>(), vistos = new ArrayList<>();
         for (JSONObject x : cruas(c, 0)) {
             if (quando(x) <= vista) continue;
             nova = Math.max(nova, quando(x));
             if (vistos.contains(arquivo(x))) continue;
             vistos.add(arquivo(x));
-            if (linhas.size() < 3 && !resolvida(c, x)) linhas.add(x.optString("name") + ". " + motivo(c, x));
+            if (linhas.size() < 3 && !resolvida(c, x)) { String m = motivo(c, x); falhas.put(x.optString("name"), m); linhas.add(x.optString("name") + ". " + m); }
         }
         guarda(c).edit().putLong("vista", nova).apply();
         if (linhas.isEmpty()) return;
         String texto = String.join("\n", linhas);
-        NotificationManager nm = (NotificationManager) c.getSystemService(Context.NOTIFICATION_SERVICE);
-        nm.createNotificationChannel(new NotificationChannel("compilacoes", "Compilação que falhou", NotificationManager.IMPORTANCE_HIGH));
         Intent i = new Intent(c, MainActivity.class).putExtra("tela", "falhas").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-        nm.notify(AVISO, new Notification.Builder(c, "compilacoes").setSmallIcon(R.drawable.ic_caixa).setContentTitle(linhas.size() == 1 ? "Uma compilação falhou" : linhas.size() + " compilações falharam")
+        Falado.avisar(c, AVISO, new NotificationChannel("compilacoes", "Compilação que falhou", NotificationManager.IMPORTANCE_HIGH), new Notification.Builder(c, "compilacoes").setSmallIcon(R.drawable.ic_caixa).setContentTitle(linhas.size() == 1 ? "Uma compilação falhou" : linhas.size() + " compilações falharam")
                 .setContentText(texto).setStyle(new Notification.BigTextStyle().bigText(texto)).setAutoCancel(true)
-                .setContentIntent(PendingIntent.getActivity(c, 4, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT)).build());
+                .setContentIntent(PendingIntent.getActivity(c, 4, i, PendingIntent.FLAG_IMMUTABLE | PendingIntent.FLAG_UPDATE_CURRENT)), Collections.singletonList(Dito.compilacoes(falhas, Falado.ler(c))));
     }
 
     /** O que rodou e deu certo na main nos últimos 7 dias, por fluxo. Cada página traz 100; para em 3 e diz se faltou. */

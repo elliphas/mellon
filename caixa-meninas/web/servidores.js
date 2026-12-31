@@ -82,8 +82,9 @@ TELAS.servidores = async () => {
   return [el('h2', {}, 'Servidores'), resumo,
     el('div', { cls: 'linha' }, botao('Conferir de novo', () => { falar('Conferindo.'); tudo(); }, 'principal'), botao('Ouvir o resumo', () => ouvir([{ quem: 'dono', texto: ultimaFala }]))),
     !ligado && el('p', { cls: 'cartao' }, 'Para pedir publicação, ligue este app à caixa em Mais, Servidor.'),
-    ligado && !app.deus && el('p', { cls: 'suave' }, 'Para pedir publicação e mexer na nuvem, abra o modo deus, em Mais.'),
-    SERVIDORES.map(cartao), chaveAviso('vigiaServidor', 'Avisar no celular quando algum cair ou voltar'), app.deus && botao('Cofre e nuvem: diagnóstico, DNS e versões', () => ir('nuvem'), 'larga'), botao('Mudar os endereços', () => ir('enderecos'), 'larga'), app.deus && botao('Incluir ou tirar servidores', () => ir('cadservidores'), 'larga'),
+    ligado && !app.deus && el('p', { cls: 'suave' }, 'Para pedir publicação e ver diagnóstico, DNS e versões, abra o modo deus, em Mais.'),
+    SERVIDORES.map(cartao), chaveAviso('vigiaServidor', 'Avisar no celular quando algum cair ou voltar'), botao('Mudar os endereços', () => ir('enderecos'), 'larga'), app.deus && botao('Incluir ou tirar servidores', () => ir('cadservidores'), 'larga'),
+    app.deus && [el('h3', {}, 'Na sua conta da Cloudflare'), el('p', { cls: 'suave' }, 'Usam a chave guardada em Mais, Cofre, que abre com a digital.'), NA_NUVEM.map(([id, nome, valor]) => larga(nome, valor || '', () => ir(id)))],
     el('p', { cls: 'suave' }, 'Quem confere é este celular. Responder não quer dizer que tudo no servidor funciona. O limite diário do plano grátis é um só para a conta inteira.')];
 };
 TELAS.enderecos = async () => {

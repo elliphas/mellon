@@ -294,7 +294,7 @@ public class MainActivity extends Activity {
                 return;
             }
             case "senhasEstado": ok(id, Senhas.resumo(this)); return;
-            case "senhasAbrir": { // só as cores vão da página para o cofre; de lá não volta nada
+            case "senhasAbrir": { // só as cores vão da página para Minhas senhas; de lá não volta nada
                 Intent i = new Intent(this, Senhas.class).putExtra("claro", a.optBoolean("claro"));
                 JSONObject c = a.optJSONObject("cores");
                 for (String k : new String[]{"fundo", "cartao", "borda", "texto", "suave", "destaque", "sobre", "perigo", "campo"}) if (c != null && c.optString(k).matches("#[0-9a-fA-F]{6}")) i.putExtra("cor-" + k, c.optString(k));
@@ -318,6 +318,16 @@ public class MainActivity extends Activity {
             case "parar": h.post(() -> { fala.parar(); ok(id, "{}"); }); return;
             case "ditar": h.post(() -> ditar(id)); return;
             case "vigia": h.post(() -> avisos(id, a)); return;
+            case "falaEstado": ok(id, Falado.estado(this)); return;
+            case "falaAjustar": ok(id, Falado.ajustar(this, a)); return;
+            case "falaVozes": Falado.vozes(this, a); ok(id, "{}"); return;
+            case "falaTestar": { // com as mesmas regras de um aviso de verdade
+                java.util.List<String[]> l = new ArrayList<>();
+                l.add(new String[]{Dito.APP, "Este é um teste. Assim falam os avisos do app."});
+                for (Map.Entry<String, String> x : Cadastro.nomes(this).entrySet()) if (l.size() < 3) l.add(new String[]{x.getKey(), x.getValue() + ": um recado de teste."});
+                ok(id, obj("motivo", Falado.falar(this, l)));
+                return;
+            }
             case "salvar": Entregas.downloads(this, a.getString("nome").replaceAll("[^A-Za-z0-9._-]", "-"), a.getString("conteudo")); ok(id, "{}"); return;
             case "entregas": ok(id, Entregas.estado(this)); return;
             case "entregaAjustar": h.post(() -> ajustarEntrega(id, a)); return;
@@ -413,7 +423,7 @@ public class MainActivity extends Activity {
                     h.post(() -> { startActivity(i); ok(id, "{}"); });
                     return;
                 }
-                if (qual.equals("chaves")) { // onde se cria e se apaga a chave do cofre
+                if (qual.equals("chaves")) { // onde se cria e se apaga a chave da Cloudflare
                     h.post(() -> { try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse("https://dash.cloudflare.com/profile/api-tokens"))); ok(id, "{}"); } catch (Exception e) { falhou(id, "Não achei um navegador."); } });
                     return;
                 }

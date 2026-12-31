@@ -29,21 +29,40 @@ public class NuvemTeste {
             public String ler(String k) { return m.get(k); }
             public void gravar(String... kv) { for (int i = 0; i < kv.length; i += 2) if (kv[i + 1] == null) m.remove(kv[i]); else m.put(kv[i], kv[i + 1]); }
         }, new CofreSenha.Embrulho() { // faz as vezes do Keystore
-            public byte[] fechar(byte[] b) { byte[] s = b.clone(); for (int i = 0; i < s.length; i++) s[i] ^= 0x5a; return s; }
-            public byte[] abrir(byte[] b) throws Exception { if (!aparelho) throw new Exception("invalidada"); return fechar(b); }
-        }, new CofreSenha.Relogio() { public long ligadoHa() { return agora; } public int partida() { return partida; } }, 1000);
+            public byte[] abrir(byte[] b) throws Exception { if (!aparelho) throw new Exception("invalidada"); return embrulho(b); }
+        }, new CofreSenha.Relogio() { public long ligadoHa() { return agora; } public int partida() { return partida; } });
     }
+    static byte[] embrulho(byte[] b) { byte[] s = b.clone(); for (int i = 0; i < s.length; i++) s[i] ^= 0x5a; return s; }
+    /** O que o app gravava até a versão 0.9. */
+    static void comoAntes(Map<String, String> m) throws Exception { m.put("cofre", java.util.Base64.getEncoder().encodeToString(embrulho(CofreSenha.cifrar(SENHA.toCharArray(), CHAVE.getBytes("US-ASCII"), 1000)))); m.put("digital", "1"); m.put("minutos", "15"); }
     static void cofre() throws Exception {
         Map<String, String> m = new HashMap<>();
         CofreSenha c = novo(m);
         ok(!c.existe() && c.resta() == 0, "começa sem cofre");
         recusa(() -> c.conferir(SENHA.toCharArray()), "abrir sem cofre");
-        ok(!CofreSenha.motivoDaSenha("curta".toCharArray(), "curta".toCharArray()).isEmpty() && !CofreSenha.motivoDaSenha("11111111".toCharArray(), "11111111".toCharArray()).isEmpty(), "senha fraca");
-        tem(CofreSenha.motivoDaSenha(SENHA.toCharArray(), "abacaxi roxo 8".toCharArray()), "diferentes");
-        ok(CofreSenha.motivoDaSenha(SENHA.toCharArray(), SENHA.toCharArray()).isEmpty(), "senha boa");
         ok(CofreSenha.pareceChave(CHAVE) && !CofreSenha.pareceChave("tem espaço no meio da chave e isso não pode") && !CofreSenha.pareceChave("curta"), "cara de chave");
-        c.criar(SENHA.toCharArray(), CHAVE.getBytes("US-ASCII"));
-        recusa(() -> { c.criar(SENHA.toCharArray(), CHAVE.getBytes("US-ASCII")); return 0; }, "criar por cima");
+        recusa(c::embrulhada, "ler sem chave");
+        // a troca, da senha antiga para a digital: tudo ou nada
+        comoAntes(m);
+        Map<String, String> era = new HashMap<>(m);
+        ok(c.existe() && c.antiga() && c.minutos() == 15, "reconhece a guardada com senha");
+        byte[] k = c.conferir(SENHA.toCharArray());
+        ok(new String(k).equals(CHAVE) && m.equals(era), "conferir a senha antiga não muda o que está guardado");
+        CofreSenha cheio = new CofreSenha(new CofreSenha.Guarda() { public String ler(String x) { return m.get(x); } public void gravar(String... kv) throws Exception { throw new Exception("sem espaço"); } }, null, null);
+        recusa(() -> { cheio.guardar(new byte[40], "chave-nuvem-a"); return 0; }, "gravar sem espaço");
+        ok(m.equals(era) && c.antiga(), "a troca que falha não perde a chave antiga");
+        String a = c.outroApelido();
+        c.guardar(new byte[]{1, 2, 3}, a);
+        ok(!c.antiga() && c.existe() && !m.containsKey("cofre") && !m.containsKey("digital") && c.minutos() == 15 && c.apelido().equals(a) && Arrays.equals(c.embrulhada(), new byte[]{1, 2, 3}), "trocou: a da senha saiu e a da digital entrou");
+        ok(!c.outroApelido().equals(a), "a próxima troca usa outra chave do Android: a que vale não se estraga no meio");
+        c.guardar(new byte[]{4}, c.outroApelido());
+        ok(c.outroApelido().equals(a) && c.resta() == 0, "os dois nomes se alternam, e guardar não abre");
+        recusa(() -> c.conferir(SENHA.toCharArray()), "a senha antiga não serve mais");
+        c.apagar();
+        ok(!c.existe() && c.apelido() == null, "apagar");
+        m.clear();
+        comoAntes(m);
+        m.remove("minutos");
         naoTem(m.toString(), CHAVE);
         naoTem(m.toString(), SENHA);
         naoTem(new String(novoAberto(m), "ISO-8859-1"), CHAVE);
@@ -52,18 +71,18 @@ public class NuvemTeste {
 
         // guardar não abre; trancado não entrega nada
         ok(c.resta() == 0, "criar não abre sozinho");
-        tem(recusa(c::chave, "chave trancada"), "trancado");
+        tem(recusa(c::chave, "chave trancada"), "trancada");
         c.abrir(c.conferir(SENHA.toCharArray()));
         ok(c.chave().equals(CHAVE) && c.minutos() == 5 && c.resta() == 300_000, "abre por 5 minutos");
         agora += 299_999;
         ok(c.chave().equals(CHAVE), "ainda aberto");
         agora += 1;
-        tem(recusa(c::chave, "tempo esgotado"), "trancado");
-        recusa(() -> { c.ajustar(30, false); return 0; }, "ajustar trancado");
+        tem(recusa(c::chave, "tempo esgotado"), "trancada");
+        recusa(() -> { c.ajustar(30); return 0; }, "ajustar trancado");
         c.abrir(c.conferir(SENHA.toCharArray()));
-        c.ajustar(1, true);
-        ok(c.resta() == 60_000 && c.digital(), "tempo novo já vale");
-        recusa(() -> { c.ajustar(600, true); return 0; }, "tempo fora da lista");
+        c.ajustar(1);
+        ok(c.resta() == 60_000, "tempo novo já vale");
+        recusa(() -> { c.ajustar(600); return 0; }, "tempo fora da lista");
         ok(c.trancar() && c.resta() == 0 && !c.trancar(), "trancar agora");
         c.abrir(c.conferir(SENHA.toCharArray()));
         ok(novo(m).resta() == 0, "app reiniciado volta trancado");
@@ -96,7 +115,7 @@ public class NuvemTeste {
         b[4] ^= 1; // iterações
         ok(CofreSenha.decifrar(SENHA.toCharArray(), b) == null, "cabeçalho adulterado não abre");
         d.apagar();
-        ok(!d.existe() && !m.containsKey("cofre") && !d.digital(), "apagar");
+        ok(!d.existe() && !m.containsKey("cofre"), "apagar a antiga");
     }
     static byte[] novoAberto(Map<String, String> m) { byte[] s = java.util.Base64.getDecoder().decode(m.get("cofre")); for (int i = 0; i < s.length; i++) s[i] ^= 0x5a; return s; }
 

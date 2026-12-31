@@ -8,7 +8,7 @@ import java.util.Set;
 
 /**
  * O que só funciona com o modo deus aberto, sem Android (testado por testes/testar_deus.js). A página esconde; quem recusa é o Java.
- * Trancar, decidir, recados e os dois cofres nunca entram nesta lista: ela só tem funções de programador.
+ * Trancar, decidir, recados e o que está em Cofre (senhas, senha mestra e chave da Cloudflare) nunca entram nesta lista: ela só tem funções de programador.
  */
 final class ModoDeus {
     static final String FECHADO = "Isto é do modo deus, e ele está fechado. Abra em Mais, Modo deus, com a senha mestra e a digital.";
