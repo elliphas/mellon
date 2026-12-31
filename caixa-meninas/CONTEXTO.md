@@ -18,6 +18,7 @@ Todos com tipo `rotina` e autor `dono`, só para claude. Quem muda aqui muda no 
 - A tela só diz "Anotada" ou "Registrado" se a resposta de Claude começar com essa palavra.
 
 ## Estado Atual
+**Versão 0.4 mandada compilar (31/12/2026)** com as oito funções novas, e servidor 0.3.0 mandado publicar. Nada testado no celular.
 **Oito funções novas para a 0.4, só em código (31/12/2026):** Central dos apps, testar campainha, compilações que falharam (tela e aviso), caderno de ideias, Meu dia, voltar versão, enviar erro pelo Compartilhar e retrato da semana. Novidades já escritas; o número da versão ainda é 0.3 (quem sobe é o `nova-versao.sh`). **O servidor precisa ser publicado de novo** (0.3.0): sem isso, só o teste da campainha não funciona, e a tela diz isso.
 - Limites: do GitHub sem conta sai o passo e o erro escrito pelo fluxo, não o log. Voltar versão apaga os dados do app. Meu dia não sabe dos pedidos da loja: pede a contagem a Claude.
 - Testes: servidor, tela e acessibilidade passam; Java e recursos compilam. Não testado no celular: instalar, desinstalar e voltar versão, Compartilhar, aviso de falha, e as leituras do GitHub feitas pelo Java.
