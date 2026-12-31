@@ -22,7 +22,7 @@ Todos com tipo `rotina` e autor `dono`, só para claude. Quem muda aqui muda no 
 - A tela só diz "Anotada", "Registrado", "Compilado", "Testado" ou "Copiado" se a resposta de Claude começar com essa palavra.
 
 ## Estado Atual
-**Versão 0.5 mandada compilar (31/12/2026):** resumo e histórico periódicos e modo híbrido com cofre. Nada testado no celular nem com chave real da Cloudflare. A campainha ainda não aceita os pedidos Compilar, Testar e Cópia.
+**Versão 0.5 mandada compilar (31/12/2026):** resumo e histórico periódicos e modo híbrido com cofre. Nada testado no celular nem com chave real da Cloudflare. A campainha foi autorizada pela pessoa dona a atender Compilar, Testar e Cópia (31/12/2026), só com autor dono e tipo rotina.
 **Modo híbrido com cofre, para a 0.5, só em código (31/12/2026):** Mais, Cofre e nuvem: diagnóstico geral, DNS em linguagem simples, conserto do e-mail do domínio, erros e uso, voltar versão de servidor, limpar cache e ajuda para criar a chave. Mais, Pedidos grandes: compilar, testar e cópia de segurança, pela caixa. O servidor não mudou.
 - Permissões da chave: Account Workers Scripts Edit, Account Analytics Read; Zone Zone Read, DNS Edit, Zone Settings Edit, Cache Purge Purge (opcional).
 - Não deu: modo manutenção (exigiria trocar o código no ar; a tela explica); texto de cada erro, leituras e gravações do banco e tempo de processamento (a tela diz).
