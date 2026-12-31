@@ -551,3 +551,9 @@ Fases 1 (runas) e 6 (I Ching) de `PLANO.md` feitas no código (13/12/2026). Falt
 ## Arquivado do CONTEXTO.md em 2026-12-31
 
 **1.81 mandada compilar (29/12/2026):** mesa radiônica completa (editável, importável) e tela da ponte retirada. Próximo: preencher uma mesa, testar no aparelho e apagar a chave antiga da ponte depois de ligar Números e Relatos na caixa.
+
+## Arquivado do CONTEXTO.md em 2026-12-31
+
+**1.82 mandada compilar (29/12/2026):** reorganização das telas, foco no toque, um rascunho por assistente e duas mesas prontas. Próximo: testar foco e telas novas no aparelho; preencher comandos das mesas.
+
+**Reorganização das telas (29/12/2026), em código, sem compilar nem publicar:**

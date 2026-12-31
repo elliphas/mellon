@@ -14,6 +14,7 @@
 - Esse teste acusa ferramenta, campo ou função que há em um e falta em outro. Roda junto de `testar_acessibilidade.js`. `web/conector-gpt.js` é gerado: mude `conector-muse.js` e rode `ferramentas/montar_gpt.mjs`.
 
 ## Estado Atual
+**Versão 1.87 mandada compilar (31/12/2026),** com loja e conector publicados no mesmo envio, por ordem da pessoa dona: importar baralhos e mesas pelos três conectores; números da loja e áudio também no Claude. Não testada em aparelho, Cloudflare, Muse nem ChatGPT de verdade. O Ânima web (iPhone) não foi publicado.
 **Importar baralhos e mesas pelos conectores (31/12/2026), em código, não publicado nem compilado:**
 - Ferramenta `importar`, igual nas três caixas (conector 1.15.0, `conector/importar.mjs`), função `importar` desligada de fábrica, uma chave por caixa, só se liga no aparelho. O caminho principal é a Muse mandar o .zip recebido, em partes, por HTTPS (`conector/MUSE.md`). Link é recusado.
 - `web/pacote-dados.js` abre o zip e entende o pacote, no app e no servidor. `web/conector-importar.js` baixa, confere, diz o que veio, pergunta e guarda como novo. Mesa só no celular (`mesaRadReceber`); no computador o pedido espera.
@@ -53,8 +54,6 @@
 - Fora: Mercado Pago, vibração, câmera guiada, ligação com o computador, digital, dedo na tela.
 - Teste: `node tarot-acessivel/ferramentas/testar_iphone.js [pasta das capturas]`. Só rodou no Chromium; o fluxo roda também no WebKit. Não testado: iPhone, VoiceOver, Safari, sensor e microfone reais, compartilhar, PDF, Cloudflare.
 - **Próximo Passo:** com ordem, levar à `main` e rodar `anima-iphone.yml` (Run workflow), primeiro sem marcar publicar. Conferir o custo na Cloudflare antes. Depois, testar no iPhone 12 mini.
-**1.82 mandada compilar (29/12/2026):** reorganização das telas, foco no toque, um rascunho por assistente e duas mesas prontas. Próximo: testar foco e telas novas no aparelho; preencher comandos das mesas.
-**Reorganização das telas (29/12/2026), em código, sem compilar nem publicar:**
 - Início: Continuar (só quando há), Consultar, Consulentes, Baralhos, Loja (diz quantos pedidos esperam), Perfil e ajustes. `tela-consultar`: rápida, com ficha, combo, mesas radiônicas (se ligadas), Consultas prontas. Nos textos nunca "jogar" nem "jogo": é consulta. Ids, telas e chaves antigos continuam (`TELAS_JUNTAS`, em `app.js`).
 - Consultas prontas juntam padrão e modelos. A de sempre segue em `tarot.padraoJogo`; `tarot.padraoQual` diz qual pronta está marcada (`pjMarcada`).
 - Perfil e ajustes: sete grupos (`tela-cfg-*`, botões com `data-ir`) e busca (`busca-ajustes.js`, monta a lista das próprias telas). O aviso do que mudou é falado uma vez (`anima.mudouDeLugar`).

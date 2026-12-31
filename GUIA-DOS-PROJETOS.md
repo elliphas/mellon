@@ -19,14 +19,14 @@ O que há de novo:
 ## Ânima
 
 Tarot e outros oráculos para quem atende consulentes, com loja própria e conector para assistentes.
-Versão no código: 1.86.
+Versão no código: 1.87.
 APK: https://github.com/elliphas/mellon/raw/main/downloads/tarot-acessivel.apk
 
 O que há de novo:
+- Novo: importar baralhos e mesas radiônicas com fotos pelos conectores da Muse, do Claude e do ChatGPT. Nasce desligado; ligue em cada um, e o app pergunta antes de entrar qualquer coisa. O Claude também ganhou os números da loja e o áudio de resposta.
 - Conserto: a mesa radiônica com fotos agora importa, mesmo com as imagens embutidas no mesa.json e o arquivo maior que 1 megabyte.
 - Novo: nas telas da Muse e do ChatGPT há a opção Todas as fichas autorizadas, desligada até você ligar, para não marcar uma a uma. A caixa agora registra consultas já feitas, com as cartas que saíram.
 - Novo: serviço ocasional da loja pode ter um flyer, com texto alternativo. A Muse pode sugerir a imagem pela caixa, e ela só aparece na página depois que você escolher usar.
-- Novo: a mesa radiônica deixa de ser experimental e fica em Consultar. Em Meus serviços você escolhe os servidores das caixas, da mesa e da loja, vê se estão no ar e pode criar o seu. A loja ganhou cópia de segurança, demonstração e aviso de uso no Telegram, e há uma caixa para o ChatGPT. Créditos atualizados.
 
 ## Lançador
 
