@@ -24,6 +24,7 @@ Todos com tipo `rotina` e autor `dono`, só para claude. Quem muda aqui muda no 
 - A tela só diz "Anotada", "Registrado", "Compilado", "Testado" ou "Copiado" se a resposta de Claude começar com essa palavra.
 
 ## Estado Atual
+**Versão 0.7 mandada compilar (31/12/2026):** fila de atualização com Shizuku. Não testada no celular.
 **Fila de atualização com Shizuku, para a 0.7, só em código (31/12/2026):** Central dos apps, Atualizar vários de uma vez. Marcar um a um ou todos os com atualização; instala um após o outro, com cancelar e resumo no fim (guardado, porque este app fecha ao se atualizar e fica por último).
 - Com o Shizuku pronto, sem confirmação: só com pacote, assinatura, versão maior e SHA-256 publicado conferidos; app novo precisa ter a assinatura deste app, senão vai pelo Android. O APK vai ao `pm install` pela entrada padrão. Sem Shizuku, ou se o HyperOS barrar, vale o instalador comum.
 - Testes: tela, regras da fila e acessibilidade passam; o Java compila com a biblioteca do Shizuku. Não testado: o APK montado pelo Gradle e, no celular, o Shizuku, a permissão, o HyperOS e este app se atualizando. O número da versão ainda é 0.6.
