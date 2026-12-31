@@ -862,7 +862,7 @@
   <p id="mf-estado"></p>
   <div id="mf-lista"></div>
   <h3>Todas</h3>
-  <p class="ajuda" id="mf-ligar-d">Ligar todas não liga as cinco da loja: Pedidos da loja, Editar a loja, Deixar a Muse publicar respostas, Números da loja e Relatos de problemas. Essas mexem com dados de clientes ou com a loja, e se marcam uma a uma, na lista acima. Cada uma pergunta antes.</p>
+  <p class="ajuda" id="mf-ligar-d">Ligar todas não liga as cinco da loja: Pedidos da loja, Editar a loja, Deixar a Muse publicar respostas, Números da loja e Relatos de problemas. Essas mexem com dados de clientes ou com a loja. Também não liga Importar baralhos e mesas, que traz arquivo de fora. Todas elas se marcam uma a uma, na lista acima. Cada uma pergunta antes.</p>
   <button id="mf-ligar" aria-describedby="mf-ligar-d">Ligar todas, menos as da loja</button>
   <button id="mf-desligar">Desligar todas</button>
   <button class="voltar">Voltar</button>
@@ -2608,6 +2608,10 @@
   <p>Escreva a resposta, ou toque em Ajuda para escrever e escolha o Claude: o Ânima manda o que ele precisa, destrava o conector e deixa uma frase copiada. Converse, aprove, volte ao pedido e toque em Buscar do Claude: o texto cai no campo de resposta.</p>
   <p>Em Áudio da resposta, dá para gravar ou escolher um áudio, com até 10 minutos e 5 megabytes. Ele vai junto do texto, nunca no lugar dele, e o app pede que você ouça antes de publicar. Se a voz foi gerada por inteligência artificial, marque: a página diz isso a quem ouve.</p>
   <p>Conferir e publicar diz o que vai para a pessoa e avisa se faltar alguma imagem, como a roda do mapa. Só publica com o seu sim. Aceitar, recusar, abrir a consulta, pôr no rascunho e mandar um arquivo ficam em Mais opções deste pedido.</p>
+  <h3>Números da loja no Claude</h3>
+  <p>Nasce desligado. Para ligar: Perfil e ajustes, Assistentes, Claude, O que o Claude pode fazer, Números da loja. Aí você pode perguntar, por exemplo: quanto a loja vendeu este mês, ou quantos pedidos estão atrasados. O Claude lê só contas somadas, na hora. Nome, pergunta e contato de cliente não vão.</p>
+  <h3>Áudio do Claude na resposta da loja</h3>
+  <p>Vale com Pedidos da loja ligado. O Claude pode mandar um áudio com voz gerada junto do rascunho ou da publicação, e a página diz a quem ouve que a voz é gerada. No pedido, você ouve, leva, troca ou apaga. Na conversa comum, o Claude não gera nem manda som: isso só funciona por programa. Sem isso, grave ou escolha o áudio aqui, no pedido.</p>
   <h3>Pedidos da loja no Claude</h3>
   <p>Nasce desligado. Para ligar: Perfil e ajustes, Assistentes, Claude, O que o Claude pode fazer, Pedidos da loja. Antes, ligue a loja e crie a senha em Perfil e ajustes, Assistentes, Claude. Ligado, a pergunta do cliente passa a ficar no conector, cifrada com a sua senha, e o Claude a lê quando estiver destravado. Vão só os pedidos sem resposta, com o nome, o serviço, as datas e o prazo. Pergunta em áudio só vai se você anotar em uma linha. Quando você toca em Ajuda para escrever e escolhe o Claude, vão também as cartas que saíram e o cálculo, só com signos, casas e aspectos, ou os números da numerologia. Não vão o áudio, o contexto, a data, a hora e a cidade de nascimento, o contato nem nada de pagamento.</p>
   <p>Só vai pedido de quem aceitou, na página da loja, o texto que fala do Claude. Quem está em Nunca mandar esta ficha fica de fora. Abra o pedido para saber por que ele não foi. Pedido respondido, recusado ou cancelado sai do conector quando o Ânima atualizar a loja: se você respondeu pelo bot, abra o Ânima.</p>
@@ -2634,10 +2638,14 @@
   <p>O ChatGPT, da OpenAI, também pode ter uma caixa no conector, com chave, senha e funções próprias, diferentes das do Claude e das da Muse. Fica em Perfil e ajustes, Assistentes, ChatGPT, e nasce toda desligada. As regras são as da Muse: só vai ficha que você autorizar para ele, e o que ele pedir só entra em Buscar do ChatGPT, depois do seu sim.</p>
   <p>A loja não entra: o texto que os clientes aceitaram não fala do ChatGPT. Para ligar, é preciso um plano do ChatGPT que aceite conector próprio, e isso se faz no site dele. O endereço é secreto: quem tiver entra na caixa.</p>
   <h3>A caixa da Muse</h3>
-  <p>A Muse pode ter uma caixa no conector com as mesmas funções do Claude: tirar cartas, calcular, fichas, consultas, agenda, gerir o app e a loja, e mais duas: Números da loja e Relatos de problemas. Fica em Perfil e ajustes, Assistentes, Muse. A chave, a senha e as funções são só dela, tudo vem desligado, e nada passa para a caixa do Claude.</p>
+  <p>A Muse pode ter uma caixa no conector com as mesmas funções do Claude: tirar cartas, calcular, fichas, consultas, agenda, gerir o app e a loja, e mais uma: Relatos de problemas. Fica em Perfil e ajustes, Assistentes, Muse. A chave, a senha e as funções são só dela, tudo vem desligado, e nada passa para a caixa do Claude.</p>
   <p>Ficha só vai se você autorizar. Dá para marcar Autorizada para a Muse em cada ficha, em Mais opções, ou ligar uma vez Todas as fichas autorizadas, na tela da Muse, que vale também para as novas. Autorize só o que as pessoas autorizaram: a Muse é da Meta, e o que ela ler fica lá. Quem veio da loja só vai se aceitou na página o texto que fala da Muse. Desmarcar uma ficha tira da caixa na hora, e ela fica de fora mesmo com todas ligadas. A caixa do ChatGPT tem a mesma opção, sem os clientes da loja.</p>
   <p>Consulta que você já fez também pode entrar pela conversa: diga a data, o baralho, as cartas que saíram, em ordem, e a leitura. Nada é sorteado, e carta que não existe no baralho é recusada. Vale para o Claude e o ChatGPT.</p>
   <p>O que ela pedir só entra em Buscar da Muse. O app diz a lista e pergunta antes. Descartar o que a Muse pediu apaga os pedidos sem fazer nada. Se a chave vazar, toque em Revogar a chave da caixa: a caixa é apagada, e a do Claude continua.</p>
+  <h3>Receber baralho ou mesa radiônica pela conversa</h3>
+  <p>Se alguém mandou a você um baralho ou uma mesa radiônica, em .zip ou em fotos, a Muse pode deixar o arquivo na caixa dela, e o Ânima busca. Ligue antes Importar baralhos e mesas, em Perfil e ajustes, Assistentes, Muse, O que a Muse pode fazer. Nasce desligada, e Ligar todas não liga.</p>
+  <p>Quando a Muse disser que está pronto, toque em Buscar da Muse. O Ânima abre o arquivo, diz o nome, quantas cartas e quantas fotos vieram, e pergunta. Entra sempre como novo: nada do que você tem muda. Cópia de segurança e perfil não entram por aqui.</p>
+  <p>O Claude e o ChatGPT têm a mesma função, cada um com a sua chave. Na conversa comum eles não conseguem mandar as fotos: criam o baralho com os nomes e os significados, e você põe as fotos depois, ou importa o .zip em Baralhos.</p>
   <h3>Fotos das cartas na resposta da loja</h3>
   <p>Quando o pedido tem uma consulta do Ânima, ou o rascunho do Claude traz as cartas, as tiragens vão junto com a resposta. A pessoa vê a foto de cada tiragem com o nome escrito em cada carta, a lista das cartas em texto e a leitura. O texto do final vem depois, juntando tudo. O Livro de leituras em PDF leva as mesmas fotos.</p>
   <p>Vai só a foto, os nomes das cartas e o recado de cada tiragem. Anotações, o nome que está na sua ficha e o resto da consulta não vão. No pedido, em Tiragens que vão junto, você muda a leitura de cada uma, tira uma tiragem ou desmarca Levar as imagens. Tiragem que já foi não vai de novo. A foto não vence: fica na página como o texto. Para tirar, use Tirar item, no pedido.</p>
@@ -3020,6 +3028,8 @@
 <script src="conector-fichas.js"></script>
 <script src="conector-mais.js"></script>
 <script src="conector-gerir.js"></script>
+<script src="pacote-dados.js"></script>
+<script src="conector-importar.js"></script>
 <script src="selo.js"></script>
 <script src="tapar.js"></script>
 <script src="loja-dados.js"></script>

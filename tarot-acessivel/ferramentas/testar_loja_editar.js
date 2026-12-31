@@ -45,7 +45,7 @@ const ok = (c, nome, extra) => { assert(c, nome + (extra === undefined ? '' : ':
     await tela('aj-conector'); await fala(/Crie a senha primeiro/, () => p.click('#fn-loja_ajustes'));
     const senha = 'lua pedra e rio'; await tela('claude-fichas'); await fala(/Senha criada/, async () => { await p.click('#fc-senha'); await sim(senha); }); await mcp('destrancar', { senha });
     ok(/só se liga no Ânima/i.test((await mcp('editar_loja', { acao: 'ler' })).erro) && /mexe na loja/.test((await mcp('mudar_funcoes', { ligar: ['loja_ajustes'], senha })).erro), 'a conversa não liga, nem com a senha');
-    await tela('aj-conector'); await fala(/menos Pedidos da loja/, () => p.click('#fn-ligar')); ok(!(await em(() => fnLigada('loja_ajustes'))), 'Ligar todas não liga');
+    await tela('aj-conector'); await fala(/menos .*Pedidos da loja/, () => p.click('#fn-ligar')); ok(!(await em(() => fnLigada('loja_ajustes'))), 'Ligar todas não liga');
     await p.click('#fn-loja_ajustes'); await p.waitForSelector('#dialogo[open]'); ok(/só entra na loja quando você buscar.*Não vão clientes/.test(await p.innerText('#dlg-texto')), 'pergunta antes, dizendo o que vai e o que não vai');
     await p.keyboard.press('Escape'); await p.waitForTimeout(200); ok(!(await p.isChecked('#fn-loja_ajustes')) && !tem(), 'sem o sim, não liga');
     await fala(/Os ajustes da loja já estão no conector/, async () => { await p.click('#fn-loja_ajustes'); await sim(); }); ok(tem() && !st().m.has('j:loja'), 'ligada, vão os ajustes, e os pedidos não');

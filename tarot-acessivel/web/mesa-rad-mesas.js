@@ -31,36 +31,11 @@
   const ler = (id) => { const c = arq.mesaLer(id); if (!c) throw new Error('não consegui ler a mesa'); const v = JSON.parse(c); return Object.assign(D.validar(v.json), { imagens: v.imagens }); };
   // A imagem pode vir embutida no mesa.json (data:image/...;base64,...): na importação ela vira arquivo, e por isso o mesa.json
   // importado pode ter até 30 megabytes. Depois de tiradas as imagens, o que sobra continua no limite de 1 megabyte (validar).
-  // Fica aqui, e não em mesa-rad-dados.js, porque mudança em web/*dados.js republica o conector.
-  /** Devolve { texto, imagens: [{ nome, b64 }] }, com o nome no lugar do conteúdo. usados = nomes que já vieram no .zip.
-   *  Sem nada embutido, ou com o texto estragado, ele volta igual, e validar diz o motivo. */
-  function separarEmbutidas(texto, usados) {
-    const igual = { texto, imagens: [] }, objeto = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
-    let o;
-    try { o = JSON.parse(texto.replace(/^\uFEFF/, '')); } catch (e) { return igual; }
-    if (!objeto(o) || o.formato !== D.FORMATO) return igual;
-    const nomes = new Set((usados || []).map((n) => n.replace(/\.\w+$/, ''))), feitas = new Map(), imagens = [];
-    const tirar = (x) => {
-      if (!objeto(x) || typeof x.imagem !== 'string' || x.imagem.length < 64) return;
-      let nome = feitas.get(x.imagem);
-      if (!nome) {
-        const b64 = x.imagem.replace(/^\s*data:[^,]{0,100};base64,/i, '').replace(/\s+/g, '');
-        const tipo = b64.startsWith('/9j/') ? 'jpg' : b64.startsWith('iVBORw0KGgo') ? 'png' : b64.startsWith('UklGR') ? 'webp' : ''; // o começo do arquivo diz o tipo
-        if (!tipo || !/^[A-Za-z0-9+/]+={0,2}$/.test(b64)) return;
-        let n = 1; while (nomes.has('embutida-' + n)) n++;
-        nomes.add('embutida-' + n); nome = 'embutida-' + n + '.' + tipo;
-        feitas.set(x.imagem, nome); imagens.push({ nome, b64 });
-      }
-      x.imagem = nome;
-    };
-    const lista = (v) => (Array.isArray(v) ? v : []);
-    tirar(o.desenho); tirar(o.foto); lista(o.movimentos).forEach((m) => lista(m && m.cartas).forEach(tirar));
-    return imagens.length ? { texto: JSON.stringify(o), imagens } : igual;
-  }
+  // Quem separa é pacSepararEmbutidas (pacote-dados.js), que serve também ao que chega pelos assistentes.
   /** A mesa que acabou de chegar: a imagem embutida no mesa.json é guardada como arquivo antes da conferência. */
   function lerImportada(id) {
     const c = arq.mesaLer(id); if (!c) throw new Error('não consegui ler a mesa');
-    const v = JSON.parse(c), s = separarEmbutidas(v.json, v.imagens);
+    const v = JSON.parse(c), s = pacSepararEmbutidas(v.json, v.imagens);
     s.imagens.forEach((i) => { if (arq.imagemGuardar(id, i.nome, i.b64)) v.imagens.push(i.nome); }); // a que não couber conta como falta
     return Object.assign(D.validar(s.texto), { imagens: v.imagens });
   }
@@ -153,6 +128,16 @@
     const n = D.todasAsCartas(mesa).length, t = 'Mesa ' + mesa.nome + ' recebida, com ' + mesa.movimentos.length + (mesa.movimentos.length === 1 ? ' movimento e ' : ' movimentos e ') + n + (n === 1 ? ' carta.' : ' cartas.');
     S.mesaId = id; S.avisos = avisos; ir('mr-mesa');
     falar(t + (avisos.length ? ' Há ' + avisos.length + (avisos.length === 1 ? ' aviso' : ' avisos') + ' na tela.' : ''), true);
+  };
+  /** A que chegou por um assistente (conector-importar.js), já conferida e com o sim de quem usa. foto(nome) → jpg em base64, ou ''. Entra como nova. Devolve { nome, imagens }, ou null se não coube. */
+  window.mesaRadReceber = async (mesa, foto) => {
+    const id = novoId('m'), ha = JSON.parse(arq.mesaIds() || '[]').map((x) => { try { return ler(x).mesa.nome; } catch (e) { return ''; } }), quadros = [mesa.desenho, mesa.foto].concat(D.todasAsCartas(mesa)), refs = quadros.map((q) => q.imagem), feitas = {}; let n = 0;
+    mesa.nome = impNomeLivre(mesa.nome, ha).slice(0, D.MAX.nome); quadros.forEach((q) => { q.imagem = ''; });
+    if (!arq.mesaSalvar(id, JSON.stringify(mesa, null, 2))) return null;
+    for (const r of refs) if (r && feitas[r] === undefined) { const b = await foto(r), novo = 'i-' + (n + 1) + '.jpg'; feitas[r] = b && arq.imagemGuardar(id, novo, b) ? novo : ''; if (feitas[r]) n++; }
+    quadros.forEach((q, i) => { q.imagem = feitas[refs[i]] || ''; });
+    if (!arq.mesaSalvar(id, JSON.stringify(mesa, null, 2))) { arq.mesaApagar(id); return null; }
+    return { nome: mesa.nome, imagens: n };
   };
   window.mesaRadExportada = (ok, msg) => { if (!ok) falar('Não consegui: ' + msg, true); else if (msg) falar(msg, true); };
   const mandar = (modo) => { if (!salvarJa()) return; falar('Preparando o arquivo da mesa.'); arq.mesaExportar(S.mesaId, aMesa().nome, modo); };

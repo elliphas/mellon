@@ -52,7 +52,7 @@ const ok = (c, nome, extra) => { assert(c, nome + (extra === undefined ? '' : ':
     await fala(/Crie a senha primeiro/, () => p.click('#fn-loja')); ok(!(await p.isChecked('#fn-loja')), 'sem senha do cofre, não liga');
     const senha = 'lua pedra e rio'; await tela('claude-fichas'); await fala(/Senha criada/, async () => { await p.click('#fc-senha'); await sim(senha); }); await mcp('destrancar', { senha });
     ok(/só se liga no Ânima/i.test((await mcp('pedidos_loja', { acao: 'listar' })).erro) && /só se liga no Ânima/.test((await mcp('mudar_funcoes', { ligar: ['loja'], senha })).erro), 'desligada: o conector recusa, e a conversa não liga');
-    await tela('aj-conector'); await fala(/menos Pedidos da loja/, () => p.click('#fn-ligar')); ok(!(await em(() => fnLigada('loja'))), 'Ligar todas não liga os pedidos');
+    await tela('aj-conector'); await fala(/menos .*Pedidos da loja/, () => p.click('#fn-ligar')); ok(!(await em(() => fnLigada('loja'))), 'Ligar todas não liga os pedidos');
     await p.click('#fn-loja'); await p.waitForSelector('#dialogo[open]'); ok(/pergunta do cliente passa a ficar no conector.*Claude a lê/.test(await p.innerText('#dlg-texto')), 'pergunta antes, dizendo o que vai'); await p.keyboard.press('Escape'); await p.waitForTimeout(200);
     ok(!(await p.isChecked('#fn-loja')) && await em(() => document.activeElement.id) === 'fn-loja' && !temLoja(), 'sem o sim, continua desligada, com o foco na caixa');
     await fala(/ligada\. Os pedidos sem resposta já estão no conector\. 2 ficaram de fora/, async () => { await p.click('#fn-loja'); await sim(); }); ok(temLoja(), 'ligada, a lista vai na hora');

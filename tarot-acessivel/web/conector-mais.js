@@ -3,7 +3,7 @@
 // Carregado depois de conector-fichas.js (usa cnPedir, fcCofre, fcGarantir, pjMostrar) e de funcoes-dados.js.
 //
 // Regras:
-//   Tudo nasce ligado, menos o que é da loja. Desligar aqui vale na hora no app e, com internet, no conector.
+//   Tudo nasce ligado, menos o que é da loja e Importar baralhos e mesas. Desligar aqui vale na hora no app e, com internet, no conector.
 //   Agenda, diário, significados e modelos moram no aparelho. Só vão para o conector se a pessoa marcar isso em
 //   Fichas e consultas no Claude; o que o Claude criou vem sempre, e a mudança feita aqui volta para lá.
 //   Vale o que mudou por último. Agenda e diário vão cifrados. Quem está em "Nunca mandar esta ficha" fica de fora.
@@ -38,9 +38,9 @@ async function fnTrocar() {
 }
 /** Endereço novo do conector: o que está desligado tem de chegar lá. */
 function fnReenviar() { const p = fnLer(); if (!fnAlguma(p.ligadas)) return; guardar(FN_CHAVE, { ligadas: p.ligadas, quando: 0, sujo: true }); fnSincronizar().catch(() => {}); }
-/** O que é da loja para de ir, calado: a loja saiu daqui, o conector foi zerado ou entrou uma cópia. fica: os ids que continuam. */
-function fnLojaDesligar(fica) {
-  const p = fnLer(), fora = CF_FUNCOES.filter((f) => f.soAqui && cfLigada(p.ligadas, f.id) && !(fica || []).includes(f.id));
+/** O que é da loja para de ir, calado: a loja saiu daqui, o conector foi zerado ou entrou uma cópia. fica: os ids que continuam. todas: vale para tudo o que só se liga no aparelho, e não só para a loja. */
+function fnLojaDesligar(fica, todas) {
+  const p = fnLer(), fora = CF_FUNCOES.filter((f) => f.soAqui && (todas || cfDaLoja(f.id)) && cfLigada(p.ligadas, f.id) && !(fica || []).includes(f.id));
   if (fora.length) guardar(FN_CHAVE, { ligadas: Object.assign({}, p.ligadas, Object.fromEntries(fora.map((f) => [f.id, false]))), quando: p.quando, sujo: true });
 }
 
@@ -60,10 +60,10 @@ function fnDesenhar() {
       c.setAttribute('aria-describedby', p.id);
       c.onchange = async () => {
         const sim = c.checked;
-        if (cfFuncao(id).soAqui && sim && !(await lcPermitir(id))) { c.checked = false; c.focus(); return; }
+        if (cfFuncao(id).soAqui && sim && !(await (cfDaLoja(id) ? lcPermitir(id) : impPermitir('claude')))) { c.checked = false; c.focus(); return; }
         const junto = id === 'loja' && !sim && fnLigada('loja_publicar') ? { loja_publicar: false } : {}; if (junto.loja_publicar === false) $('fn-loja_publicar').checked = false; // sem os pedidos, não há o que publicar
         await fnMudar(Object.assign({ [id]: sim }, junto), nome + (sim ? ', ligada.' : ', desligada.'));
-        if (cfFuncao(id).soAqui) await lcMudou(id, sim);
+        if (cfDaLoja(id)) await lcMudou(id, sim);
       };
       r.append(c, ' ' + nome); caixa.append(r, p);
     });
@@ -80,10 +80,10 @@ PREPARAR['aj-conector'] = async () => {
   fnDesenhar();
   try { if (await fnSincronizar() === 'veio' && telaAtual === 'aj-conector') { fnDesenhar(); falar('As funções mudaram na conversa com o Claude. A lista já está certa.'); } else fnEstado(); } catch (e) { /* sem internet: fica o daqui */ }
 };
-/** Ligar todas não liga o que é da loja: isso tem pergunta própria. */
+/** Ligar todas não liga o que é da loja nem Importar: isso tem pergunta própria. */
 const fnTodas = async (sim) => {
   const o = {}, daLoja = CF_FUNCOES.filter((f) => f.soAqui), faltam = daLoja.filter((f) => !fnLigada(f.id)), loja = faltam.length < daLoja.length; CF_FUNCOES.forEach((f) => { if (!sim || !f.soAqui) o[f.id] = sim; });
-  const vai = fnMudar(o, !sim ? 'Desliguei todas.' : !faltam.length ? 'Liguei todas.' : 'Liguei todas, menos ' + faltam.map((f) => f.nome).join(' e ') + ', que você liga na própria caixa.');
+  const vai = fnMudar(o, !sim ? 'Desliguei todas.' : !faltam.length ? 'Liguei todas.' : 'Liguei todas, menos ' + muLista(faltam.map((f) => f.nome)) + ', que você liga na própria caixa.');
   fnDesenhar(); await vai;
   if (!sim && loja) lcQuieto();
 };

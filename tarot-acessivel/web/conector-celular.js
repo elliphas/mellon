@@ -109,7 +109,7 @@ async function cxLigar(chave, senha) {
 const cxConfere = (chave, k) => cnPedirCom(chave, 'POST', '/api/cofre/tempo', { k }).then(() => true, (x) => { if (x.status === 403) return false; throw x; });
 /** O que é da loja não pode ficar valendo no conector antigo sem ninguém para revogar. */
 async function cxSoltarLoja() {
-  if (!CF_FUNCOES.some((f) => f.soAqui && fnLigada(f.id)) && !LC_ENVIOS.some((e) => guardado(e.foi, null)) && !guardado(LC_CRED, null)) return true;
+  if (!CF_FUNCOES.some((f) => cfDaLoja(f.id) && fnLigada(f.id)) && !LC_ENVIOS.some((e) => guardado(e.foi, null)) && !guardado(LC_CRED, null) && !guardado(LC_LER, null)) return true;
   if (!(await perguntar('A loja está ligada ao Claude pelo conector deste computador. Para usar o do celular, isso é desligado, e os pedidos saem do conector daqui. Continuar?', { sim: 'Desligar e continuar' }))) return false;
   fnLojaDesligar();
   await fnSincronizar(); await lcSincronizar(true);

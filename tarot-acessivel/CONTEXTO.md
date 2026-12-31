@@ -7,8 +7,24 @@
 - **Detalhe:** `ANOTACOES.md` (estado de hoje). Versões antigas em `HISTORICO.md`: leia só a seção (`grep -n '^## ' tarot-acessivel/HISTORICO.md`).
 - **Planos e testes:** `PLANO.md` (fases dos oráculos); testes do motor do mapa: `node tarot-acessivel/ferramentas/testar_mapa.js` e `testar_sinastria.js`.
 
+## Regra fixa: conectores sempre por igual
+- Função nova ou mudança em um conector (Claude, Muse, ChatGPT) vai para os três no mesmo trabalho: ferramenta, permissão, texto, ajuda e teste.
+- Decidido pela pessoa dona (31/12/2026): números da loja e áudio de resposta são do Claude e da Muse; relatos e flyer da loja (`relatos_loja`, `flyer_loja`), só da Muse; o ChatGPT fica sem a loja. O Claude tem permissões mais soltas de propósito, porque o Ânima é essencialmente criado com ele: não acrescentar a ele autorização por ficha, limite de uso nem duas etapas para apagar.
+- Outra diferença, só de proteção (dados de consulentes e clientes, loja, publicar). Não se decide sozinho: lista-se para a pessoa dona escolher, e o motivo fica em `DE_PROPOSITO`, em `ferramentas/testar_conector_igual.js`.
+- Esse teste acusa ferramenta, campo ou função que há em um e falta em outro. Roda junto de `testar_acessibilidade.js`. `web/conector-gpt.js` é gerado: mude `conector-muse.js` e rode `ferramentas/montar_gpt.mjs`.
+
 ## Estado Atual
-**Versão 1.86 mandada compilar (31/12/2026):** mesa radiônica com foto importa: o mesa.json importado pode ter até 30 MB, e imagem embutida (data:image) vira arquivo (`separarEmbutidas`, em `mesa-rad-mesas.js`). Testado no navegador; não testado no aparelho, no iPhone nem com o arquivo que falhou.
+**Versão 1.87 mandada compilar (31/12/2026),** com loja e conector publicados no mesmo envio, por ordem da pessoa dona: importar baralhos e mesas pelos três conectores; números da loja e áudio também no Claude. Não testada em aparelho, Cloudflare, Muse nem ChatGPT de verdade. O Ânima web (iPhone) não foi publicado.
+**Importar baralhos e mesas pelos conectores (31/12/2026), em código, não publicado nem compilado:**
+- Ferramenta `importar`, igual nas três caixas (conector 1.15.0, `conector/importar.mjs`), função `importar` desligada de fábrica, uma chave por caixa, só se liga no aparelho. O caminho principal é a Muse mandar o .zip recebido, em partes, por HTTPS (`conector/MUSE.md`). Link é recusado.
+- `web/pacote-dados.js` abre o zip e entende o pacote, no app e no servidor. `web/conector-importar.js` baixa, confere, diz o que veio, pergunta e guarda como novo. Mesa só no celular (`mesaRadReceber`); no computador o pedido espera.
+- Testes: `testar_conector_importar.js`, `testar_conector_igual.js`. Não testado: Cloudflare, Muse, ChatGPT, aparelho, TalkBack, NVDA, iPhone.
+- **Próximo Passo:** com ordem, publicar o conector e depois compilar a 1.87, com a linha em `novidades.txt`. Ver a ordem abaixo.
+**Números da loja e áudio de resposta também no Claude (31/12/2026), em código, não publicado nem compilado:**
+- `numeros_loja` (função `loja_numeros`, desligada de fábrica, só se liga no aparelho) e `audio_loja` (com Pedidos da loja). O app cria na loja outra permissão, `caixaClaude` (`loja/ponte.mjs`), que só abre `gestao` e `rascunhos`, e a revoga ao desligar. O áudio sai sempre marcado como voz gerada; um assistente não vê nem troca o do outro (`de`, em `loja/audio.mjs`).
+- Mudou loja, conector e app. Teste: `testar_loja_claude_caixa.js`. Não testado: Cloudflare, conversa de verdade, aparelho, TalkBack e NVDA.
+- **Próximo Passo:** com ordem, publicar a loja, depois o conector, depois o app 1.87.
+**Versão 1.86 mandada compilar (31/12/2026):** mesa radiônica com foto importa: o mesa.json importado pode ter até 30 MB, e imagem embutida (data:image) vira arquivo (`separarEmbutidas`, em `mesa-rad-mesas.js`). Testado no navegador; várias mesas em zip importadas no aparelho pela pessoa dona, tudo certo. Não testado no iPhone.
 **Versão 1.85 mandada compilar (31/12/2026):** consulta já feita pela caixa (`ja_feita`) e Todas as fichas autorizadas. Não testada em aparelho nem com a Muse de verdade. Texto de privacidade da loja ainda não fala das fichas (decisão pendente).
 **Consulta já feita e Todas as fichas autorizadas (30/12/2026), em código, não publicado nem compilado:**
 - Conector 1.14.0: `criar_consulta` e `criar_fila` aceitam `ja_feita` (`conferirJaFeita`, em `conector.js`), nas três caixas. Exige data, baralho e todas as cartas; recusa carta inexistente, repetida, a menos, e a mesma consulta mandada duas vezes. Nada é sorteado. Só precisa publicar o conector: o app de hoje já recebe.
@@ -38,8 +54,6 @@
 - Fora: Mercado Pago, vibração, câmera guiada, ligação com o computador, digital, dedo na tela.
 - Teste: `node tarot-acessivel/ferramentas/testar_iphone.js [pasta das capturas]`. Só rodou no Chromium; o fluxo roda também no WebKit. Não testado: iPhone, VoiceOver, Safari, sensor e microfone reais, compartilhar, PDF, Cloudflare.
 - **Próximo Passo:** com ordem, levar à `main` e rodar `anima-iphone.yml` (Run workflow), primeiro sem marcar publicar. Conferir o custo na Cloudflare antes. Depois, testar no iPhone 12 mini.
-**1.82 mandada compilar (29/12/2026):** reorganização das telas, foco no toque, um rascunho por assistente e duas mesas prontas. Próximo: testar foco e telas novas no aparelho; preencher comandos das mesas.
-**Reorganização das telas (29/12/2026), em código, sem compilar nem publicar:**
 - Início: Continuar (só quando há), Consultar, Consulentes, Baralhos, Loja (diz quantos pedidos esperam), Perfil e ajustes. `tela-consultar`: rápida, com ficha, combo, mesas radiônicas (se ligadas), Consultas prontas. Nos textos nunca "jogar" nem "jogo": é consulta. Ids, telas e chaves antigos continuam (`TELAS_JUNTAS`, em `app.js`).
 - Consultas prontas juntam padrão e modelos. A de sempre segue em `tarot.padraoJogo`; `tarot.padraoQual` diz qual pronta está marcada (`pjMarcada`).
 - Perfil e ajustes: sete grupos (`tela-cfg-*`, botões com `data-ir`) e busca (`busca-ajustes.js`, monta a lista das próprias telas). O aviso do que mudou é falado uma vez (`anima.mudouDeLugar`).
@@ -48,7 +62,6 @@
 - Mesas radiônicas prontas (`mesa-rad-prontas.js`): Arcanjo Miguel e Tranca-Rua das Almas, uma vez cada (`g.prontas`), sem mexer nas que existem. Emitir lê nome e comando e pergunta antes; `[nome]` vira a pessoa atendida.
 - Testes: `testar_organizacao.js` (novo) e todos os outros. Não testado: aparelho, TalkBack, NVDA, Cloudflare.
 - **Próximo Passo:** com ordem, publicar loja e conector (textos e nome do serviço mudaram), depois o app 1.82 com a linha em `novidades.txt` (o diagnóstico já é a 1.82).
-**1.81 mandada compilar (29/12/2026):** mesa radiônica completa (editável, importável) e tela da ponte retirada. Próximo: preencher uma mesa, testar no aparelho e apagar a chave antiga da ponte depois de ligar Números e Relatos na caixa.
 - Várias mesas editáveis (criar, duplicar, apagar, mandar, importar em `.zip` pelo mesmo caminho dos baralhos), atendimento por ficha do Ânima, cartas escolhidas pelo movimento, medida de 0 a 100, emissão, limpeza de 21 dias e relato. Nomes genéricos; comandos, tempos, preços e desenhos em branco para a pessoa preencher.
 - `web/mesa-rad-dados.js` (modelo, `validar`, formato no topo), `web/mesa-rad-mesas.js` (telas), `MesaRadMotor` em `mesa-rad.js`, `MesaArquivos.java`. `PacoteZip.java` abre e faz os zips de baralho e de mesa, com limites. Para tirar: começo de `mesa-rad.js` e os marcadores `MESA-RAD`.
 - As mesas (`files/mesas-rad`) entram na cópia; atendimentos e fotos das pessoas não. Fora da loja, do conector e do computador.
