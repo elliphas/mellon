@@ -31,3 +31,9 @@ Antes de pesquisar, rode: bash _padroes/ferramentas/pesquisa.sh buscar <termo>. 
 - Tipo: fato
 - Resposta: RTL-SDR Blog V4 no Mercado Livre entre R$356 (só o dongle) e R$790 (kit com antena); só recebe. AIOC da NA6D montado US$33, dá áudio e PTT ao UV-5R pelo PC.
 - Fonte: mercadolivre.com.br; na6d.com/products/aioc-ham-radio-all-in-one-cable
+
+## muse
+- Data: 2026-12-31
+- Tipo: fato
+- Resposta: Muse (Meta): não achei doc oficial de triggers, scripts, limites ou privacidade. dev.meta.ai fala só de Muse Code (família de modelos). meta.ai/muse deu 401. Notícia wpnews de 18/09/2026, relato sem fonte oficial: Muse lançado nos EUA em 08/09/2026; aba Mail em desenvolvimento; e-mail com permissão só leitura ou envio; planos gratuito, US 20 e US 100 por mês; VM isolada. Atalho Mail->Muse via Atalhos da Apple (matthewcassinelli.com) não é trigger nativo.
+- Fonte: https://wpnews.pro/news/meta-develops-dedicated-mail-tab-for-muse-ai-agent ; https://dev.meta.ai ; https://www.meta.ai/muse (401)
