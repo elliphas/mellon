@@ -9,3 +9,7 @@ Não testado: Cloudflare de verdade, GitHub de verdade, rotina da Anthropic, Ema
 ## Arquivado do CONTEXTO.md em 2026-12-31
 
 **Versão 0.2 mandada compilar (31/12/2026):** app chama Valfenda (provisório), com a tela Servidores. Servidor da caixa ainda não publicado; app não testado no celular.
+
+## Arquivado do CONTEXTO.md em 2026-12-31
+
+**Servidor publicado (31/12/2026):** https://caixa-meninas.valfenda-sam.workers.dev no ar (0.2.0), segredo `CAIXA_RESUMO_DONO` criado; chaves inventadas são recusadas. Falta testar no app e criar as chaves de Claude e Muse; campainhas não configuradas. A primeira publicação falhou na conferência com 404 (endereço novo ainda propagando) e a repetição passou.

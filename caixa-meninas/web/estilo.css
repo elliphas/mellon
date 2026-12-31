@@ -37,6 +37,7 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 .servidor { border-left: 6px solid var(--borda); } .servidor.no-ar { border-left-color: var(--dono); } .servidor.fora { border-left: 12px double var(--perigo); }
 .sv-estado { font-weight: 700; } .servidor.fora .sv-estado { color: var(--perigo); }
 .app { border-left: 6px solid var(--dono); } .app.nova { border-left: 10px solid var(--destaque); } .app.fora-daqui { border-left: 6px dashed var(--borda); } .app.nova .sv-estado { color: var(--destaque); }
+.andamento { height: 12px; border-radius: 6px; border: 1px solid var(--borda); overflow: hidden; } .andamento > div { height: 100%; width: 0; background: var(--destaque); transition: width .3s; }
 .pedido { border-left: 6px dashed var(--borda); } .pedido.feito { border-left: 6px solid var(--dono); }
 select + button.larga, button + .sv-estado { margin-top: 14px; }
 .alerta { border: 2px solid var(--perigo); } .alerta h3, .alerta strong { color: var(--perigo); }
@@ -58,4 +59,4 @@ nav .conta { position: absolute; transform: translate(18px, -14px); min-width: 2
 .aviso.visivel { display: block; }
 dialog { width: min(92vw, 560px); max-height: 88vh; overflow: auto; color: var(--texto); background: var(--cartao); border: 1.5px solid var(--borda); border-radius: 26px; padding: 20px; }
 dialog::backdrop { background: rgba(0,0,0,.65); }
-@media (prefers-reduced-motion: reduce) { button:active { transform: none; } }
+@media (prefers-reduced-motion: reduce) { button:active { transform: none; } .andamento > div { transition: none; } }

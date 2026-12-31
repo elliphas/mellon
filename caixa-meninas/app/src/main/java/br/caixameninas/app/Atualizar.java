@@ -77,7 +77,7 @@ class Atualizar {
     private SharedPreferences prefs() { return prefs(tela, id, antiga); }
     private String enderecoJson() { return prefs().getString("json", jsonPadrao); }
     private static boolean https(String u) { return u != null && u.startsWith("https://") && u.length() < 500; }
-    private File arquivoApk() {
+    File arquivoApk() {
         // a versão anterior não pode sumir do cache depois de o app ser desinstalado
         File pasta = new File(antiga ? tela.getFilesDir() : tela.getCacheDir(), "atualizacao");
         if (!pasta.exists()) pasta.mkdirs();
@@ -110,7 +110,7 @@ class Atualizar {
         return u.substring(0, u.lastIndexOf('/') + 1) + id + ".apk?v=" + j.optInt("versionCode");
     }
 
-    private int versaoInstalada() {
+    int versaoInstalada() {
         try {
             PackageInfo p = tela.getPackageManager().getPackageInfo(pacote, 0);
             return Build.VERSION.SDK_INT >= 28 ? (int) p.getLongVersionCode() : p.versionCode;
@@ -163,6 +163,8 @@ class Atualizar {
         }).start();
     }
 
+    boolean ocupado() { return baixando; }
+
     void baixar() {
         if (baixando) return;
         baixando = true;
@@ -171,20 +173,7 @@ class Atualizar {
                 if (ultima == null) {
                     ultima = lerJson();
                 }
-                int codigo = ultima.optInt("versionCode");
-                File apk = arquivoApk();
-                if (!(apk.exists() && codigo == prefs().getInt("baixada", 0))) {
-                    prefs().edit().remove("baixada").apply();
-                    File parcial = new File(apk.getPath() + ".parte");
-                    baixarArquivo(enderecoApk(ultima), parcial, ultima.optLong("tamanho", 0));
-                    String esperado = ultima.optString("sha256", "");
-                    if (!esperado.isEmpty() && !esperado.equalsIgnoreCase(sha256(parcial))) { parcial.delete(); throw new Exception("o arquivo baixado veio diferente do esperado. Tento de novo depois."); }
-                    if (!mesmaAssinatura(parcial)) { parcial.delete(); throw new Exception("o arquivo não tem a assinatura do app instalado. Não instalei."); }
-                    apk.delete();
-                    if (!parcial.renameTo(apk)) throw new Exception("não consegui guardar o arquivo baixado.");
-                    prefs().edit().putInt("baixada", codigo).putString("baixadaNome", ultima.optString("versionName"))
-                            .putString("novidades", ultima.optString("novidades", "")).apply();
-                }
+                obter(ultima, null);
                 naTela(() -> { if (ouvinte != null) ouvinte.baixada(this, true, ""); });
             } catch (Exception e) {
                 String m = msg(e);
@@ -194,6 +183,41 @@ class Atualizar {
             }
         }).start();
     }
+
+    /** Baixa e confere a versão de j, com espera. Se ela já está baixada e conferida, não baixa de novo. parar pode ser nulo. */
+    void obter(JSONObject j, java.util.function.BooleanSupplier parar) throws Exception {
+        int codigo = j.optInt("versionCode");
+        File apk = arquivoApk();
+        if (apk.exists() && codigo == prefs().getInt("baixada", 0)) return;
+        prefs().edit().remove("baixada").apply();
+        File parcial = new File(apk.getPath() + ".parte");
+        baixarArquivo(enderecoApk(j), parcial, j.optLong("tamanho", 0), parar);
+        String esperado = j.optString("sha256", "");
+        if (!esperado.isEmpty() && !esperado.equalsIgnoreCase(sha256(parcial))) { parcial.delete(); throw new Exception("o arquivo baixado veio diferente do esperado. Tento de novo depois."); }
+        if (!mesmaAssinatura(parcial)) { parcial.delete(); throw new Exception("o arquivo não tem a assinatura do app instalado. Não instalei."); }
+        apk.delete();
+        if (!parcial.renameTo(apk)) throw new Exception("não consegui guardar o arquivo baixado.");
+        prefs().edit().putInt("baixada", codigo).putString("baixadaNome", j.optString("versionName"))
+                .putString("novidades", j.optString("novidades", "")).apply();
+    }
+
+    /** Antes de instalar pela fila: pacote, assinatura e versão, lidos do próprio arquivo. */
+    @SuppressWarnings("deprecation")
+    void conferir(JSONObject j) throws Exception {
+        File apk = arquivoApk();
+        PackageInfo p = tela.getPackageManager().getPackageArchiveInfo(apk.getPath(), 0);
+        String m = p == null ? "o arquivo baixado não é um app válido" : !mesmaAssinatura(apk) ? "o arquivo não tem a assinatura do app instalado. Não instalei"
+                : PlanoFila.versao(j.optInt("versionCode"), Build.VERSION.SDK_INT >= 28 ? p.getLongVersionCode() : p.versionCode, versaoInstalada());
+        if (m.isEmpty()) return;
+        limpar();
+        throw new Exception(m);
+    }
+    /** Sem a pergunta do Android, a conferência é mais dura: o resumo do arquivo tem de existir e bater, e app novo tem de ter a assinatura deste app. */
+    boolean semConfirmacao(JSONObject j) {
+        try { return j.optString("sha256").equalsIgnoreCase(sha256(arquivoApk())) && mesmaAssinatura(arquivoApk(), versaoInstalada() == 0 ? tela.getPackageName() : pacote); }
+        catch (Exception e) { return false; }
+    }
+    void limpar() { prefs().edit().remove("instalando").remove("baixada").apply(); arquivoApk().delete(); }
 
     /** Abre o ajuste "Permitir desta fonte" do Android para este app. */
     void pedirPermissao() {
@@ -210,37 +234,44 @@ class Atualizar {
             return;
         }
         new Thread(() -> {
-            PackageInstaller.Session s = null;
-            try {
-                File apk = arquivoApk();
-                if (!apk.exists()) throw new Exception("o arquivo da atualização sumiu. Vou baixar de novo.");
-                if (!mesmaAssinatura(apk)) { apk.delete(); throw new Exception("o arquivo não tem a assinatura do app instalado. Não instalei."); }
-                PackageInstaller pi = tela.getPackageManager().getPackageInstaller();
-                PackageInstaller.SessionParams p = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
-                p.setAppPackageName(pacote);
-                p.setSize(apk.length());
-                if (Build.VERSION.SDK_INT >= 31) p.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED);
-                int sessao = pi.createSession(p);
-                s = pi.openSession(sessao);
-                try (InputStream in = new FileInputStream(apk); OutputStream out = s.openWrite("base.apk", 0, apk.length())) {
-                    byte[] b = new byte[65536];
-                    int n;
-                    while ((n = in.read(b)) > 0) out.write(b, 0, n);
-                    s.fsync(out);
-                }
-                prefs().edit().putInt("instalando", prefs().getInt("baixada", 0)).apply();
-                Intent i = new Intent(tela, Resultado.class).setAction(ACAO_RESULTADO).putExtra("app", id).putExtra("antiga", antiga);
-                int flags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
-                PendingIntent pend = PendingIntent.getBroadcast(tela, sessao, i, flags);
-                s.commit(pend.getIntentSender());
-                s.close();
-                s = null;
-            } catch (Exception e) {
-                if (s != null) try { s.abandon(); } catch (Exception x) { /* nada */ }
+            try { instalarAgora(false, x -> { }); } catch (Exception e) {
                 String m = msg(e);
                 naTela(() -> { if (ouvinte != null) ouvinte.resultado(id, "erro", m); });
             }
         }).start();
+    }
+
+    /** Entrega o arquivo ao instalador do Android. O número da sessão sai antes da entrega; a resposta chega em Resultado. */
+    void instalarAgora(boolean daFila, java.util.function.IntConsumer comSessao) throws Exception {
+        PackageInstaller.Session s = null;
+        try {
+            File apk = arquivoApk();
+            if (!apk.exists()) throw new Exception("o arquivo da atualização sumiu. Vou baixar de novo.");
+            if (!mesmaAssinatura(apk)) { apk.delete(); throw new Exception("o arquivo não tem a assinatura do app instalado. Não instalei."); }
+            PackageInstaller pi = tela.getPackageManager().getPackageInstaller();
+            PackageInstaller.SessionParams p = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
+            p.setAppPackageName(pacote);
+            p.setSize(apk.length());
+            if (Build.VERSION.SDK_INT >= 31) p.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED);
+            int sessao = pi.createSession(p);
+            s = pi.openSession(sessao);
+            try (InputStream in = new FileInputStream(apk); OutputStream out = s.openWrite("base.apk", 0, apk.length())) {
+                byte[] b = new byte[65536];
+                int n;
+                while ((n = in.read(b)) > 0) out.write(b, 0, n);
+                s.fsync(out);
+            }
+            prefs().edit().putInt("instalando", prefs().getInt("baixada", 0)).apply();
+            comSessao.accept(sessao);
+            Intent i = new Intent(tela, Resultado.class).setAction(ACAO_RESULTADO).putExtra("app", id).putExtra("antiga", antiga).putExtra("fila", daFila ? sessao : -1);
+            int flags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
+            PendingIntent pend = PendingIntent.getBroadcast(tela, sessao, i, flags);
+            s.commit(pend.getIntentSender());
+            s.close();
+        } catch (Exception e) {
+            if (s != null) try { s.abandon(); } catch (Exception x) { /* nada */ }
+            throw e;
+        }
     }
 
     /** Ao abrir: se a versão que estava sendo instalada é a de agora, avisa a página uma vez e limpa o arquivo. */
@@ -263,25 +294,31 @@ class Atualizar {
             MainActivity t = telaAberta;
             String id = i.getStringExtra("app") == null ? Apps.MEU : i.getStringExtra("app");
             boolean antiga = i.getBooleanExtra("antiga", false);
+            int daFila = i.getIntExtra("fila", -1);
             if (st == PackageInstaller.STATUS_PENDING_USER_ACTION) {
                 Intent confirmar = Build.VERSION.SDK_INT >= 33 ? i.getParcelableExtra(Intent.EXTRA_INTENT, Intent.class) : i.getParcelableExtra(Intent.EXTRA_INTENT);
                 if (confirmar != null) {
                     confirmar.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                     try { (t != null ? t : c).startActivity(confirmar); } catch (Exception e) { /* nada */ }
                 }
-                naTela(() -> { if (ouvinte != null) ouvinte.resultado(id, "perguntar", ""); });
+                responder(daFila, id, "perguntar", "");
             } else if (st == PackageInstaller.STATUS_SUCCESS) {
                 prefs(c, id, antiga).edit().remove("instalando").remove("baixada").apply();
                 new File(new File(antiga ? c.getFilesDir() : c.getCacheDir(), "atualizacao"), id + ".apk").delete();
-                naTela(() -> { if (ouvinte != null) ouvinte.resultado(id, "feita", ""); });
+                responder(daFila, id, "feita", "");
             } else {
                 prefs(c, id, antiga).edit().remove("instalando").apply();
                 String m = i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
                 String tipo = st == PackageInstaller.STATUS_FAILURE_ABORTED ? "cancelada" : "erro";
                 String mm = Motivo.instalar(st, m);
-                naTela(() -> { if (ouvinte != null) ouvinte.resultado(id, tipo, mm); });
+                responder(daFila, id, tipo, mm);
             }
         }
+    }
+
+    private static void responder(int daFila, String id, String tipo, String erro) {
+        if (daFila >= 0) Fila.recebeu(daFila, tipo, erro);
+        else naTela(() -> { if (ouvinte != null) ouvinte.resultado(id, tipo, erro); });
     }
 
     /** Depois de atualizar o app fecha; a notificação chama de volta. */
@@ -306,7 +343,7 @@ class Atualizar {
         }
     }
 
-    private static String msg(Exception e) {
+    static String msg(Exception e) {
         String m = e.getMessage();
         if (e instanceof java.net.UnknownHostException) return "sem internet.";
         if (e instanceof java.net.SocketTimeoutException) return "a internet demorou demais.";
@@ -337,7 +374,7 @@ class Atualizar {
         } finally { c.disconnect(); }
     }
 
-    private void baixarArquivo(String url, File destino, long tamanhoEsperado) throws Exception {
+    private void baixarArquivo(String url, File destino, long tamanhoEsperado, java.util.function.BooleanSupplier parar) throws Exception {
         HttpURLConnection c = abrir(url);
         long total = c.getContentLengthLong();
         if (total <= 0) total = tamanhoEsperado;
@@ -347,6 +384,7 @@ class Atualizar {
             byte[] b = new byte[65536];
             int n;
             while ((n = in.read(b)) > 0) {
+                if (parar != null && parar.getAsBoolean()) throw new Exception("cancelado");
                 out.write(b, 0, n);
                 feito += n;
                 if (total > 0) {
@@ -370,24 +408,26 @@ class Atualizar {
         return s.toString();
     }
 
+    private boolean mesmaAssinatura(File apk) { return mesmaAssinatura(apk, pacote); }
+    /** O pacote é o esperado, e a assinatura é a do app instalado em comQuem. */
     @SuppressWarnings("deprecation")
-    private boolean mesmaAssinatura(File apk) {
+    private boolean mesmaAssinatura(File apk, String comQuem) {
         try {
             PackageManager pm = tela.getPackageManager();
-            if (versaoInstalada() == 0) { // app novo no aparelho: não há com quem comparar a assinatura
+            if (comQuem.equals(pacote) && versaoInstalada() == 0) { // app novo no aparelho: não há com quem comparar a assinatura
                 PackageInfo a = pm.getPackageArchiveInfo(apk.getPath(), 0);
                 return a != null && pacote.equals(a.packageName);
             }
             Signature[] nova, minha;
             if (Build.VERSION.SDK_INT >= 28) {
                 PackageInfo a = pm.getPackageArchiveInfo(apk.getPath(), PackageManager.GET_SIGNING_CERTIFICATES);
-                PackageInfo b = pm.getPackageInfo(pacote, PackageManager.GET_SIGNING_CERTIFICATES);
+                PackageInfo b = pm.getPackageInfo(comQuem, PackageManager.GET_SIGNING_CERTIFICATES);
                 if (a == null || a.signingInfo == null || !pacote.equals(a.packageName)) return false;
                 nova = a.signingInfo.getApkContentsSigners();
                 minha = b.signingInfo.getApkContentsSigners();
             } else {
                 PackageInfo a = pm.getPackageArchiveInfo(apk.getPath(), PackageManager.GET_SIGNATURES);
-                PackageInfo b = pm.getPackageInfo(pacote, PackageManager.GET_SIGNATURES);
+                PackageInfo b = pm.getPackageInfo(comQuem, PackageManager.GET_SIGNATURES);
                 if (a == null || !pacote.equals(a.packageName)) return false;
                 nova = a.signatures;
                 minha = b.signatures;

@@ -27,6 +27,7 @@ import android.speech.RecognizerIntent;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
+import android.view.WindowManager;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebSettings;
@@ -45,6 +46,8 @@ import java.util.HashMap;
 import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
+
+import rikka.shizuku.Shizuku;
 
 /**
  * A página de web/ num WebView. A página pede por Caixa.pedir(id, ação, json) e recebe em caixaVolta(id, ok, json).
@@ -67,6 +70,13 @@ public class MainActivity extends Activity {
     private static final int TEXTO_MAX = 3000;
     private String compartilhado = "";
     private boolean saiuParaDesinstalar;
+    // o Shizuku ligou, parou ou respondeu à permissão: a tela da fila muda na hora
+    private final Shizuku.OnBinderReceivedListener shizukuVeio = () -> shizuku("");
+    private final Shizuku.OnBinderDeadListener shizukuFoi = () -> h.postDelayed(() -> shizuku(""), 300);
+    private final Shizuku.OnRequestPermissionResultListener shizukuDisse = (cod, r) -> { if (cod == ComShizuku.PEDIDO) shizuku(r == PackageManager.PERMISSION_GRANTED ? "sim" : "nao"); };
+    private void shizuku(String permissao) { evento("shizuku", obj("estado", ComShizuku.estado(this), "permissao", permissao)); }
+    /** Tela acesa durante a fila: com ela apagada, a pergunta do Android não aparece. */
+    void acordada(boolean liga) { h.post(() -> { if (liga) getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); }); }
 
     @Override
     protected void onCreate(Bundle b) {
@@ -115,6 +125,9 @@ public class MainActivity extends Activity {
         atualizador = new Atualizar(this, Apps.MEU, getPackageName());
         Atualizar.ouvinte = ouvinte;
         h.postDelayed(atualizador::verificar, 4000);
+        Shizuku.addBinderReceivedListenerSticky(shizukuVeio);
+        Shizuku.addBinderDeadListener(shizukuFoi);
+        Shizuku.addRequestPermissionResultListener(shizukuDisse);
     }
 
     private static String telaPedida(Intent i) { String t = i == null ? null : i.getStringExtra("tela"); return t != null && t.matches("[a-z]{3,12}") ? t : ""; }
@@ -124,6 +137,7 @@ public class MainActivity extends Activity {
         super.onResume();
         Atualizar.telaAberta = this;
         Atualizar.ouvinte = ouvinte;
+        if (web != null) shizuku(""); // pode ter sido instalado ou aberto lá fora
         if (saiuParaDesinstalar) { saiuParaDesinstalar = false; h.postDelayed(() -> evento("voltar", obj("voltou", true)), 700); } // o Android ainda está tirando o app
     }
 
@@ -137,6 +151,10 @@ public class MainActivity extends Activity {
     }
     @Override protected void onDestroy() {
         if (Atualizar.telaAberta == this) { Atualizar.telaAberta = null; Atualizar.ouvinte = null; }
+        Fila.cancelar();
+        Shizuku.removeBinderReceivedListener(shizukuVeio);
+        Shizuku.removeBinderDeadListener(shizukuFoi);
+        Shizuku.removeRequestPermissionResultListener(shizukuDisse);
         fala.fechar();
         nuvem.fechar();
         fila.shutdown();
@@ -150,7 +168,7 @@ public class MainActivity extends Activity {
 
     private final Atualizar.Ouvinte ouvinte = new Atualizar.Ouvinte() {
         @Override public void verificada(Atualizar de, JSONObject j, String erro) { if (j != null && j.optInt("versionCode") > j.optInt("instalada")) evento("atualizacao", obj("versao", j.optString("versionName"), "novidades", j.optString("novidades"))); }
-        @Override public void progresso(Atualizar de, int pct) { if (de == atualizador) evento("atualizacao", obj("progresso", pct / 10 * 10)); else evento(de.antiga ? "voltar" : "app", obj("id", de.id, "progresso", pct / 10 * 10)); }
+        @Override public void progresso(Atualizar de, int pct) { if (Fila.progresso(de, pct)) return; if (de == atualizador) evento("atualizacao", obj("progresso", pct / 10 * 10)); else evento(de.antiga ? "voltar" : "app", obj("id", de.id, "progresso", pct / 10 * 10)); }
         @Override public void baixada(Atualizar de, boolean ok, String erro) {
             if (ok && !de.antiga) de.instalar();
             else if (de == atualizador) evento("atualizacao", obj("erro", erro));
@@ -166,13 +184,13 @@ public class MainActivity extends Activity {
     };
 
     // ------------------------------------------------------------------ a página
-    private static JSONObject obj(Object... kv) {
+    static JSONObject obj(Object... kv) {
         JSONObject o = new JSONObject();
         try { for (int i = 0; i + 1 < kv.length; i += 2) o.put((String) kv[i], kv[i + 1]); } catch (Exception e) { /* nada */ }
         return o;
     }
     private void js(String t) { h.post(() -> { if (web != null) web.evaluateJavascript(t, null); }); }
-    private void evento(String tipo, JSONObject d) { js("window.caixaEvento && caixaEvento(" + JSONObject.quote(tipo) + "," + d + ")"); }
+    void evento(String tipo, JSONObject d) { js("window.caixaEvento && caixaEvento(" + JSONObject.quote(tipo) + "," + d + ")"); }
     private void ok(String id, Object dado) { js("caixaVolta(" + JSONObject.quote(id) + ",true," + JSONObject.quote(String.valueOf(dado)) + ")"); }
     private void falhou(String id, String m) { js("caixaVolta(" + JSONObject.quote(id) + ",false," + JSONObject.quote(m == null ? "Não deu certo." : m) + ")"); }
     private Fala.Volta volta(String id) { return new Fala.Volta() { @Override public void ok(String j) { MainActivity.this.ok(id, j); } @Override public void erro(String m) { falhou(id, m); } }; }
@@ -265,7 +283,7 @@ public class MainActivity extends Activity {
                 return;
             }
             case "tema": h.post(() -> { tema(a); ok(id, "{}"); }); return;
-            case "atualizar": atualizador.baixar(); ok(id, "{}"); return;
+            case "atualizar": Fila.livre(); atualizador.baixar(); ok(id, "{}"); return;
             case "apps": ok(id, Apps.lista(this)); return;
             case "appNovo": {
                 String[] app = Apps.achar(a.getString("id"));
@@ -274,9 +292,23 @@ public class MainActivity extends Activity {
                 ok(id, o.put("nova", j.optString("versionName")).put("codigoNovo", j.optInt("versionCode")).put("tamanho", j.optLong("tamanho")).put("novidades", nov.isEmpty() ? Apps.novidades(app[0]) : nov));
                 return;
             }
-            case "appInstalar": doApp(Apps.achar(a.getString("id"))).baixar(); ok(id, "{}"); return;
+            case "filaComecar": {
+                org.json.JSONArray l = a.getJSONArray("ids");
+                ArrayList<String> ids = new ArrayList<>();
+                for (int i = 0; i < l.length(); i++) ids.add(Apps.achar(l.getString(i))[0]); // só pasta conhecida
+                Fila.comecar(this, ids);
+                ok(id, "{}");
+                return;
+            }
+            case "filaCancelar": Fila.cancelar(); ok(id, "{}"); return;
+            case "filaEstado": ok(id, Fila.estado(this)); return;
+            case "shizuku": ok(id, obj("estado", ComShizuku.estado(this))); return;
+            case "shizukuPedir": ComShizuku.pedir(); ok(id, "{}"); return;
+            case "shizukuAbrir": h.post(() -> { try { startActivity(ComShizuku.abrir(this)); ok(id, "{}"); } catch (Exception e) { falhou(id, "Não consegui abrir. Procure por Shizuku na Play Store."); } }); return;
+            case "appInstalar": Fila.livre(); doApp(Apps.achar(a.getString("id"))).baixar(); ok(id, "{}"); return;
             case "antigas": ok(id, Apps.antigas(this, a.getString("id"))); return;
             case "antigaBaixar": {
+                Fila.livre();
                 String[] app = Apps.achar(a.getString("id"));
                 if (app[0].equals(Apps.MEU)) throw new Exception("Este app não pode se desinstalar. Baixe pelo navegador.");
                 Atualizar x = Atualizar.antiga(this, app[0], app[2], a.getString("commit"));
@@ -286,6 +318,7 @@ public class MainActivity extends Activity {
                 return;
             }
             case "desinstalar": {
+                Fila.livre();
                 String[] app = Apps.achar(a.getString("id"));
                 Atualizar x;
                 synchronized (antigas) { x = antigas.get(app[0]); }
@@ -297,6 +330,7 @@ public class MainActivity extends Activity {
                 return;
             }
             case "antigaInstalar": {
+                Fila.livre();
                 Atualizar x;
                 synchronized (antigas) { x = antigas.get(a.getString("id")); }
                 if (x == null || !x.temArquivo()) throw new Exception("Baixe antes a versão anterior.");
@@ -336,7 +370,7 @@ public class MainActivity extends Activity {
     }
 
     /** Um atualizador para cada app, com a versão que ele já consultou. O deste app é o de sempre. */
-    private Atualizar doApp(String[] app) {
+    Atualizar doApp(String[] app) {
         if (app[0].equals(Apps.MEU)) return atualizador;
         synchronized (dosApps) { Atualizar x = dosApps.get(app[0]); if (x == null) dosApps.put(app[0], x = new Atualizar(this, app[0], app[2])); return x; }
     }
