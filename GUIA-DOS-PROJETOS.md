@@ -7,14 +7,14 @@ Novidade escrita aqui pode ainda não ter sido compilada ou testada no aparelho.
 ## Aldrava (antes Valfenda)
 
 Conversar com assistentes de IA, decidir com a digital, guardar senhas e cuidar de servidores. A função de recados se chama Caixa das Meninas. O passo a passo das telas está na ajuda do próprio app.
-Versão no código: 0.10.
+Versão no código: 0.11.
 APK: https://github.com/elliphas/mellon/raw/main/downloads/caixa-meninas.apk
 
 O que há de novo:
+- As vozes agora saem no motor que você escolheu já na primeira fala, inclusive nos avisos falados, e as vozes do Kendra aparecem pelo nome.
 - O app agora se chama Aldrava, como a argola de bater na porta. Nada do que está guardado muda.
 - Tudo o que é secreto agora fica junto em Mais, Cofre: Minhas senhas, Senha mestra e Chave da Cloudflare. Diagnóstico, DNS e versões foram para Servidores. A chave da Cloudflare não tem mais senha própria: abre com a digital. Se você já tinha uma, o app pede a senha antiga uma última vez; se esqueceu, basta colar a chave de novo. Avisos falados, em Mais, Avisos no celular: o app diz quem é e o que é, com a voz que você escolheu em Vozes para cada assistente, e com uma voz para os avisos dele....
 - Cofre de senhas, em Mais: guarde nome, senha e observação de cada coisa, busque pelo nome e copie, ouça ou mostre só quando quiser. Fica só no celular e abre só com a digital. Faça a cópia de segurança e anote o código de 8 palavras: com os dois, as senhas voltam em outro celular. Na Liberação da Muse, Sortear senha cria uma com três palavras fáceis, para ouvir e copiar. Modo deus, também em Mais: Central dos apps, pedidos a Claude, publicação, nuvem e os alcances maiores da Muse agora ficam...
-- Atualização que não some mais: se a instalação falhar ou o Android não responder, o app fala o motivo e mostra outros caminhos, como o instalador do Android e o navegador. Depois de atualizar, ele diz a versão que entrou. O teste da Muse agora manda um recado e diz quando ela leu, porque ela confere a caixa sozinha, sem campainha. Na tela que agora se chama Liberação da Muse, você escolhe o alcance de cada liberação: Só compilar; Consertar e compilar, em que você conta um defeito a ela e Claude...
 
 ## Ânima
 
