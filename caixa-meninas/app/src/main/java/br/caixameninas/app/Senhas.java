@@ -380,14 +380,31 @@ public class Senhas extends Activity {
         aoEscrever(b, mostra);
         botao("Guardar uma senha", "principal", () -> { rascunho = null; editar(null); });
         botao("Cópia de segurança", falta ? "principal" : "", this::copias);
+        botao("Apagar o que foi copiado depois de " + Copiada.tempo(Copiada.minutos(this)), "", this::tempoCopiado);
         botao("Trancar e sair", "", this::finish);
         dizer(aviso);
+    }
+    /** Vale para as senhas copiadas daqui, para as palavras da cópia e para a senha sorteada da liberação. */
+    private void tempoCopiado() {
+        String[] nomes = new String[Copiada.TEMPOS.length];
+        int marcado = 0;
+        for (int i = 0; i < nomes.length; i++) {
+            nomes[i] = Copiada.tempo(Copiada.TEMPOS[i]);
+            if (Copiada.TEMPOS[i] == Copiada.minutos(this)) marcado = i;
+        }
+        new android.app.AlertDialog.Builder(this).setTitle("Apagar o que foi copiado depois de")
+            .setSingleChoiceItems(nomes, marcado, (d, i) -> {
+                d.dismiss();
+                Copiada.escolher(this, Copiada.TEMPOS[i]);
+                lista("Agora o que for copiado é apagado depois de " + nomes[i] + ". Vale para as próximas cópias.");
+            })
+            .setNegativeButton("Cancelar", null).show();
     }
     private void ver(String id, String aviso) {
         SenhasNucleo.Item i;
         try { i = n.achar(id); } catch (Exception e) { lista(motivo(e)); return; }
         tela(i.nome, () -> lista(""));
-        botao("Copiar a senha", "principal", () -> { Copiada.segredo(this, i.senha); dizer(Copiada.AVISO); });
+        botao("Copiar a senha", "principal", () -> { Copiada.segredo(this, i.senha); dizer(Copiada.aviso(this)); });
         botao("Falar a senha em voz alta", "", () -> diz.falar(this, i.senha, m -> h.post(() -> dizer(m))));
         botao("Soletrar em voz alta", "", () -> diz.falar(this, SenhasNucleo.soletrar(i.senha), m -> h.post(() -> dizer(m))));
         TextView[] t = {null};
@@ -468,7 +485,7 @@ public class Senhas extends Activity {
         StringBuilder t = new StringBuilder();
         for (int i = 0; i < c.length; i++) t.append(i + 1).append(", ").append(c[i]).append(". ");
         botao("Falar as palavras em voz alta", "", () -> diz.falar(this, t.toString(), m -> h.post(() -> dizer(m))));
-        botao("Copiar as palavras", "", () -> { Copiada.segredo(this, String.join(" ", c)); dizer(Copiada.AVISO); });
+        botao("Copiar as palavras", "", () -> { Copiada.segredo(this, String.join(" ", c)); dizer(Copiada.aviso(this)); });
         botao("Já anotei, continuar", "principal", this::provarCodigo);
     }
     private void provarCodigo() {

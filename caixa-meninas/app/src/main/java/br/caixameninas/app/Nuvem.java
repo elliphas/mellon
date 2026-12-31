@@ -388,7 +388,7 @@ final class Nuvem {
         });
         l.addView(mais);
         botao(mais, "Ouvir a senha", () -> diz.falar(tela, es[0].getText().toString(), m -> h.post(() -> dizer.motivo(m))));
-        botao(mais, "Copiar a senha", () -> { Copiada.segredo(tela, es[0].getText().toString()); dizer.motivo(Copiada.AVISO); });
+        botao(mais, "Copiar a senha", () -> { Copiada.segredo(tela, es[0].getText().toString()); dizer.motivo(Copiada.aviso(tela)); });
         botao(mais, "Mostrar a senha", () -> { mostra.setText(es[0].getText()); mostra.setVisibility(View.VISIBLE); dizer.motivo("Escrita logo depois deste botão."); });
         mostra.setTextSize(20);
         mostra.setPadding(0, dp(8), 0, dp(8));
