@@ -58,7 +58,7 @@ TELAS.trava = async () => {
   const livre = el('div', { id: 'tr-livre', hidden: g.tempo !== 'outro' }, el('label', { for: 'tr-valor' }, 'Quanto tempo, até 24 horas'), v, u), unica = el('input', { type: 'checkbox', id: 'tr-unica', checked: g.unica });
   // o alcance não é lembrado: cada liberação começa em Só compilar
   const permite = el('p', { cls: 'cartao', id: 'tr-permite' }, ALCANCES[0][2]), novo = t.alcance !== undefined;
-  const alcances = novo ? [opcoes('tr-alcance', 'O que a Muse pode pedir', ALCANCES.map(([a, b]) => [a, b]), 'compilar', (x) => { escreveNaTela(permite, alcanceDe(x)[2]); falar(alcanceDe(x)[2]); }), permite]
+  const alcances = novo ? [opcoes('tr-alcance', 'O que a Muse pode pedir', ALCANCES.filter(([a]) => app.deus || a === 'compilar').map(([a, b]) => [a, b]), 'compilar', (x) => { escreveNaTela(permite, alcanceDe(x)[2]); falar(alcanceDe(x)[2]); }), permite, !app.deus && el('p', { cls: 'suave' }, 'Consertar e Procuração completa aparecem com o modo deus aberto, em Mais.')]
     : [permite, el('p', { cls: 'suave' }, 'Para a Muse também poder pedir conserto ou ter a procuração completa, publique a caixa de novo: o servidor no ar ainda é o antigo.')];
   const ligar = async (ev) => {
     const b = ev.currentTarget, tempo = $('input[name=tr-tempo]:checked').value, m = tempo === 'outro' ? lerTempo(v.value, u[1].value) : { minutos: +tempo };

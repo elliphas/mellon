@@ -233,7 +233,8 @@ public class MainActivity extends Activity {
 
     private void fazer(String id, String acao, JSONObject a) throws Exception {
         SharedPreferences p = Rede.pref(this);
-        if (acao.startsWith("cofre") || acao.startsWith("nuvem") || acao.equals("travaLigar") || acao.startsWith("mestra")) {
+        if (ModoDeus.precisa(acao, a.optString("id"), a.optString("alcance")) && !Nuvem.deus(this)) throw new Exception(ModoDeus.FECHADO);
+        if (acao.startsWith("cofre") || acao.startsWith("nuvem") || acao.equals("travaLigar") || acao.startsWith("mestra") || acao.startsWith("deus")) {
             nuvem.fazer(acao, a, new Nuvem.Volta() { @Override public void ok(Object d) { MainActivity.this.ok(id, d); } @Override public void erro(String m) { falhou(id, m); } });
             return;
         }
@@ -244,7 +245,7 @@ public class MainActivity extends Activity {
                 String resumo;
                 try { resumo = Cofre.resumo(Cofre.dono(this)); } catch (Exception e) { resumo = ""; }
                 ok(id, obj("servidor", Rede.servidor(this), "resumoDono", resumo, "versao", getPackageManager().getPackageInfo(getPackageName(), 0).versionName,
-                        "vigia", p.getBoolean("vigia", false), "vigiaRecado", p.getBoolean("vigiaRecado", false), "vigiaServidor", p.getBoolean("vigiaServidor", false), "vigiaFalha", p.getBoolean("vigiaFalha", false), "enderecos", Servidores.enderecos(this), "abrir", tela, "atualizou", atualizador.aoAbrir()));
+                        "vigia", p.getBoolean("vigia", false), "vigiaRecado", p.getBoolean("vigiaRecado", false), "vigiaServidor", p.getBoolean("vigiaServidor", false), "vigiaFalha", p.getBoolean("vigiaFalha", false), "enderecos", Servidores.enderecos(this), "deus", Nuvem.deus(this), "abrir", tela, "atualizou", atualizador.aoAbrir()));
                 return;
             }
             case "rede": {

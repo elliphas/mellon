@@ -48,7 +48,7 @@ TELAS.servidores = async () => {
     c.uso.diz(id === 'loja' ? NAO_DITO + ' aqui. No Ânima, veja em Loja, Uso do servidor' : id === 'caixa' && ligado ? 'conferindo' : NAO_DITO);
     if (id === 'caixa' && ligado) { c.pausa = el('button', { type: 'button', id: 'sv-pausa', hidden: true, ao: async () => { const liga = !est.pausa.tudo, r = await tentar(() => rede('PUT', '/ajustes', { pausa: { tudo: liga } }), liga ? 'Caixa em pausa. Ninguém lê, escreve nem é chamado.' : 'Caixa reaberta.'); if (r) { est = r; mostrarPausa(); } } }); }
     return el('section', { cls: 'cartao servidor', id: 'sv-' + id }, el('h3', {}, nome), c.estado, c.situacao && c.situacao.p, c.versao.p, c.publicacao.p, c.uso.p, c.pedido,
-      el('div', { cls: 'linha' }, ligado && botao('Pedir para publicar', () => publicar(id), '', 'Pedir para publicar de novo: ' + nome), id === 'loja' && botao('Pausar ou reabrir a loja', () => ir('pausarloja')), c.pausa, c.conversa, botao('Ver no GitHub', () => tentar(() => pedir('abrir', { qual: 'fluxo', id })), '', 'Ver no GitHub a publicação: ' + nome)));
+      el('div', { cls: 'linha' }, ligado && app.deus && botao('Pedir para publicar', () => publicar(id), '', 'Pedir para publicar de novo: ' + nome), id === 'loja' && botao('Pausar ou reabrir a loja', () => ir('pausarloja')), c.pausa, c.conversa, botao('Ver no GitHub', () => tentar(() => pedir('abrir', { qual: 'fluxo', id })), '', 'Ver no GitHub a publicação: ' + nome)));
   };
   const mostrarPausa = () => { const b = cartoes.caixa.pausa; b.hidden = false; b.textContent = est.pausa.tudo ? 'Reabrir a caixa' : 'Pausar a caixa'; };
   let vez = 0;
@@ -81,7 +81,8 @@ TELAS.servidores = async () => {
   return [el('h2', {}, 'Servidores'), resumo,
     el('div', { cls: 'linha' }, botao('Conferir de novo', () => { falar('Conferindo.'); tudo(); }, 'principal'), botao('Ouvir o resumo', () => ouvir([{ quem: 'dono', texto: ultimaFala }]))),
     !ligado && el('p', { cls: 'cartao' }, 'Para pedir publicação, ligue este app à caixa em Mais, Servidor.'),
-    SERVIDORES.map(cartao), chaveAviso('vigiaServidor', 'Avisar no celular quando algum cair ou voltar'), botao('Cofre e nuvem: diagnóstico, DNS e versões', () => ir('nuvem'), 'larga'), botao('Mudar os endereços', () => ir('enderecos'), 'larga'),
+    ligado && !app.deus && el('p', { cls: 'suave' }, 'Para pedir publicação e mexer na nuvem, abra o modo deus, em Mais.'),
+    SERVIDORES.map(cartao), chaveAviso('vigiaServidor', 'Avisar no celular quando algum cair ou voltar'), app.deus && botao('Cofre e nuvem: diagnóstico, DNS e versões', () => ir('nuvem'), 'larga'), botao('Mudar os endereços', () => ir('enderecos'), 'larga'),
     el('p', { cls: 'suave' }, 'Quem confere é este celular. O conector e o servidor da mesa só dizem que respondem, não se tudo neles funciona. O limite diário do plano grátis é um só para a conta inteira.')];
 };
 TELAS.enderecos = async () => {

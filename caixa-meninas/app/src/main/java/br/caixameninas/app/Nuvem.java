@@ -214,6 +214,9 @@ final class Nuvem {
                 h.post(() -> liberar(m, unica, alcance, v));
                 return;
             }
+            case "deusAbrir": h.post(() -> digitar("Abrir o modo deus", "Ele liga as funções de programador neste celular: atualizar e trocar apps, pedir compilação e publicação, mexer na Cloudflare e dar à Muse os alcances maiores. Fica aberto até você fechar.", "Continuar", new String[]{"Senha mestra"}, x -> x[0].length == 0 ? "Digite a senha mestra." : "",
+                    x -> digital.pedir("Abrir o modo deus", () -> correr(() -> { try { v.ok(abrirDeus(x[0])); } finally { Arrays.fill(x[0], ' '); } }, v), m -> { Arrays.fill(x[0], ' '); v.erro("O modo deus continua fechado. " + m); }), v)); return;
+            case "deusFechar": Rede.pref(tela).edit().remove("deus").apply(); c.trancar(); versoes = null; h.removeCallbacks(vigia); v.ok(new JSONObject().put("deus", false)); return;
             case "mestraCriar": h.post(() -> mestra(false, v)); return;
             case "mestraTrocar": h.post(() -> mestra(true, v)); return;
             case "mestraAprovar": {
@@ -225,6 +228,19 @@ final class Nuvem {
             }
             default: throw new Exception("Pedido desconhecido.");
         }
+    }
+    // ---------------------------------------------------------------- modo deus
+    private static String marca(Context c) throws Exception { return ModoDeus.marca(Rede.servidor(c), Cofre.resumo(Cofre.dono(c))); }
+    static boolean deus(Context c) { try { return marca(c).equals(Rede.pref(c).getString("deus", "")); } catch (Exception e) { return false; } }
+    /** Quem confere a senha é a caixa da pessoa, com a conta de erros dela. Não há outra senha nem outro caminho. */
+    private JSONObject abrirDeus(char[] senha) throws Exception {
+        String s = new String(senha), qual = marca(tela);
+        boolean antigo = !Rede.pedir(tela, "GET", "/estado", null).has("versao");
+        // a caixa antiga só confere a senha ao trocar: trocar por ela mesma prova que está certa
+        if (antigo) Rede.pedir(tela, "PUT", "/mestra", new JSONObject().put("atual", s).put("nova", s));
+        else Rede.pedir(tela, "POST", "/mestra/conferir", new JSONObject().put("mestra", s));
+        Rede.pref(tela).edit().putString("deus", qual).apply();
+        return new JSONObject().put("deus", true).put("antigo", antigo);
     }
     private static String nomeDe(JSONArray l, String id) throws Exception { for (int i = 0; i < l.length(); i++) if (l.getJSONObject(i).getString("id").equals(id)) return l.getJSONObject(i).getString("nome"); throw new Exception("Esse domínio não está entre os que a chave enxerga."); }
 

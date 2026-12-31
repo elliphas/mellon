@@ -294,7 +294,7 @@ TELAS.campainhas = async () => {
 /** Só o que precisa da pessoa. Cada item: o que falar e para onde ir. O que não deu para conferir é dito, nunca escondido. */
 async function juntarMeuDia() {
   const itens = [], semSaber = [], ligado = !precisaServidor();
-  const [caixa, servidores, falhas] = await Promise.all([ligado ? atualizar().catch((e) => e) : null, Promise.all(SERVIDORES.map(([id]) => pedir('conferir', { id }).catch((e) => ({ id, ok: false, motivo: semPonto(e.message) })))), pedir('falhas', {}).catch((e) => e)]);
+  const [caixa, servidores, falhas] = await Promise.all([ligado ? atualizar().catch((e) => e) : null, Promise.all(SERVIDORES.map(([id]) => pedir('conferir', { id }).catch((e) => ({ id, ok: false, motivo: semPonto(e.message) })))), app.deus ? pedir('falhas', {}).catch((e) => e) : { falhas: [] }]);
   if (caixa instanceof Error) semSaber.push('os recados e as decisões'); else if (caixa) {
     const d = caixa.esperando.filter((c) => c.estado !== 'pergunta' || c.respondida);
     if (d.length) itens.push({ texto: plural(d.length, 'decisão espera', 'decisões esperam') + ' você: ' + juntar(d.map((c) => c.titulo)) + '.', botao: 'Decidir', tela: 'esperando' });

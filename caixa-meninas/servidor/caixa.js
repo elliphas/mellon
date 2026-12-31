@@ -20,7 +20,7 @@
 import { limpar, motivoDaRecusa } from './conferir-texto.mjs';
 import { CAMPAINHAS } from './campainhas.mjs';
 
-const VERSAO = '0.6.0';
+const VERSAO = '0.7.0';
 const ELAS = ['claude', 'muse'], OUTRA = { claude: 'muse', muse: 'claude' };
 const VERSOES = ['2025-06-18', '2025-03-26', '2024-11-05'];
 const POR_MINUTO = 60, LER_POR_VEZ = 10, TEXTO_MAX = 4000, TITULO_MAX = 120, GUARDA = 3000, GUARDA_ASSUNTOS = 1000, ESPERA_CLAUDE = 30 * 60000, CORPO_MAX = 65536, ESPERA_PUBLICAR = 10 * 60000;
@@ -448,7 +448,7 @@ export class Caixa {
     const conf = await this.conf(), cota = await this.cota(), sinos = (await this.st.get('sinos')) || {}, seq = (await this.st.get('seq')) || { r: 0 }, lido = (await this.st.get('lidoDono')) || 0, novos = await this.novos();
     const naoLidos = seq.r > lido ? (await this.lista('r:', { start: 'r:' + pad(lido + 1) })).filter((r) => r.autor !== 'dono') : [];
     const elas = {}; for (const q of ELAS) elas[q] = { ligada: !!conf.chaves[q], desde: conf.chaves[q] ? conf.chaves[q].desde : 0, pausada: this.pausada(conf, q), por_ler: novos[q].length, novos: naoLidos.filter((r) => r.autor === q).length, recados_hoje: cota.recados[q], campainhas_hoje: cota.sinos[q], campainha_pronta: CAMPAINHAS[q].pronta(this.env), ultima_campainha: sinos[q] || null };
-    return { agora: Date.now(), ultimo: seq.r, novos: naoLidos.length, para_mim: naoLidos.filter((r) => r.para.includes('dono') && r.tipo === 'recado').length, esperando: (await this.lista('c:', { reverse: true })).filter((c) => ['esperando', 'pergunta'].includes(c.estado)).map((c) => ({ ...c, critico: ehCritico(c) })), elas, pausa: conf.pausa, silencio: conf.silencio > Date.now() ? conf.silencio : 0, limite_dia: conf.limite_dia, teto: conf.teto, campainhas_dia: conf.campainhas_dia, trava: await this.verTrava(), mestra: await this.verMestra() };
+    return { versao: VERSAO, agora: Date.now(), ultimo: seq.r, novos: naoLidos.length, para_mim: naoLidos.filter((r) => r.para.includes('dono') && r.tipo === 'recado').length, esperando: (await this.lista('c:', { reverse: true })).filter((c) => ['esperando', 'pergunta'].includes(c.estado)).map((c) => ({ ...c, critico: ehCritico(c) })), elas, pausa: conf.pausa, silencio: conf.silencio > Date.now() ? conf.silencio : 0, limite_dia: conf.limite_dia, teto: conf.teto, campainhas_dia: conf.campainhas_dia, trava: await this.verTrava(), mestra: await this.verMestra() };
   }
   async recados(q) {
     const autor = q.get('autor') || '', assunto = q.get('assunto') || '', tipo = q.get('tipo') || '', texto = limpar(q.get('texto')).toLowerCase(), dias = +(q.get('dias') || 0), antes = +(q.get('antes') || 0), limite = Math.min(100, Math.max(1, +(q.get('limite') || 30)));
@@ -524,6 +524,7 @@ export class Caixa {
     if (rota === 'GET /assuntos') return { assuntos: (await this.lista('a:')).sort((a, b) => b.atualizado - a.atualizado).slice(0, 100) };
     if (rota === 'GET /exportar') { const conf = await this.conf(); return { feito: Date.now(), recados: await this.lista('r:'), assuntos: await this.lista('a:'), consensos: await this.lista('c:'), limites: { limite_dia: conf.limite_dia, teto: conf.teto, campainhas_dia: conf.campainhas_dia } }; }
     if (rota === 'PUT /mestra') { const d = await lerCorpo(req); return this.naTrava(() => this.guardarMestra(d)); }
+    if (rota === 'POST /mestra/conferir') { const d = await lerCorpo(req); return this.naTrava(async () => { await this.conferirMestra(d.mestra, 'abrir o modo deus'); await this.avisarDono('O modo deus foi aberto no app, com a senha mestra.', 'Modo deus'); return { ok: true }; }); }
     if (rota === 'PUT /trava') { const d = await lerCorpo(req); return this.naTrava(() => this.ligarTrava(d)); }
     if (rota === 'DELETE /trava') return this.naTrava(() => this.trancarTudo());
     if (rota === 'GET /servidores') return this.servidores();
