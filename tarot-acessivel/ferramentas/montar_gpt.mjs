@@ -26,7 +26,7 @@ corta('/** Um botão só: se a consulta pode ir a mais', "$('cc-muse-tirar').onc
 corta('/** O que cada permissão da chave antiga da ponte', 'const muLista', '');
 troca(" $('mu-ponte').hidden = !guardado(PN_HA, false); $('mu-ponte-d').textContent = muPonteDiz();", ''); troca(" $('mu-endereco').checked = !!c.noEndereco;", ''); troca(" pnVer().then(() => { if (telaAtual === 'muse') muDesenhar(); });", '');
 corta("muBotao('mu-ponte-apagar'", '// ---------------------------------------------------------------- o que a Muse pode fazer', '');
-corta('async function muPermitir(id) {', "PREPARAR['muse-funcoes']", 'const muPermitir = async () => false; // só as da loja perguntam\n');
+corta('async function muPermitir(id) {', "PREPARAR['muse-funcoes']", "const muPermitir = async (id) => id === 'importar' && impPermitir('muse');\n");
 troca(" Ela é uma só: vale também no Claude.'", " Ela é uma só: vale também no Claude e na Musa.'");
 // ---- a chave: o ChatGPT não tem onde pôr a chave à parte, então ela vai no endereço
 corta('async function muPorChave() {', 'async function muLigarCaixa', "async function muPorChave() { $('mu-chave').value = SERVIDOR_CONECTOR + '/muse/mcp/' + await muChaveDela(); $('mu-chave-caixa').hidden = false; }\n");

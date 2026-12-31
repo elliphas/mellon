@@ -1,6 +1,6 @@
 // Ânima: as funções do conector do Claude que se ligam e desligam em Ajustes. Só dados, sem tela.
 // O app e o servidor leem esta mesma lista (conector/preparar.js junta este arquivo ao do conector).
-// Tudo nasce ligado, menos o que tem true no fim da linha: isso é da loja, e só se liga no aparelho. Função nova: uma linha aqui, e o id no porteiro do conector (FUNCAO_DA) ou na skill anima.
+// Tudo nasce ligado, menos o que tem true no fim da linha: isso é da loja, ou traz arquivo de fora, e só se liga no aparelho. Função nova: uma linha aqui, e o id no porteiro do conector (FUNCAO_DA) ou na skill anima.
 'use strict';
 
 // [grupo, [[id, nome, o que faz, nasce desligada]]]
@@ -58,6 +58,7 @@ const CF_GRUPOS = [
   ['Gerir o aplicativo pela conversa', [
     ['guardadas', 'Tiragens guardadas', 'Lê, corrige e apaga tiragens guardadas.'],
     ['gerir_baralhos', 'Baralhos', 'Cria baralho sem fotos, muda nomes e descrições das cartas, apaga carta ou baralho.'],
+    ['importar', 'Importar baralhos e mesas', 'Nasce desligada. Ligada, um baralho ou uma mesa radiônica que você recebeu, em .zip ou com as fotos soltas, pode chegar pela conversa e fica no conector, cifrado com a sua senha. Nada entra sozinho: quando você buscar, o Ânima abre o arquivo, diz o que veio e pergunta. Entra sempre como novo.', true],
     ['gerir_tiragens', 'Minhas tiragens', 'Cria, muda e apaga as suas tiragens, com o papel de cada posição, e tira cartas com elas.'],
     ['combos', 'Combos', 'Cria, muda e apaga combos, e faz um deles na conversa.'],
     ['materiais', 'Material em PDF', 'Cria e corrige as páginas do material. O PDF é feito aqui no aparelho.'],
@@ -77,6 +78,7 @@ const CF_GRUPOS = [
 ];
 const CF_FUNCOES = CF_GRUPOS.flatMap(([grupo, l]) => l.map(([id, nome, ajuda, off]) => ({ id, nome, ajuda, grupo, soAqui: !!off })));
 const cfFuncao = (id) => CF_FUNCOES.find((f) => f.id === id);
+const cfDaLoja = (id) => /^loja/.test(id);
 /** ligadas: {id: true ou false}; o que não está escrito está como nasceu. soAqui: nasce desligada, e só se liga no aparelho. */
 const cfLigada = (ligadas, id) => { const v = ligadas && ligadas[id]; return typeof v === 'boolean' ? v : !(cfFuncao(id) || {}).soAqui; };
 /** Só os ids que existem, em verdadeiro ou falso. */

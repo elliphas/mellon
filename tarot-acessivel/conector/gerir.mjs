@@ -61,7 +61,7 @@ export default function gerir({ montarSorteadas, tituloDeApoio, texto, cabe, nov
     { name: 'acrescentar_resultado', title: 'Acrescentar a uma consulta', description: 'Faz mais tiragens, cálculos ou oráculos numa consulta que já existe, ou em Para mim (para_mim=true), onde fica o que a pessoa consulta para si. Sorteia aqui: nunca invente. Escreva a leitura de cada resultado com revisar_consulta. Não apaga nem muda o que já existe.',
       inputSchema: obj({ consulta_id: txt('id da consulta'), para_mim: sn('guarda em Para mim'), pergunta: CONSULTA_NOVA.pergunta, tiragens: CONSULTA_NOVA.tiragens, calculos: CONSULTA_NOVA.calculos, oraculos: CONSULTA_NOVA.oraculos }) },
     { name: 'tiragens_guardadas', title: 'Tiragens guardadas', description: 'As tiragens de cartas guardadas no Ânima. acao: listar, ler, editar (pergunta, recado, anotação, nome) ou apagar.' + DUAS + ' Listar e ler não pedem confirmação.', inputSchema: obj(Object.assign({ acao: acoes('listar', 'ler', 'editar', 'apagar'), id: txt('id da tiragem'), busca: txt('parte do nome, da tiragem ou da pergunta'), pergunta: txt('pergunta'), recado: txt('recado'), anotacao: txt('anotação'), cliente: txt('nome escrito na tiragem') }, CONFIRMAR), ['acao']), annotations: muda },
-    { name: 'gerir_baralhos', title: 'Gerir baralhos', description: 'Baralhos do Ânima. acao: ler (cartas e descrições), criar (por modelo ou com as cartas), renomear, editar_cartas (nome e descrição), acrescentar_cartas, apagar_carta ou apagar (o baralho e as fotos). Foto só se põe no aparelho. Nos baralhos do app dá para mudar só o nome das cartas.' + DUAS + ' O que apaga, o app pergunta de novo.',
+    { name: 'gerir_baralhos', title: 'Gerir baralhos', description: 'Baralhos do Ânima. acao: ler (cartas e descrições), criar (por modelo ou com as cartas), renomear, editar_cartas (nome e descrição), acrescentar_cartas, apagar_carta ou apagar (o baralho e as fotos). Foto se põe no aparelho, ou vem num baralho novo, com importar. Nos baralhos do app dá para mudar só o nome das cartas.' + DUAS + ' O que apaga, o app pergunta de novo.',
       inputSchema: obj(Object.assign({ acao: acoes('ler', 'criar', 'renomear', 'editar_cartas', 'acrescentar_cartas', 'apagar_carta', 'apagar'), baralho: txt('id do baralho'), nome: txt('nome do baralho'), modelo: acoes('tarot78', 'maiores22', 'cigano36'), cartas: lista(obj({ carta: txt('id ou nome de agora, para editar'), nome: txt('nome'), descricao: txt('descrição') }), 200), carta: txt('id ou nome, para apagar_carta') }, CONFIRMAR), ['acao']), annotations: muda },
     { name: 'minhas_tiragens', title: 'Minhas tiragens', description: 'As tiragens criadas por quem atende. acao: listar, salvar (com id muda a que existe) ou apagar. papeis diz o que cada posição significa. Para usar, mande o id em tiragem, em criar_consulta ou sortear_cartas.' + DUAS, inputSchema: obj(Object.assign({ acao: acoes('listar', 'salvar', 'apagar'), id: txt('id da tiragem'), nome: txt('nome'), quantidade: { type: 'integer', minimum: 1, maximum: 78 }, por_linha: { type: 'integer', minimum: 1, maximum: 12 }, papeis: { type: 'array', maxItems: 78, items: { type: 'string' } } }, CONFIRMAR), ['acao']), annotations: muda },
     { name: 'combos', title: 'Combos', description: 'Combos: vários oráculos de uma vez. acao: listar (com como fazer cada um), salvar (com id muda o que existe) ou apagar. modos: oráculo e modo, auto, guiado ou pula; o que não vier fica pula ou como estava. Para fazer um combo aqui, uma criar_consulta com o que listar devolve em como_jogar. Oráculos: ' + CF_COMBO.map((c) => c[0]).join(', ') + '.' + DUAS,
@@ -98,7 +98,7 @@ export default function gerir({ montarSorteadas, tituloDeApoio, texto, cabe, nov
      * Guarda uma mudança para o app. Sem o código certo, só mostra.
      * p: {funcao, op, alvo, perfil, valores, antes (só o que se conhece), frase, pessoa (id da ficha)}; pergunta: o app pergunta de novo; depois: o que muda aqui no servidor.
      */
-    async pedir(k, a, p, { pergunta, depois, noApp, aviso, somado } = {}) {
+    async pedir(k, a, p, { pergunta, depois, noApp, aviso, somado, junto } = {}) {
       const abertos = await this.pedidosAbertos(k);
       // o que já foi pedido e ainda não entrou é o valor de antes deste
       if (p.antes && !somado) abertos.filter((x) => x.p.op === p.op && x.p.alvo === p.alvo).forEach((x) => Object.keys(p.valores).forEach((c) => { if (x.p.valores && c in x.p.valores) p.antes[c] = x.p.valores[c]; }));
@@ -110,7 +110,7 @@ export default function gerir({ montarSorteadas, tituloDeApoio, texto, cabe, nov
       if (abertos.length >= MAX_PEDIDOS) throw new Error('Muitas mudanças à espera do Ânima. Peça para tocar em Buscar do Claude.');
       delete p.nomes; delete p.falas;
       const id = novoId('pd'), quando = Math.max(Date.now(), (abertos.length ? abertos[abertos.length - 1].quando : 0) + 1);
-      await this.st.put('p:' + id, { cif: await cofreCifrar(k, p), quando });
+      await this.st.put('p:' + id, Object.assign({ cif: await cofreCifrar(k, p), quando }, junto));
       if (depois) await depois();
       return texto({ pedido_id: id, pedido: p.frase, no_app: noApp || 'Entra quando a pessoa tocar em Buscar do Claude, no Ânima.' + (pergunta ? ' Lá, o app pergunta antes de fazer.' : ' Se lá houver outra coisa escrita, o app pergunta.'), desistir: 'Antes disso, dá para desistir com pedidos, acao cancelar.' });
     },
@@ -121,7 +121,7 @@ export default function gerir({ montarSorteadas, tituloDeApoio, texto, cabe, nov
       const x = l.find((y) => y.id === id);
       if (!x) throw new Error('Não achei esse pedido. Talvez o Ânima já tenha buscado.');
       if (['consulta.editar', 'item.editar'].includes(x.p.op)) await this.naNova(k, x.p, x.p.antes);
-      await this.st.delete('p:' + id);
+      await this.tirarPedido(id);
       return texto('Cancelado: ' + x.p.frase);
     },
     /** As frases do que espera o app, por função ou por pessoa. */

@@ -214,5 +214,8 @@ const CENARIOS = [
   const rel = cab.concat(out).join('\n') + '\n';
   fs.writeFileSync(SAIDA, rel);
   console.log(rel);
-  process.exit(totalFalhas ? 1 : 0);
+  // Os três conectores andam por igual (regra do CONTEXTO.md). É rápido, e roda junto daqui ao fim de cada turno.
+  const igual = require('child_process').spawnSync(process.execPath, [path.join(__dirname, 'testar_conector_igual.js')], { encoding: 'utf8', timeout: 30000 });
+  if (igual.status) console.log(igual.stdout + igual.stderr);
+  process.exit(totalFalhas || igual.status !== 0 ? 1 : 0);
 })().catch((e) => { console.log('O teste quebrou: ' + e.message); process.exit(2); });

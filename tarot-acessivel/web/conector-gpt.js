@@ -356,7 +356,7 @@ function gpEsquecer() { $('gp-chave').value = ''; $('gp-chave-caixa').hidden = t
 const gpDataHora = (t) => new Date(t).toLocaleDateString('pt-BR') + ', ' + fcHora(t);
 const gpLista = (l) => (l.length > 1 ? l.slice(0, -1).join(', ') + ' e ' : '') + l[l.length - 1];
 /** As desligadas, com as da loja à parte: Ligar todas não liga estas. */
-const gpFaltam = () => { const l = CF_DO_GPT.filter((f) => !gpLigada(f.id)), nome = (f) => cfDoGpt(f.id).nome; return { loja: l.filter((f) => f.soAqui).map(nome), outras: l.filter((f) => !f.soAqui).map(nome) }; };
+const gpFaltam = () => { const l = CF_DO_GPT.filter((f) => !gpLigada(f.id)), nome = (f) => cfDoGpt(f.id).nome; return { loja: l.filter((f) => cfDaLoja(f.id)).map(nome), outras: l.filter((f) => !cfDaLoja(f.id)).map(nome) }; };
 function gpDesenhar() {
   const c = gpCfg(), ativa = gpAtiva(), o = gpOpc(), e = gpUltimo, aberto = !!(ativa && c.cofre && e && e.aberto_ate > Date.now()), n = CF_DO_GPT.filter((f) => gpLigada(f.id)).length, cel = !!cnCel(), aut = consulentes.filter(gpAutorizada).length, fora = c.todas ? consulentes.filter((x) => !gpAutorizada(x)).map((x) => x.nome) : [];
   $('gp-estado').textContent = cel ? 'Este computador usa o conector do celular. A caixa do ChatGPT se cuida no aparelho em que ela foi criada.' : !ativa ? 'Desligada. O ChatGPT não tem acesso a nada por aqui.' : 'Ligada desde ' + new Date(c.desde).toLocaleDateString('pt-BR') + '. ' + csPlural(n, 'função ligada', 'funções ligadas') + ', de ' + CF_DO_GPT.length + '. ' + (gpFaltam().loja.length ? 'Da loja, faltam: ' + gpLista(gpFaltam().loja) + '. ' : '') + csPlural(aut, 'ficha autorizada', 'fichas autorizadas') + ' neste perfil.' + (e || !c.cofre ? '' : ' Não consegui falar com o servidor agora.');
@@ -451,16 +451,16 @@ function gpFnDesenhar() {
   });
   const { loja, outras } = gpFaltam(), n = l.length - loja.length - outras.length, MOSTRA = 8;
   $('gf-estado').textContent = (n ? csPlural(n, 'ligada', 'ligadas') + ' de ' + l.length : 'Nenhuma ligada, de ' + l.length) + '.' + (!loja.length && !outras.length ? ' Não falta nenhuma.' : '')
-    + (loja.length ? ' Da loja, faltam ' + loja.length + ': ' + gpLista(loja) + '.' : '') + (outras.length ? ' Das outras, faltam ' + outras.length + ': ' + (outras.length > MOSTRA ? outras.slice(0, MOSTRA).join(', ') + ' e mais ' + (outras.length - MOSTRA) : gpLista(outras)) + '.' : '') + (gpCfg().fnSujo ? ' A última mudança ainda não chegou ao conector.' : '');
+    + (loja.length ? (loja.length > 1 ? ' Da loja, faltam ' : ' Da loja, falta ') + loja.length + ': ' + gpLista(loja) + '.' : '') + (outras.length ? (outras.length > 1 ? ' Das outras, faltam ' : ' Das outras, falta ') + outras.length + ': ' + (outras.length > MOSTRA ? outras.slice(0, MOSTRA).join(', ') + ' e mais ' + (outras.length - MOSTRA) : gpLista(outras)) + '.' : '') + (gpCfg().fnSujo ? ' A última mudança ainda não chegou ao conector.' : '');
 }
 async function gpFnMudar(muda, fala) {
   gpMudar((c) => { Object.assign(c.ligadas, muda); Object.keys(muda).forEach((id) => { if (muda[id]) delete c.loja[id]; }); c.fnSujo = true; }); const foco = document.activeElement && document.activeElement.id;
   try { await gpSincronizar(); falar(fala, true); } catch (e) { falar(fala + ' Vale aqui, mas não consegui avisar o conector: ' + fcErro(e) + '. Vou tentar de novo quando a tela inicial abrir.', true); }
   if (telaAtual === 'gpt-funcoes') { gpFnDesenhar(); if (foco && $(foco)) $(foco).focus(); }
 }
-const gpPermitir = async () => false; // só as da loja perguntam
+const gpPermitir = async (id) => id === 'importar' && impPermitir('gpt');
 PREPARAR['gpt-funcoes'] = async () => { gpFnDesenhar(); try { if (await gpFuncoes() === 'veio' && telaAtual === 'gpt-funcoes') { gpFnDesenhar(); falar('O ChatGPT desligou funções na conversa. A lista já está certa.'); } } catch (e) { /* sem internet: fica o daqui */ } };
-const gpFnTodas = async (sim) => { const m = {}; CF_DO_GPT.forEach((f) => { if (!sim || !f.soAqui) m[f.id] = sim; }); const falta = gpFaltam().loja; await gpFnMudar(m, !sim ? 'Desliguei todas.' : falta.length ? 'Liguei todas, menos as da loja. Estas se marcam uma a uma: ' + gpLista(falta) + '.' : 'Liguei todas.'); };
+const gpFnTodas = async (sim) => { const m = {}; CF_DO_GPT.forEach((f) => { if (!sim || !f.soAqui) m[f.id] = sim; }); const falta = CF_DO_GPT.filter((f) => f.soAqui && !gpLigada(f.id)).map((f) => cfDoGpt(f.id).nome); await gpFnMudar(m, !sim ? 'Desliguei todas.' : falta.length ? 'Liguei todas, menos as que se marcam uma a uma: ' + gpLista(falta) + '.' : 'Liguei todas.'); };
 $('gf-ligar').onclick = () => gpFnTodas(true);
 $('gf-desligar').onclick = () => gpFnTodas(false);
 

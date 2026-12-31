@@ -862,7 +862,7 @@
   <p id="mf-estado"></p>
   <div id="mf-lista"></div>
   <h3>Todas</h3>
-  <p class="ajuda" id="mf-ligar-d">Ligar todas não liga as cinco da loja: Pedidos da loja, Editar a loja, Deixar a Muse publicar respostas, Números da loja e Relatos de problemas. Essas mexem com dados de clientes ou com a loja, e se marcam uma a uma, na lista acima. Cada uma pergunta antes.</p>
+  <p class="ajuda" id="mf-ligar-d">Ligar todas não liga as cinco da loja: Pedidos da loja, Editar a loja, Deixar a Muse publicar respostas, Números da loja e Relatos de problemas. Essas mexem com dados de clientes ou com a loja. Também não liga Importar baralhos e mesas, que traz arquivo de fora. Todas elas se marcam uma a uma, na lista acima. Cada uma pergunta antes.</p>
   <button id="mf-ligar" aria-describedby="mf-ligar-d">Ligar todas, menos as da loja</button>
   <button id="mf-desligar">Desligar todas</button>
   <button class="voltar">Voltar</button>
@@ -2638,6 +2638,10 @@
   <p>Ficha só vai se você autorizar. Dá para marcar Autorizada para a Muse em cada ficha, em Mais opções, ou ligar uma vez Todas as fichas autorizadas, na tela da Muse, que vale também para as novas. Autorize só o que as pessoas autorizaram: a Muse é da Meta, e o que ela ler fica lá. Quem veio da loja só vai se aceitou na página o texto que fala da Muse. Desmarcar uma ficha tira da caixa na hora, e ela fica de fora mesmo com todas ligadas. A caixa do ChatGPT tem a mesma opção, sem os clientes da loja.</p>
   <p>Consulta que você já fez também pode entrar pela conversa: diga a data, o baralho, as cartas que saíram, em ordem, e a leitura. Nada é sorteado, e carta que não existe no baralho é recusada. Vale para o Claude e o ChatGPT.</p>
   <p>O que ela pedir só entra em Buscar da Muse. O app diz a lista e pergunta antes. Descartar o que a Muse pediu apaga os pedidos sem fazer nada. Se a chave vazar, toque em Revogar a chave da caixa: a caixa é apagada, e a do Claude continua.</p>
+  <h3>Receber baralho ou mesa radiônica pela conversa</h3>
+  <p>Se alguém mandou a você um baralho ou uma mesa radiônica, em .zip ou em fotos, a Muse pode deixar o arquivo na caixa dela, e o Ânima busca. Ligue antes Importar baralhos e mesas, em Perfil e ajustes, Assistentes, Muse, O que a Muse pode fazer. Nasce desligada, e Ligar todas não liga.</p>
+  <p>Quando a Muse disser que está pronto, toque em Buscar da Muse. O Ânima abre o arquivo, diz o nome, quantas cartas e quantas fotos vieram, e pergunta. Entra sempre como novo: nada do que você tem muda. Cópia de segurança e perfil não entram por aqui.</p>
+  <p>O Claude e o ChatGPT têm a mesma função, cada um com a sua chave. Na conversa comum eles não conseguem mandar as fotos: criam o baralho com os nomes e os significados, e você põe as fotos depois, ou importa o .zip em Baralhos.</p>
   <h3>Fotos das cartas na resposta da loja</h3>
   <p>Quando o pedido tem uma consulta do Ânima, ou o rascunho do Claude traz as cartas, as tiragens vão junto com a resposta. A pessoa vê a foto de cada tiragem com o nome escrito em cada carta, a lista das cartas em texto e a leitura. O texto do final vem depois, juntando tudo. O Livro de leituras em PDF leva as mesmas fotos.</p>
   <p>Vai só a foto, os nomes das cartas e o recado de cada tiragem. Anotações, o nome que está na sua ficha e o resto da consulta não vão. No pedido, em Tiragens que vão junto, você muda a leitura de cada uma, tira uma tiragem ou desmarca Levar as imagens. Tiragem que já foi não vai de novo. A foto não vence: fica na página como o texto. Para tirar, use Tirar item, no pedido.</p>
@@ -3020,6 +3024,8 @@
 <script src="conector-fichas.js"></script>
 <script src="conector-mais.js"></script>
 <script src="conector-gerir.js"></script>
+<script src="pacote-dados.js"></script>
+<script src="conector-importar.js"></script>
 <script src="selo.js"></script>
 <script src="tapar.js"></script>
 <script src="loja-dados.js"></script>

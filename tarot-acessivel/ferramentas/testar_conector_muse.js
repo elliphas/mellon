@@ -77,7 +77,7 @@ const ok = (c, nome, extra) => { assert(c, nome + (extra === undefined ? '' : ':
     // ---- senha própria
     await tela('muse'); await fala(/Esta é a senha do Claude/, async () => { await p.click('#mu-senha'); await sim('Lua, pedra e rio!'); }); ok(!(await em(() => muCofre())), 'a senha do Claude é recusada'); await fala(/Senha da Muse criada/, async () => { await p.click('#mu-senha'); await sim(senhaM); });
     await tela('claude-fichas'); await fala(/Esta é a senha da Muse/, async () => { await p.click('#fc-senha'); await sim(senhaM); }); ok(true, 'e a da Muse não serve para o Claude');
-    await tela('muse'); await p.click('#mu-funcoes'); await p.waitForTimeout(400); await a11y('O que a Muse pode fazer'); await fala(/Liguei todas, menos as da loja/, () => p.click('#mf-ligar')); ok(!(await p.isChecked('#mf-loja')) && await p.isChecked('#mf-fichas') && await em(() => fnLigada('fichas')), 'Ligar todas não liga a loja'); await foto('muse-funcoes');
+    await tela('muse'); await p.click('#mu-funcoes'); await p.waitForTimeout(400); await a11y('O que a Muse pode fazer'); await fala(/Liguei todas, menos as que se marcam uma a uma: Importar baralhos e mesas/, () => p.click('#mf-ligar')); ok(!(await p.isChecked('#mf-loja')) && await p.isChecked('#mf-fichas') && await em(() => fnLigada('fichas')), 'Ligar todas não liga a loja'); await foto('muse-funcoes');
     ok(/Senha errada/.test((await muse('destrancar', { senha: senhaC })).erro) && !(await muse('destrancar', { senha: senhaM })).erro, 'cada senha abre só a sua caixa');
 
     // ---- a trava de autorização
@@ -205,7 +205,7 @@ const ok = (c, nome, extra) => { assert(c, nome + (extra === undefined ? '' : ':
     // ---- Ligar todas não liga as da loja, e a contagem diz quais faltam
     { const antes = await em(() => Object.assign({}, muCfg().ligadas)), diz = () => p.innerText('#mf-estado'); await tela('muse-funcoes');
       await fala(/Desliguei todas/, () => p.click('#mf-desligar')); ok(/^Nenhuma ligada, de \d+\. Da loja, faltam 5: Pedidos da loja, Editar a loja, Deixar a Muse publicar respostas, Números da loja e Relatos de problemas\. Das outras, faltam \d+: .* e mais \d+\./.test(await diz()), 'nada ligado: diz as da loja pelo nome', await diz());
-      d = await fala(/menos as da loja\. Estas se marcam uma a uma: .*Números da loja e Relatos de problemas/, () => p.click('#mf-ligar')); ok(!(await p.isChecked('#mf-loja_numeros')) && !(await p.isChecked('#mf-loja_relatos')) && await p.isChecked('#mf-fichas') && / Da loja, faltam 5: /.test(await diz()) && !/Das outras/.test(await diz()), 'ligar todas não liga as da loja', await diz()); await a11y('contagem das funções'); await foto('muse-contagem');
+      d = await fala(/menos as que se marcam uma a uma: .*Números da loja e Relatos de problemas/, () => p.click('#mf-ligar')); ok(!(await p.isChecked('#mf-loja_numeros')) && !(await p.isChecked('#mf-loja_relatos')) && await p.isChecked('#mf-fichas') && / Da loja, faltam 5: /.test(await diz()) && /Das outras, falta 1: Importar baralhos e mesas\./.test(await diz()), 'ligar todas não liga as da loja', await diz()); await a11y('contagem das funções'); await foto('muse-contagem');
       await tela('muse'); ok(/Da loja, faltam: Pedidos da loja/.test(await p.innerText('#mu-estado')), 'a tela da caixa também diz'); await tela('muse-funcoes');
       await em(async (l) => { muMudar((c) => { c.ligadas = l; c.fnSujo = true; }); await muSincronizar(); }, antes); }
 

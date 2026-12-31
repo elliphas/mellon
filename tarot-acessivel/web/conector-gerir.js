@@ -389,7 +389,7 @@ async function gaReceberPedidos(l, caixa = GA_CLAUDE) {
     const feitos = guardado(GA_FEITOS, {});
     if (!feitos[x.id]) {
       let r;
-      try { const nao = caixa.pode(p); if (nao) gaFalta(nao); r = await GA_OPS[p.op](p); } catch (e) { if (e instanceof GaDepois) { parados.add(p.op); f.push('Ainda não entrou: ' + p.frase + ' ' + e.message + ' Continua esperando. Busque de novo depois.'); continue; } r = 'erro'; f.push('Não fiz: ' + p.frase + ' Motivo: ' + (e instanceof GaErro ? '' : 'erro do app, ') + e.message + '.'); }
+      try { const nao = caixa.pode(p); if (nao) gaFalta(nao); r = await GA_OPS[p.op](p, caixa); } catch (e) { if (e instanceof GaDepois) { parados.add(p.op); f.push('Ainda não entrou: ' + p.frase + ' ' + e.message + ' Continua esperando. Busque de novo depois.'); continue; } r = 'erro'; f.push('Não fiz: ' + p.frase + ' Motivo: ' + (e instanceof GaErro ? '' : 'erro do app, ') + e.message + '.'); }
       if (r === 'feito') fizemos.push(p.frase); else if (r === 'recusado') conta.recusado++;
       feitos[x.id] = Date.now();
       guardar(GA_FEITOS, Object.fromEntries(Object.entries(feitos).sort((a, b) => b[1] - a[1]).slice(0, 300)));

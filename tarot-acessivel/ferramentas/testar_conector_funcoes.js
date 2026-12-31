@@ -25,7 +25,7 @@ class Guarda {
   execFileSync('node', [path.join(CON, 'preparar.js')]);
   fs.copyFileSync(gerado, path.join(tmp, 'dados-gerados.mjs'));
   if (!jaHavia) fs.unlinkSync(gerado);
-  ['gerir.mjs', 'muse.mjs'].forEach((f) => fs.copyFileSync(path.join(CON, f), path.join(tmp, f)));
+  ['gerir.mjs', 'importar.mjs', 'muse.mjs'].forEach((f) => fs.copyFileSync(path.join(CON, f), path.join(tmp, f)));
   fs.copyFileSync(path.join(CON, 'conector.js'), path.join(tmp, 'conector.mjs'));
   fs.copyFileSync(path.join(CON, 'conferir.mjs'), path.join(tmp, 'conferir.mjs'));
   const { default: worker, Caixa } = await import(path.join(tmp, 'conector.mjs'));
@@ -90,11 +90,11 @@ class Guarda {
     const senha = 'lua pedra e rio';
     // ---- ligar e desligar
     let f = await mcp('listar_funcoes');
-    ok(f.desligadas.map((x) => x.id).join() === 'loja,loja_ajustes,loja_publicar' && f.ligadas.length === 48 && f.ligadas.every((x) => x.nome && x.o_que_faz), 'de fábrica, tudo ligado, menos o que é da loja');
+    ok(f.desligadas.map((x) => x.id).join() === 'importar,loja,loja_ajustes,loja_publicar' && f.ligadas.length === 48 && f.ligadas.every((x) => x.nome && x.o_que_faz), 'de fábrica, tudo ligado, menos o que é da loja e Importar');
     const semSenha = await mcp('mudar_funcoes', { desligar: ['sorteio'], senha });
-    ok(semSenha.erro && (await mcp('listar_funcoes')).desligadas.length === 3, 'sem senha criada, o chat não muda nada');
+    ok(semSenha.erro && (await mcp('listar_funcoes')).desligadas.length === 4, 'sem senha criada, o chat não muda nada');
     await tela('aj-conector');
-    ok(await p.evaluate(() => document.querySelectorAll('#fn-lista input').length === CF_FUNCOES.length && [...document.querySelectorAll('#fn-lista input')].every((c) => c.checked === !/^fn-loja/.test(c.id) && $(c.getAttribute('aria-describedby')).textContent.length > 10)), 'Ajustes mostra uma caixa explicada por função');
+    ok(await p.evaluate(() => document.querySelectorAll('#fn-lista input').length === CF_FUNCOES.length && [...document.querySelectorAll('#fn-lista input')].every((c) => c.checked === !/^fn-(loja|importar)/.test(c.id) && $(c.getAttribute('aria-describedby')).textContent.length > 10)), 'Ajustes mostra uma caixa explicada por função');
     await fala(/Sortear|sorte|desligada/i, () => p.click('#fn-sorteio'));
     await p.waitForTimeout(300);
     const recusa = (await mcp('sortear_cartas', { quantidade: 1 })).erro;

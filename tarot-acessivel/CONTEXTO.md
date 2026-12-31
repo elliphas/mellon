@@ -7,8 +7,18 @@
 - **Detalhe:** `ANOTACOES.md` (estado de hoje). Versões antigas em `HISTORICO.md`: leia só a seção (`grep -n '^## ' tarot-acessivel/HISTORICO.md`).
 - **Planos e testes:** `PLANO.md` (fases dos oráculos); testes do motor do mapa: `node tarot-acessivel/ferramentas/testar_mapa.js` e `testar_sinastria.js`.
 
+## Regra fixa: conectores sempre por igual
+- Função nova ou mudança em um conector (Claude, Muse, ChatGPT) vai para os três no mesmo trabalho: ferramenta, permissão, texto, ajuda e teste.
+- Diferença só de proteção (dados de consulentes e clientes, loja, publicar). Não se decide sozinho: lista-se para a pessoa dona escolher, e o motivo fica em `DE_PROPOSITO`, em `ferramentas/testar_conector_igual.js`.
+- Esse teste acusa ferramenta, campo ou função que há em um e falta em outro. Roda junto de `testar_acessibilidade.js`. `web/conector-gpt.js` é gerado: mude `conector-muse.js` e rode `ferramentas/montar_gpt.mjs`.
+
 ## Estado Atual
-**Versão 1.86 mandada compilar (31/12/2026):** mesa radiônica com foto importa: o mesa.json importado pode ter até 30 MB, e imagem embutida (data:image) vira arquivo (`separarEmbutidas`, em `mesa-rad-mesas.js`). Testado no navegador; não testado no aparelho, no iPhone nem com o arquivo que falhou.
+**Importar baralhos e mesas pelos conectores (31/12/2026), em código, não publicado nem compilado:**
+- Ferramenta `importar`, igual nas três caixas (conector 1.15.0, `conector/importar.mjs`), função `importar` desligada de fábrica, uma chave por caixa, só se liga no aparelho. O caminho principal é a Muse mandar o .zip recebido, em partes, por HTTPS (`conector/MUSE.md`). Link é recusado.
+- `web/pacote-dados.js` abre o zip e entende o pacote, no app e no servidor. `web/conector-importar.js` baixa, confere, diz o que veio, pergunta e guarda como novo. Mesa só no celular (`mesaRadReceber`); no computador o pedido espera.
+- Testes: `testar_conector_importar.js`, `testar_conector_igual.js`. Não testado: Cloudflare, Muse, ChatGPT, aparelho, TalkBack, NVDA, iPhone.
+- **Próximo Passo:** com ordem, publicar o conector e depois compilar a 1.87, com a linha em `novidades.txt`. Decidir se Números, Relatos, Áudio e Flyer da loja, que só a Muse tem, vão ao Claude, e se o ChatGPT recebe a loja.
+**Versão 1.86 mandada compilar (31/12/2026):** mesa radiônica com foto importa: o mesa.json importado pode ter até 30 MB, e imagem embutida (data:image) vira arquivo (`separarEmbutidas`, em `mesa-rad-mesas.js`). Testado no navegador; várias mesas em zip importadas no aparelho pela pessoa dona, tudo certo. Não testado no iPhone.
 **Versão 1.85 mandada compilar (31/12/2026):** consulta já feita pela caixa (`ja_feita`) e Todas as fichas autorizadas. Não testada em aparelho nem com a Muse de verdade. Texto de privacidade da loja ainda não fala das fichas (decisão pendente).
 **Consulta já feita e Todas as fichas autorizadas (30/12/2026), em código, não publicado nem compilado:**
 - Conector 1.14.0: `criar_consulta` e `criar_fila` aceitam `ja_feita` (`conferirJaFeita`, em `conector.js`), nas três caixas. Exige data, baralho e todas as cartas; recusa carta inexistente, repetida, a menos, e a mesma consulta mandada duas vezes. Nada é sorteado. Só precisa publicar o conector: o app de hoje já recebe.
@@ -48,7 +58,6 @@
 - Mesas radiônicas prontas (`mesa-rad-prontas.js`): Arcanjo Miguel e Tranca-Rua das Almas, uma vez cada (`g.prontas`), sem mexer nas que existem. Emitir lê nome e comando e pergunta antes; `[nome]` vira a pessoa atendida.
 - Testes: `testar_organizacao.js` (novo) e todos os outros. Não testado: aparelho, TalkBack, NVDA, Cloudflare.
 - **Próximo Passo:** com ordem, publicar loja e conector (textos e nome do serviço mudaram), depois o app 1.82 com a linha em `novidades.txt` (o diagnóstico já é a 1.82).
-**1.81 mandada compilar (29/12/2026):** mesa radiônica completa (editável, importável) e tela da ponte retirada. Próximo: preencher uma mesa, testar no aparelho e apagar a chave antiga da ponte depois de ligar Números e Relatos na caixa.
 - Várias mesas editáveis (criar, duplicar, apagar, mandar, importar em `.zip` pelo mesmo caminho dos baralhos), atendimento por ficha do Ânima, cartas escolhidas pelo movimento, medida de 0 a 100, emissão, limpeza de 21 dias e relato. Nomes genéricos; comandos, tempos, preços e desenhos em branco para a pessoa preencher.
 - `web/mesa-rad-dados.js` (modelo, `validar`, formato no topo), `web/mesa-rad-mesas.js` (telas), `MesaRadMotor` em `mesa-rad.js`, `MesaArquivos.java`. `PacoteZip.java` abre e faz os zips de baralho e de mesa, com limites. Para tirar: começo de `mesa-rad.js` e os marcadores `MESA-RAD`.
 - As mesas (`files/mesas-rad`) entram na cópia; atendimentos e fotos das pessoas não. Fora da loja, do conector e do computador.
