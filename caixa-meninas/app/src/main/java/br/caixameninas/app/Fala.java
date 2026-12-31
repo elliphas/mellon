@@ -37,7 +37,7 @@ class Fala {
     private void pronta(String pedido, Runnable r) {
         // o Android trocaria um motor ausente pelo padrão sem avisar
         String quer = instalado(pedido) ? pedido : "";
-        if (!quer.equals(motor) && estado != 1) { fechar(); motor = quer; }
+        if (!quer.equals(motor) && (estado != 1 || tts == null)) { fechar(); motor = quer; } // sem voz aberta ainda, já abre no motor escolhido
         if (tts != null && estado != 1) { r.run(); return; }
         espera.add(r);
         if (tts != null) return;
@@ -131,7 +131,9 @@ class Fala {
                 int n = 0;
                 for (Voice x : lista()) {
                     String pais = x.getLocale().getDisplayCountry(new Locale("pt", "BR"));
-                    try { a.put(new JSONObject().put("nome", x.getName()).put("rotulo", "Voz " + (++n) + (pais.isEmpty() ? "" : ", " + pais) + (x.isNetworkConnectionRequired() ? ", pela internet" : ""))); } catch (Exception e) { /* pula */ }
+                    // há motor que dá nome de gente à voz (Kendra: "Meriellen"); código como "pt-br-x-afs-local" vira número
+                    String id = x.getName(), quem = id.matches(".*[-_#].*") || id.equals(id.toLowerCase(Locale.ROOT)) ? "Voz " + (++n) : id;
+                    try { a.put(new JSONObject().put("nome", id).put("rotulo", quem + (pais.isEmpty() ? "" : ", " + pais) + (x.isNetworkConnectionRequired() ? ", pela internet" : ""))); } catch (Exception e) { /* pula */ }
                 }
             }
             v.ok(a.toString());
