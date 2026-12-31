@@ -63,6 +63,13 @@
             </intent-filter>
         </activity>
 
+        <!-- o cofre de senhas: tela à parte, só aberta por este app -->
+        <activity
+            android:name=".Senhas"
+            android:configChanges="orientation|screenSize|screenLayout|smallestScreenSize|keyboardHidden|keyboard|uiMode"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
+
         <service
             android:name=".BlocoPausa"
             android:exported="true"
@@ -77,6 +84,12 @@
 
         <service
             android:name=".Vigia"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <!-- esvazia a área de transferência depois de uma senha copiada -->
+        <service
+            android:name=".Copiada"
             android:exported="false"
             android:permission="android.permission.BIND_JOB_SERVICE" />
 

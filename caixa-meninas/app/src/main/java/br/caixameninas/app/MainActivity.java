@@ -284,6 +284,14 @@ public class MainActivity extends Activity {
                 h.post(() -> confirmar("Pedir para compilar e publicar: " + nome, () -> ok(id, "{}"), m -> falhou(id, m)));
                 return;
             }
+            case "senhasEstado": ok(id, Senhas.resumo(this)); return;
+            case "senhasAbrir": { // só as cores vão da página para o cofre; de lá não volta nada
+                Intent i = new Intent(this, Senhas.class).putExtra("claro", a.optBoolean("claro"));
+                JSONObject c = a.optJSONObject("cores");
+                for (String k : new String[]{"fundo", "cartao", "borda", "texto", "suave", "destaque", "sobre", "perigo", "campo"}) if (c != null && c.optString(k).matches("#[0-9a-fA-F]{6}")) i.putExtra("cor-" + k, c.optString(k));
+                h.post(() -> { startActivity(i); ok(id, "{}"); });
+                return;
+            }
             case "novaChave": {
                 String quem = a.getString("quem");
                 if (!quem.matches("claude|muse")) throw new Exception("Pedido desconhecido.");

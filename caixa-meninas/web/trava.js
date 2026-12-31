@@ -71,7 +71,7 @@ TELAS.trava = async () => {
   return [titulo, estado, t.pendente && el('section', { cls: 'cartao' }, el('h3', {}, 'Pedido por procuração já feito'), el('p', {}, 'Ele continua valendo, mesmo com a Muse trancada. ' + JA_FEITO), botao('Cancelar os pedidos por procuração', trancarMuse, 'perigo larga')), alcances, opcoes('tr-tempo', 'Liberar por quanto tempo', [['15', '15 minutos'], ['60', '1 hora'], ['240', '4 horas'], ['outro', 'Outro tempo']], g.tempo, (x) => { livre.hidden = x !== 'outro'; }), livre,
     el('label', { cls: 'opcao' }, unica, el('span', {}, 'Vale para um pedido só')),
     botao('Ligar, com senha e digital', ligar, 'principal larga'), usou,
-    el('div', { cls: 'cartao' }, el('p', {}, 'Você cria uma senha só para esta liberação. Enquanto o tempo durar, ' + 'a Muse pode pedir a Claude o que o alcance permite, se você disser a senha a ela.'), el('p', {}, 'Tranca sozinho no fim do tempo, com 3 senhas erradas ou se você pausar tudo. Cada uso e cada senha errada viram um recado para você. Para o celular avisar, ligue o aviso de recado em Avisos no celular.'))];
+    el('div', { cls: 'cartao' }, el('p', {}, 'Você cria uma senha só para esta liberação, ou sorteia uma na mesma janela: três palavras fáceis, que dá para ouvir e copiar. Enquanto o tempo durar, ' + 'a Muse pode pedir a Claude o que o alcance permite, se você disser a senha a ela.'), el('p', {}, 'Tranca sozinho no fim do tempo, com 3 senhas erradas ou se você pausar tudo. Cada uso e cada senha errada viram um recado para você. Para o celular avisar, ligue o aviso de recado em Avisos no celular.'))];
 };
 
 // Senha mestra: aprova as decisões críticas. É digitada numa janela do Android e nunca passa por esta página.

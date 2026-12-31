@@ -16,6 +16,7 @@ import android.text.InputType;
 import android.view.View;
 import android.view.WindowManager;
 import android.view.inputmethod.EditorInfo;
+import android.widget.Button;
 import android.widget.EditText;
 import android.widget.LinearLayout;
 import android.widget.ScrollView;
@@ -58,6 +59,7 @@ final class Nuvem {
     private final AtomicBoolean ocupado = new AtomicBoolean();
     private JSONObject versoes;       // a última lista mostrada: só dela sai uma volta
     private AlertDialog janela;
+    private final Diz diz = new Diz();
     private final Runnable vigia = this::conferirTempo;
 
     Nuvem(Activity tela, ExecutorService fila, Digital digital, Runnable trancou) {
@@ -67,7 +69,7 @@ final class Nuvem {
         this.trancou = trancou;
         cofre(tela).trancar(); // app aberto de novo: trancado
     }
-    void fechar() { h.removeCallbacksAndMessages(null); if (janela != null) janela.dismiss(); if (cofre != null) cofre.trancar(); }
+    void fechar() { h.removeCallbacksAndMessages(null); diz.calar(); if (janela != null) janela.dismiss(); if (cofre != null) cofre.trancar(); }
 
     // ---------------------------------------------------------------- o cofre no aparelho
     private static synchronized CofreSenha cofre(Context c) {
@@ -271,15 +273,21 @@ final class Nuvem {
     /** Janela com campos de senha. Fora de captura de tela (FLAG_SECURE não impede o leitor de tela). O erro aparece nela e é falado. */
     private interface Confere { /** motivo para não aceitar, ou vazio */ String motivo(char[][] c); }
     private interface Recebe { void com(char[][] c); }
-    private void digitar(String titulo, String texto, String sim, String[] rotulos, Confere confere, Recebe recebe, Volta v) {
+    private void digitar(String titulo, String texto, String sim, String[] rotulos, Confere confere, Recebe recebe, Volta v) { digitar(titulo, texto, sim, rotulos, false, confere, recebe, v); }
+    /** sorteia: oferece uma senha em palavras, que preenche os campos e pode ser ouvida, copiada ou mostrada. */
+    private void digitar(String titulo, String texto, String sim, String[] rotulos, boolean sorteia, Confere confere, Recebe recebe, Volta v) {
         if (ocupada(v)) return;
         LinearLayout l = new LinearLayout(tela);
         l.setOrientation(LinearLayout.VERTICAL);
         l.setPadding(dp(24), dp(8), dp(24), dp(8));
         if (!texto.isEmpty()) { TextView t = new TextView(tela); t.setText(texto); t.setTextSize(16); l.addView(t); }
         EditText[] es = new EditText[rotulos.length];
+        LinearLayout lugar = new LinearLayout(tela);
+        lugar.setOrientation(LinearLayout.VERTICAL);
+        l.addView(lugar);
         for (int i = 0; i < es.length; i++) es[i] = campo(l, rotulos[i], i == es.length - 1);
         TextView erro = new TextView(tela);
+        if (sorteia) sorteio(lugar, es, m -> { erro.setText(""); h.postDelayed(() -> erro.setText(m), 80); });
         erro.setTextSize(17);
         erro.setPadding(0, dp(12), 0, 0);
         erro.setAccessibilityLiveRegion(View.ACCESSIBILITY_LIVE_REGION_ASSERTIVE);
@@ -291,7 +299,7 @@ final class Nuvem {
         j.setCanceledOnTouchOutside(false);
         j.getWindow().setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE);
         j.getWindow().setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_STATE_VISIBLE | WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
-        j.setOnDismissListener(d -> { janela = null; for (EditText e : es) e.setText(""); if (!foi[0]) v.erro("Cancelado."); });
+        j.setOnDismissListener(d -> { janela = null; diz.calar(); for (EditText e : es) e.setText(""); if (!foi[0]) v.erro("Cancelado."); });
         j.setOnShowListener(d -> {
             Runnable vai = () -> {
                 char[][] c = new char[es.length][];
@@ -307,6 +315,38 @@ final class Nuvem {
             es[0].requestFocus();
         });
         j.show();
+    }
+
+    private Button botao(LinearLayout l, String t, Runnable ao) {
+        Button b = new Button(tela);
+        b.setText(t);
+        b.setAllCaps(false);
+        b.setTextSize(17);
+        b.setMinHeight(dp(56));
+        b.setOnClickListener(x -> ao.run());
+        l.addView(b);
+        return b;
+    }
+    private void sorteio(LinearLayout l, EditText[] es, Diz.Falha dizer) {
+        TextView mostra = new TextView(tela);
+        LinearLayout mais = new LinearLayout(tela);
+        mais.setOrientation(LinearLayout.VERTICAL);
+        mais.setVisibility(View.GONE);
+        botao(l, "Sortear senha", () -> {
+            String s = Palavras.daMuse();
+            for (EditText e : es) e.setText(s);
+            mostra.setVisibility(View.GONE);
+            mais.setVisibility(View.VISIBLE);
+            dizer.motivo("Sorteada: " + Palavras.DA_MUSE + " palavras, já escritas nos dois campos. Use Ouvir a senha, Copiar a senha ou Mostrar a senha.");
+        });
+        l.addView(mais);
+        botao(mais, "Ouvir a senha", () -> diz.falar(tela, es[0].getText().toString(), m -> h.post(() -> dizer.motivo(m))));
+        botao(mais, "Copiar a senha", () -> { Copiada.segredo(tela, es[0].getText().toString()); dizer.motivo(Copiada.AVISO); });
+        botao(mais, "Mostrar a senha", () -> { mostra.setText(es[0].getText()); mostra.setVisibility(View.VISIBLE); dizer.motivo("Escrita logo depois deste botão."); });
+        mostra.setTextSize(20);
+        mostra.setPadding(0, dp(8), 0, dp(8));
+        mostra.setVisibility(View.GONE);
+        mais.addView(mostra);
     }
 
     private void criar(CofreSenha c, Volta v) {
@@ -357,8 +397,8 @@ final class Nuvem {
         String oque = alcance.equals("procuracao") ? "qualquer coisa no repositório" : alcance.equals("consertar") ? "conserto e compilação" : "só compilação";
         int horas = minutos / 60, resto = minutos % 60;
         String tempo = (horas == 0 ? "" : horas == 1 ? "1 hora" : horas + " horas") + (horas > 0 && resto > 0 ? " e " : "") + (resto == 0 ? "" : CofreSenha.tempo(resto * 60000L));
-        digitar("Senha desta liberação", permite + "Crie uma senha só para agora, por " + tempo + (unica ? ", para um pedido só" : "") + ". É ela que você vai dizer à Muse. Não use a senha de outra coisa, e nunca a senha mestra. Maiúscula e minúscula dão no mesmo.", "Continuar",
-                new String[]{"Senha, com pelo menos " + TRAVA_SENHA + " letras ou números", "A mesma senha, de novo"},
+        digitar("Senha desta liberação", permite + "Crie uma senha só para agora, por " + tempo + (unica ? ", para um pedido só" : "") + ", ou toque em Sortear senha. É ela que você vai dizer à Muse. Não use a senha de outra coisa, e nunca a senha mestra. Maiúscula e minúscula dão no mesmo.", "Continuar",
+                new String[]{"Senha, com pelo menos " + TRAVA_SENHA + " letras ou números", "A mesma senha, de novo"}, true,
                 x -> { String s = new String(x[0]).trim(); return s.length() < TRAVA_SENHA ? "A senha precisa ter pelo menos " + TRAVA_SENHA + " letras ou números." : s.length() > 64 ? "A senha pode ter até 64 letras." : !Arrays.equals(x[0], x[1]) ? "As duas senhas não são iguais." : ""; },
                 x -> digital.pedir("A Muse pode pedir " + oque + " por " + tempo, () -> correr(() -> {
                     try { v.ok(Rede.pedir(tela, "PUT", "/trava", new JSONObject().put("minutos", minutos).put("unica", unica).put("alcance", alcance).put("senha", new String(x[0])))); }

@@ -5,7 +5,7 @@ function testar() {
   let n = 0; const ok = (c, nome) => { assert(c, nome); n++; };
   // a chave só sai do cofre por um lugar, e esse lugar só fala com a Cloudflare
   const nuvem = ler(path.join(J, 'Nuvem.java')), codigo = fs.readdirSync(J).map((f) => [f, ler(path.join(J, f))]);
-  ok(codigo.every(([f, t]) => f === 'Nuvem.java' || f === 'CofreSenha.java' || !/CofreSenha|cofre-nuvem|getSharedPreferences\("nuvem"/.test(t)), 'só Nuvem.java usa o cofre da nuvem');
+  ok(codigo.every(([f, t]) => f === 'Nuvem.java' || f === 'CofreSenha.java' || !/CofreSenha|cofre-nuvem|getSharedPreferences\("nuvem"/.test(/^Senhas/.test(f) ? t.replace(/CofreSenha\.(cifrar|decifrar|ITERACOES)\b/g, '') : t)), 'só Nuvem.java usa o cofre da nuvem');
   ok((nuvem.match(/\.chave\(\)/g) || []).length === 1 && /private Cloudflare cf\(\) throws Exception \{ return new Cloudflare\(FIO, cofre\(tela\)\.chave\(\)\); \}/.test(nuvem), 'a chave só vai para as chamadas da Cloudflare');
   ok((nuvem.match(/https?:\/\//g) || []).length === 1 && nuvem.includes('CASA = "https://api.cloudflare.com/client/v4"') && nuvem.includes('setInstanceFollowRedirects(false)'), 'um endereço só, sem seguir desvio');
   ok(!codigo.some(([, t]) => /\bLog\.|printStackTrace|setWebContentsDebuggingEnabled/.test(t)), 'nada vai para o registro do Android');
