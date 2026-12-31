@@ -36,7 +36,11 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 /* o estado está sempre escrito; a faixa só repete */
 .servidor { border-left: 6px solid var(--borda); } .servidor.no-ar { border-left-color: var(--dono); } .servidor.fora { border-left: 12px double var(--perigo); }
 .sv-estado { font-weight: 700; } .servidor.fora .sv-estado { color: var(--perigo); }
-ol { margin: 0; padding-left: 1.6em; } li { margin: 0 0 8px; }
+.app { border-left: 6px solid var(--dono); } .app.nova { border-left: 10px solid var(--destaque); } .app.fora-daqui { border-left: 6px dashed var(--borda); } .app.nova .sv-estado { color: var(--destaque); }
+.pedido { border-left: 6px dashed var(--borda); } .pedido.feito { border-left: 6px solid var(--dono); }
+select + button.larga, button + .sv-estado { margin-top: 14px; }
+.alerta { border: 2px solid var(--perigo); } .alerta h3, .alerta strong { color: var(--perigo); }
+ol, ul { margin: 0; padding-left: 1.6em; } li { margin: 0 0 8px; }
 dl { margin: 0 0 10px; } dt { font-weight: 700; color: var(--suave); } dd { margin: 0 0 8px; white-space: pre-wrap; overflow-wrap: anywhere; }
 label, legend { display: block; margin: 12px 0 6px; font-weight: 600; }
 fieldset { border: 0; padding: 0; margin: 0 0 6px; min-width: 0; }

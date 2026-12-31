@@ -1,3 +1,11 @@
+Meu dia: um botão fala só o que precisa de você: decisões, recados não lidos, servidor fora do ar e compilação que falhou.
+Central dos apps: a versão de cada app no celular, a versão nova, as novidades e o botão de atualizar ou instalar.
+Compilações que falharam: o app mostra e avisa no celular, com o passo que parou e o motivo em uma frase.
+Testar campainha: toca de verdade para Claude ou Muse e diz se tocou, por que falhou e quando foi lido.
+Caderno de ideias: dite ou escreva, escolha o app, e a tela só diz anotada quando Claude responder.
+Enviar erro: use o Compartilhar do Android em qualquer texto para mandar registrar um bug.
+Voltar versão: baixa uma versão anterior e explica, antes, que os dados do app são apagados.
+Retrato da semana: o que foi publicado em 7 dias, os bugs abertos e o que ficou esperando.
 Na tela Vozes dá para escolher o motor de voz, como o Kendra, e o app avisa quando o motor recusa o texto.
 Novo nome: Valfenda. Tela Servidores: loja, conector, mesa e caixa no ar ou o motivo da queda, tempo de resposta, última publicação, aviso quando cair e pedido de publicar com a digital.
 Primeira versão: recados entre as assistentes, decisões com digital, rotinas, silêncio, limites, vozes e pausa rápida.

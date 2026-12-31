@@ -143,6 +143,18 @@ if (process.argv[2] === '--servir') {
   t = await nova().ligar(); await t.dono('PUT', '/ajustes', { silencio_min: 60 }); r = (await t.dono('POST', '/publicar', { servidor: 'loja' })).j; ok(!r.chamou && r.motivo === 'silencio' && t.rotinas.length === 0, 'em silêncio guarda e diz que não chamou');
   t = await nova({ ROTINA_TOKEN: '' }).ligar(); r = (await t.dono('POST', '/publicar', { servidor: 'loja' })).j; ok(!r.chamou && r.motivo === 'sem_campainha', 'sem campainha, diz que não chamou');
 
+  // ---- testar a campainha
+  t = await nova().ligar(); for (const k of [K.claude, K.muse, '']) ok((await t.http('POST', '/dono/sino/claude', k, {})).s === 401, 'assistente não testa campainha');
+  r = (await t.dono('POST', '/sino/claude', {})).j; ok(r.tocou && r.gastou && r.motivo === '' && t.rotinas.length === 1 && (await t.dono('GET', '/estado')).j.elas.claude.campainhas_hoje === 1, 'o teste toca de verdade e conta no dia', r);
+  ok((await t.dono('GET', '/estado')).j.elas.claude.ultima_campainha.leu === false && (await t.muse('tem_novidade')).j.novos === 0, 'tocou não é leu, e a outra não recebe');
+  r = (await t.claude('ler_novos')).recados[0]; ok(r.autor === 'dono' && r.tipo === 'rotina' && /^Teste da campainha, pedido por quem é dono, no app\. Basta ler/.test(r.texto), 'recado do teste, de texto fixo', r);
+  r = (await t.dono('GET', '/estado')).j.elas.claude.ultima_campainha; ok(r.leu && r.leu_em >= r.quando, 'diz quando leu', r);
+  ok((await t.dono('POST', '/sino/muse', {})).j.tocou && t.emails.length === 1 && (await t.dono('POST', '/sino/muse', {})).j.tocou && t.emails.length === 2, 'a da Muse toca a cada teste');
+  await t.dono('PUT', '/ajustes', { campainhas_dia: 2 }); r = (await t.dono('POST', '/sino/muse', {})).j; ok(!r.tocou && !r.gastou && /campainhas de hoje/.test(r.motivo) && t.emails.length === 2, 'respeita o limite do dia', r);
+  t.status = 404; r = (await t.dono('POST', '/sino/claude', {})).j; ok(!r.tocou && r.gastou && /não achou a rotina/.test(r.motivo), 'a falha diz por quê', r);
+  await t.dono('PUT', '/ajustes', { silencio_min: 60, campainhas_dia: 9 }); ok(/silêncio/.test((await t.dono('POST', '/sino/claude', {})).j.motivo), 'no silêncio não toca'); await t.dono('PUT', '/ajustes', { silencio_min: 0, pausa: { muse: true } }); ok(/pausa/.test((await t.dono('POST', '/sino/muse', {})).j.motivo) && (await t.dono('POST', '/sino/dono', {})).s === 404, 'em pausa não toca');
+  ok(/não está montada/.test((await (await nova({ ROTINA_TOKEN: '' }).ligar()).dono('POST', '/sino/claude', {})).j.motivo) && /chave/.test((await nova().dono('POST', '/sino/claude', {})).j.motivo), 'sem campainha ou sem chave, diz isso');
+
   // ---- silêncio
   t = await nova().ligar(); await t.dono('PUT', '/ajustes', { silencio_min: 60 }); await t.dono('POST', '/recados', { para: ['claude', 'muse'], texto: 'x' });
   ok(t.emails.length + t.rotinas.length === 0 && t.st.al > Date.now() && (await t.claude('tem_novidade')).novos === 1, 'em silêncio não toca, mas dá para ler');

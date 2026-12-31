@@ -41,6 +41,8 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.OutputStream;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Map;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
@@ -60,11 +62,17 @@ public class MainActivity extends Activity {
     private String idDitar, idAvisos, abrir = "";
     private JSONObject pedidoAvisos;
     private Runnable depoisDaSenha, senhaNegada;
+    private final Map<String, Atualizar> dosApps = new HashMap<>(), antigas = new HashMap<>();
+    private static final int TEXTO_MAX = 3000;
+    private String compartilhado = "";
+    private boolean saiuParaDesinstalar;
 
     @Override
     protected void onCreate(Bundle b) {
         super.onCreate(b);
         abrir = telaPedida(getIntent());
+        // só na primeira vez: girar a tela ou voltar pelos recentes não repete o envio
+        if (b == null && (getIntent().getFlags() & Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY) == 0 && recebeu(getIntent())) abrir = "erro";
         moldura = new FrameLayout(this);
         web = new WebView(this);
         WebSettings s = web.getSettings();
@@ -101,15 +109,29 @@ public class MainActivity extends Activity {
         });
         web.loadUrl("file:///android_asset/index.html");
         Vigia.agendar(this);
-        atualizador = new Atualizar(this);
+        atualizador = new Atualizar(this, Apps.MEU, getPackageName());
         Atualizar.ouvinte = ouvinte;
         h.postDelayed(atualizador::verificar, 4000);
     }
 
     private static String telaPedida(Intent i) { String t = i == null ? null : i.getStringExtra("tela"); return t != null && t.matches("[a-z]{3,12}") ? t : ""; }
 
-    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); String t = telaPedida(i); if (!t.isEmpty()) evento("abrir", obj("tela", t)); }
-    @Override protected void onResume() { super.onResume(); Atualizar.telaAberta = this; Atualizar.ouvinte = ouvinte; }
+    @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); if (recebeu(i)) { evento("abrir", obj("tela", "erro")); return; } String t = telaPedida(i); if (!t.isEmpty()) evento("abrir", obj("tela", t)); }
+    @Override protected void onResume() {
+        super.onResume();
+        Atualizar.telaAberta = this;
+        Atualizar.ouvinte = ouvinte;
+        if (saiuParaDesinstalar) { saiuParaDesinstalar = false; h.postDelayed(() -> evento("voltar", obj("voltou", true)), 700); } // o Android ainda está tirando o app
+    }
+
+    /** Texto vindo do Compartilhar do Android: fica aqui até a tela Enviar erro buscar. Nada é mandado sozinho. */
+    private boolean recebeu(Intent i) {
+        if (i == null || !Intent.ACTION_SEND.equals(i.getAction()) || !"text/plain".equals(i.getType())) return false;
+        CharSequence t = i.getCharSequenceExtra(Intent.EXTRA_TEXT), s = i.getCharSequenceExtra(Intent.EXTRA_SUBJECT);
+        String junto = ((s == null || (t != null && t.toString().contains(s)) ? "" : s + "\n") + (t == null ? "" : t)).trim();
+        compartilhado = junto;
+        return true;
+    }
     @Override protected void onDestroy() {
         if (Atualizar.telaAberta == this) { Atualizar.telaAberta = null; Atualizar.ouvinte = null; }
         fala.fechar();
@@ -123,10 +145,20 @@ public class MainActivity extends Activity {
     @Override public void onBackPressed() { web.evaluateJavascript("window.caixaVoltar ? caixaVoltar() : false", r -> { if (!"true".equals(r)) super.onBackPressed(); }); }
 
     private final Atualizar.Ouvinte ouvinte = new Atualizar.Ouvinte() {
-        @Override public void verificada(JSONObject j, String erro) { if (j != null && j.optInt("versionCode") > j.optInt("instalada")) evento("atualizacao", obj("versao", j.optString("versionName"), "novidades", j.optString("novidades"))); }
-        @Override public void progresso(int pct) { evento("atualizacao", obj("progresso", pct / 10 * 10)); }
-        @Override public void baixada(boolean ok, String erro) { if (ok) atualizador.instalar(); else evento("atualizacao", obj("erro", erro)); }
-        @Override public void resultado(String tipo, String erro) { if (!"perguntar".equals(tipo)) evento("atualizacao", obj("erro", "permissao".equals(tipo) ? "permita instalar e abra o app de novo." : "não instalou. " + erro)); }
+        @Override public void verificada(Atualizar de, JSONObject j, String erro) { if (j != null && j.optInt("versionCode") > j.optInt("instalada")) evento("atualizacao", obj("versao", j.optString("versionName"), "novidades", j.optString("novidades"))); }
+        @Override public void progresso(Atualizar de, int pct) { if (de == atualizador) evento("atualizacao", obj("progresso", pct / 10 * 10)); else evento(de.antiga ? "voltar" : "app", obj("id", de.id, "progresso", pct / 10 * 10)); }
+        @Override public void baixada(Atualizar de, boolean ok, String erro) {
+            if (ok && !de.antiga) de.instalar();
+            else if (de == atualizador) evento("atualizacao", obj("erro", erro));
+            else evento(de.antiga ? "voltar" : "app", ok ? obj("id", de.id, "baixada", true) : obj("id", de.id, "erro", erro));
+        }
+        @Override public void resultado(String id, String tipo, String erro) {
+            if ("perguntar".equals(tipo)) return;
+            String m = "permissao".equals(tipo) ? "permita instalar por este app, volte e toque de novo." : "cancelada".equals(tipo) ? "instalação cancelada. Nada mudou." : "não instalou. " + erro;
+            if ("feita".equals(tipo)) { antigas.remove(id); evento("app", obj("id", id, "feita", true)); }
+            else if (id.equals(Apps.MEU)) evento("atualizacao", obj("erro", m));
+            else evento("app", obj("id", id, "erro", m));
+        }
     };
 
     // ------------------------------------------------------------------ a página
@@ -157,7 +189,7 @@ public class MainActivity extends Activity {
                 String resumo;
                 try { resumo = Cofre.resumo(Cofre.dono(this)); } catch (Exception e) { resumo = ""; }
                 ok(id, obj("servidor", Rede.servidor(this), "resumoDono", resumo, "versao", getPackageManager().getPackageInfo(getPackageName(), 0).versionName,
-                        "vigia", p.getBoolean("vigia", false), "vigiaRecado", p.getBoolean("vigiaRecado", false), "vigiaServidor", p.getBoolean("vigiaServidor", false), "enderecos", Servidores.enderecos(this), "abrir", tela));
+                        "vigia", p.getBoolean("vigia", false), "vigiaRecado", p.getBoolean("vigiaRecado", false), "vigiaServidor", p.getBoolean("vigiaServidor", false), "vigiaFalha", p.getBoolean("vigiaFalha", false), "enderecos", Servidores.enderecos(this), "abrir", tela));
                 return;
             }
             case "rede": {
@@ -211,6 +243,53 @@ public class MainActivity extends Activity {
             case "salvar": salvar(a.getString("nome").replaceAll("[^A-Za-z0-9._-]", "-"), a.getString("conteudo")); ok(id, "{}"); return;
             case "tema": h.post(() -> { tema(a); ok(id, "{}"); }); return;
             case "atualizar": atualizador.baixar(); ok(id, "{}"); return;
+            case "apps": ok(id, Apps.lista(this)); return;
+            case "appNovo": {
+                String[] app = Apps.achar(a.getString("id"));
+                JSONObject j = doApp(app).consultar(), o = Apps.local(this, app);
+                String nov = j.optString("novidades");
+                ok(id, o.put("nova", j.optString("versionName")).put("codigoNovo", j.optInt("versionCode")).put("tamanho", j.optLong("tamanho")).put("novidades", nov.isEmpty() ? Apps.novidades(app[0]) : nov));
+                return;
+            }
+            case "appInstalar": doApp(Apps.achar(a.getString("id"))).baixar(); ok(id, "{}"); return;
+            case "antigas": ok(id, Apps.antigas(this, a.getString("id"))); return;
+            case "antigaBaixar": {
+                String[] app = Apps.achar(a.getString("id"));
+                if (app[0].equals(Apps.MEU)) throw new Exception("Este app não pode se desinstalar. Baixe pelo navegador.");
+                Atualizar x = Atualizar.antiga(this, app[0], app[2], a.getString("commit"));
+                synchronized (antigas) { antigas.put(app[0], x); }
+                x.baixar();
+                ok(id, "{}");
+                return;
+            }
+            case "desinstalar": {
+                String[] app = Apps.achar(a.getString("id"));
+                Atualizar x;
+                synchronized (antigas) { x = antigas.get(app[0]); }
+                if (app[0].equals(Apps.MEU) || x == null || !x.temArquivo()) throw new Exception("Baixe antes a versão anterior. Nada foi apagado.");
+                h.post(() -> {
+                    try { startActivity(new Intent(Intent.ACTION_DELETE, Uri.parse("package:" + app[2]))); saiuParaDesinstalar = true; ok(id, "{}"); }
+                    catch (Exception e) { falhou(id, "O Android não abriu a desinstalação. Desinstale pelos ajustes do celular e volte aqui."); }
+                });
+                return;
+            }
+            case "antigaInstalar": {
+                Atualizar x;
+                synchronized (antigas) { x = antigas.get(a.getString("id")); }
+                if (x == null || !x.temArquivo()) throw new Exception("Baixe antes a versão anterior.");
+                x.instalar();
+                ok(id, "{}");
+                return;
+            }
+            case "falhas": { JSONObject r = Compilacoes.falhas(this); if (a.optBoolean("viu")) Compilacoes.viu(this, r); ok(id, r); return; }
+            case "semana": ok(id, Compilacoes.semana()); return;
+            case "bugs": ok(id, Apps.bugs(this)); return;
+            case "compartilhado": {
+                String t = compartilhado;
+                compartilhado = "";
+                ok(id, obj("texto", t.length() > TEXTO_MAX ? t.substring(0, TEXTO_MAX) : t, "cortado", t.length() > TEXTO_MAX));
+                return;
+            }
             case "abrir": {
                 String qual = a.getString("qual");
                 if (qual.equals("anima")) {
@@ -219,12 +298,20 @@ public class MainActivity extends Activity {
                     h.post(() -> { startActivity(i); ok(id, "{}"); });
                     return;
                 }
-                String u = REPO + (qual.equals("fluxo") ? "actions/workflows/" + Sinal.fluxo(servidor(a)) : qual.equals("segredos") ? "settings/secrets/actions" : "actions/workflows/caixa-meninas-servidor.yml");
+                if (qual.equals("execucao") && !a.optString("id").matches("[0-9]{1,20}")) throw new Exception("Execução desconhecida.");
+                if (qual.equals("apkantigo") && !a.optString("commit").matches("[a-f0-9]{40}")) throw new Exception("Versão desconhecida.");
+                String u = qual.equals("apkantigo") ? Apps.RAW + a.getString("commit") + "/downloads/" + Apps.achar(a.getString("id"))[0] + ".apk" : REPO + (qual.equals("execucao") ? "actions/runs/" + a.optString("id") : qual.equals("fluxo") ? "actions/workflows/" + Sinal.fluxo(servidor(a)) : qual.equals("segredos") ? "settings/secrets/actions" : "actions/workflows/caixa-meninas-servidor.yml");
                 h.post(() -> { try { startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(u))); ok(id, "{}"); } catch (Exception e) { falhou(id, "Não achei um navegador."); } });
                 return;
             }
             default: throw new Exception("Pedido desconhecido.");
         }
+    }
+
+    /** Um atualizador para cada app, com a versão que ele já consultou. O deste app é o de sempre. */
+    private Atualizar doApp(String[] app) {
+        if (app[0].equals(Apps.MEU)) return atualizador;
+        synchronized (dosApps) { Atualizar x = dosApps.get(app[0]); if (x == null) dosApps.put(app[0], x = new Atualizar(this, app[0], app[2])); return x; }
     }
 
     private static String servidor(JSONObject a) throws Exception { String s = a.getString("id"); if (!Sinal.existe(s)) throw new Exception("Servidor desconhecido."); return s; }
@@ -280,19 +367,20 @@ public class MainActivity extends Activity {
     }
 
     private void avisos(String id, JSONObject a) {
-        boolean liga = a.optBoolean("vigia") || a.optBoolean("vigiaRecado") || a.optBoolean("vigiaServidor");
+        boolean liga = a.optBoolean("vigia") || a.optBoolean("vigiaRecado") || a.optBoolean("vigiaServidor") || a.optBoolean("vigiaFalha");
         if (liga && Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
             idAvisos = id;
             pedidoAvisos = a;
             requestPermissions(new String[]{Manifest.permission.POST_NOTIFICATIONS}, AVISOS);
             return;
         }
+        if (a.optBoolean("vigiaFalha")) Compilacoes.comecar(this);
         SharedPreferences.Editor e = Rede.pref(this).edit();
-        for (String k : new String[]{"vigia", "vigiaRecado", "vigiaServidor"}) if (a.has(k)) e.putBoolean(k, a.optBoolean(k));
+        for (String k : new String[]{"vigia", "vigiaRecado", "vigiaServidor", "vigiaFalha"}) if (a.has(k)) e.putBoolean(k, a.optBoolean(k));
         e.apply();
         Vigia.agendar(this);
         SharedPreferences p = Rede.pref(this);
-        ok(id, obj("vigia", p.getBoolean("vigia", false), "vigiaRecado", p.getBoolean("vigiaRecado", false), "vigiaServidor", p.getBoolean("vigiaServidor", false)));
+        ok(id, obj("vigia", p.getBoolean("vigia", false), "vigiaRecado", p.getBoolean("vigiaRecado", false), "vigiaServidor", p.getBoolean("vigiaServidor", false), "vigiaFalha", p.getBoolean("vigiaFalha", false)));
     }
 
     @Override public void onRequestPermissionsResult(int pedido, String[] nomes, int[] r) {
