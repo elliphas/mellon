@@ -285,6 +285,7 @@ public class MainActivity extends Activity {
                 h.post(() -> confirmar("Pedir para compilar e publicar: " + nome, () -> ok(id, "{}"), m -> falhou(id, m)));
                 return;
             }
+            case "guiaConferir": ok(id, Guia.conferir(a)); return;
             case "cadastroBuscar": { JSONObject c = Cadastro.buscar(this); synchronized (dosApps) { dosApps.clear(); } ok(id, c); return; }
             case "cadastroGuardar": {
                 JSONObject novo = a.getJSONObject("cadastro");
@@ -428,6 +429,7 @@ public class MainActivity extends Activity {
 
     /** Os endereços que o app abre no navegador: todos montados aqui, nunca pela página. */
     private String endereco(String qual, JSONObject a) throws Exception {
+        if (qual.equals("guia")) return Guia.endereco(a);
         if (qual.equals("apknovo") || qual.equals("apkantigo")) {
             String app = Apps.achar(this, a.getString("id"))[0];
             return qual.equals("apkantigo") ? Apps.raw(this, app, a.getString("commit")) + "downloads/" + app + ".apk" : GITHUB + Apps.repositorio(this, app) + "/raw/" + Apps.principal(this, app) + "/downloads/" + app + ".apk";

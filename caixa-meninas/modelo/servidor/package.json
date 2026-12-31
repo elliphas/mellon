@@ -1,0 +1,1 @@
+{"name":"caixa-meninas","private":true,"type":"module","scripts":{"test":"node ../testes/conferir.mjs"},"devDependencies":{"wrangler":"3.114.17"}}

@@ -1,0 +1,15 @@
+name = "caixa-meninas"
+main = "caixa.js"
+compatibility_date = "2024-11-01"
+workers_dev = true
+
+# uma caixa só (Durable Object com SQLite, plano grátis). Segredos: RESUMO_DONO, ROTINA_ID, ROTINA_TOKEN, EMAIL_DE, EMAIL_MUSE.
+[[durable_objects.bindings]]
+name = "CAIXA"
+class_name = "Caixa"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Caixa"]
+
+# a ligação [[send_email]] e PUBLICADA_POR são postas pelo fluxo publicar.yml; o e-mail, só quando os dois segredos de e-mail existem
