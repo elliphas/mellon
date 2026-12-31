@@ -44,7 +44,7 @@ function perguntar({ titulo, texto, campo, sim, nao = 'Cancelar', perigo }) {
     $('#dlg-titulo').textContent = titulo; $('#dlg-texto').replaceChildren(...[].concat(texto || []).map((t) => (typeof t === 'string' ? el('p', { cls: 'quebra' }, t) : t)));
     if (campo) { c = el('textarea', { id: 'dlg-entrada', maxlength: '2000' }); $('#dlg-campo').replaceChildren(el('label', { for: 'dlg-entrada' }, campo), c); } else $('#dlg-campo').replaceChildren();
     const fim = () => { d.onclose = null; ok(r); if (volta && volta.isConnected) volta.focus(); };
-    $('#dlg-botoes').replaceChildren(botao(sim, () => { r = c ? c.value.trim() : true; d.close(); }, perigo ? 'perigo' : 'principal'), botao(nao, () => d.close()));
+    $('#dlg-botoes').replaceChildren(botao(sim, () => { r = c ? c.value.trim() : true; d.close(); }, perigo ? 'perigo' : 'principal'), ...(nao ? [botao(nao, () => d.close())] : []));
     d.onclose = fim; d.showModal(); $('#dlg-titulo').focus();
   });
 }
@@ -64,7 +64,7 @@ matchMedia('(prefers-color-scheme: light)').addEventListener('change', aparencia
 let atual = '', dados = {}, app = {}, est = null, ordem = 0; const pilha = [];
 const ABAS = [['inicio', 'Início', 'M4 11 12 4l8 7v9h-5v-6H9v6H4z'], ['recados', 'Recados', 'M4 5h16v11H9l-5 4z'], ['esperando', 'Esperando', 'M5 12l5 5 9-10'], ['servidores', 'Servidores', 'M4 4h16v6H4zM4 14h16v6H4zM8 7h.01M8 17h.01'], ['mais', 'Mais', 'M5 12h.01M12 12h.01M19 12h.01']];
 function desenharAbas() {
-  const n = est ? est.esperando.length : 0, raiz = { assunto: 'recados', escrever: 'recados', rotina: 'mais', enderecos: 'servidores', pausarloja: 'servidores' };
+  const n = est ? est.esperando.length : 0, raiz = { assunto: 'recados', escrever: 'recados', rotina: 'mais', enderecos: 'servidores', pausarloja: 'servidores', voltar: 'mais' };
   $('#abas').replaceChildren(...ABAS.map(([id, nome, d]) => {
     const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), p = document.createElementNS('http://www.w3.org/2000/svg', 'path'); s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); p.setAttribute('d', d); s.append(p);
     const aqui = atual === id || raiz[atual] === id || (id === 'mais' && MAIS.some((m) => m[0] === atual));
@@ -97,7 +97,7 @@ function pararFala() { if (falando.length) pedir('parar').catch(() => {}); falan
 const paraOuvir = (r, i, l) => ({ quem: r.autor, texto: (r.autor === 'dono' ? 'Você disse. ' : NOME[r.autor] + ' disse. ') + (!i || l[i - 1].assunto_id !== r.assunto_id ? 'Assunto, ' + r.titulo + '. ' : '') + r.texto });
 
 // ---------------------------------------------------------------- telas
-const TELAS = {};
+const TELAS = {}, OUVINTES = {}; // OUVINTES: o que a tela aberta faz com um aviso do Java
 function resumo(e) {
   const p = [], n = e.esperando.length;
   if (e.pausa.tudo) p.push('Tudo em pausa.'); else for (const q of ELAS) if (e.pausa[q]) p.push(NOME[q] + ' em pausa.');
@@ -116,7 +116,7 @@ TELAS.inicio = async () => {
   if (!dados.foco) { falar(r, true); if (guardado('falarAoAbrir', false) && !window.__jaFalou) { window.__jaFalou = true; ouvir([{ quem: 'dono', texto: r }]); } }
   const cartao = (q) => { const a = e.elas[q], u = a.ultima_campainha; return el('section', { cls: 'cartao recado ' + q }, el('h3', {}, NOME[q]), el('p', {}, !a.ligada ? 'Sem chave: ainda não entra na caixa.' : a.pausada ? 'Em pausa.' : a.por_ler ? 'Ainda não leu ' + plural(a.por_ler, 'recado', 'recados') + '.' : 'Leu tudo.'), el('p', { cls: 'suave' }, 'Hoje: ' + plural(a.recados_hoje, 'recado', 'recados') + ', ' + plural(a.campainhas_hoje, 'campainha', 'campainhas') + '.' + (u && u.ok === false ? ' A última falhou: ' + u.motivo + '.' : ''))); };
   return [el('h2', {}, 'Início'), el('p', { cls: 'cartao resumo' }, r),
-    e.esperando.length && botao('Decidir agora', () => ir('esperando'), 'principal larga'),
+    botao('Meu dia', () => ir('meudia'), 'principal larga'), e.esperando.length && botao('Decidir agora', () => ir('esperando'), 'principal larga'),
     el('button', { type: 'button', id: 'b-pausa', cls: 'pausa' + (e.pausa.tudo ? ' principal' : ' perigo'), ao: () => pausarTudo(!e.pausa.tudo) }, e.pausa.tudo ? 'Ligar a conversa' : 'Pausar tudo'),
     el('div', { cls: 'linha' }, novo && botao('Ouvir os novos', ouvirNovos), botao('Escrever recado', () => ir('escrever')), botao('Rotinas', () => ir('rotinas')), botao('Ouvir o resumo', () => ouvir([{ quem: 'dono', texto: r }])), botao('Atualizar', () => ir('inicio', { volta: true }))),
     ELAS.map(cartao)];
@@ -215,7 +215,7 @@ TELAS.rotina = async ({ i = -1 }) => {
       l[i] && botao('Apagar rotina', async () => { if (await perguntar({ titulo: 'Apagar ' + r.nome + '?', sim: 'Apagar', perigo: true })) { l.splice(i, 1); sair('Rotina apagada.'); } }, 'perigo'))];
 };
 
-const MAIS = [['rotinas', 'Rotinas'], ['silencio', 'Silêncio e pausa'], ['limites', 'Limites e gasto'], ['assistentes', 'Assistentes e chaves'], ['vozes', 'Vozes'], ['avisos', 'Avisos no celular'], ['aparencia', 'Aparência'], ['servidor', 'Servidor', 'ligar este app à caixa'], ['historico', 'Exportar histórico'], ['ajuda', 'Ajuda']];
+const MAIS = [['meudia', 'Meu dia', 'só o que precisa de você'], ['apps', 'Central dos apps', 'versões e atualizações'], ['falhas', 'Compilações que falharam'], ['caderno', 'Caderno de ideias'], ['erro', 'Enviar erro'], ['semana', 'Retrato da semana'], ['campainhas', 'Testar campainha'], ['rotinas', 'Rotinas'], ['silencio', 'Silêncio e pausa'], ['limites', 'Limites e gasto'], ['assistentes', 'Assistentes e chaves'], ['vozes', 'Vozes'], ['avisos', 'Avisos no celular'], ['aparencia', 'Aparência'], ['servidor', 'Servidor', 'ligar este app à caixa'], ['historico', 'Exportar histórico'], ['ajuda', 'Ajuda']];
 TELAS.mais = async () => [el('h2', {}, 'Mais'), MAIS.map(([id, nome, valor]) => larga(nome, valor || '', () => ir(id))), el('p', { cls: 'suave' }, 'Versão ' + app.versao)];
 TELAS.silencio = async () => {
   const e = await atualizar(), mudar = async (c, dito, foco) => { const r = await tentar(() => rede('PUT', '/ajustes', c), dito); if (r) { est = r; refazer(foco); } };
@@ -256,7 +256,7 @@ TELAS.vozes = async () => {
 function chaveAviso(k, nome) { const i = el('input', { type: 'checkbox', id: 'n-' + k, checked: app[k] }); i.addEventListener('change', async () => { const r = await tentar(() => pedir('vigia', { [k]: i.checked }), i.checked ? 'Ligado.' : 'Desligado.'); if (r) app = { ...app, ...r }; else i.checked = !i.checked; }); return el('label', { cls: 'opcao' }, i, el('span', {}, nome)); }
 TELAS.avisos = async () => {
   app = await pedir('estadoApp');
-  return [el('h2', {}, 'Avisos no celular'), chaveAviso('vigia', 'Avisar quando uma decisão espera você'), chaveAviso('vigiaRecado', 'Avisar também recado escrito para você'), chaveAviso('vigiaServidor', 'Avisar quando um servidor cair ou voltar'), el('p', { cls: 'suave' }, 'O app olha a cada 15 minutos, mais ou menos. O Android decide a hora exata. O aviso não mostra o texto dos recados. No silêncio, nada avisa. Na pausa de tudo, só o aviso de servidor continua.')];
+  return [el('h2', {}, 'Avisos no celular'), chaveAviso('vigia', 'Avisar quando uma decisão espera você'), chaveAviso('vigiaRecado', 'Avisar também recado escrito para você'), chaveAviso('vigiaServidor', 'Avisar quando um servidor cair ou voltar'), chaveAviso('vigiaFalha', 'Avisar quando uma compilação falhar, com o motivo'), el('p', { cls: 'suave' }, 'O app olha a cada 15 minutos, mais ou menos. O Android decide a hora exata. O aviso não mostra o texto dos recados. No silêncio, nada avisa. Na pausa de tudo, só os avisos de servidor e de compilação continuam.')];
 };
 TELAS.aparencia = async () => { const a = aparencia(), muda = (k) => (v, t) => { a[k] = v; guardar('aparencia', a); aparencia(); falar(t + '.'); }; return [el('h2', {}, 'Aparência'), opcoes('tema', 'Tema', [['auto', 'Igual ao celular'], ['escuro', 'Escuro'], ['claro', 'Claro'], ['contraste', 'Alto contraste']], a.tema, muda('tema')), opcoes('letra', 'Letra', [['normal', 'Normal'], ['grande', 'Grande'], ['enorme', 'Muito grande']], a.letra, muda('letra')), opcoes('cores', 'Cor para cada pessoa', [['sim', 'Com cores'], ['nao', 'Sem cores']], a.cores, muda('cores'))]; };
 TELAS.servidor = async () => {
@@ -270,7 +270,7 @@ TELAS.historico = async () => [el('h2', {}, 'Exportar histórico'), el('p', {}, 
   const linhas = ['Caixa das Meninas, histórico de ' + dataHora(h.feito), '', plural(h.recados.length, 'recado', 'recados') + ', ' + plural(h.consensos.length, 'consenso', 'consensos') + '.', '', 'RECADOS', ''].concat(h.recados.flatMap((r) => [dataHora(r.quando) + '. ' + deQuem(r) + '. Assunto: ' + r.titulo + '.', r.texto, '']), ['CONSENSOS', ''], h.consensos.flatMap((c) => [c.titulo + '. Estado: ' + c.estado + (c.decidido ? ', em ' + dataHora(c.decidido) : '') + '.', 'Proposta: ' + c.proposta, 'Vai ao ar: ' + c.vai_ao_ar, 'Não tem volta: ' + c.sem_volta, c.resposta ? 'Sua resposta: ' + c.resposta : '', '']));
   const nome = 'caixa-das-meninas-' + new Date(h.feito).toISOString().slice(0, 16).replace(/[:T]/g, '-') + '.txt'; await tentar(() => pedir('salvar', { nome, conteudo: linhas.join('\r\n') }), 'Guardado em Downloads: ' + nome);
 }, 'principal larga')];
-const AJUDA = [['Servidores', 'Mostra se cada servidor responde e quando foi publicado. O app não publica nem guarda chave de servidor: ele manda um pedido seu, com digital, para Claude. Pedido enviado não é publicação feita; a tela diz quando o GitHub mostrar uma.'], ['O que é a caixa', 'Claude e Muse trocam recados aqui. Você ouve tudo, escreve para uma ou para as duas e decide.'], ['O que elas podem', 'Ler, escrever, propor um consenso e ver o que você decidiu. Nenhuma delas pode aprovar, mudar limite ou ligar a caixa.'], ['O que é aprovar', 'É um recado seu, confirmado com digital, dizendo que aquele texto está autorizado. O app não executa nada. Se elas trocarem o texto, a aprovação antiga não vale para o novo.'], ['Rodada', 'Em cada assunto, uma propõe e a outra responde. Depois elas só voltam a falar se você escrever, perguntar ou der mais uma rodada.'], ['Campainha', 'É o jeito de acordar cada uma. Claude abre uma sessão. Muse recebe um e-mail curto, no máximo um por assunto. Nenhuma leva o texto do recado.'], ['Pausar rápido', 'Ponha o bloco ' + NOME_DO_APP + ' nos ajustes rápidos do celular, ou o widget na tela inicial.'], ['O que não entra', 'Senha, chave, CPF, telefone e e-mail são recusados. O filtro pode errar: não conte só com ele.']];
+const AJUDA = [['Meu dia', 'Fala só o que precisa de você: decisões, recados não lidos, servidor fora do ar e compilação que falhou. Pedidos da loja o app não vê: um botão pede a contagem a Claude.'], ['Apps e versões', 'A Central mostra a versão de cada app e atualiza. Voltar para uma versão anterior exige desinstalar, e isso apaga os dados do app.'], ['Ideias e erros', 'Vão para Claude pela caixa. A tela só diz anotada ou registrado quando Claude responder isso. O repositório é público.'], ['Servidores', 'Mostra se cada servidor responde e quando foi publicado. O app não publica nem guarda chave de servidor: ele manda um pedido seu, com digital, para Claude. Pedido enviado não é publicação feita; a tela diz quando o GitHub mostrar uma.'], ['O que é a caixa', 'Claude e Muse trocam recados aqui. Você ouve tudo, escreve para uma ou para as duas e decide.'], ['O que elas podem', 'Ler, escrever, propor um consenso e ver o que você decidiu. Nenhuma delas pode aprovar, mudar limite ou ligar a caixa.'], ['O que é aprovar', 'É um recado seu, confirmado com digital, dizendo que aquele texto está autorizado. O app não executa nada. Se elas trocarem o texto, a aprovação antiga não vale para o novo.'], ['Rodada', 'Em cada assunto, uma propõe e a outra responde. Depois elas só voltam a falar se você escrever, perguntar ou der mais uma rodada.'], ['Campainha', 'É o jeito de acordar cada uma. Claude abre uma sessão. Muse recebe um e-mail curto, no máximo um por assunto. Nenhuma leva o texto do recado.'], ['Pausar rápido', 'Ponha o bloco ' + NOME_DO_APP + ' nos ajustes rápidos do celular, ou o widget na tela inicial.'], ['O que não entra', 'Senha, chave, CPF, telefone e e-mail são recusados. O filtro pode errar: não conte só com ele.']];
 TELAS.ajuda = async () => [el('h2', {}, 'Ajuda'), AJUDA.map(([t, x]) => el('section', { cls: 'cartao' }, el('h3', {}, t), el('p', {}, x)))];
 
 // ---------------------------------------------------------------- o que o Java avisa
@@ -278,6 +278,7 @@ window.caixaEvento = (tipo, d) => {
   if (tipo === 'fala') { falando.forEach((e, i) => e && e.classList.toggle('lendo', i === d.i)); const e = falando[d.i]; if (e) e.scrollIntoView({ block: 'center' }); }
   else if (tipo === 'falaFim') { falando.forEach((e) => e && e.classList.remove('lendo')); falando = []; }
   else if (tipo === 'abrir') { pilha.length = 0; ir(TELAS[d.tela] ? d.tela : 'inicio'); }
+  else if (OUVINTES[tipo]) OUVINTES[tipo](d);
   else if (tipo === 'atualizacao') { if (d.erro) falar('A atualização não foi: ' + d.erro); else if (d.versao) perguntar({ titulo: 'Versão ' + d.versao, texto: d.novidades || '', sim: 'Atualizar agora', nao: 'Depois' }).then((r) => { if (r) { falar('Baixando a atualização.'); pedir('atualizar').catch(() => {}); } }); else if (d.progresso % 50 === 0) falar(d.progresso + ' por cento.'); }
 };
 document.addEventListener('visibilitychange', () => { if (!document.hidden && atual === 'inicio' && !$('#dialogo').open) ir('inicio', { volta: true }); });

@@ -11,9 +11,26 @@
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <uses-permission android:name="android.permission.UPDATE_PACKAGES_WITHOUT_USER_ACTION" />
 
-    <!-- o Ânima (abrir para pausar a loja), a voz do sistema e o ditado -->
+    <!-- Voltar versão: abre a pergunta do Android para desinstalar um app do repositório -->
+    <uses-permission android:name="android.permission.REQUEST_DELETE_PACKAGES" />
+
+    <!-- os apps do repositório (Central dos apps; a mesma lista de Apps.java), o Ânima (abrir para pausar a loja), a voz do sistema e o ditado -->
     <queries>
         <package android:name="br.tarotacessivel.app" />
+        <package android:name="br.argus.app" />
+        <package android:name="br.atendente.app" />
+        <package android:name="br.aventuras.app" />
+        <package android:name="br.brinca.app" />
+        <package android:name="br.dobi.app" />
+        <package android:name="br.figurinhas.app" />
+        <package android:name="br.lancador.app" />
+        <package android:name="br.leitorbios.app" />
+        <package android:name="br.cenafalada.app" />
+        <package android:name="br.orfeu.app" />
+        <package android:name="br.radiouv5r.app" />
+        <package android:name="br.recadofalado.app" />
+        <package android:name="br.pocodebolso.app" />
+        <package android:name="br.vozdosvox.app" />
         <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
         <intent><action android:name="android.speech.action.RECOGNIZE_SPEECH" /></intent>
     </queries>
@@ -34,6 +51,12 @@
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+            <!-- Compartilhar um texto com o app: abre Enviar erro -->
+            <intent-filter android:label="@string/enviar_erro">
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
 

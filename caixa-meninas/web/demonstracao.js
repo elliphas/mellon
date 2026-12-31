@@ -2,7 +2,7 @@
 'use strict';
 if (!window.Caixa) {
   const agora = Date.now(), min = 60000, d = {
-    app: { servidor: 'https://exemplo.test', resumoDono: 'demonstracao', versao: '0.1', vigia: false, vigiaRecado: false, vigiaServidor: false, enderecos: { loja: 'https://loja.exemplo.test', conector: 'https://conector.exemplo.test', mesa: 'https://mesa.exemplo.test', caixa: 'https://exemplo.test' }, trava: true },
+    app: { servidor: 'https://exemplo.test', resumoDono: 'demonstracao', versao: '0.1', vigia: false, vigiaRecado: false, vigiaServidor: false, vigiaFalha: false, enderecos: { loja: 'https://loja.exemplo.test', conector: 'https://conector.exemplo.test', mesa: 'https://mesa.exemplo.test', caixa: 'https://exemplo.test' }, trava: true },
     recados: [
       { n: 1, assunto_id: 's1', titulo: 'Tela de abertura', autor: 'claude', para: ['muse'], tipo: 'recado', quando: agora - 90 * min, texto: 'Proponho que a tela de abertura fale primeiro o que mudou desde ontem.' },
       { n: 2, assunto_id: 's1', titulo: 'Tela de abertura', autor: 'muse', para: ['claude'], tipo: 'recado', quando: agora - 70 * min, texto: 'Concordo, desde que a frase caiba em um toque e a pessoa possa desligar.' },
@@ -25,6 +25,12 @@ if (!window.Caixa) {
   };
   const conferidos = { loja: { ok: true, motivo: '', versao: '', ms: 340, pausada: false, pronta: true }, conector: { ok: false, motivo: 'não respondeu a tempo', versao: '', ms: 0 }, mesa: { ok: true, motivo: '', versao: '', ms: 1200 }, caixa: { ok: true, motivo: '', versao: '0.2.0', ms: 210 } };
   const vezes = [{ quando: agora - 26 * 60 * min, estado: 'completed', fim: 'success' }];
-  const acoes = { conferir: ({ id }) => ({ id, ...conferidos[id] }), publicacao: () => ({ vezes }), publicar: () => ({ ok: true, assunto_id: 's2', quando: Date.now(), chamou: true, motivo: '' }), endereco: ({ id, endereco }) => ({ endereco: endereco || d.app.enderecos[id] }), estadoApp: () => d.app, rede, decidir: () => ({ ok: true }), novaChave: () => ({ texto: 'chave de demonstração' }), vozes: () => [{ nome: 'v1', rotulo: 'Voz 1' }, { nome: 'v2', rotulo: 'Voz 2' }], ditar: () => 'Texto ditado.', vigia: (a) => Object.assign(d.app, a) };
+  const apps = [{ id: 'orfeu', nome: 'Orfeu', meu: false, instalada: '0.6', codigo: 6 }, { id: 'lancador', nome: 'Lançador Acessível', meu: false, instalada: '2.38', codigo: 51 }, { id: 'argus', nome: 'Argus', meu: false, instalada: '', codigo: 0 }], novos = { orfeu: ['0.7', 7, 'Vozes novas.\nPrimeira versão.'], lancador: ['2.38', 51, 'Telas mais rápidas.'], argus: ['0.1', 1, 'Primeira versão.'] };
+  const daOficina = {
+    apps: () => apps, appNovo: ({ id }) => ({ ...apps.find((a) => a.id === id), nova: novos[id][0], codigoNovo: novos[id][1], tamanho: 23000000, novidades: novos[id][2] }), antigas: () => [{ commit: 'a'.repeat(40), versao: '0.5', codigo: 5, tamanho: 22000000, quando: agora - 9 * 86400000 }], compartilhado: () => ({ texto: '', cortado: false }),
+    falhas: () => ({ falhas: [{ id: 1, nome: 'Ânima - loja', quando: agora - 50 * min, motivo: 'Parou no passo Conferir: a loja não respondeu.' }], resolvidas: [{ id: 2, nome: 'Orfeu para Windows', quando: agora }], mais: 0 }), bugs: () => [{ id: 'orfeu', nome: 'Orfeu', texto: '# Bugs\n\n## A voz corta no fim\n- **Corrigido em:** —\n- **Voltou em:** —\n' }],
+    semana: () => ({ inteiro: true, fluxos: [{ fluxo: 'orfeu-apk.yml', nome: 'Gerar APK do Orfeu', vezes: 2, ultima: agora }, { fluxo: 'anima-loja.yml', nome: 'Ânima - loja', vezes: 1, ultima: agora }] })
+  };
+  const acoes = { ...daOficina, conferir: ({ id }) => ({ id, ...conferidos[id] }), publicacao: () => ({ vezes }), publicar: () => ({ ok: true, assunto_id: 's2', quando: Date.now(), chamou: true, motivo: '' }), endereco: ({ id, endereco }) => ({ endereco: endereco || d.app.enderecos[id] }), estadoApp: () => d.app, rede, decidir: () => ({ ok: true }), novaChave: () => ({ texto: 'chave de demonstração' }), vozes: () => [{ nome: 'v1', rotulo: 'Voz 1' }, { nome: 'v2', rotulo: 'Voz 2' }], ditar: () => 'Texto ditado.', vigia: (a) => Object.assign(d.app, a) };
   window.Caixa = { pedir: (id, acao, args) => setTimeout(() => window.caixaVolta(id, true, JSON.stringify((acoes[acao] || (() => ({ ok: true })))(JSON.parse(args)))), 5) };
 }

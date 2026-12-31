@@ -20,6 +20,10 @@ public class SinalTeste {
         caiu("caixa", 308, "", "outro lugar");
         caiu("caixa", 502, "", "502");
         ok(Sinal.falha(new java.net.SocketTimeoutException()).contains("a tempo") && Sinal.falha(new java.net.UnknownHostException()).contains("não existe") && Sinal.falha(new java.io.IOException("segredo")).equals("a conexão caiu"), "falhas de rede");
+        ok(Motivo.doFluxo(java.util.List.of("Process completed with exit code 1.", "A  loja não\nrespondeu.")).equals("A loja não respondeu") && Motivo.doFluxo(java.util.List.of("Process completed with exit code 1.")).isEmpty(), "motivo do fluxo, sem o código que não explica");
+        ok(Motivo.doFluxo(java.util.List.of("palavra ".repeat(60))).length() <= 220, "motivo comprido é cortado");
+        ok(Motivo.frase("Publicar", "faltou o segredo").equals("Parou no passo Publicar: faltou o segredo.") && Motivo.frase("Run chmod +x gradlew && ./gradlew assembleRelease", "").contains("montar o APK. O fluxo não escreveu o motivo") && Motivo.frase("", "").contains("não mostrou"), "frase da falha");
+        ok(Motivo.instalar(1, "INSTALL_FAILED_VERSION_DOWNGRADE").contains("versão menor") && Motivo.instalar(5, "INSTALL_FAILED_UPDATE_INCOMPATIBLE: x").contains("outra chave") && Motivo.instalar(1, null).contains("não disse"), "erro do instalador");
         for (String id : Sinal.IDS) ok(Sinal.existe(id) && !Sinal.nome(id).isEmpty() && new java.io.File(a[0], Sinal.fluxo(id)).isFile(), "o fluxo existe: " + id);
         ok(!Sinal.existe("voz"), "servidor desconhecido");
         System.out.println("Leitura dos servidores: " + n + " conferências, tudo certo.");

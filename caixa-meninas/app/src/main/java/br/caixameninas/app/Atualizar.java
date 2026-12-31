@@ -30,37 +30,58 @@ import java.util.Arrays;
 /**
  * Atualização automática (a mesma do Orfeu e do Lançador). O fluxo do GitHub Actions põe em downloads/ o APK
  * (caixa-meninas.apk) e caixa-meninas.json com versionCode, versionName, tamanho, sha256 e novidades.
- * A assinatura é conferida: só instala um APK assinado pela mesma chave deste app.
+ * Serve para este app e para os outros do repositório (Central dos apps); com antiga(...), para uma versão anterior.
+ * O pacote e o resumo SHA-256 são conferidos. Se o app já está instalado, a assinatura tem de ser a mesma dele.
  */
 class Atualizar {
     private static final String BASE = "https://raw.githubusercontent.com/elliphas/mellon/main/downloads/";
-    private static final String JSON_PADRAO = BASE + "caixa-meninas.json";
     static final String ACAO_RESULTADO = "br.caixameninas.app.ATUALIZACAO";
     /** Para o resultado da instalação chegar à página aberta. */
     static volatile MainActivity telaAberta;
     private final MainActivity tela;
+    /** Pasta do app no repositório, pacote no Android, e se é a cópia de uma versão anterior. */
+    final String id, pacote;
+    final boolean antiga;
+    private final String jsonPadrao;
 
     /** Respostas para a tela (sempre na linha principal). */
     interface Ouvinte {
-        void verificada(JSONObject j, String erro);
-        void progresso(int pct);
-        void baixada(boolean ok, String erro);
-        void resultado(String tipo, String erro);
+        void verificada(Atualizar de, JSONObject j, String erro);
+        void progresso(Atualizar de, int pct);
+        void baixada(Atualizar de, boolean ok, String erro);
+        /** tipo: feita, perguntar, permissao, cancelada ou erro. id é a pasta do app. */
+        void resultado(String id, String tipo, String erro);
     }
     static volatile Ouvinte ouvinte;
     private static void naTela(Runnable r) { new android.os.Handler(android.os.Looper.getMainLooper()).post(r); }
     private JSONObject ultima;
     private volatile boolean baixando = false;
 
-    Atualizar(MainActivity tela) { this.tela = tela; telaAberta = tela; }
+    Atualizar(MainActivity tela, String id, String pacote) { this(tela, id, pacote, false); }
+    private Atualizar(MainActivity tela, String id, String pacote, boolean antiga) { this.tela = tela; this.id = id; this.pacote = pacote; this.antiga = antiga; jsonPadrao = BASE + id + ".json"; telaAberta = tela; }
 
-    static SharedPreferences prefs(Context c) { return c.getSharedPreferences("atualizar", Context.MODE_PRIVATE); }
-    private String enderecoJson() { return prefs(tela).getString("json", JSON_PADRAO); }
+    /** Uma versão anterior, tirada de um commit antigo do repositório. */
+    static Atualizar antiga(MainActivity tela, String id, String pacote, String commit) throws Exception {
+        if (!commit.matches("[a-f0-9]{40}")) throw new Exception("Versão desconhecida.");
+        Atualizar a = new Atualizar(tela, id, pacote, true);
+        String base = Apps.RAW + commit + "/downloads/" + id, t = Apps.texto(base + ".json", 600);
+        if (t == null) throw new Exception("Essa versão não está mais no repositório.");
+        JSONObject j = new JSONObject(t);
+        j.put("apk", base + ".apk"); // o endereço que estiver no json antigo pode levar para a versão nova
+        a.ultima = j;
+        return a;
+    }
+    boolean temArquivo() { return ultima != null && arquivoApk().exists() && ultima.optInt("versionCode") == prefs().getInt("baixada", 0); }
+
+    private static SharedPreferences prefs(Context c, String id, boolean antiga) { return c.getSharedPreferences(id.equals(Apps.MEU) && !antiga ? "atualizar" : "atualizar_" + id + (antiga ? "_antiga" : ""), Context.MODE_PRIVATE); }
+    private SharedPreferences prefs() { return prefs(tela, id, antiga); }
+    private String enderecoJson() { return prefs().getString("json", jsonPadrao); }
     private static boolean https(String u) { return u != null && u.startsWith("https://") && u.length() < 500; }
     private File arquivoApk() {
-        File pasta = new File(tela.getCacheDir(), "atualizacao");
+        // a versão anterior não pode sumir do cache depois de o app ser desinstalado
+        File pasta = new File(antiga ? tela.getFilesDir() : tela.getCacheDir(), "atualizacao");
         if (!pasta.exists()) pasta.mkdirs();
-        return new File(pasta, "caixa-meninas.apk");
+        return new File(pasta, id + ".apk");
     }
 
     /** Lê o json do caminho guardado; se esse caminho novo falhar, tenta o caminho de fábrica (e volta a usá-lo se der certo). */
@@ -69,16 +90,16 @@ class Atualizar {
         try {
             return lerJsonDe(u);
         } catch (Exception e) {
-            if (u.equals(JSON_PADRAO)) throw e;
-            JSONObject j = lerJsonDe(JSON_PADRAO);
-            if (!https(j.optString("proximo", ""))) prefs(tela).edit().remove("json").apply();
+            if (u.equals(jsonPadrao)) throw e;
+            JSONObject j = lerJsonDe(jsonPadrao);
+            if (!https(j.optString("proximo", ""))) prefs().edit().remove("json").apply();
             return j;
         }
     }
     private JSONObject lerJsonDe(String u) throws Exception {
         JSONObject j = new JSONObject(new String(ler(u + (u.contains("?") ? "&" : "?") + "t=" + System.currentTimeMillis(), 200_000), "UTF-8"));
         String prox = j.optString("proximo", "");
-        if (https(prox) && !prox.equals(u)) prefs(tela).edit().putString("json", prox).apply();
+        if (https(prox) && !prox.equals(u)) prefs().edit().putString("json", prox).apply();
         j.put("_de", u);
         return j;
     }
@@ -86,12 +107,12 @@ class Atualizar {
         String a = j.optString("apk", "");
         if (https(a)) return a;
         String u = j.optString("_de", enderecoJson()); // ao lado do json que respondeu
-        return u.substring(0, u.lastIndexOf('/') + 1) + "caixa-meninas.apk?v=" + j.optInt("versionCode");
+        return u.substring(0, u.lastIndexOf('/') + 1) + id + ".apk?v=" + j.optInt("versionCode");
     }
 
-    static int versaoInstalada(Context c) {
+    private int versaoInstalada() {
         try {
-            PackageInfo p = c.getPackageManager().getPackageInfo(c.getPackageName(), 0);
+            PackageInfo p = tela.getPackageManager().getPackageInfo(pacote, 0);
             return Build.VERSION.SDK_INT >= 28 ? (int) p.getLongVersionCode() : p.versionCode;
         } catch (Exception e) { return 0; }
     }
@@ -108,7 +129,7 @@ class Atualizar {
     boolean semPerguntar() {
         if (Build.VERSION.SDK_INT < 31) return false;
         try {
-            String quem = tela.getPackageManager().getInstallSourceInfo(tela.getPackageName()).getInstallingPackageName();
+            String quem = tela.getPackageManager().getInstallSourceInfo(pacote).getInstallingPackageName();
             return tela.getPackageName().equals(quem);
         } catch (Exception e) { return false; }
     }
@@ -117,22 +138,27 @@ class Atualizar {
         return Build.VERSION.SDK_INT < 26 || tela.getPackageManager().canRequestPackageInstalls();
     }
 
+    /** O que está publicado agora, com espera. Só fora da linha principal. */
+    JSONObject consultar() throws Exception {
+        try { return ultima = lerJson(); } catch (Exception e) { throw new Exception(msg(e).replaceAll("\\.$", "")); }
+    }
+
     void verificar() {
         new Thread(() -> {
             try {
                 JSONObject j = lerJson();
-                j.put("instalada", versaoInstalada(tela));
+                j.put("instalada", versaoInstalada());
                 j.put("redeLivre", redeLivre());
                 j.put("semPerguntar", semPerguntar());
                 j.put("podeInstalar", podeInstalar());
                 // um APK já baixado e conferido desta mesma versão?
                 File apk = arquivoApk();
-                j.put("baixada", apk.exists() && j.optInt("versionCode") == prefs(tela).getInt("baixada", 0));
+                j.put("baixada", apk.exists() && j.optInt("versionCode") == prefs().getInt("baixada", 0));
                 ultima = j;
-                naTela(() -> { if (ouvinte != null) ouvinte.verificada(j, ""); });
+                naTela(() -> { if (ouvinte != null) ouvinte.verificada(this, j, ""); });
             } catch (Exception e) {
                 String m = msg(e);
-                naTela(() -> { if (ouvinte != null) ouvinte.verificada(null, m); });
+                naTela(() -> { if (ouvinte != null) ouvinte.verificada(this, null, m); });
             }
         }).start();
     }
@@ -147,22 +173,22 @@ class Atualizar {
                 }
                 int codigo = ultima.optInt("versionCode");
                 File apk = arquivoApk();
-                if (!(apk.exists() && codigo == prefs(tela).getInt("baixada", 0))) {
-                    prefs(tela).edit().remove("baixada").apply();
+                if (!(apk.exists() && codigo == prefs().getInt("baixada", 0))) {
+                    prefs().edit().remove("baixada").apply();
                     File parcial = new File(apk.getPath() + ".parte");
                     baixarArquivo(enderecoApk(ultima), parcial, ultima.optLong("tamanho", 0));
                     String esperado = ultima.optString("sha256", "");
                     if (!esperado.isEmpty() && !esperado.equalsIgnoreCase(sha256(parcial))) { parcial.delete(); throw new Exception("o arquivo baixado veio diferente do esperado. Tento de novo depois."); }
-                    if (!mesmaAssinatura(parcial)) { parcial.delete(); throw new Exception("a atualização não tem a assinatura deste app. Não instalei."); }
+                    if (!mesmaAssinatura(parcial)) { parcial.delete(); throw new Exception("o arquivo não tem a assinatura do app instalado. Não instalei."); }
                     apk.delete();
                     if (!parcial.renameTo(apk)) throw new Exception("não consegui guardar o arquivo baixado.");
-                    prefs(tela).edit().putInt("baixada", codigo).putString("baixadaNome", ultima.optString("versionName"))
+                    prefs().edit().putInt("baixada", codigo).putString("baixadaNome", ultima.optString("versionName"))
                             .putString("novidades", ultima.optString("novidades", "")).apply();
                 }
-                naTela(() -> { if (ouvinte != null) ouvinte.baixada(true, ""); });
+                naTela(() -> { if (ouvinte != null) ouvinte.baixada(this, true, ""); });
             } catch (Exception e) {
                 String m = msg(e);
-                naTela(() -> { if (ouvinte != null) ouvinte.baixada(false, m); });
+                naTela(() -> { if (ouvinte != null) ouvinte.baixada(this, false, m); });
             } finally {
                 baixando = false;
             }
@@ -180,7 +206,7 @@ class Atualizar {
     void instalar() {
         if (!podeInstalar()) {
             pedirPermissao();
-            naTela(() -> { if (ouvinte != null) ouvinte.resultado("permissao", ""); });
+            naTela(() -> { if (ouvinte != null) ouvinte.resultado(id, "permissao", ""); });
             return;
         }
         new Thread(() -> {
@@ -188,40 +214,40 @@ class Atualizar {
             try {
                 File apk = arquivoApk();
                 if (!apk.exists()) throw new Exception("o arquivo da atualização sumiu. Vou baixar de novo.");
-                if (!mesmaAssinatura(apk)) { apk.delete(); throw new Exception("a atualização não tem a assinatura deste app. Não instalei."); }
+                if (!mesmaAssinatura(apk)) { apk.delete(); throw new Exception("o arquivo não tem a assinatura do app instalado. Não instalei."); }
                 PackageInstaller pi = tela.getPackageManager().getPackageInstaller();
                 PackageInstaller.SessionParams p = new PackageInstaller.SessionParams(PackageInstaller.SessionParams.MODE_FULL_INSTALL);
-                p.setAppPackageName(tela.getPackageName());
+                p.setAppPackageName(pacote);
                 p.setSize(apk.length());
                 if (Build.VERSION.SDK_INT >= 31) p.setRequireUserAction(PackageInstaller.SessionParams.USER_ACTION_NOT_REQUIRED);
-                int id = pi.createSession(p);
-                s = pi.openSession(id);
+                int sessao = pi.createSession(p);
+                s = pi.openSession(sessao);
                 try (InputStream in = new FileInputStream(apk); OutputStream out = s.openWrite("base.apk", 0, apk.length())) {
                     byte[] b = new byte[65536];
                     int n;
                     while ((n = in.read(b)) > 0) out.write(b, 0, n);
                     s.fsync(out);
                 }
-                prefs(tela).edit().putInt("instalando", prefs(tela).getInt("baixada", 0)).apply();
-                Intent i = new Intent(tela, Resultado.class).setAction(ACAO_RESULTADO);
+                prefs().edit().putInt("instalando", prefs().getInt("baixada", 0)).apply();
+                Intent i = new Intent(tela, Resultado.class).setAction(ACAO_RESULTADO).putExtra("app", id).putExtra("antiga", antiga);
                 int flags = PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? PendingIntent.FLAG_MUTABLE : 0);
-                PendingIntent pend = PendingIntent.getBroadcast(tela, id, i, flags);
+                PendingIntent pend = PendingIntent.getBroadcast(tela, sessao, i, flags);
                 s.commit(pend.getIntentSender());
                 s.close();
                 s = null;
             } catch (Exception e) {
                 if (s != null) try { s.abandon(); } catch (Exception x) { /* nada */ }
                 String m = msg(e);
-                naTela(() -> { if (ouvinte != null) ouvinte.resultado("erro", m); });
+                naTela(() -> { if (ouvinte != null) ouvinte.resultado(id, "erro", m); });
             }
         }).start();
     }
 
     /** Ao abrir: se a versão que estava sendo instalada é a de agora, avisa a página uma vez e limpa o arquivo. */
     String acabouDeAtualizar() {
-        SharedPreferences pr = prefs(tela);
+        SharedPreferences pr = prefs();
         int esperando = pr.getInt("instalando", 0);
-        if (esperando == 0 || versaoInstalada(tela) < esperando) return "";
+        if (esperando == 0 || versaoInstalada() < esperando) return "";
         String r = "";
         try { r = new JSONObject().put("versao", pr.getString("baixadaNome", "")).put("novidades", pr.getString("novidades", "")).toString(); }
         catch (Exception e) { /* nada */ }
@@ -235,19 +261,25 @@ class Atualizar {
         @Override public void onReceive(Context c, Intent i) {
             int st = i.getIntExtra(PackageInstaller.EXTRA_STATUS, PackageInstaller.STATUS_FAILURE);
             MainActivity t = telaAberta;
+            String id = i.getStringExtra("app") == null ? Apps.MEU : i.getStringExtra("app");
+            boolean antiga = i.getBooleanExtra("antiga", false);
             if (st == PackageInstaller.STATUS_PENDING_USER_ACTION) {
                 Intent confirmar = Build.VERSION.SDK_INT >= 33 ? i.getParcelableExtra(Intent.EXTRA_INTENT, Intent.class) : i.getParcelableExtra(Intent.EXTRA_INTENT);
                 if (confirmar != null) {
                     confirmar.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
                     try { (t != null ? t : c).startActivity(confirmar); } catch (Exception e) { /* nada */ }
                 }
-                naTela(() -> { if (ouvinte != null) ouvinte.resultado("perguntar", ""); });
-            } else if (st != PackageInstaller.STATUS_SUCCESS) {
-                prefs(c).edit().remove("instalando").apply();
+                naTela(() -> { if (ouvinte != null) ouvinte.resultado(id, "perguntar", ""); });
+            } else if (st == PackageInstaller.STATUS_SUCCESS) {
+                prefs(c, id, antiga).edit().remove("instalando").remove("baixada").apply();
+                new File(new File(antiga ? c.getFilesDir() : c.getCacheDir(), "atualizacao"), id + ".apk").delete();
+                naTela(() -> { if (ouvinte != null) ouvinte.resultado(id, "feita", ""); });
+            } else {
+                prefs(c, id, antiga).edit().remove("instalando").apply();
                 String m = i.getStringExtra(PackageInstaller.EXTRA_STATUS_MESSAGE);
                 String tipo = st == PackageInstaller.STATUS_FAILURE_ABORTED ? "cancelada" : "erro";
-                String mm = m == null ? "" : m;
-                naTela(() -> { if (ouvinte != null) ouvinte.resultado(tipo, mm); });
+                String mm = Motivo.instalar(st, m);
+                naTela(() -> { if (ouvinte != null) ouvinte.resultado(id, tipo, mm); });
             }
         }
     }
@@ -319,7 +351,7 @@ class Atualizar {
                 feito += n;
                 if (total > 0) {
                     int pct = (int) (feito * 100 / total);
-                    if (pct / 10 != ultimoPct / 10) { ultimoPct = pct; final int p = pct; naTela(() -> { if (ouvinte != null) ouvinte.progresso(p); }); }
+                    if (pct / 10 != ultimoPct / 10) { ultimoPct = pct; final int p = pct; naTela(() -> { if (ouvinte != null) ouvinte.progresso(this, p); }); }
                 }
             }
         } finally { c.disconnect(); }
@@ -342,17 +374,21 @@ class Atualizar {
     private boolean mesmaAssinatura(File apk) {
         try {
             PackageManager pm = tela.getPackageManager();
+            if (versaoInstalada() == 0) { // app novo no aparelho: não há com quem comparar a assinatura
+                PackageInfo a = pm.getPackageArchiveInfo(apk.getPath(), 0);
+                return a != null && pacote.equals(a.packageName);
+            }
             Signature[] nova, minha;
             if (Build.VERSION.SDK_INT >= 28) {
                 PackageInfo a = pm.getPackageArchiveInfo(apk.getPath(), PackageManager.GET_SIGNING_CERTIFICATES);
-                PackageInfo b = pm.getPackageInfo(tela.getPackageName(), PackageManager.GET_SIGNING_CERTIFICATES);
-                if (a == null || a.signingInfo == null || !tela.getPackageName().equals(a.packageName)) return false;
+                PackageInfo b = pm.getPackageInfo(pacote, PackageManager.GET_SIGNING_CERTIFICATES);
+                if (a == null || a.signingInfo == null || !pacote.equals(a.packageName)) return false;
                 nova = a.signingInfo.getApkContentsSigners();
                 minha = b.signingInfo.getApkContentsSigners();
             } else {
                 PackageInfo a = pm.getPackageArchiveInfo(apk.getPath(), PackageManager.GET_SIGNATURES);
-                PackageInfo b = pm.getPackageInfo(tela.getPackageName(), PackageManager.GET_SIGNATURES);
-                if (a == null || !tela.getPackageName().equals(a.packageName)) return false;
+                PackageInfo b = pm.getPackageInfo(pacote, PackageManager.GET_SIGNATURES);
+                if (a == null || !pacote.equals(a.packageName)) return false;
                 nova = a.signatures;
                 minha = b.signatures;
             }

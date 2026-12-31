@@ -23,9 +23,9 @@ import java.util.TreeSet;
 /** Confere os servidores a partir do celular, sem levar chave nenhuma. Só fora da linha principal. */
 class Servidores {
     private static final String LOJA = "https://animaescuta.com.br", CONTA = ".valfenda-sam.workers.dev";
-    private static final String FLUXOS = "https://api.github.com/repos/elliphas/mellon/actions/workflows/";
+    private static final String API = "https://api.github.com/repos/elliphas/mellon/";
     private static final int AVISO = 2;
-    private static final Map<String, Object[]> publicacoes = new LinkedHashMap<>();
+    private static final Map<String, Object[]> respostas = new LinkedHashMap<>();
 
     static String endereco(Context c, String id) {
         if (id.equals("caixa")) return Rede.servidor(c);
@@ -41,7 +41,7 @@ class Servidores {
     }
     static JSONObject enderecos(Context c) throws Exception { JSONObject o = new JSONObject(); for (String id : Sinal.IDS) o.put(id, endereco(c, id)); return o; }
 
-    private static Object[] buscar(String u, String tipo) throws Exception {
+    static Object[] buscar(String u, String tipo) throws Exception {
         HttpURLConnection h = (HttpURLConnection) new URL(u).openConnection();
         try {
             h.setConnectTimeout(10000);
@@ -86,23 +86,27 @@ class Servidores {
         } catch (Exception e) { /* fica não informado */ }
     }
 
-    /** As últimas vezes em que o fluxo de publicar rodou, pela página pública do GitHub. Guarda por 3 minutos: sem conta, o GitHub aceita 60 perguntas por hora. */
-    static JSONObject publicacao(String id) throws Exception {
-        synchronized (publicacoes) { Object[] g = publicacoes.get(id); if (g != null && SystemClock.elapsedRealtime() - (Long) g[0] < 180000) return new JSONObject((String) g[1]); }
+    /** Uma pergunta à página pública do GitHub. Sem conta, ele aceita 60 por hora: a resposta fica guardada pelos minutos pedidos. */
+    static String github(String caminho, int minutos) throws Exception {
+        synchronized (respostas) { Object[] g = respostas.get(caminho); if (g != null && SystemClock.elapsedRealtime() - (Long) g[0] < minutos * 60000L) return (String) g[1]; }
         Object[] r;
-        try { r = buscar(FLUXOS + Sinal.fluxo(id) + "/runs?per_page=5", "application/vnd.github+json"); } catch (Exception e) { throw new Exception("o GitHub não respondeu"); }
+        try { r = buscar(API + caminho, "application/vnd.github+json"); } catch (Exception e) { throw new Exception("o GitHub não respondeu"); }
         int codigo = (Integer) r[0];
         if (codigo == 403 || codigo == 429) throw new Exception("o GitHub pediu para esperar até uma hora");
-        if (codigo == 404) throw new Exception("o GitHub não mostrou este fluxo");
+        if (codigo == 404) throw new Exception("o GitHub não mostrou isto");
         if (codigo != 200) throw new Exception("o GitHub respondeu com o erro " + codigo);
-        JSONArray l = new JSONObject((String) r[1]).getJSONArray("workflow_runs"), s = new JSONArray();
+        synchronized (respostas) { if (respostas.size() > 60) respostas.clear(); respostas.put(caminho, new Object[]{SystemClock.elapsedRealtime(), r[1]}); }
+        return (String) r[1];
+    }
+
+    /** As últimas vezes em que o fluxo de publicar rodou. */
+    static JSONObject publicacao(String id) throws Exception {
+        JSONArray l = new JSONObject(github("actions/workflows/" + Sinal.fluxo(id) + "/runs?per_page=5", 3)).getJSONArray("workflow_runs"), s = new JSONArray();
         for (int i = 0; i < l.length(); i++) {
             JSONObject x = l.getJSONObject(i);
             s.put(new JSONObject().put("quando", java.time.Instant.parse(x.getString("created_at")).toEpochMilli()).put("estado", x.optString("status")).put("fim", x.isNull("conclusion") ? "" : x.optString("conclusion")));
         }
-        JSONObject o = new JSONObject().put("vezes", s);
-        synchronized (publicacoes) { publicacoes.put(id, new Object[]{SystemClock.elapsedRealtime(), o.toString()}); }
-        return o;
+        return new JSONObject().put("vezes", s);
     }
 
     // ------------------------------------------------------------------ aviso
