@@ -22,7 +22,7 @@ class MesaArquivos {
     static final String JSON = "mesa.json";
     static final String ID = "m[a-z0-9]{1,40}";
     static final String IMAGEM = PacoteZip.IMAGEM;
-    private static final long MAX_JSON = 1024 * 1024, MAX_IMAGEM = 12L * 1024 * 1024, MAX_PONTOS = 60_000_000L;
+    private static final long MAX_JSON = 1024 * 1024, MAX_JSON_IMPORTADO = 30L * 1024 * 1024, MAX_IMAGEM = 12L * 1024 * 1024, MAX_PONTOS = 60_000_000L;
     private static final int MAX_IMAGENS = 150;
     private final MainActivity tela;
 
@@ -68,13 +68,13 @@ class MesaArquivos {
         File d = pasta(id);
         if (d == null) return "";
         File j = new File(d, JSON);
-        if (!j.exists() || j.length() > MAX_JSON) return "";
+        if (!j.exists() || j.length() > MAX_JSON_IMPORTADO) return ""; // acima de 1 MB, só a que está sendo importada, com imagens embutidas
         try {
             JSONArray im = new JSONArray();
             File[] fs = d.listFiles();
             if (fs != null) for (File f : fs) if (f.getName().matches(IMAGEM)) im.put(f.getName());
             return new JSONObject().put("json", Baralhos.ler(j)).put("imagens", im).toString();
-        } catch (Exception e) { return ""; }
+        } catch (Exception | OutOfMemoryError e) { return ""; }
     }
 
     synchronized boolean salvar(String id, String json) {
@@ -136,7 +136,7 @@ class MesaArquivos {
 
     /** Pasta já desempacotada de um .zip com mesa.json (Baralhos.importar). Resposta: window.mesaRadImportada(id, ''). */
     static void importarPasta(MainActivity tela, File tmp) throws Exception {
-        if (new File(tmp, JSON).length() > MAX_JSON) throw new Exception("o mesa.json passa de 1 megabyte");
+        if (new File(tmp, JSON).length() > MAX_JSON_IMPORTADO) throw new Exception("o mesa.json passa de 30 megabytes");
         int imagens = 0;
         File[] fs = tmp.listFiles();
         if (fs != null) for (File f : fs) {

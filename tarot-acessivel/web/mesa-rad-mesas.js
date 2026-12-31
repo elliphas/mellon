@@ -29,6 +29,41 @@
   let mesas = []; // [{ id, mesa }]
   const novoId = (() => { let n = Date.now(); return (letra) => letra + (n++).toString(36); })();
   const ler = (id) => { const c = arq.mesaLer(id); if (!c) throw new Error('não consegui ler a mesa'); const v = JSON.parse(c); return Object.assign(D.validar(v.json), { imagens: v.imagens }); };
+  // A imagem pode vir embutida no mesa.json (data:image/...;base64,...): na importação ela vira arquivo, e por isso o mesa.json
+  // importado pode ter até 30 megabytes. Depois de tiradas as imagens, o que sobra continua no limite de 1 megabyte (validar).
+  // Fica aqui, e não em mesa-rad-dados.js, porque mudança em web/*dados.js republica o conector.
+  /** Devolve { texto, imagens: [{ nome, b64 }] }, com o nome no lugar do conteúdo. usados = nomes que já vieram no .zip.
+   *  Sem nada embutido, ou com o texto estragado, ele volta igual, e validar diz o motivo. */
+  function separarEmbutidas(texto, usados) {
+    const igual = { texto, imagens: [] }, objeto = (x) => !!x && typeof x === 'object' && !Array.isArray(x);
+    let o;
+    try { o = JSON.parse(texto.replace(/^\uFEFF/, '')); } catch (e) { return igual; }
+    if (!objeto(o) || o.formato !== D.FORMATO) return igual;
+    const nomes = new Set((usados || []).map((n) => n.replace(/\.\w+$/, ''))), feitas = new Map(), imagens = [];
+    const tirar = (x) => {
+      if (!objeto(x) || typeof x.imagem !== 'string' || x.imagem.length < 64) return;
+      let nome = feitas.get(x.imagem);
+      if (!nome) {
+        const b64 = x.imagem.replace(/^\s*data:[^,]{0,100};base64,/i, '').replace(/\s+/g, '');
+        const tipo = b64.startsWith('/9j/') ? 'jpg' : b64.startsWith('iVBORw0KGgo') ? 'png' : b64.startsWith('UklGR') ? 'webp' : ''; // o começo do arquivo diz o tipo
+        if (!tipo || !/^[A-Za-z0-9+/]+={0,2}$/.test(b64)) return;
+        let n = 1; while (nomes.has('embutida-' + n)) n++;
+        nomes.add('embutida-' + n); nome = 'embutida-' + n + '.' + tipo;
+        feitas.set(x.imagem, nome); imagens.push({ nome, b64 });
+      }
+      x.imagem = nome;
+    };
+    const lista = (v) => (Array.isArray(v) ? v : []);
+    tirar(o.desenho); tirar(o.foto); lista(o.movimentos).forEach((m) => lista(m && m.cartas).forEach(tirar));
+    return imagens.length ? { texto: JSON.stringify(o), imagens } : igual;
+  }
+  /** A mesa que acabou de chegar: a imagem embutida no mesa.json é guardada como arquivo antes da conferência. */
+  function lerImportada(id) {
+    const c = arq.mesaLer(id); if (!c) throw new Error('não consegui ler a mesa');
+    const v = JSON.parse(c), s = separarEmbutidas(v.json, v.imagens);
+    s.imagens.forEach((i) => { if (arq.imagemGuardar(id, i.nome, i.b64)) v.imagens.push(i.nome); }); // a que não couber conta como falta
+    return Object.assign(D.validar(s.texto), { imagens: v.imagens });
+  }
   function carregar() {
     mesas = [];
     JSON.parse(arq.mesaIds() || '[]').forEach((id) => { try { mesas.push({ id, mesa: ler(id).mesa }); } catch (e) { /* estragada: fica de fora, sem apagar */ } });
@@ -99,7 +134,7 @@
   window.mesaRadImportada = async (id) => {
     pedindo = false;
     let v;
-    try { v = ler(id); } catch (e) { arq.mesaApagar(id); falar('Não consegui importar a mesa: ' + e.message + '. Nada mudou.', true); return; }
+    try { v = lerImportada(id); } catch (e) { arq.mesaApagar(id); falar('Não consegui importar a mesa: ' + e.message + '. Nada mudou.', true); return; }
     const { mesa, avisos, imagens } = v, feitas = {}, dadas = new Set(); let faltam = 0;
     for (const x of [mesa.desenho, mesa.foto].concat(D.todasAsCartas(mesa))) {
       const n = x.imagem; if (!n) continue;

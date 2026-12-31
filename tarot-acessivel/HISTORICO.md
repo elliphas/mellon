@@ -539,3 +539,11 @@ Fases 1 (runas) e 6 (I Ching) de `PLANO.md` feitas no código (13/12/2026). Falt
 ## Arquivado do CONTEXTO.md em 2026-12-30
 
 **Áudio na resposta da loja (29/12/2026), em código, sem compilar nem publicar:**
+
+## Arquivado do CONTEXTO.md em 2026-12-31
+
+**Mesas radiônicas completas, EXPERIMENTAL (29/12/2026), em código, sem compilar:**
+
+**Muse só pela caixa (29/12/2026), em código, sem compilar nem publicar:**
+
+**1.80 mandada compilar (29/12/2026):** áudio na resposta da loja (gravado, de arquivo ou da Muse). Próximo: testar o microfone e a página com TalkBack num pedido de teste.
