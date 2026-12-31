@@ -7,7 +7,7 @@ export const ATUAL = {
     { pasta: 'aventuras', nome: 'Aventuras', pacote: 'br.aventuras.app' }, { pasta: 'brinca', nome: 'Brinca', pacote: 'br.brinca.app' }, { pasta: 'dobi', nome: 'Dobi', pacote: 'br.dobi.app' },
     { pasta: 'figurinhas', nome: 'Figurinhas Acessíveis', pacote: 'br.figurinhas.app' }, { pasta: 'lancador', nome: 'Lançador Acessível', pacote: 'br.lancador.app' }, { pasta: 'leitor-bios', nome: 'Leitor de BIOS', pacote: 'br.leitorbios.app' },
     { pasta: 'cena-falada', nome: 'Linear Video', pacote: 'br.cenafalada.app' }, { pasta: 'orfeu', nome: 'Orfeu', pacote: 'br.orfeu.app' }, { pasta: 'radio-uv5r', nome: 'Rádio Acessível', pacote: 'br.radiouv5r.app' },
-    { pasta: 'recado-falado', nome: 'Recado Falado', pacote: 'br.recadofalado.app' }, { pasta: 'poco-de-bolso', nome: 'Sam, o Poco de Bolso', pacote: 'br.pocodebolso.app' }, { pasta: 'caixa-meninas', nome: 'Valfenda', pacote: 'br.caixameninas.app' },
+    { pasta: 'recado-falado', nome: 'Recado Falado', pacote: 'br.recadofalado.app' }, { pasta: 'poco-de-bolso', nome: 'Sam, o Poco de Bolso', pacote: 'br.pocodebolso.app' }, { pasta: 'caixa-meninas', nome: 'Aldrava', pacote: 'br.caixameninas.app' },
     { pasta: 'voz-dosvox', nome: 'Voz do DOSVOX', pacote: 'br.vozdosvox.app' }
   ],
   servidores: [

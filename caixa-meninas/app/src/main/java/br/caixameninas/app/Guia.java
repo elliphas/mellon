@@ -13,9 +13,9 @@ import java.util.List;
  */
 final class Guia {
     /** O repositório modelo, com o conteúdo de caixa-meninas/modelo. Precisa estar público e marcado como Template repository. */
-    static final String MODELO = "elliphas/valfenda-caixa", FLUXO = "publicar.yml";
+    static final String MODELO = "elliphas/aldrava-caixa", FLUXO = "publicar.yml";
     private static final String GITHUB = "https://github.com/", CLOUDFLARE = "https://dash.cloudflare.com/";
-    static final String CHAVE = CLOUDFLARE + "profile/api-tokens?permissionGroupKeys=%5B%7B%22key%22%3A%22workers_scripts%22%2C%22type%22%3A%22edit%22%7D%5D&accountId=%2A&zoneId=all&name=Valfenda";
+    static final String CHAVE = CLOUDFLARE + "profile/api-tokens?permissionGroupKeys=%5B%7B%22key%22%3A%22workers_scripts%22%2C%22type%22%3A%22edit%22%7D%5D&accountId=%2A&zoneId=all&name=Aldrava";
 
     private Guia() { }
 

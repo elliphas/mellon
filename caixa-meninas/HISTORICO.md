@@ -62,3 +62,11 @@ Não testado: Cloudflare de verdade, GitHub de verdade, rotina da Anthropic, Ema
 ## Arquivado do CONTEXTO.md em 2026-12-31
 
 **Cofre de senhas, para a próxima versão, só em código (31/12/2026):** Mais, Cofre de senhas. Tela do Android à parte (`Senhas.java`), com guardar, buscar, editar, apagar, copiar, ouvir e mostrar. Abre só com biometria forte, sem PIN. Cópia em arquivo cifrado com código de 8 palavras, e restauração, inclusive depois de as digitais mudarem. Na Liberação da Muse, Sortear senha.
+
+## Arquivado do CONTEXTO.md em 2026-12-31
+
+**Alcance da liberação e senha mestra, para a 0.8, só em código (31/12/2026):** na Liberação da Muse, a pessoa escolhe Só compilar, Consertar e compilar ou Procuração completa; mesma senha e digital. Não há mais chave separada da procuração. Decisão crítica só é aprovada com a senha mestra e a digital. **Falta publicar o servidor (0.6.0), pôr na rotina os dois trechos acima, lançar a 0.8 e criar a senha mestra no app.** App antigo com servidor novo só libera compilar e não aprova decisão crítica.
+
+## Arquivado do CONTEXTO.md em 2026-12-31
+
+**Versão 0.8 mandada compilar, servidor 0.6.0 mandado publicar e trechos aplicados na rotina (31/12/2026),** por ordem da pessoa dona: liberação com alcance, procuração, senha mestra e correção do atualizador. Nada testado no celular.

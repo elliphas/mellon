@@ -18,7 +18,7 @@
     {"pasta":"radio-uv5r","nome":"Rádio Acessível","pacote":"br.radiouv5r.app"},
     {"pasta":"recado-falado","nome":"Recado Falado","pacote":"br.recadofalado.app"},
     {"pasta":"poco-de-bolso","nome":"Sam, o Poco de Bolso","pacote":"br.pocodebolso.app"},
-    {"pasta":"caixa-meninas","nome":"Valfenda","pacote":"br.caixameninas.app"},
+    {"pasta":"caixa-meninas","nome":"Aldrava","pacote":"br.caixameninas.app"},
     {"pasta":"voz-dosvox","nome":"Voz do DOSVOX","pacote":"br.vozdosvox.app"}
   ],
   "servidores": [
