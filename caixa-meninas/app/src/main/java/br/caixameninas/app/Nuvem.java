@@ -205,9 +205,9 @@ final class Nuvem {
             }
             case "travaLigar": { // a senha da liberação é digitada aqui, vai direto para a caixa e não volta para a página
                 int m = a.getInt("minutos");
-                boolean unica = a.getBoolean("unica"), conserto = a.optBoolean("conserto", false);
+                boolean unica = a.getBoolean("unica"), conserto = a.optBoolean("conserto", false), procuracao = a.optBoolean("procuracao", false);
                 if (m < 1 || m > 1440) throw new Exception("O tempo vai de 1 minuto a 24 horas.");
-                Runnable senha = () -> liberar(m, unica, conserto, v);
+                Runnable senha = () -> liberar(m, unica, conserto, procuracao, v);
                 h.post(!conserto ? senha : () -> confirmar("Deixar a Muse pedir conserto?", "Atenção. Enquanto esta liberação durar, com a senha, uma sessão de Claude, sem ninguém olhando, vai mudar o código do app que você disser à Muse. Ela também pode publicar o app, se você pedir e os testes passarem: quem usa recebe a versão nova.\n\nVale só nesta liberação.", "Entendi, continuar", senha, v));
                 return;
             }
@@ -324,14 +324,14 @@ final class Nuvem {
                     h.post(() -> digital.pedir("Destrancar o cofre", () -> correr(abre, v), m -> { Arrays.fill(k, (byte) 0); v.erro("O cofre continua trancado. " + m); }));
                 }, v), v);
     }
-    private void liberar(int minutos, boolean unica, boolean conserto, Volta v) {
+    private void liberar(int minutos, boolean unica, boolean conserto, boolean procuracao, Volta v) {
         int horas = minutos / 60, resto = minutos % 60;
         String tempo = (horas == 0 ? "" : horas == 1 ? "1 hora" : horas + " horas") + (horas > 0 && resto > 0 ? " e " : "") + (resto == 0 ? "" : CofreSenha.tempo(resto * 60000L));
-        digitar("Senha desta liberação", "Crie uma senha só para agora, por " + tempo + (unica ? ", para um pedido só" : "") + ". É ela que você vai dizer à Muse. Não use a senha de outra coisa. Maiúscula e minúscula dão no mesmo.", "Continuar",
+        digitar("Senha desta liberação", (procuracao ? "Procuração ligada: com esta senha, a Muse fala por você e pode pedir a Claude qualquer coisa no repositório, inclusive publicar, sem ninguém olhando. " : "") + "Crie uma senha só para agora, por " + tempo + (unica ? ", para um pedido só" : "") + ". É ela que você vai dizer à Muse. Não use a senha de outra coisa. Maiúscula e minúscula dão no mesmo.", "Continuar",
                 new String[]{"Senha, com pelo menos " + TRAVA_SENHA + " letras ou números", "A mesma senha, de novo"},
                 x -> { String s = new String(x[0]).trim(); return s.length() < TRAVA_SENHA ? "A senha precisa ter pelo menos " + TRAVA_SENHA + " letras ou números." : s.length() > 64 ? "A senha pode ter até 64 letras." : !Arrays.equals(x[0], x[1]) ? "As duas senhas não são iguais." : ""; },
-                x -> digital.pedir("A Muse pode pedir compilação " + (conserto ? "e conserto " : "") + "por " + tempo, () -> correr(() -> {
-                    try { v.ok(Rede.pedir(tela, "PUT", "/trava", new JSONObject().put("minutos", minutos).put("unica", unica).put("conserto", conserto).put("senha", new String(x[0])))); }
+                x -> digital.pedir("A Muse pode pedir " + (procuracao ? "qualquer coisa no repositório " : "compilação " + (conserto ? "e conserto " : "")) + "por " + tempo, () -> correr(() -> {
+                    try { v.ok(Rede.pedir(tela, "PUT", "/trava", new JSONObject().put("minutos", minutos).put("unica", unica).put("conserto", conserto).put("procuracao", procuracao).put("senha", new String(x[0])))); }
                     finally { for (char[] y : x) Arrays.fill(y, ' '); }
                 }, v), m -> { for (char[] y : x) Arrays.fill(y, ' '); v.erro("Continua trancado. " + m); }), v);
     }
