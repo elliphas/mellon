@@ -21,6 +21,7 @@ function testar() {
   ok(/default-src 'none'/.test(html) && !/connect-src|frame-src/.test(html) && /shouldOverrideUrlLoading\(WebView v, WebResourceRequest r\) \{ return true; \}/.test(tela) && (tela.match(/loadUrl\(/g) || []).length === 1, 'só a página do app tem a ponte');
   // a senha da trava é digitada no Android e só sai para a caixa, depois da digital
   const lib = nuvem.split('private void liberar(')[1].split('/** A chave costuma')[0]; ok(/digital\.pedir\([\s\S]*Rede\.pedir\(tela, "PUT", "\/trava"/.test(lib) && (lib.match(/new String\(x\[0\]\)/g) || []).length === 2 && /caminho\.contains\("trava"\)\) && !metodo\.equals\("DELETE"\)/.test(tela), 'ligar a trava só com senha e digital');
+  ok(/!conserto \? senha : \(\) -> confirmar\([^;]*sem ninguém olhando, vai mudar o código[^;]*pode publicar/.test(caso('travaLigar')) && /optBoolean\("conserto", false\)/.test(caso('travaLigar')), 'conserto só depois do aviso, no Java');
   const man = ler(path.join(app, 'AndroidManifest.xml')), copia = ler(path.join(app, 'res/xml/copia.xml')); ok(/allowBackup="false"/.test(man) && /dataExtractionRules="@xml\/copia"/.test(man) && (copia.match(/path="nuvem\.xml"/g) || []).length === 2, 'fora de cópia e de transferência');
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'nuvem-'));
   try {

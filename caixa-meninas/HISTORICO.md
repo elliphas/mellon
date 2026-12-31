@@ -17,3 +17,7 @@ Não testado: Cloudflare de verdade, GitHub de verdade, rotina da Anthropic, Ema
 ## Arquivado do CONTEXTO.md em 2026-12-31
 
 **Versão 0.3 mandada compilar (30/12/2026):** tela Vozes com escolha do motor (para usar o Kendra) e erro falado quando o motor recusa o texto. Antes o app só usava o motor do sistema. Relato "as vozes não tocaram": não reproduzido; não testado no celular. Campainha do Claude funcionando; a da Muse (e-mail) falta configurar.
+
+## Arquivado do CONTEXTO.md em 2026-12-31
+
+**Campainhas publicadas (30/12/2026):** a do Claude testada e funcionando; a da Muse (e-mail) publicada sem aviso de segredo faltando, ainda não testada. O remetente tem padrão no fluxo.
