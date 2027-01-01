@@ -32,3 +32,9 @@ O relatório de cada versão fica em `diagnosticos/<versão>.md`.
 - **Apareceu em:** 1.85 (relatado em 2026-12-31)
 - **Corrigido em:** 1.86
 - **Voltou em:** —
+
+## Ao voltar para a tela anterior, o TalkBack ainda fala o status da tela que saiu
+- **Descrição:** Ao voltar para a tela anterior, o TalkBack ainda fala o status da tela que saiu e, em alguns casos, seleção removida
+- **Apareceu em:** 1.88 (relatado em 2027-01-01)
+- **Corrigido em:** 1.89 (em código; a fala do TalkBack falta confirmar no aparelho)
+- **Voltou em:** —

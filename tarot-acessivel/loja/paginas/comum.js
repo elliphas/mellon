@@ -49,7 +49,7 @@ const descDe = (s) => s.desc + (s.volta ? ' Você recebe ' + creditos(s.volta) +
 const falarBrinde = (b) => (!b ? '' : b.tipo === 'credito' ? 'Boas-vindas: quem cria a primeira página ganha ' + creditos(b.valor) + '.' : b.valor === 100 ? 'Boas-vindas: a primeira pergunta é grátis.' : 'Boas-vindas: a primeira pergunta tem ' + b.valor + ' por cento de desconto.');
 async function buscarPrevia() {
   const cod = location.hash.slice(1), r = await chamar('GET', '/api/previa', null, cod), daLoja = location.pathname === '/previa-loja';
-  $('previa').hidden = false; $('previa-outra').href = (daLoja ? '/previa' : '/previa-loja') + '#' + cod; $('previa-outra').textContent = daLoja ? 'Ver a página do cliente' : 'Ver a página de entrada';
+  $('previa').hidden = false; $('previa-outra').href = (daLoja ? '/previa' : '/previa-loja') + '#' + cod; $('previa-outra').textContent = daLoja ? 'Ver a página de consulente' : 'Ver a página de entrada';
   return r.loja;
 }
 /** O ícone do serviço. Só enfeite: o leitor de tela não o encontra. */

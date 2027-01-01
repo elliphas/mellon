@@ -62,6 +62,7 @@ async function impBaixar(id, caixa) {
 }
 
 GA_OPS.importar = async (p, caixa) => {
+  if (p.auto) throw new GaEspera('é um arquivo feito por outra pessoa: o Ânima mostra o que veio e pergunta antes');
   if (p.valores.tipo === 'mesa' && !window.mesaRadReceber) throw new GaDepois('A mesa radiônica se importa no celular.');
   let plano;
   try {

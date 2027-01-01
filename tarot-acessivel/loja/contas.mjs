@@ -1,6 +1,6 @@
 // Loja do Ânima: o livro de créditos e a conferência dos ajustes. Só contas, sem rede e sem guardar nada.
 //
-// O saldo nunca é um número solto: é a soma dos lançamentos do cliente. Cada lançamento tem
+// O saldo nunca é um número solto: é a soma dos lançamentos de consulente. Cada lançamento tem
 //   n (ordem), quando, tipo, d (muda o disponível), r (muda o reservado), texto e, nos que entram, vence (0 = não vence).
 // O nome do lançamento sai do que o causou (compra:<id>, reserva:<id>...). Por isso repetir não credita nem cobra duas vezes.
 import { LJ_REGRAS } from './dados-gerados.mjs';

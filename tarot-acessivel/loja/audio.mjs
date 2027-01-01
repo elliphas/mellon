@@ -1,6 +1,6 @@
 // Loja do Ânima: o áudio da resposta que a Muse ou o Claude manda e espera a pessoa (ma:<pedido>). Um por pedido: outro de quem mandou troca o anterior. Um assistente não vê, não usa e não troca o do outro (de).
 //   Entra por POST rascunhos/audio, pela ponte (ponte.mjs) ou pela caixa de cada um. Sozinho não vai a ninguém: sai com um rascunho que a pessoa publica no app, ou com uma publicação de quem o mandou, se essa permissão estiver ligada.
-//   O arquivo é conferido pelo conteúdo e fechado para a página do cliente, como as fotos. Quem atende abre com a chave que já tem daquela página. Depois de fechado, nem o servidor abre.
+//   O arquivo é conferido pelo conteúdo e fechado para a página de consulente, como as fotos. Quem atende abre com a chave que já tem daquela página. Depois de fechado, nem o servidor abre.
 //   Todo áudio que entra por aqui sai marcado como voz gerada por IA. Quem marca é o servidor: quem manda não escolhe.
 //   As partes ficam junto com as outras do pedido (f:) e contam na cota. Somem quando o pedido deixa de esperar resposta, quando outro áudio chega e quando a permissão cai.
 import { seloFechar, seloFecharBytes, seloSorte, cofreDeB64, LJ_MAX, AD_FORMATOS, adLer, adFala } from './dados-gerados.mjs';

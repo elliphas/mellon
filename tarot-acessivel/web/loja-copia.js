@@ -4,7 +4,7 @@
 //   A chave do conteúdo é sorteada a cada cópia e vai no cabeçalho, fechada para a chave da cópia. A particular dessa vai trancada com a senha.
 //   Assim a cópia semanal sai sozinha, sem pedir a senha, e só a senha abre o arquivo.
 //   Tipos: 1 dados (JSON), 2 pedaço de arquivo, 3 fim, com a contagem. O número da parte entra na cifra: não dá para tirar nem trocar uma.
-//   Leva a chave que abre as perguntas dos clientes. Não leva o token do bot nem a chave deste aparelho.
+//   Leva a chave que abre as perguntas de consulentes. Não leva o token do bot nem a chave deste aparelho.
 // Conferir: antes de guardar, o app lê de volta o arquivo inteiro, abre, conta e tenta ler os pedidos em aberto.
 'use strict';
 
@@ -65,7 +65,7 @@ function lcpConferente() {
     async fechar() {
       if (!ini || !fim) throw new Error('A cópia veio sem o começo ou sem o fim.');
       if (LCP_CONTA.some((t) => (total[t] || 0) !== (fim.total[t] || 0))) throw new Error('A cópia não tem tudo o que devia.');
-      if (donos.some((c) => !clientes.has(c))) throw new Error('A cópia tem algo de um cliente que não está nela.');
+      if (donos.some((c) => !clientes.has(c))) throw new Error('A cópia tem algo de uma pessoa que não está nela.');
       let faltam = 0; pedidos.forEach((p) => p.itens.concat(p.audio || []).forEach((i) => { if (i.tipo === 'arquivo' && !i.foi && chegou.get('f:' + p.cid + ':' + p.id + ':' + i.id) !== i.tam) faltam++; }));
       if (faltam !== fim.faltam) throw new Error('Um arquivo da cópia está incompleto.');
       const meus = pedidos.filter((p) => p.dono === ini.chave.pub && ['novo', 'aceito'].includes(p.estado)).slice(0, 20);
@@ -118,7 +118,7 @@ async function lcpFazer(acao, dizer) {
     return Object.assign(r, { msg, tam });
   } finally { lcp.indo = false; if (comecou) A.lojaCopiaFim('desistir'); }
 }
-const lcpFala = (r) => 'Cópia da loja feita e conferida: ' + csPlural(r.clientes, 'cliente', 'clientes') + ' e ' + csPlural(r.pedidos, 'pedido', 'pedidos') + '.' + (r.faltam ? ' ' + csPlural(r.faltam, 'arquivo ficou', 'arquivos ficaram') + ' de fora.' : '');
+const lcpFala = (r) => 'Cópia da loja feita e conferida: ' + csPlural(r.clientes, 'consulente', 'consulentes') + ' e ' + csPlural(r.pedidos, 'pedido', 'pedidos') + '.' + (r.faltam ? ' ' + csPlural(r.faltam, 'arquivo ficou', 'arquivos ficaram') + ' de fora.' : '');
 
 /** A senha tranca a chave da cópia. Trocar vale para as próximas: as antigas abrem com a senha antiga. */
 async function lcpSenha() {
@@ -146,9 +146,9 @@ async function lcpRestaurar(arq) {
   try {
     // primeiro a prova inteira, sem tocar em nada
     const conf = lcpConferente(); await lcpAbrirArquivo(ler, arq.size, comSenha, conf.por); const r = await conf.fechar(), i = r.ini.info, eu = guardado(LJ_CHAVE, null);
-    if (!eu || !eu.ligada) throw new Error('A cópia está boa: ' + csPlural(r.clientes, 'cliente', 'clientes') + ' e ' + csPlural(r.pedidos, 'pedido', 'pedidos') + '. Para pôr num servidor, ligue antes a loja dele, na tela Loja, com o token do bot.');
+    if (!eu || !eu.ligada) throw new Error('A cópia está boa: ' + csPlural(r.clientes, 'consulente', 'consulentes') + ' e ' + csPlural(r.pedidos, 'pedido', 'pedidos') + '. Para pôr num servidor, ligue antes a loja dele, na tela Loja, com o token do bot.');
     const outro = i.url !== SERVIDOR_LOJA;
-    if (!(await perguntar('A cópia está inteira: loja ' + i.nome + ', de ' + csData(i.quando) + ', com ' + csPlural(r.clientes, 'cliente', 'clientes') + ' e ' + csPlural(r.pedidos, 'pedido', 'pedidos') + '. Pôr tudo no servidor ' + SERVIDOR_LOJA.replace(/^https?:\/\//, '') + '? Ele fica fora do ar até terminar.' + (outro ? ' O endereço é outro: os links que os clientes já têm só funcionam aqui se o domínio for o mesmo. Se não for, crie um link novo para cada um.' : ''), { sim: 'Restaurar' }))) return;
+    if (!(await perguntar('A cópia está inteira: loja ' + i.nome + ', de ' + csData(i.quando) + ', com ' + csPlural(r.clientes, 'consulente', 'consulentes') + ' e ' + csPlural(r.pedidos, 'pedido', 'pedidos') + '. Pôr tudo no servidor ' + SERVIDOR_LOJA.replace(/^https?:\/\//, '') + '? Ele fica fora do ar até terminar.' + (outro ? ' O endereço é outro: os links que consulentes já têm só funcionam aqui se o domínio for o mesmo. Se não for, crie um link novo para cada um.' : ''), { sim: 'Restaurar' }))) return;
     falar('Restaurando. Não feche o Ânima.');
     await ljPedir('POST', '/copia/comecar', { pub: r.ini.chave.pub, bot: i.bot }); let dito = 0;
     await lcpAbrirArquivo(ler, arq.size, comSenha, async (tipo, d) => {
@@ -160,14 +160,14 @@ async function lcpRestaurar(arq) {
     const f = await ljPedir('POST', '/copia/terminar', { total: r.fim.total });
     const ids = new Set(consulentes.map((c) => c.id)), fichas = guardado(LJ_FICHAS, {}); Object.entries(r.ini.fichas || {}).forEach(([c, x]) => { if (!fichas[c] && x && (x.perfil !== perfilId || ids.has(x.ficha))) fichas[c] = x; }); guardar(LJ_FICHAS, fichas);
     Object.assign(lj, { abertos: new Map(), refs: {} }); await ljAtualizar(); lcpMostrar();
-    falar('Loja restaurada, com ' + csPlural(f.clientes, 'cliente', 'clientes') + '.' + (f.semArquivo ? ' ' + csPlural(f.semArquivo, 'arquivo antigo não estava', 'arquivos antigos não estavam') + ' na cópia.' : '') + (f.outroBot ? ' O bot é outro: quem recebia avisos no Telegram precisa ligar de novo.' : ''), true);
+    falar('Loja restaurada, com ' + csPlural(f.clientes, 'consulente', 'consulentes') + '.' + (f.semArquivo ? ' ' + csPlural(f.semArquivo, 'arquivo antigo não estava', 'arquivos antigos não estavam') + ' na cópia.' : '') + (f.outroBot ? ' O bot é outro: quem recebia avisos no Telegram precisa ligar de novo.' : ''), true);
   } finally { lcp.indo = false; }
 }
 
 // ---------------------------------------------------------------- a tela
 function lcpMostrar() {
   const c = lcpCfg(), eu = ljEu();
-  $('lcp-estado').textContent = (!c.ultima ? 'Nenhuma cópia feita neste aparelho.' : 'Última cópia em ' + ljQuando(c.ultima) + ', com ' + csPlural(c.clientes, 'cliente', 'clientes') + ' e ' + csPlural(c.pedidos, 'pedido', 'pedidos') + '. Conferida.') + (c.erro ? ' A última tentativa sozinha falhou: ' + c.erro : '');
+  $('lcp-estado').textContent = (!c.ultima ? 'Nenhuma cópia feita neste aparelho.' : 'Última cópia em ' + ljQuando(c.ultima) + ', com ' + csPlural(c.clientes, 'consulente', 'consulentes') + ' e ' + csPlural(c.pedidos, 'pedido', 'pedidos') + '. Conferida.') + (c.erro ? ' A última tentativa sozinha falhou: ' + c.erro : '');
   $('lcp-senha').textContent = c.pub ? 'Trocar a senha da cópia' : 'Criar a senha da cópia';
   ['lcp-guardar', 'lcp-mandar', 'lcp-senha', 'lcp-auto-cx', 'lcp-arquivos-cx'].forEach((i) => { $(i).hidden = !eu; }); if (A.pc) $('lcp-mandar').hidden = true;
   if (A.lojaCopiaSemSozinha) $('lcp-auto-cx').hidden = true;

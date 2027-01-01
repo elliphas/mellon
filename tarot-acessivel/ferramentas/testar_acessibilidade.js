@@ -109,7 +109,7 @@ const CENARIOS = [
   { rotulo: 'loja, pedido com rascunho da Muse', tela: 'loja-pedido', preparo: "semearLoja(); lj.pedido = 'p1'; lj.dados.clientes[0].privacidade = LJ_PRIVACIDADE_MUSE; lj.dados.ponte.rascunhos = [{ id: 'p1', quando: Date.now(), cif: 'rascunho-de-mentira' }]; lj.abertos.set('mp1' + 'rascunho-de-mentira'.slice(-12), { texto: 'Texto de teste', tiragens: [] });" },
   { rotulo: 'loja, pedido com áudio de arquivo e áudio da Muse', tela: 'loja-pedido', preparo: "semearLoja(); lj.pedido = 'p1'; lj.dados.ponte.audios = [{ pedido: 'p1', id: 'a1', quando: Date.now(), dur: 65, mime: 'audio/mpeg' }]; lj.sons.set('p1', { id: 'a2', bytes: new Uint8Array(9), mime: 'audio/wav', dur: 3, arquivo: true, de: 'do arquivo teste.wav' });" },
   { rotulo: 'loja, fecho', tela: 'loja-fecho', preparo: 'semearLoja();' },
-  { rotulo: 'loja, criar conta de cliente', tela: 'loja-cliente-novo', preparo: 'semearLoja(); ljCriarCliente();' },
+  { rotulo: 'loja, criar conta de consulente', tela: 'loja-cliente-novo', preparo: 'semearLoja(); ljCriarCliente();' },
   { rotulo: 'loja, clientes', tela: 'loja-clientes', preparo: 'semearLoja();' },
   { rotulo: 'loja, cliente', tela: 'loja-cliente', preparo: "semearLoja(); lj.cliente = 'k1';" },
   { rotulo: 'loja, pedidos', tela: 'loja-pedidos', preparo: 'semearLoja();' },
@@ -217,5 +217,8 @@ const CENARIOS = [
   // Os três conectores andam por igual (regra do CONTEXTO.md). É rápido, e roda junto daqui ao fim de cada turno.
   const igual = require('child_process').spawnSync(process.execPath, [path.join(__dirname, 'testar_conector_igual.js')], { encoding: 'utf8', timeout: 30000 });
   if (igual.status) console.log(igual.stdout + igual.stderr);
-  process.exit(totalFalhas || igual.status !== 0 ? 1 : 0);
+  // a palavra é consulente, e não cliente, em tudo que se vê ou ouve
+  const palavra = require('child_process').spawnSync(process.execPath, [path.join(__dirname, 'testar_consulente.js')], { encoding: 'utf8', timeout: 30000 });
+  if (palavra.status) console.log(palavra.stdout + palavra.stderr);
+  process.exit(totalFalhas || igual.status !== 0 || palavra.status !== 0 ? 1 : 0);
 })().catch((e) => { console.log('O teste quebrou: ' + e.message); process.exit(2); });

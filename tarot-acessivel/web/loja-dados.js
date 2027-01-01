@@ -2,7 +2,7 @@
 // Tudo aqui se muda depois, no app ou no bot. Valores em centavos; preços em créditos.
 'use strict';
 
-// tipo: o que a página pede ao cliente
+// tipo: o que a página pede a consulente
 const LJ_TIPOS = {
   pergunta: { nome: 'Pergunta', campos: ['pergunta'] },
   jogo: { nome: 'Consulta', campos: ['pergunta', 'detalhes'] },
@@ -103,7 +103,7 @@ const LJ_PADRAO = {
 };
 const LJ_MAX = { nome: 60, texto: 4000, pergunta: 3000, creditos: 100000, valor: 10000000, pacotes: 20, servicos: 60, arquivo: 20 * 1048576, imagem: 300 * 1024, flyer: 5 * 1048576, flyerAlt: 500, foto: 300 * 1024, publicar: 9 * 1048576, audio: 5 * 1048576, audioDur: 600, faq: 40, faixas: 10 }; // audio e audioDur: o áudio da resposta, em bytes e segundos. flyer: o que a Muse sugere, antes de o app diminuir; o que o app guarda cabe em imagem, e o que a Muse publica vai como veio
 const LJ_PRIVACIDADE = 5; // sobe quando o texto de privacidade da página mudar: a página pede o aceite de novo
-// "Algo deu errado?", na página de quem é cliente. urgente: quem atende é avisado na hora pelo bot, sem o texto. fim: relato encerrado
+// "Algo deu errado?", na página de quem é consulente. urgente: quem atende é avisado na hora pelo bot, sem o texto. fim: relato encerrado
 const LJ_RELATO = {
   max: 2000,
   areas: { outro: { nome: 'Não sei ou outro lugar' }, pagina: { nome: 'Minha página' }, acesso: { nome: 'Entrar na minha página', urgente: true }, pedido: { nome: 'Fazer ou ver um pedido' }, pagamento: { nome: 'Pagamento', urgente: true }, creditos: { nome: 'Créditos', urgente: true }, resposta: { nome: 'Resposta que não chegou ou não abre', urgente: true }, imagens: { nome: 'Imagens' }, telegram: { nome: 'Avisos no Telegram' } },
@@ -113,7 +113,7 @@ const LJ_PRIVACIDADE_CLAUDE = 2; // o primeiro texto que fala do Claude: pedido 
 const LJ_PRIVACIDADE_CALCULO = 3; // o primeiro que diz que signos, casas e aspectos calculados podem ir
 const LJ_PRIVACIDADE_MUSE = 5; // o primeiro que diz que a Muse, da Meta, pode ler a pergunta e o nome: pedido de quem aceitou um mais antigo não vai para a ponte
 
-// ==== REGRAS ==== Daqui para baixo não vai para a página do cliente (loja/preparar.js corta aqui).
+// ==== REGRAS ==== Daqui para baixo não vai para a página de consulente (loja/preparar.js corta aqui).
 /** A conferência dos ajustes, uma só para a loja, para o app e para o conector do Claude. Só contas: sem rede e sem guardar nada. */
 const LJ_REGRAS = (() => {
 class Problema extends Error { constructor(msg, status) { super(msg); this.status = status || 400; } }
@@ -233,7 +233,7 @@ const creditos = (n) => n + (Math.abs(n) === 1 ? ' crédito' : ' créditos');
 
 // ---------------------------------------------------------------- mudar pelo Claude
 // Cada mudança tem um caminho: 'tema', 'servicos/<id>' (o item inteiro; nulo apaga), 'servicos/<id>/preco', 'avulso/min', 'ordem' (das perguntas).
-// O que não está nestas listas não se lê nem se muda por lá: chave Pix, imagens (nem o flyer do serviço, que fica como está), boas-vindas em créditos, indicação e tudo de cliente.
+// O que não está nestas listas não se lê nem se muda por lá: chave Pix, imagens (nem o flyer do serviço, que fica como está), boas-vindas em créditos, indicação e tudo de consulente.
 const ITENS = {
   servicos: ['serviço', { nome: 'nome', desc: 'descrição', tipo: 'o que a página pede', preco: 'preço', volta: 'créditos que voltam na compra', oraculo: 'oráculo do Ânima', icone: 'ícone', ativo: 'aparece na loja' }],
   pacotes: ['pacote', { nome: 'nome', creditos: 'créditos', valor: 'valor', ativo: 'à venda' }],

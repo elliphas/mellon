@@ -138,7 +138,7 @@
     // os botões principais da tela (até 3), para qualquer tela
     if (tela) [...tela.querySelectorAll('button.principal')].filter((el) => !el.closest('dialog')).slice(0, 3).forEach((el, i) => botao(el, 'p-' + i, 'estrela'));
     if (telaAtual !== 'inicio') {
-      l.push({ id: 'nav-voltar', nome: 'Tela anterior', ic: 'voltar', fazer: () => voltar() });
+      l.push({ id: 'nav-voltar', nome: 'Tela anterior', ic: 'voltar', fazer: () => voltarCalando() });
       l.push({ id: 'nav-inicio', nome: 'Ir para o início', ic: 'casa', fazer: () => ir('inicio') });
     }
     l.push({ id: 'nav-onde', nome: 'Ouvir onde estou', ic: 'voz', fazer: () => {

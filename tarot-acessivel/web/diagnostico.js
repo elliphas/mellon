@@ -23,7 +23,7 @@ const DIAG_LISTAS = {
       ['Em Assistentes, Muse, Todas as fichas autorizadas vem desligada. Ao ligar, o app avisa que nomes e dados vão para a Meta e pergunta antes.', 'testado no navegador, com servidor local; aparelho, TalkBack e NVDA não testados'],
       ['Com ela ligada, a ficha nova já aparece com Autorizada para a Muse marcada, sem perguntar.', 'testado no navegador, com servidor local; aparelho, TalkBack e NVDA não testados'],
       ['Desmarcar uma ficha tira só ela, e a tela da Muse diz quem ficou de fora.', 'testado no navegador, com servidor local; aparelho, TalkBack e NVDA não testados'],
-      ['No ChatGPT, a mesma opção existe, separada, e não leva clientes da loja.', 'testado no navegador, com servidor local; ChatGPT de verdade não testado'],
+      ['No ChatGPT, a mesma opção existe, separada, e não leva consulentes da loja.', 'testado no navegador, com servidor local; ChatGPT de verdade não testado'],
       ['Pedir à Muse que registre uma consulta já feita, com data, cartas e leitura: depois de Buscar da Muse, ela aparece na ficha na data certa, com as mesmas cartas.', 'testado com servidor de mentira; Cloudflare e Muse não testados']
     ]]
   ],
@@ -112,7 +112,7 @@ const DIAG_LISTAS = {
       ['Claude, Caixa da Muse, e Loja, Ajustes da loja, Ponte da loja: cada tela diz qual é a sua chave, como ela começa e para que serve.', 'testado no navegador, com servidor local; aparelho, TalkBack e NVDA não testados'],
       ['O que a Muse pode fazer: Números da loja e Relatos de problemas existem, desligadas. Ligar cada uma explica o risco e pergunta. No Claude, elas não aparecem.', 'testado no navegador, com servidor local; aparelho, TalkBack e NVDA não testados'],
       ['Com Números da loja ligada, a Muse lê as contas da loja só com a chave da caixa.', 'testado com servidor de mentira; Cloudflare e Muse não testados'],
-      ['Com Relatos de problemas ligada, a página de cliente avisa antes de enviar. A Muse lê o relato novo, com contato e código tapados, e marca como triado. Os de antes não vão.', 'testado com servidor de mentira; Cloudflare e Muse não testados'],
+      ['Com Relatos de problemas ligada, a página de consulente avisa antes de enviar. A Muse lê o relato novo, com contato e código tapados, e marca como triado. Os de antes não vão.', 'testado com servidor de mentira; Cloudflare e Muse não testados'],
       ['Com a caixa e a ponte ligadas, as duas telas avisam que dá para desligar a ponte. Desligar ou revogar a ponte: a caixa continua lendo.', 'testado com servidor de mentira; Cloudflare e Muse não testados'],
       ['Desligar Relatos de problemas: a página para de avisar e a Muse para de ler. Revogar a chave da caixa: a loja também esquece a permissão.', 'testado com servidor de mentira; Cloudflare e Muse não testados']
     ]],
@@ -143,7 +143,7 @@ const DIAG_LISTAS = {
   ],
   '1.76': [
     ['Muse na loja: ajustes, pedidos, rascunhos e publicar (novo)', [
-      ['Página de cliente, depois de publicar a loja: ela pede de novo o aceite do uso dos dados. O texto diz que a Muse, da Meta, pode ler o nome e a pergunta.', 'testado no navegador, com servidor local; aparelho, TalkBack e NVDA não testados'],
+      ['Página de consulente, depois de publicar a loja: ela pede de novo o aceite do uso dos dados. O texto diz que a Muse, da Meta, pode ler o nome e a pergunta.', 'testado no navegador, com servidor local; aparelho, TalkBack e NVDA não testados'],
       ['Loja, Ajustes da loja, Ponte com a Muse: Ajustes da loja, Pedidos, Rascunhos e Publicar vêm desligadas. Cada uma diz o risco e pergunta antes de ligar.', 'testado no navegador, com servidor local; aparelho, TalkBack e NVDA não testados'],
       ['Ligar Rascunhos ou Publicar sem Pedidos: o app diz para ligar Pedidos antes, e a caixa volta. Publicar sem o Telegram ligado ao bot também é recusado.', 'testado no navegador, com servidor local; aparelho, TalkBack e NVDA não testados'],
       ['Ligar Pedidos: o app diz quantos foram e quantos ficaram de fora. No pedido, a parte Muse diz se ele foi ou por que não foi.', 'testado no navegador, com servidor local; aparelho, TalkBack e NVDA não testados'],
@@ -156,7 +156,7 @@ const DIAG_LISTAS = {
   ],
   '1.75': [
     ['Relato de problemas da loja (novo)', [
-      ['Página de cliente, depois de publicar a loja: ela pede de novo o aceite do uso dos dados. O texto fala da triagem dos relatos pela Muse.', 'testado no navegador; aparelho, TalkBack e NVDA não testados'],
+      ['Página de consulente, depois de publicar a loja: ela pede de novo o aceite do uso dos dados. O texto fala da triagem dos relatos pela Muse.', 'testado no navegador; aparelho, TalkBack e NVDA não testados'],
       ['Tocar em Algo deu errado?: o formulário abre. Enviar vazio diz que falta escrever, e o foco volta ao campo.', 'testado no navegador; aparelho, TalkBack e NVDA não testados'],
       ['Num pedido, tocar em Algo deu errado neste pedido?: o relato já vem ligado a ele, e dá para desligar.', 'testado no navegador; aparelho, TalkBack e NVDA não testados'],
       ['Sem internet, enviar: diz o motivo e o texto continua no campo. Com internet, enviar: diz o número do relato, e ele aparece em Os seus relatos.', 'testado no navegador; aparelho, TalkBack e NVDA não testados'],
@@ -219,10 +219,10 @@ const DIAG_LISTAS = {
       ['Em Claude: Buscar do Claude, Fichas e consultas, O que o Claude pode fazer, Padrão de jogo e Modelos de leitura.', 'testado no navegador; aparelho e TalkBack não testados'],
       ['O botão de buscar se chama Buscar do Claude em todas as telas.', 'testado no navegador; aparelho e TalkBack não testados']
     ]],
-    ['Cadastro de clientes (novo)', [
+    ['Cadastro de consulentes (novo)', [
       ['Na página da loja, criar um cadastro: pede nome completo, data, hora se souber, e cidade de nascimento.', 'testado com servidor local; Cloudflare, aparelho, TalkBack e NVDA não testados'],
       ['Quem já tinha página aceita o texto de privacidade novo e completa os dados em Minha conta.', 'testado com servidor local; Cloudflare, aparelho, TalkBack e NVDA não testados'],
-      ['Em Loja, Clientes, criar a página de uma pessoa: os campos de nascimento são opcionais, e o link sai pronto.', 'testado com servidor local; Cloudflare, aparelho, TalkBack e NVDA não testados'],
+      ['Em Loja, Consulentes, criar a página de uma pessoa: os campos de nascimento são opcionais, e o link sai pronto.', 'testado com servidor local; Cloudflare, aparelho, TalkBack e NVDA não testados'],
       ['Na tela de uma pessoa, ouvir Link novo e Desligar o link: cada um explica o que acontece.', 'testado no navegador; aparelho e TalkBack não testados']
     ]]
   ],
@@ -261,26 +261,26 @@ const DIAG_LISTAS = {
       ['Pacotes, preços e cupons, abrir um serviço, Ícone na página: trocar. O leitor de tela não lê o ícone na página.', 'testado no navegador; TalkBack e NVDA não testados']
     ]],
     ['Perguntas frequentes (novo)', [
-      ['Na página da loja e na do cliente: as perguntas vêm fechadas, dá para pular por títulos, e cada uma abre num toque.', 'testado no navegador; TalkBack e NVDA não testados'],
+      ['Na página da loja e na de consulente: as perguntas vêm fechadas, dá para pular por títulos, e cada uma abre num toque.', 'testado no navegador; TalkBack e NVDA não testados'],
       ['Loja, Perguntas frequentes da página: criar uma, mudar o lugar, desligar outra e apagar.', 'testado no navegador; TalkBack não testado'],
       ['Mudar as horas para responder em Ajustes da loja: a resposta de Quando a minha resposta chega muda junto.', 'testado com servidor local']
     ]],
     ['Comprar a quantidade que quiser (novo)', [
-      ['Na página do cliente, Comprar créditos, Escolher a quantidade: escrever 1000 e tocar em Ver o total. Ouvir o total, o bônus e a validade antes de confirmar.', 'testado no navegador; TalkBack e NVDA não testados'],
+      ['Na página de consulente, Comprar créditos, Escolher a quantidade: escrever 1000 e tocar em Ver o total. Ouvir o total, o bônus e a validade antes de confirmar.', 'testado no navegador; TalkBack e NVDA não testados'],
       ['Confirmar e gerar o Pix, Já paguei: o bot diz o valor e a quantidade. Os créditos só entram depois de Recebi.', 'testado com Telegram de mentira; Pix no banco não testado'],
       ['Pacotes, preços e cupons, o botão em Quantidade à escolha: mudar mínimo, máximo e preço, acrescentar uma faixa de bônus, e desligar.', 'testado no navegador; TalkBack não testado'],
       ['Se vender para o ano todo: em Ajustes da loja, Prazos, conferir os dias que o crédito vale. De fábrica são 180.', 'testado com servidor local']
     ]],
     ['Pedidos da loja no Claude (novo)', [
-      ['Ajustes, Conector do Claude, Pedidos da loja: vem desligada. Ao ligar, o app avisa que a pergunta do cliente passa a ficar no conector e é lida pelo Claude.', 'testado no navegador com servidores locais; aparelho não testado'],
+      ['Ajustes, Conector do Claude, Pedidos da loja: vem desligada. Ao ligar, o app avisa que a pergunta de cada consulente passa a ficar no conector e é lida pelo Claude.', 'testado no navegador com servidores locais; aparelho não testado'],
       ['Ligar todas não liga Pedidos da loja. Pedir ao Claude para ligar também não liga.', 'testado com servidor local; claude.ai não testado'],
       ['Abrir um pedido de quem ainda não aceitou o texto novo da loja: o app diz por que ele não vai. Depois que a pessoa abre a página e aceita, tocar em Atualizar na Loja, e ele vai.', 'testado com servidores locais'],
       ['Destravar e pedir ao Claude: veja os pedidos da loja. Ele diz nome, serviço, prazo e a pergunta.', 'testado com servidor local; claude.ai não testado'],
       ['Pedir um rascunho de resposta e dizer sim. No pedido, Buscar rascunho do Claude, Revisar o rascunho do Claude: o texto vai para o campo, e o foco vai junto.', 'testado no navegador; TalkBack não testado'],
-      ['Antes de publicar, a página do cliente não mostra nada. Depois de publicar, o pedido some do conector.', 'testado com servidores locais'],
+      ['Antes de publicar, a página de consulente não mostra nada. Depois de publicar, o pedido some do conector.', 'testado com servidores locais'],
       ['Desligar Pedidos da loja: ouvir que os pedidos saíram do conector.', 'testado com servidor local']
     ]],
-    ['Página do cliente (novo)', [
+    ['Página de consulente (novo)', [
       ['Comprar créditos, logo abaixo do saldo, leva aos pacotes.', 'testado no navegador; TalkBack e NVDA não testados'],
       ['Abrir a página com resposta nova: Pedidos e respostas vem antes de Fazer um pedido. Abrir de novo: volta à ordem de sempre.', 'testado no navegador'],
       ['Pergunta de esclarecimento não está em O que você quer. Fica num botão dentro da resposta e abre o pedido já escolhido.', 'testado no navegador; TalkBack não testado'],
@@ -289,14 +289,14 @@ const DIAG_LISTAS = {
     ['Livro de leituras na loja (novo)', [
       ['Loja, Pacotes, serviços e cupons: Livro de leituras aparece no lugar de PDF completo, com 50 créditos e devolve 10. Os outros preços continuam os seus.', 'testado com servidor local'],
       ['Abrir o serviço: dá para mudar o preço e quantos créditos voltam.', 'testado no navegador; TalkBack não testado'],
-      ['Na página do cliente, em Livro de leituras: comprar pede confirmação, e o saldo cai 50 e sobe 10.', 'testado no navegador; TalkBack e NVDA não testados'],
+      ['Na página de consulente, em Livro de leituras: comprar pede confirmação, e o saldo cai 50 e sobe 10.', 'testado no navegador; TalkBack e NVDA não testados'],
       ['Baixar o meu livro em PDF: abrir e ouvir. Traz as perguntas e respostas já publicadas, com títulos para pular de uma a outra.', 'estrutura do PDF conferida; leitura por TalkBack e NVDA não testada'],
       ['Publicar outra resposta e baixar de novo: ela está no livro, sem nova cobrança.', 'testado no navegador'],
       ['Publicar o PDF desta consulta na loja: na página há Ler o texto de, com o nome do PDF, e esse texto entra no livro.', 'testado no navegador'],
       ['Abrir a compra do livro em Todos os pedidos, Desfazer a compra do livro: voltam 50, saem 10, e o livro some da página.', 'testado no navegador; TalkBack não testado']
     ]],
     ['Loja, para conferir de novo', [
-      ['Página do cliente: quem já tinha página lê e aceita o texto novo uma vez, e o saldo não muda.', 'testado com servidor local; NVDA e TalkBack não testados'],
+      ['Página de consulente: quem já tinha página lê e aceita o texto novo uma vez, e o saldo não muda.', 'testado com servidor local; NVDA e TalkBack não testados'],
       ['Escrever uma resposta num pedido, sair sem publicar e abrir outro: o campo vem vazio. Voltar ao primeiro: o texto está lá.', 'testado no navegador']
     ]]
   ],

@@ -27,6 +27,20 @@ class Ponte {
         try { return tela.getPackageManager().getPackageInfo(tela.getPackageName(), 0).versionName; } catch (Exception e) { return ""; }
     }
 
+    // ---------- Ânima na hora e Desfazer mudanças da conversa ----------
+
+    @JavascriptInterface public String regListar() { return tela.registro.listar(); }
+    @JavascriptInterface public String regLer(String id) { return tela.registro.ler(id); }
+    @JavascriptInterface public boolean regGravar(String id, String json) { return tela.registro.gravar(id, json); }
+    @JavascriptInterface public boolean regApagar(String id) { return tela.registro.apagar(id); }
+    @JavascriptInterface public boolean regBaralho(String id, String baralho) { return tela.registro.baralho(id, baralho); }
+    @JavascriptInterface public boolean regBaralhoVolta(String id, String baralho) { return tela.registro.baralhoVolta(id, baralho); }
+    @JavascriptInterface public String naHoraEstado() { return NaHora.estado(tela); }
+    @JavascriptInterface public void naHoraLigar(boolean sim) { NaHora.ligar(tela, sim); }
+    @JavascriptInterface public void naHoraCaixas(String json) { NaHora.caixas(tela, json); }
+    @JavascriptInterface public void naHoraAbrir(String oque) { NaHora.abrirAjuste(tela, oque); }
+    @JavascriptInterface public void naHoraFim(String json) { NaHora.fim(tela, json, null); }
+
     // ---------- Atualizar o app ----------
 
     @JavascriptInterface public int versaoNumero() { return tela.atualizar.versaoInstalada(); }
@@ -137,7 +151,7 @@ class Ponte {
     @JavascriptInterface public void exportarPerfil(String id, String json, String nome, String modo) { tela.perfis.exportar(id, json, nome, modo); }
     @JavascriptInterface public void importarPerfil() { tela.abrirBaralho(); }
     /** Recarrega a página (trocar de perfil). */
-    @JavascriptInterface public void recarregar() { tela.runOnUiThread(() -> { tela.paginaPronta = false; tela.web.reload(); }); }
+    @JavascriptInterface public void recarregar() { tela.runOnUiThread(() -> { if (tela.web == null) return; tela.paginaPronta = false; tela.web.reload(); }); }
     @JavascriptInterface public void sacudirDesligar() { tela.runOnUiThread(() -> tela.sacudir.desligar()); }
     // ---- experimento: áudio da leitura com uma voz do Kendra (Voz.java)
     @JavascriptInterface public void vozPreparar() { tela.runOnUiThread(() -> tela.voz.preparar()); }

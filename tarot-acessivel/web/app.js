@@ -4,8 +4,12 @@
 const $ = (id) => document.getElementById(id);
 
 // ---------------------------------------------------------------- Ponte com o Android
+/** Sem tela (Ânima na hora com o app fechado), a ponte só tem dados e arquivos: o que é som, câmera, toque ou janela não faz nada. */
+function pontoDeFundo(j) {
+  return new Proxy({}, { get: (_, n) => (n === 'pc' || typeof n === 'symbol' ? undefined : typeof j[n] === 'function' ? (...a) => j[n](...a) : () => '') });
+}
 // No navegador (testes), uma ponte de mentira guarda os baralhos no localStorage.
-const A = window.Android || (() => {
+const A = NH_FUNDO && window.Android ? pontoDeFundo(window.Android) : window.Android || (() => {
   const chave = 'teste.baralhos';
   const ler = () => JSON.parse(localStorage.getItem(chave) || '{}');
   const gravar = (o) => localStorage.setItem(chave, JSON.stringify(o));
@@ -107,12 +111,13 @@ let leitura = guardado('tarot.leitura', null); // a tiragem em andamento
 let avisoRelogio = 0;
 // O leitor de tela ouve #fala e #alerta (escondidos, sem papel de "status", para o TalkBack não dizer "status");
 // eles se esvaziam logo depois, para não aparecerem ao passar o dedo pela tela. #avisos é só a faixa visível.
-const falaRelogio = {};
+const falaRelogio = {}, falaVem = {};
+let falouEm = 0;
 function falar(texto, urgente) {
   const r = urgente ? $('alerta') : $('fala');
-  r.textContent = '';
+  r.textContent = ''; falouEm = Date.now();
   // pequena espera para o leitor de tela perceber a mudança mesmo com o mesmo texto
-  setTimeout(() => { r.textContent = texto; }, 60);
+  clearTimeout(falaVem[r.id]); falaVem[r.id] = setTimeout(() => { r.textContent = texto; }, 60);
   clearTimeout(falaRelogio[r.id]);
   falaRelogio[r.id] = setTimeout(() => { r.textContent = ''; }, 2500 + texto.length * 60);
   if (!urgente) {
@@ -120,6 +125,11 @@ function falar(texto, urgente) {
     clearTimeout(avisoRelogio); avisoRelogio = setTimeout(() => { if ($('avisos').textContent === texto) $('avisos').textContent = ''; }, 9000);
   }
   falarNoPopup(texto, urgente);
+}
+/** Esvazia já o que ainda seria lido da tela que sai: o aviso que vem, o que está na página e a faixa de baixo. */
+function calar() {
+  ['fala', 'alerta'].forEach((i) => { clearTimeout(falaVem[i]); clearTimeout(falaRelogio[i]); $(i).textContent = ''; });
+  clearTimeout(avisoRelogio); $('avisos').textContent = '';
 }
 // Com um popup (<dialog> modal) aberto, o resto da página fica inerte e o leitor de tela NÃO ouve #fala nem #alerta
 // (foi o que calou o "Guardei na galeria" depois da 1.45). Por isso a fala também vai para uma região dentro do popup aberto.
@@ -199,6 +209,12 @@ function ir(nome, semPilha) {
   if (telaAtual === 'carta') salvarCamposCarta(); // nome e descrição digitados e ainda não guardados
   if (window.diarioGate && window.diarioGate(nome, semPilha)) return; // diário bloqueado: pede a senha antes (diario-bloqueio.js)
   if (dialogoAberto) dialogoAberto.close();
+  // Nada da tela que sai continua sendo falado. Só fica o aviso dado agora mesmo, junto com a troca ("Apagada.", e volta).
+  if (Date.now() - falouEm > 250) calar();
+  // O foco vai para o título novo antes de a tela velha sumir ou de um campo dela se esvaziar: com o foco num botão ou campo que some,
+  // o TalkBack procurava outro lugar e lia o aviso da tela anterior, ou dizia "seleção removida".
+  const h = document.querySelector('#tela-' + nome + ' h1, #tela-' + nome + ' h2');
+  if (h) { $('tela-' + nome).hidden = false; h.focus({ preventScroll: true }); }
   if (telaAtual === 'sozinha' && nome !== 'sozinha') soloSair();
   if (telaAtual === 'loja-pedido') lsSair(); // a gravação do áudio da resposta para e fica guardada (loja-audio.js)
   if (telaAtual === 'muse' && nome !== 'muse') muEsquecer(); // nem a chave da Muse (conector-muse.js)
@@ -214,7 +230,6 @@ function ir(nome, semPilha) {
   window.scrollTo(0, 0);
   const preparar = PREPARAR[nome];
   if (preparar) preparar();
-  const h = document.querySelector('#tela-' + nome + ' h1, #tela-' + nome + ' h2');
   if (h) setTimeout(() => h.focus(), 80);
 }
 function voltar() {
@@ -224,8 +239,10 @@ function voltar() {
   ir(destino, true);
   return true;
 }
-window.voltarAndroid = voltar;
-document.querySelectorAll('button.voltar').forEach((b) => b.addEventListener('click', voltar));
+/** Voltar pedido pela pessoa (botão, gesto do Android, roda): quem volta não quer mais ouvir a tela que deixou, nem o que ela acabou de dizer. */
+function voltarCalando() { if (!dialogoAberto && telaAtual !== 'inicio') calar(); return voltar(); }
+window.voltarAndroid = voltarCalando;
+document.querySelectorAll('button.voltar').forEach((b) => b.addEventListener('click', voltarCalando));
 
 const PREPARAR = {};
 
@@ -279,11 +296,12 @@ const temFoto = (b, c) => b.embutido || !!(b.fotos && b.fotos[c.id]);
 
 function salvarBaralho(b) {
   if (b.embutido) return true;
-  const dados = { nome: b.nome, criado: b.criado, prox: b.prox, tiragem: b.tiragem || '', cartas: b.cartas.map((c) => ({ id: c.id, nome: c.nome, descricao: c.descricao || undefined, ajuste: c.ajuste, ajusteTirada: c.ajusteTirada, edicao: c.edicao, tamanhoFoto: c.tamanhoFoto })) };
-  const ok = A.salvarBaralho(b.id, JSON.stringify(dados));
+  const ok = A.salvarBaralho(b.id, JSON.stringify(dadosDoBaralho(b)));
   if (!ok) falar(window.labMotivo ? window.labMotivo('Não consegui guardar o baralho.', 'Motivo provável: falta espaço no celular ou o Android recusou gravar na pasta do app. Libere espaço e tente de novo.') : 'Não consegui guardar o baralho.', true);
   return ok;
 }
+/** O que se guarda de um baralho próprio, fora as fotos. */
+const dadosDoBaralho = (b) => ({ nome: b.nome, criado: b.criado, prox: b.prox, tiragem: b.tiragem || '', cartas: b.cartas.map((c) => ({ id: c.id, nome: c.nome, descricao: c.descricao || undefined, ajuste: c.ajuste, ajusteTirada: c.ajusteTirada, edicao: c.edicao, tamanhoFoto: c.tamanhoFoto })) });
 
 function descreverBaralho(b) {
   const n = b.cartas.length;

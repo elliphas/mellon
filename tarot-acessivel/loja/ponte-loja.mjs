@@ -207,11 +207,11 @@ export async function publicarResposta(loja, ctx) {
   if (x.p.itens.length) throw new Problema('Há um rascunho começado neste pedido, no Ânima. Peça à pessoa para terminar por lá, para nada sair sem querer.', 409);
   const sera_gasto = preco ? creditos(preco) : 'nada, o pedido é sem custo';
   ctx.nota('mostrar a resposta do pedido ' + curto(x.p.id) + ', antes de publicar');
-  const falta = await duasEtapas(loja, ctx.p, ctx.corpo, 'publicar', conteudo(x), Object.assign({}, x.previa, { sera_gasto }), 'Mostre à pessoa o pedido, o que será gasto e a resposta inteira, sem resumir. Diga que vai para a página do cliente na hora e que não tem volta.'); if (falta) return falta;
+  const falta = await duasEtapas(loja, ctx.p, ctx.corpo, 'publicar', conteudo(x), Object.assign({}, x.previa, { sera_gasto }), 'Mostre à pessoa o pedido, o que será gasto e a resposta inteira, sem resumir. Diga que vai para a página de consulente na hora e que não tem volta.'); if (falta) return falta;
   ctx.nota('publicar a resposta do pedido ' + curto(x.p.id));
   await contarPublicacao(loja);
   const { bytes, faltaram } = await montarResposta(loja, x); await loja.publicarDoClaude(x.p, bytes, { via: 'muse', quem: 'A Muse' });
-  return { area: 'publicar', publicado: true, pedido: curto(x.p.id), para: x.c.nome, gasto: sera_gasto, cartas_sem_foto: faltaram, aviso: 'Já está na página do cliente. O bot avisou quem atende.' };
+  return { area: 'publicar', publicado: true, pedido: curto(x.p.id), para: x.c.nome, gasto: sera_gasto, cartas_sem_foto: faltaram, aviso: 'Já está na página de consulente. O bot avisou quem atende.' };
 }
 
 // ---------------------------------------------------------------- quem atende, pelo app

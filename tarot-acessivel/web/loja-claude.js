@@ -12,7 +12,7 @@
 //   Vai tudo numa lista só, cifrada com a senha do cofre: o que saiu da lista some do servidor no envio seguinte.
 //   O rascunho feito na conversa fica só neste aparelho até a pessoa publicar. Ele entra no campo de resposta, não no rascunho da loja,
 //   porque publicar lá (aqui ou pelo bot) leva junto tudo o que está no rascunho.
-//   Os ajustes da loja vão à parte, com a função 'loja_ajustes': só o que LJ_REGRAS.paraClaude deixa. Nada de cliente, saldo, chave Pix nem token.
+//   Os ajustes da loja vão à parte, com a função 'loja_ajustes': só o que LJ_REGRAS.paraClaude deixa. Nada de consulente, saldo, chave Pix nem token.
 //   Sem Loja na hora, a mudança feita na conversa só entra em Buscar, é conferida aqui com as regras das telas e então publicada na loja.
 'use strict';
 
@@ -135,16 +135,16 @@ async function lcPermitir(id) {
   if (id === 'loja_numeros') {
     if (!lj.dados) { try { lj.dados = await ljPedir('GET', ''); } catch (e) { falar('Não consegui falar com a loja: ' + fcErro(e) + '. Nada mudou.', true); return false; } }
     if (!lj.dados.claudeCaixa) { falar('A loja que está no ar ainda não conhece esta função para o Claude. É preciso publicar a loja nova. Nada mudou.', true); return false; }
-    return !!(await perguntar('Deixar o Claude ler os números da loja? Vão só contas somadas: pedidos por situação e serviço, prazos, vendas e créditos do mês e pagamentos para conferir. Nada de nome nem de cliente. Em mês de uma venda só, o total é o valor dela. O que ele ler fica no histórico da conversa.', { sim: 'Ligar' }));
+    return !!(await perguntar('Deixar o Claude ler os números da loja? Vão só contas somadas: pedidos por situação e serviço, prazos, vendas e créditos do mês e pagamentos para conferir. Nada de nome nem de consulente. Em mês de uma venda só, o total é o valor dela. O que ele ler fica no histórico da conversa.', { sim: 'Ligar' }));
   }
   if (id === 'loja_na_hora') {
     if (!fnLigada('loja_ajustes')) { falar('Ligue antes Editar a loja, na caixa dela.', true); return false; }
     if (!lj.dados) { try { lj.dados = await ljPedir('GET', ''); } catch (e) { falar('Não consegui falar com a loja: ' + fcErro(e) + '. Nada mudou.', true); return false; } }
     if (!lj.dados.naHora) { falar('A loja que está no ar ainda não conhece esta função. É preciso publicar a loja nova. Nada mudou.', true); return false; }
-    return !!(await perguntar('Deixar o Claude mudar a loja na hora? O que você aprovar na conversa vale na loja já, sem passar por aqui, e os clientes veem: pausar e abrir, serviços, preços, pacotes, cupons, perguntas, textos, prazos e cores. Ele mostra antes e pede um código, mas o conector não tem como conferir se você disse sim. Quem estiver na sua conversa, com as fichas destravadas, muda a loja em seu nome. Pagamento, saldo, devolução e chave Pix ele não muda. O que mudou aparece na tela Loja' + (lj.dados.telegram ? ', e o bot avisa você.' : '.') + ' Desligar revoga na hora.', { sim: 'Ligar' }));
+    return !!(await perguntar('Deixar o Claude mudar a loja na hora? O que você aprovar na conversa vale na loja já, sem passar por aqui, e consulentes veem: pausar e abrir, serviços, preços, pacotes, cupons, perguntas, textos, prazos e cores. Ele mostra antes e pede um código, mas o conector não tem como conferir se você disse sim. Quem estiver na sua conversa, com as fichas destravadas, muda a loja em seu nome. Pagamento, saldo, devolução e chave Pix ele não muda. O que mudou aparece na tela Loja' + (lj.dados.telegram ? ', e o bot avisa você.' : '.') + ' Desligar revoga na hora.', { sim: 'Ligar' }));
   }
-  if (id === 'loja_ajustes') return !!(await perguntar('Deixar o Claude editar a loja? Vão ao conector, cifrados com a sua senha, os serviços, os preços, os pacotes, os cupons, as perguntas frequentes, os textos, os prazos e as cores. O Claude propõe a mudança, e ela só entra na loja quando você buscar aqui. Não vão clientes, pedidos, saldos, chave Pix nem o token do bot.', { sim: 'Ligar' }));
-  return !!(await perguntar('Mandar ao conector os pedidos da loja sem resposta? A pergunta do cliente passa a ficar no conector, cifrada com a sua senha, e o Claude a lê quando estiver destravado. Vão também o nome, o serviço e o prazo. As cartas e o cálculo, só com signos, casas e aspectos, vão quando você tocar em Ajuda para escrever, no pedido. Data, hora e cidade de nascimento não vão. São dados de outras pessoas, e o que o Claude ler fica no histórico da conversa.', { sim: 'Ligar' }));
+  if (id === 'loja_ajustes') return !!(await perguntar('Deixar o Claude editar a loja? Vão ao conector, cifrados com a sua senha, os serviços, os preços, os pacotes, os cupons, as perguntas frequentes, os textos, os prazos e as cores. O Claude propõe a mudança, e ela só entra na loja quando você buscar aqui. Não vão consulentes, pedidos, saldos, chave Pix nem o token do bot.', { sim: 'Ligar' }));
+  return !!(await perguntar('Mandar ao conector os pedidos da loja sem resposta? A pergunta de cada consulente passa a ficar no conector, cifrada com a sua senha, e o Claude a lê quando estiver destravado. Vão também o nome, o serviço e o prazo. As cartas e o cálculo, só com signos, casas e aspectos, vão quando você tocar em Ajuda para escrever, no pedido. Data, hora e cidade de nascimento não vão. São dados de outras pessoas, e o que o Claude ler fica no histórico da conversa.', { sim: 'Ligar' }));
 }
 /** Depois de mudar a função: manda ou tira na hora, e diz se não deu. */
 const LC_FALA = { loja: ['Os pedidos sem resposta já estão no conector.', 'Os pedidos saíram do conector.'], loja_ajustes: ['Os ajustes da loja já estão no conector.', 'Os ajustes saíram do conector.'], loja_publicar: ['O Claude já pode publicar, com o seu sim na conversa.', 'A permissão foi revogada.'], loja_numeros: ['O Claude já pode ler as contas da loja.', 'A permissão foi revogada.'], loja_na_hora: ['O que você aprovar na conversa vale na loja na hora.', 'A permissão foi revogada.'] };
@@ -170,7 +170,7 @@ const lcRascunho = (p) => { const l = lcRascunhos(p); return l.find((r) => r.de 
 function lcGuardarRascunho(curto, de, r) { const t = lcGuardados(); t[curto] = Object.assign({}, t[curto], { [de]: r }); guardar(LC_RASC, t); }
 /** Sem dizer de quem, tira os dois. */
 function lcTirarRascunho(id, de) { const t = lcGuardados(), c = lcCurto(id); if (!t[c]) return; if (de) delete t[c][de]; if (!de || !Object.keys(t[c]).length) delete t[c]; guardar(LC_RASC, t); }
-/** Guarda só aqui. Nada vai para a loja nem para o cliente. */
+/** Guarda só aqui. Nada vai para a loja nem para consulente. */
 GA_OPS['loja.rascunho'] = async (p) => {
   const x = lj.dados && lj.dados.pedidos.find((y) => lcCurto(y.id) === p.alvo);
   if (x && !lcAberto(x)) gaFalta('esse pedido já está ' + LJ_ESTADO[x.estado]);
@@ -196,6 +196,7 @@ GA_OPS['loja.mudar'] = async (p) => {
   if (r !== 'feito') return r;
   const { muda } = regra(() => R.fechar(c, nova, isoDoDia(Date.now())));
   if (!Object.keys(muda).length) return 'nada';
+  if (rgTx) { rgTx.loja = rgDif(ljSo(c, Object.keys(muda)), JSON.parse(JSON.stringify(muda))); rgGravar(rgTx); }
   await lcNaLoja(() => ljPedir('PUT', '/config', Object.assign({ de: ljSo(c, Object.keys(muda)) }, muda)));
   await ljAtualizar().catch(() => {}); // já está publicado: a tela se acerta na próxima busca
   return 'feito';

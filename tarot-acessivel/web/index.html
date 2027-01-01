@@ -275,6 +275,42 @@
   <button id="b-claude" data-icone="link">Claude</button>
   <button id="b-muse" data-icone="link">Muse</button>
   <button id="b-gpt" data-icone="link">ChatGPT</button>
+  <button id="b-na-hora" data-ir="na-hora" data-icone="link" aria-describedby="b-na-hora-d" hidden>Ânima na hora</button>
+  <p class="ajuda" id="b-na-hora-d" hidden>O que você confirma na conversa entra aqui sozinho, mesmo com o app fechado.</p>
+  <button id="b-desfazer" data-ir="desfazer" hidden>Desfazer mudanças da conversa</button>
+  <button class="voltar">Voltar</button>
+</section>
+<section class="tela" id="tela-na-hora" hidden>
+  <h2 tabindex="-1">Ânima na hora</h2>
+  <p id="nh-estado"></p>
+  <label class="marca"><input type="checkbox" id="nh-ligar" aria-describedby="nh-ligar-d"> Aplicar na hora o que eu confirmar na conversa</label>
+  <p class="ajuda" id="nh-ligar-d">Vale para o Claude, a Muse e o ChatGPT. Ligado, não é preciso tocar em Buscar. Desligado, tudo volta a esperar Buscar. Os botões de Buscar continuam nos dois casos.</p>
+  <p id="nh-ultima"></p>
+  <div id="nh-espera-caixa" hidden>
+    <h3>Esperando você</h3>
+    <ul id="nh-espera" class="lista"></ul>
+    <p class="ajuda">Estes não entram sozinhos. Abra o assistente que pediu e toque em Buscar: lá eu pergunto.</p>
+  </div>
+  <button data-ir="desfazer">Desfazer mudanças da conversa</button>
+  <div id="nh-liberar" hidden>
+    <h3>Liberar no celular</h3>
+    <p class="ajuda" id="nh-bateria-d"></p>
+    <button id="nh-bateria" aria-describedby="nh-bateria-d">Liberar a bateria</button>
+    <p class="ajuda" id="nh-avisos-d"></p>
+    <button id="nh-avisos" aria-describedby="nh-avisos-d">Permitir as notificações</button>
+    <div id="nh-inicio-caixa" hidden>
+      <p class="ajuda" id="nh-inicio-d">Nos celulares Xiaomi, Redmi e Poco, falta deixar o Ânima iniciar sozinho. No botão abaixo, procure Ânima na lista e ligue a chave. Depois, nos dados do aplicativo, em Economia de bateria, escolha Sem restrições. Sem isso, o sistema fecha o Ânima, e ele só volta quando você abrir. Não consigo conferir daqui se já está ligado.</p>
+      <button id="nh-inicio" aria-describedby="nh-inicio-d">Abrir o início automático</button>
+    </div>
+  </div>
+  <button class="voltar">Voltar</button>
+</section>
+<section class="tela" id="tela-desfazer" hidden>
+  <h2 tabindex="-1">Desfazer mudanças da conversa</h2>
+  <p class="ajuda">Aqui ficam as mudanças que vieram da conversa e apagaram, juntaram ou trocaram algo, por 30 dias, até 40 mudanças. Desfazer volta só aquela mudança: o que você fez depois fica. A cópia mora só neste celular e tem dados de outras pessoas, inclusive de ficha apagada.</p>
+  <p id="ds-vazio" tabindex="-1">Nenhuma mudança para desfazer.</p>
+  <ul id="ds-lista" class="lista"></ul>
+  <button id="ds-tudo" class="perigo" hidden>Apagar todas as cópias</button>
   <button class="voltar">Voltar</button>
 </section>
 <section class="tela" id="tela-cfg-aparencia" hidden>
@@ -409,7 +445,7 @@
   <p id="cl-estado"></p>
   <h3>Buscar</h3>
   <button id="fc-buscar" class="principal" hidden>Buscar do Claude</button>
-  <p class="ajuda">Traz tudo o que foi feito na conversa: consultas, fichas, rascunhos e mudanças. Só entra no aparelho quando você toca aqui, e antes de apagar, juntar ou mexer em cobrança eu pergunto. Buscar de novo não repete. O botão tem o mesmo nome em Consulentes e na Loja.</p>
+  <p class="ajuda">Traz tudo o que foi feito na conversa: consultas, fichas, rascunhos e mudanças. Entra no aparelho quando você toca aqui, e antes de apagar, juntar ou mexer em cobrança eu pergunto. Com Ânima na hora ligado, em Assistentes, entra sozinho. Buscar de novo não repete. O botão tem o mesmo nome em Consulentes e na Loja.</p>
   <button id="cl-abrir" data-icone="link">Abrir o Claude</button>
   <h3>O que pode ler</h3>
   <p class="ajuda" data-cel-com hidden>Este computador usa o conector do celular. A senha, o tempo destravado, o que vai para o Claude e zerar ficam só no celular: feitos daqui, trocariam ou apagariam o que ele mandou.</p>
@@ -484,7 +520,7 @@
     <button id="lj-claude" hidden>Buscar do Claude</button>
     <button id="lj-atualizar">Atualizar</button>
     <h3>Pessoas</h3>
-    <button id="lj-ir-clientes" data-icone="perfil">Clientes e saldos</button>
+    <button id="lj-ir-clientes" data-icone="perfil">Consulentes e saldos</button>
     <button id="lj-ir-relatos">Relatos de problemas</button>
     <h3>Dinheiro</h3>
     <p id="lj-resumo"></p>
@@ -529,7 +565,7 @@
 <section class="tela" id="tela-loja-copia" hidden>
   <h2 tabindex="-1">Cópia da loja</h2>
   <p id="lcp-estado"></p>
-  <p class="ajuda">Um arquivo com clientes, saldos, vendas, pedidos, respostas e ajustes, trancado com uma senha sua. Serve para voltar atrás ou levar a loja para outro servidor. Não leva o token do bot nem as permissões do Claude e da Muse.</p>
+  <p class="ajuda">Um arquivo com consulentes, saldos, vendas, pedidos, respostas e ajustes, trancado com uma senha sua. Serve para voltar atrás ou levar a loja para outro servidor. Não leva o token do bot nem as permissões do Claude e da Muse.</p>
   <button id="lcp-guardar" class="principal">Guardar a cópia na pasta Download</button>
   <button id="lcp-mandar">Mandar a cópia para outro lugar</button>
   <button id="lcp-senha">Criar a senha da cópia</button>
@@ -537,7 +573,7 @@
   <p class="ajuda" id="lcp-auto-d">Sai quando o Ânima está aberto e com internet. Cada cópia é lida de volta e conferida. Se falhar, eu aviso.</p>
   <label class="marca" id="lcp-arquivos-cx"><input type="checkbox" id="lcp-arquivos"> Levar também os áudios, PDFs e fotos das respostas</label>
   <h3>Restaurar</h3>
-  <p class="ajuda" id="lcp-restaurar-d">Primeiro confiro o arquivo inteiro, e só depois pergunto. A cópia entra numa loja sem clientes nem vendas.</p>
+  <p class="ajuda" id="lcp-restaurar-d">Primeiro confiro o arquivo inteiro, e só depois pergunto. A cópia entra numa loja sem consulentes nem vendas.</p>
   <button id="lcp-restaurar" aria-describedby="lcp-restaurar-d">Escolher uma cópia para restaurar</button>
   <input type="file" id="lcp-arquivo" hidden aria-label="Arquivo da cópia da loja">
   <button id="lcp-desistir">Desistir de uma restauração parada no meio</button>
@@ -556,7 +592,7 @@
 </section>
 <section class="tela" id="tela-loja-relatos" hidden>
   <h2 tabindex="-1">Relatos de problemas</h2>
-  <p class="ajuda">Chegam pelo botão Algo deu errado, na página de cada cliente. A situação que você marcar aparece lá. O texto só abre neste aparelho, e para a Muse, se você permitir na caixa dela.</p>
+  <p class="ajuda">Chegam pelo botão Algo deu errado, na página de cada consulente. A situação que você marcar aparece lá. O texto só abre neste aparelho, e para a Muse, se você permitir na caixa dela.</p>
   <button id="lr-atualizar">Atualizar</button>
   <button id="lr-muse">O que a Muse pode ler</button>
   <div id="lr-lista"></div>
@@ -598,7 +634,7 @@
   <button class="voltar">Voltar</button>
 </section>
 <section class="tela" id="tela-loja-clientes" hidden>
-  <h2 tabindex="-1">Clientes e saldos</h2>
+  <h2 tabindex="-1">Consulentes e saldos</h2>
   <button id="lc-criar">Criar a página de uma pessoa</button>
   <div id="lc-lista"></div>
   <button class="voltar">Voltar</button>
@@ -621,7 +657,7 @@
   <button class="voltar">Voltar</button>
 </section>
 <section class="tela" id="tela-loja-cliente" hidden>
-  <h2 tabindex="-1" id="lk-titulo">Cliente</h2>
+  <h2 tabindex="-1" id="lk-titulo">Consulente</h2>
   <div id="lk-corpo"></div>
   <button class="voltar">Voltar</button>
 </section>
@@ -697,7 +733,7 @@
 </section>
 <section class="tela" id="tela-loja-faq" hidden>
   <h2 tabindex="-1">Perguntas frequentes</h2>
-  <p class="ajuda">Ficam na página da loja e na de cada cliente, fechadas, e abrem num toque. Na resposta, {prazo}, {validade} e {guardar}, com as chaves, viram o que está nos Ajustes da loja.</p>
+  <p class="ajuda">Ficam na página da loja e na de cada consulente, fechadas, e abrem num toque. Na resposta, {prazo}, {validade} e {guardar}, com as chaves, viram o que está nos Ajustes da loja.</p>
   <div id="lz-lista"></div>
   <button id="lz-padrao">Voltar às perguntas prontas</button>
   <button class="voltar">Voltar</button>
@@ -766,7 +802,7 @@
   <label for="la-prazo">Horas para responder</label><input type="text" id="la-prazo" inputmode="numeric">
   <label for="la-lembrete">Lembrar quantas horas antes. Zero não lembra</label><input type="text" id="la-lembrete" inputmode="numeric">
   <label for="la-validade">Dias que o crédito vale. Zero não vence</label><input type="text" id="la-validade" inputmode="numeric">
-  <label for="la-guardar">Dias que PDF e áudio ficam na página do cliente</label><input type="text" id="la-guardar" inputmode="numeric">
+  <label for="la-guardar">Dias que PDF e áudio ficam na página de consulente</label><input type="text" id="la-guardar" inputmode="numeric">
   <button id="la-salvar" class="principal">Guardar os ajustes</button>
   <h3>Desligar</h3>
   <button id="la-esquecer">Tirar a loja só deste aparelho</button>
@@ -862,7 +898,7 @@
   <p id="mf-estado"></p>
   <div id="mf-lista"></div>
   <h3>Todas</h3>
-  <p class="ajuda" id="mf-ligar-d">Ligar todas não liga as seis da loja: Pedidos da loja, Editar a loja, Loja na hora, Deixar a Muse publicar respostas, Números da loja e Relatos de problemas. Essas mexem com dados de clientes ou com a loja. Também não liga Importar baralhos e mesas, que traz arquivo de fora. Todas elas se marcam uma a uma, na lista acima. Cada uma pergunta antes.</p>
+  <p class="ajuda" id="mf-ligar-d">Ligar todas não liga as seis da loja: Pedidos da loja, Editar a loja, Loja na hora, Deixar a Muse publicar respostas, Números da loja e Relatos de problemas. Essas mexem com dados de consulentes ou com a loja. Também não liga Importar baralhos e mesas, que traz arquivo de fora. Todas elas se marcam uma a uma, na lista acima. Cada uma pergunta antes.</p>
   <button id="mf-ligar" aria-describedby="mf-ligar-d">Ligar todas, menos as da loja</button>
   <button id="mf-desligar">Desligar todas</button>
   <button class="voltar">Voltar</button>
@@ -872,7 +908,7 @@
 <section class="tela" id="tela-gpt" hidden>
   <h2 tabindex="-1" id="gp-titulo">ChatGPT</h2>
   <p id="gp-estado"></p>
-  <p class="ajuda">O ChatGPT é o assistente de inteligência artificial da OpenAI. Aqui ele tem uma caixa no conector só dele, com chave, senha e funções próprias. As outras caixas não mudam, e uma não lê a outra. A loja não entra nesta: o texto que os clientes aceitaram não fala do ChatGPT. O risco: a OpenAI é outra empresa. O que o ChatGPT ler fica também com a OpenAI, e desligar depois não apaga lá. Por isso tudo vem desligado, e só vai ficha que você autorizar.</p>
+  <p class="ajuda">O ChatGPT é o assistente de inteligência artificial da OpenAI. Aqui ele tem uma caixa no conector só dele, com chave, senha e funções próprias. As outras caixas não mudam, e uma não lê a outra. A loja não entra nesta: o texto que consulentes aceitaram não fala do ChatGPT. O risco: a OpenAI é outra empresa. O que o ChatGPT ler fica também com a OpenAI, e desligar depois não apaga lá. Por isso tudo vem desligado, e só vai ficha que você autorizar.</p>
   <button id="gp-criar" class="principal">Criar a caixa e o endereço</button>
   <div id="gp-corpo" hidden>
     <h3>Buscar</h3>
@@ -2594,18 +2630,26 @@
   <p>Com o TalkBack ligado, todas as explicações ficam na tela. Sem ele, para quem enxerga, as explicações ficam guardadas no botão Ajuda desta tela, ao lado do título, e a tela fica mais limpa. Em Cores e artes, Textos de explicação na tela, dá para escolher sempre mostrar ou sempre guardar. O tema Noite profunda tem fundo preto, que gasta menos bateria.</p>
   <h3>Gerir o Ânima pelo Claude</h3>
   <p>Com o conector do Claude ligado e as fichas destravadas, dá para pedir na conversa: corrija a data de nascimento, junte as duas fichas dessa pessoa, apague aquela consulta, crie uma tiragem de quatro cartas, mude o tema, crie um material com esta leitura. O Claude mostra o que vai mudar e espera o seu sim.</p>
-  <p>Nada muda aqui sozinho. Toque em Buscar do Claude, que está em Assistentes, Claude, em Consulentes, na Loja e em cada pedido: as mudanças entram nessa hora. Se você escreveu outra coisa no aparelho, eu pergunto qual fica. Para apagar, juntar ou mexer em cobrança, eu pergunto sempre.</p>
+  <p>De início, nada muda aqui sozinho. Toque em Buscar do Claude, que está em Assistentes, Claude, em Consulentes, na Loja e em cada pedido: as mudanças entram nessa hora. Se você escreveu outra coisa no aparelho, eu pergunto qual fica. Para apagar, juntar ou mexer em cobrança, eu pergunto antes. Se quiser que entre sem tocar no celular, veja Ânima na hora, logo abaixo.</p>
   <p>Para o Claude ver ajustes, baralhos, materiais e tiragens guardadas, marque o envio em Perfil e ajustes, Assistentes, Claude. Cada função se desliga em Perfil e ajustes, Assistentes, Claude, O que o Claude pode fazer.</p>
+  <h3>Ânima na hora</h3>
+  <p>Fica em Perfil e ajustes, Assistentes, e nasce desligado. Ligado, o que você confirma na conversa com o Claude, a Muse ou o ChatGPT entra aqui em segundos, com o app aberto ou fechado: juntar fichas, corrigir, apagar, consultas, agenda, ajustes, cobrança. O sim da conversa basta, e eu não pergunto de novo. Um aviso fixo fica nas notificações do Android enquanto espero.</p>
+  <p>Três coisas continuam esperando você, no conector: o que está diferente aqui do que o assistente conhecia, para não trocar o que você escreveu; ficha nova com nome que já existe; e baralho ou mesa em arquivo, que foi feito por outra pessoa. Também espera o que é de outro perfil ou de uma função desligada. A tela Ânima na hora diz o que espera e por quê, e um aviso chega, sem nome de ninguém. Para resolver, toque em Buscar no assistente que pediu.</p>
+  <p>Se o seu perfil tem senha, nada entra com o app fechado: as mudanças entram quando você abrir e escrever a senha. Depois de reiniciar o celular, é preciso desbloquear a tela uma vez.</p>
+  <p>De 15 em 15 minutos, mais ou menos, o Ânima também confere se algo ficou para trás. É a reserva, para quando o sistema fecha o app. Os botões de Buscar continuam funcionando.</p>
+  <p>A bateria: esperar gasta pouco, porque fica uma ligação parada, mas gasta. Na mesma tela há botões para liberar a bateria, as notificações e, nos celulares Xiaomi, Redmi e Poco, o início automático. Sem essas liberações, o sistema fecha o Ânima, e as mudanças demoram.</p>
+  <h3>Desfazer mudanças da conversa</h3>
+  <p>Fica em Perfil e ajustes, Assistentes. Antes de juntar, apagar ou trocar algo a pedido de um assistente, guardo uma cópia por 30 dias, até 40 mudanças. Desfazer volta só aquela mudança, e o que você fez depois fica. Vale também para o que entrou por Buscar. Ficha apagada continua nessa cópia até o prazo, só neste celular: para tirar antes, toque em Apagar todas as cópias. O que alguém já viu na loja ou no link da mesa não se apaga.</p>
   <h3>Embelezar a loja</h3>
   <p>Em Loja, Aparência da loja, você escolhe as cores, a foto ou logotipo, a imagem de capa e a mensagem de boas-vindas. O app confere o contraste e só aceita imagem com texto alternativo. Ver a prévia mostra como fica antes de guardar. O ícone de cada serviço muda em Pacotes, preços e cupons.</p>
   <p>As explicações da loja ficam em Perguntas frequentes da página: crie, mude, desligue ou troque a ordem. Em Pacotes, preços e cupons, Quantidade à escolha deixa a pessoa comprar quantos créditos quiser, com mínimo, máximo, preço e bônus que você define.</p>
   <h3>Editar a loja pelo Claude</h3>
   <p>Nasce desligado. Para ligar: Perfil e ajustes, Assistentes, Claude, O que o Claude pode fazer, Editar a loja. Antes, ligue a loja e crie a senha em Perfil e ajustes, Assistentes, Claude. Na conversa, peça por exemplo: muda o preço das runas para 15 créditos, cria um pacote de 200, põe a loja em pausa até dia 20.</p>
   <p>O Claude mostra como está e como vai ficar, e espera o seu sim. A mudança entra na loja quando você toca em Buscar do Claude. O app confere tudo com as mesmas regras das telas, e pergunta se algo for apagado ou se a loja tiver mudado nesse meio-tempo.</p>
-  <p>Dá para mudar serviços, preços, ícones, pacotes, quantidade à escolha, cupons, perguntas frequentes, textos, prazos, cores e pausa. Imagens só aqui no app. Aprovar pagamento, saldo, devolução, chave Pix e token do bot não passam pelo Claude, nem nada dos seus clientes.</p>
+  <p>Dá para mudar serviços, preços, ícones, pacotes, quantidade à escolha, cupons, perguntas frequentes, textos, prazos, cores e pausa. Imagens só aqui no app. Aprovar pagamento, saldo, devolução, chave Pix e token do bot não passam pelo Claude, nem nada de consulentes.</p>
   <h3>Loja na hora</h3>
   <p>Com Editar a loja, a mudança pedida na conversa espera você buscar no Ânima. Com Loja na hora, ela vale assim que você diz sim. Por exemplo: pausa a loja e avisa que volto segunda. Nasce desligada, uma para o Claude e outra para a Muse. Para ligar: Perfil e ajustes, Assistentes, Claude ou Muse, na lista do que cada um pode fazer. Ligue antes Editar a loja. Ligar todas não liga esta.</p>
-  <p>O assistente continua mostrando o que vai mudar, e a loja só aceita com um código, que deixa de valer se algo mudar antes. Valem pausar e abrir, com o recado que os clientes leem na página, serviços, preços, pacotes, cupons, perguntas, textos, prazos e cores. Pagamento, saldo, devolução, chave Pix e token não: a própria loja recusa. Publicar resposta continua na função dela, que já vale na hora.</p>
+  <p>O assistente continua mostrando o que vai mudar, e a loja só aceita com um código, que deixa de valer se algo mudar antes. Valem pausar e abrir, com o recado que consulentes leem na página, serviços, preços, pacotes, cupons, perguntas, textos, prazos e cores. Pagamento, saldo, devolução, chave Pix e token não: a própria loja recusa. Publicar resposta continua na função dela, que já vale na hora.</p>
   <p>O que mudou, quando e por quem fica na tela Loja, em Mudou pela conversa, e o bot avisa você, se o seu Telegram estiver ligado a ele. Se você estiver com uma tela de ajustes aberta e a loja mudar nesse meio-tempo, o Ânima pergunta antes de pôr o seu por cima.</p>
   <p>O risco: quem estiver na sua conversa, com a caixa destravada, muda a loja em seu nome. Desligar revoga na hora.</p>
   <h3>Responder um pedido da loja</h3>
@@ -2614,19 +2658,19 @@
   <p>Em Áudio da resposta, dá para gravar ou escolher um áudio, com até 10 minutos e 5 megabytes. Ele vai junto do texto, nunca no lugar dele, e o app pede que você ouça antes de publicar. Se a voz foi gerada por inteligência artificial, marque: a página diz isso a quem ouve.</p>
   <p>Conferir e publicar diz o que vai para a pessoa e avisa se faltar alguma imagem, como a roda do mapa. Só publica com o seu sim. Aceitar, recusar, abrir a consulta, pôr no rascunho e mandar um arquivo ficam em Mais opções deste pedido.</p>
   <h3>Números da loja no Claude</h3>
-  <p>Nasce desligado. Para ligar: Perfil e ajustes, Assistentes, Claude, O que o Claude pode fazer, Números da loja. Aí você pode perguntar, por exemplo: quanto a loja vendeu este mês, ou quantos pedidos estão atrasados. O Claude lê só contas somadas, na hora. Nome, pergunta e contato de cliente não vão.</p>
+  <p>Nasce desligado. Para ligar: Perfil e ajustes, Assistentes, Claude, O que o Claude pode fazer, Números da loja. Aí você pode perguntar, por exemplo: quanto a loja vendeu este mês, ou quantos pedidos estão atrasados. O Claude lê só contas somadas, na hora. Nome, pergunta e contato de consulente não vão.</p>
   <h3>Áudio do Claude na resposta da loja</h3>
   <p>Vale com Pedidos da loja ligado. O Claude pode mandar um áudio com voz gerada junto do rascunho ou da publicação, e a página diz a quem ouve que a voz é gerada. No pedido, você ouve, leva, troca ou apaga. Na conversa comum, o Claude não gera nem manda som: isso só funciona por programa. Sem isso, grave ou escolha o áudio aqui, no pedido.</p>
   <h3>Pedidos da loja no Claude</h3>
-  <p>Nasce desligado. Para ligar: Perfil e ajustes, Assistentes, Claude, O que o Claude pode fazer, Pedidos da loja. Antes, ligue a loja e crie a senha em Perfil e ajustes, Assistentes, Claude. Ligado, a pergunta do cliente passa a ficar no conector, cifrada com a sua senha, e o Claude a lê quando estiver destravado. Vão só os pedidos sem resposta, com o nome, o serviço, as datas e o prazo. Pergunta em áudio só vai se você anotar em uma linha. Quando você toca em Ajuda para escrever e escolhe o Claude, vão também as cartas que saíram e o cálculo, só com signos, casas e aspectos, ou os números da numerologia. Não vão o áudio, o contexto, a data, a hora e a cidade de nascimento, o contato nem nada de pagamento.</p>
+  <p>Nasce desligado. Para ligar: Perfil e ajustes, Assistentes, Claude, O que o Claude pode fazer, Pedidos da loja. Antes, ligue a loja e crie a senha em Perfil e ajustes, Assistentes, Claude. Ligado, a pergunta de cada consulente passa a ficar no conector, cifrada com a sua senha, e o Claude a lê quando estiver destravado. Vão só os pedidos sem resposta, com o nome, o serviço, as datas e o prazo. Pergunta em áudio só vai se você anotar em uma linha. Quando você toca em Ajuda para escrever e escolhe o Claude, vão também as cartas que saíram e o cálculo, só com signos, casas e aspectos, ou os números da numerologia. Não vão o áudio, o contexto, a data, a hora e a cidade de nascimento, o contato nem nada de pagamento.</p>
   <p>Só vai pedido de quem aceitou, na página da loja, o texto que fala do Claude. Quem está em Nunca mandar esta ficha fica de fora. Abra o pedido para saber por que ele não foi. Pedido respondido, recusado ou cancelado sai do conector quando o Ânima atualizar a loja: se você respondeu pelo bot, abra o Ânima.</p>
-  <p>O Claude pode escrever um rascunho de resposta. No pedido, toque em Buscar do Claude: o texto e as cartas entram na resposta, você muda o que quiser e toca em Conferir e publicar. Se você já tinha escrito outra coisa, o seu texto fica, e Revisar o rascunho do Claude faz a troca. Por esse caminho, nada chega ao cliente sozinho.</p>
+  <p>O Claude pode escrever um rascunho de resposta. No pedido, toque em Buscar do Claude: o texto e as cartas entram na resposta, você muda o que quiser e toca em Conferir e publicar. Se você já tinha escrito outra coisa, o seu texto fica, e Revisar o rascunho do Claude faz a troca. Por esse caminho, nada chega sozinho a quem consulta.</p>
   <h3>Deixar o Claude publicar respostas da loja</h3>
   <p>Nasce desligado. Para ligar: Perfil e ajustes, Assistentes, Claude, O que o Claude pode fazer, Deixar o Claude publicar respostas. Precisa de Pedidos da loja ligado. O rascunho continua funcionando igual, para quando você preferir publicar pelo app.</p>
-  <p>Ligado, o Ânima cria na loja uma permissão só para isso e a entrega ao conector, cifrada com a sua senha. Com ela, o Claude só consegue publicar uma resposta em pedido que ainda não tem resposta. Ele não aprova pagamento, não mexe em saldo, não devolve dinheiro, não muda a loja e não vê os seus clientes.</p>
+  <p>Ligado, o Ânima cria na loja uma permissão só para isso e a entrega ao conector, cifrada com a sua senha. Com ela, o Claude só consegue publicar uma resposta em pedido que ainda não tem resposta. Ele não aprova pagamento, não mexe em saldo, não devolve dinheiro, não muda a loja e não vê consulentes.</p>
   <p>O risco: quem estiver na sua conversa com o Claude, com as fichas destravadas, consegue publicar em seu nome. O que foi publicado aparece na hora para a pessoa, e os créditos são gastos. O Claude mostra o texto inteiro, o pedido e o que será gasto, e só publica com o seu sim. O bot avisa você de cada publicação. Desligar a caixa revoga a permissão na hora.</p>
   <h3>Relatos de problemas da loja</h3>
-  <p>Na página de cada cliente há o botão Algo deu errado?, para contar um problema. O relato chega fechado, e você lê em Loja, Relatos de problemas. Se for de pagamento, créditos, resposta ou acesso à página, o bot avisa você na hora, sem o texto. Cada pessoa manda até 5 por dia.</p>
+  <p>Na página de cada consulente há o botão Algo deu errado?, para contar um problema. O relato chega fechado, e você lê em Loja, Relatos de problemas. Se for de pagamento, créditos, resposta ou acesso à página, o bot avisa você na hora, sem o texto. Cada pessoa manda até 5 por dia.</p>
   <p>A Muse pode fazer a triagem, mas nasce desligada: em Perfil e ajustes, Assistentes, Muse, O que a Muse pode fazer, Relatos de problemas. A página só diz que ela vai ler enquanto isso estiver ligado, e relato mandado com a permissão desligada não vai para ela.</p>
   <h3>A Muse e a loja</h3>
   <p>A Muse é a assistente de IA da Meta. Tudo o que ela faz na loja se liga em Perfil e ajustes, Assistentes, Muse, O que a Muse pode fazer. São seis funções, todas desligadas de início: Pedidos da loja, Editar a loja, Loja na hora, Deixar a Muse publicar respostas, Números da loja e Relatos de problemas. Ligar todas não liga estas: marque uma a uma.</p>
@@ -2641,12 +2685,12 @@
   <p>Para conhecer sem mexer no que é seu, abra a demonstração em Perfil e ajustes, Computador, atualização e ajuda.</p>
   <h3>A caixa do ChatGPT</h3>
   <p>O ChatGPT, da OpenAI, também pode ter uma caixa no conector, com chave, senha e funções próprias, diferentes das do Claude e das da Muse. Fica em Perfil e ajustes, Assistentes, ChatGPT, e nasce toda desligada. As regras são as da Muse: só vai ficha que você autorizar para ele, e o que ele pedir só entra em Buscar do ChatGPT, depois do seu sim.</p>
-  <p>A loja não entra: o texto que os clientes aceitaram não fala do ChatGPT. Para ligar, é preciso um plano do ChatGPT que aceite conector próprio, e isso se faz no site dele. O endereço é secreto: quem tiver entra na caixa.</p>
+  <p>A loja não entra: o texto que consulentes aceitaram não fala do ChatGPT. Para ligar, é preciso um plano do ChatGPT que aceite conector próprio, e isso se faz no site dele. O endereço é secreto: quem tiver entra na caixa.</p>
   <h3>A caixa da Muse</h3>
   <p>A Muse pode ter uma caixa no conector com as mesmas funções do Claude: tirar cartas, calcular, fichas, consultas, agenda, gerir o app e a loja, e mais uma: Relatos de problemas. Fica em Perfil e ajustes, Assistentes, Muse. A chave, a senha e as funções são só dela, tudo vem desligado, e nada passa para a caixa do Claude.</p>
-  <p>Ficha só vai se você autorizar. Dá para marcar Autorizada para a Muse em cada ficha, em Mais opções, ou ligar uma vez Todas as fichas autorizadas, na tela da Muse, que vale também para as novas. Autorize só o que as pessoas autorizaram: a Muse é da Meta, e o que ela ler fica lá. Quem veio da loja só vai se aceitou na página o texto que fala da Muse. Desmarcar uma ficha tira da caixa na hora, e ela fica de fora mesmo com todas ligadas. A caixa do ChatGPT tem a mesma opção, sem os clientes da loja.</p>
+  <p>Ficha só vai se você autorizar. Dá para marcar Autorizada para a Muse em cada ficha, em Mais opções, ou ligar uma vez Todas as fichas autorizadas, na tela da Muse, que vale também para as novas. Autorize só o que as pessoas autorizaram: a Muse é da Meta, e o que ela ler fica lá. Quem veio da loja só vai se aceitou na página o texto que fala da Muse. Desmarcar uma ficha tira da caixa na hora, e ela fica de fora mesmo com todas ligadas. A caixa do ChatGPT tem a mesma opção, sem consulentes da loja.</p>
   <p>Consulta que você já fez também pode entrar pela conversa: diga a data, o baralho, as cartas que saíram, em ordem, e a leitura. Nada é sorteado, e carta que não existe no baralho é recusada. Vale para o Claude e o ChatGPT.</p>
-  <p>O que ela pedir só entra em Buscar da Muse. O app diz a lista e pergunta antes. Descartar o que a Muse pediu apaga os pedidos sem fazer nada. Se a chave vazar, toque em Revogar a chave da caixa: a caixa é apagada, e a do Claude continua.</p>
+  <p>O que ela pedir entra em Buscar da Muse: o app diz a lista e pergunta antes. Com Ânima na hora ligado, entra sozinho. Descartar o que a Muse pediu apaga os pedidos sem fazer nada. Se a chave vazar, toque em Revogar a chave da caixa: a caixa é apagada, e a do Claude continua.</p>
   <h3>Receber baralho ou mesa radiônica pela conversa</h3>
   <p>Se alguém mandou a você um baralho ou uma mesa radiônica, em .zip ou em fotos, a Muse pode deixar o arquivo na caixa dela, e o Ânima busca. Ligue antes Importar baralhos e mesas, em Perfil e ajustes, Assistentes, Muse, O que a Muse pode fazer. Nasce desligada, e Ligar todas não liga.</p>
   <p>Quando a Muse disser que está pronto, toque em Buscar da Muse. O Ânima abre o arquivo, diz o nome, quantas cartas e quantas fotos vieram, e pergunta. Entra sempre como novo: nada do que você tem muda. Cópia de segurança e perfil não entram por aqui.</p>
@@ -2965,6 +3009,7 @@
 <canvas id="tela-desenho" hidden></canvas>
 
 <script src="demonstracao.js"></script>
+<script src="desfazer.js"></script>
 <script src="servicos.js"></script>
 <script src="dados.js"></script>
 <script src="runas-dados.js"></script>
@@ -3072,6 +3117,7 @@
 <script src="mesa-rad.js"></script>
 <script src="mesa-rad-mesas.js"></script>
 <!-- fim MESA-RAD -->
+<script src="na-hora.js"></script>
 <script src="busca-ajustes.js"></script>
 <script src="servicos-tela.js"></script>
 <script src="instalar.js"></script>

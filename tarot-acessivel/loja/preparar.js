@@ -14,7 +14,7 @@ const sorteio = "const SORTEIO = (() => {\nconst MESA_PUBLICA = '';\n" + trecho(
 const pag = (n) => fs.readFileSync(path.join(__dirname, 'paginas', n), 'utf8');
 const cripto = [web('cofre-cripto.js'), web('selo.js')], dados = web('loja-dados.js'), semRegras = dados.slice(0, dados.indexOf('// ==== REGRAS ===='));
 if (dados.length === semRegras.length || semRegras.length < 5000) throw new Error('preparar.js: não achei as regras em loja-dados.js');
-// a página do cliente recebe a cifra e a lista de tipos; nada de Pix, que chega pronto do servidor
+// a página de consulente recebe a cifra e a lista de tipos; nada de Pix, que chega pronto do servidor
 const roteiro = (n, ...mais) => "'use strict';\n(() => {\n" + [...cripto, semRegras, ...mais, semModo(pag('comum.js')), semModo(pag(n))].join('\n') + '\n})();\n';
 // a prévia é a mesma página, com o rascunho dos ajustes no lugar da loja (comum.js, PREVIA)
 const paginas = { '/': pag('loja.html'), '/c': pag('cliente.html'), '/previa': pag('cliente.html'), '/previa-loja': pag('loja.html'), '/estilo.css': pag('estilo.css'), '/loja.js': roteiro('loja.js'), '/cliente.js': roteiro('cliente.js', web('audio-loja.js'), web('pdf-base.js'), semModo(pag('livro.js'))) };

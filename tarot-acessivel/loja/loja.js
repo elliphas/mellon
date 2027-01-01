@@ -1,14 +1,14 @@
-// Ânima: a loja. Página para clientes, créditos, pedidos e o bot do Telegram de quem atende. Separada do conector e da mesa.
+// Ânima: a loja. Página para consulentes, créditos, pedidos e o bot do Telegram de quem atende. Separada do conector e da mesa.
 //
 // Rotas de fora (qualquer pessoa):
 //   GET  /  /c  /loja.js  /cliente.js  /estilo.css    as páginas (paginas/)
-//   GET  /api/loja                    pacotes, serviços e textos. Nunca a chave Pix nem nada de cliente
-//   POST /api/dados                   o cadastro corrigido por quem é cliente: nome, contato e nascimento (os dois últimos, fechados)
+//   GET  /api/loja                    pacotes, serviços e textos. Nunca a chave Pix nem nada de consulente
+//   POST /api/dados                   o cadastro corrigido por quem é consulente: nome, contato e nascimento (os dois últimos, fechados)
 //   GET  /api/imagem/<código>         a foto e a capa da loja e os flyers dos serviços, que quem atende mandou
 //   GET  /previa  /previa-loja  /api/previa    a prévia da aparência, só com o código que o app pede (1 hora)
-//   POST /api/cadastro                cria a página de um cliente
+//   POST /api/cadastro                cria a página de consulente
 //   POST /telegram                    o Telegram avisa aqui; só entra com o segredo combinado
-// Rotas do cliente (Authorization: Bearer <prova que sai do segredo do link>): /api/eu, /api/compra/<id>, /api/pedido/<id>, /api/arquivo/<pedido>/<item>, /api/relato/<id> (relatos.mjs), /api/telegram
+// Rotas de consulente (Authorization: Bearer <prova que sai do segredo do link>): /api/eu, /api/compra/<id>, /api/pedido/<id>, /api/arquivo/<pedido>/<item>, /api/relato/<id> (relatos.mjs), /api/telegram
 // Rotas de quem atende (Authorization: Bearer <chave do app>): /api/dono/...
 // Rotas da ponte com a Muse (Bearer <chave da ponte>): /api/ponte e as rotas de cada permissão: gestao (números somados), relatos (problemas relatados), apresentacao, pedidos, rascunhos e publicar. ponte.mjs, relatos.mjs, ponte-loja.mjs, PONTE.md.
 // A caixa do Claude usa as mesmas rotas /api/caixa, com permissão própria, só para gestao/resumo e rascunhos/audio.
@@ -18,7 +18,7 @@
 // Regras:
 //   Só uma loja por servidor. Para abrir, o app prova que conhece o token do bot, mandando só o resumo dele.
 //   Pergunta e dados de nascimento chegam fechados com a chave pública do app (web/selo.js): o servidor não lê.
-//   Resposta fica fechada para o cliente. Pelo app já chega fechada; pelo bot, o servidor fecha na hora.
+//   Resposta fica fechada para consulente. Pelo app já chega fechada; pelo bot, o servidor fecha na hora.
 //   No Telegram só aparecem nome, valor, tipo e código do pedido.
 //   Tudo o que muda passa por uma fila (so), um de cada vez, e pode ser repetido sem creditar nem cobrar de novo.
 import { PAGINAS, pixMontar, seloFechar, seloFecharBytes, seloPubServe, seloResumo, seloHex, seloSorte, LJ_TIPOS, LJ_PADRAO, LJ_MAX, LJ_PRIVACIDADE, ljAvulso } from './dados-gerados.mjs';
@@ -153,7 +153,7 @@ export class Loja {
   async lista(prefixo) { return [...(await this.st.list({ prefix: prefixo })).values()]; }
   async apagar(chaves) { for (let i = 0; i < chaves.length; i += 100) await this.st.delete(chaves.slice(i, i + 100)); }
   async por(mudancas) { const e = Object.entries(mudancas); for (let i = 0; i < e.length; i += 100) await this.st.put(Object.fromEntries(e.slice(i, i + 100))); }
-  async cliente(id) { const c = /^[a-f0-9]{12}$/.test(id || '') && await this.st.get('c:' + id); if (!c) throw new Problema('Não achei esse cliente.', 404); return c; }
+  async cliente(id) { const c = /^[a-f0-9]{12}$/.test(id || '') && await this.st.get('c:' + id); if (!c) throw new Problema('Não achei essa pessoa.', 404); return c; }
   /** Compra (o) ou pedido (p) pelo código. */
   async achar(t, id) {
     const x = idServe(id) && await this.st.get('x:' + id);
@@ -321,7 +321,7 @@ export class Loja {
       refazer: pedidos.filter((p) => this.aberta(p, 'p') && p.dono !== d.pub).map((p) => p.id)
     };
   }
-  /** Quem é cliente completa ou corrige o cadastro. O servidor só vê o nome: contato e nascimento chegam fechados. */
+  /** Quem é consulente completa ou corrige o cadastro. O servidor só vê o nome: contato e nascimento chegam fechados. */
   async mudarDados(c, corpo) {
     const d = await this.dono();
     if (!d || corpo.dono !== d.pub) throw new Problema('A loja mudou enquanto esta página estava aberta. Recarregue e tente de novo.', 409);
@@ -640,7 +640,7 @@ export class Loja {
     const r = await f.call(this, a);
     return typeof r === 'string' ? { texto: r } : r;
   }
-  async nomeDe(cid) { const c = await this.st.get('c:' + cid); return c ? c.nome : 'cliente que saiu'; }
+  async nomeDe(cid) { const c = await this.st.get('c:' + cid); return c ? c.nome : 'consulente que saiu'; }
 
   // ---- respostas
   itemNovo(p, iid) {
@@ -722,7 +722,7 @@ export class Loja {
     if (!r || !r.ok) throw new Problema('O Telegram não entregou o arquivo. Mande de novo.');
     return ler(r, LJ_MAX.arquivo);
   }
-  /** Põe um recado na saída. para: 'dono' ou o código do cliente. Sai logo depois; se falhar, o alarme tenta de novo. */
+  /** Põe um recado na saída. para: 'dono' ou o código de consulente. Sai logo depois; se falhar, o alarme tenta de novo. */
   async avisar(para, t, botoes) { await this.saida(para, 'sendMessage', { text: t.slice(0, 4000), link_preview_options: { is_disabled: true }, reply_markup: botoes && botoes.length ? { inline_keyboard: botoes.map((l) => l.map(([text, callback_data]) => ({ text, callback_data }))) } : undefined }); }
   async saida(para, metodo, corpo, chat) {
     const n = ((await this.st.get('avn')) || 0) + 1;
@@ -911,7 +911,7 @@ const ACOES = {
     const p = await this.achar('p', id), i = p.itens.find((x) => x.id === item);
     if (!i) return 'Já não estava lá.';
     await this.tirarPartes(p, i); p.itens = p.itens.filter((x) => x !== i && x.de !== i.id); await this.gravar('p', p);
-    return i.pub ? 'Tirei da página do cliente.' : 'Tirei do rascunho.';
+    return i.pub ? 'Tirei da página de consulente.' : 'Tirei do rascunho.';
   },
   async descartar({ id }) {
     const p = await this.achar('p', id), fora = p.itens.filter((i) => !i.pub);

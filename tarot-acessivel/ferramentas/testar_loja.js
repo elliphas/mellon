@@ -69,8 +69,8 @@ const DONO = 501, OUTRO = 777, CLI = 888;
 
     // ---- compra
     await p.click('#p-abrir'); await p.waitForSelector('#corpo:not([hidden])');
-    ok(/0\s+créditos disponíveis/.test(await p.innerText('#saldo')), 'a página do cliente abre com saldo zero');
-    await a11y('página do cliente vazia');
+    ok(/0\s+créditos disponíveis/.test(await p.innerText('#saldo')), 'a página de consulente abre com saldo zero');
+    await a11y('página de consulente vazia');
     await p.click('text=Comprar Pacote de 100'); await falou(/Compra aberta/);
     const pix = await p.inputValue('textarea.codigo');
     ok(/teste@exemplo\.com/.test(pix) && /5406100\.00/.test(pix) && /LOJA/.test(pix), 'o Pix copia e cola sai com chave, valor e código', pix);
@@ -87,7 +87,7 @@ const DONO = 501, OUTRO = 777, CLI = 888;
     ok((await eu()).saldo.disponivel === 0, 'outra conta do Telegram não aprova');
     ok(/Lembro você/.test(t.falas(await t.tocar(DONO, 'depois:' + compra.id))), 'ver depois');
     av = await t.tocar(DONO, 'negar:' + compra.id);
-    ok(/não recebido/.test(t.falas(av)) && (await eu()).compras[0].estado === 'negado', 'não recebi aparece para o cliente');
+    ok(/não recebido/.test(t.falas(av)) && (await eu()).compras[0].estado === 'negado', 'não recebi aparece para consulente');
     await chamar('POST', '/api/compra/' + compra.id + '/paguei', {}, cliAuth);
     // toques e avisos repetidos ao mesmo tempo
     const antes = tg.chamadas.length; await Promise.all([t.tocar(DONO, 'aprovar:' + compra.id, '', 5001), t.tocar(DONO, 'aprovar:' + compra.id, '', 5001), t.tocar(DONO, 'aprovar:' + compra.id, '', 5002), agir({ acao: 'aprovar', id: compra.id })]);
@@ -134,7 +134,7 @@ const DONO = 501, OUTRO = 777, CLI = 888;
     await p.selectOption('#f-servico', 'pergunta'); await p.fill('#f-pergunta', 'terceira'); await p.click('#f-mandar'); await falou(/Pedido mandado/);
     await p.click('text=Desistir deste pedido'); await falou(/Pedido desfeito/);
     ok((await eu()).saldo.disponivel === 80, 'desistir devolve');
-    await a11y('página do cliente com respostas'); await foto('4-cliente');
+    await a11y('página de consulente com respostas'); await foto('4-cliente');
     const soma = (await eu()).extrato.reduce((s, x) => [s[0] + x.d, s[1] + x.r], [0, 0]); ok(soma[0] === 80 && soma[1] === 0, 'o saldo é a soma do extrato');
 
     // ---- isolamento

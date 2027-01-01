@@ -1,4 +1,4 @@
-// Ânima: os problemas que clientes relatam na página ("Algo deu errado?"), dentro da loja. Carregado depois de loja.js. No servidor: loja/relatos.mjs.
+// Ânima: os problemas que consulentes relatam na página ("Algo deu errado?"), dentro da loja. Carregado depois de loja.js. No servidor: loja/relatos.mjs.
 //
 // Regras:
 //   O texto chega fechado e só este aparelho abre. O que vai para a Muse é outra cópia, só com Relatos ligado na caixa da Muse, ou com a chave antiga da ponte, se ainda valer.

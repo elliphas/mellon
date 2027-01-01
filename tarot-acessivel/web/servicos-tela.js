@@ -62,7 +62,7 @@ $('sv-conferir').onclick = async (ev) => {
 $('sv-guardar').onclick = async () => {
   const s = {}; for (const k of Object.keys(SV_NOMES)) { const u = svEndereco(svCampo(k).value); if (u === null) { falar('Este endereço não serve, em ' + SV_NOMES[k] + '. Ele precisa começar com https e não ter nada depois do caminho.', true); svCampo(k).focus(); return; } s[k] = u; }
   const antes = SERVICOS.ler(), eu = ljEu();
-  if (eu && s.loja !== antes.loja && !(await perguntar('Trocar o endereço da loja? Os clientes e pedidos ficam no servidor antigo. Para levar tudo, guarde antes a Cópia da loja e restaure no novo. No novo, a loja precisa ser ligada com o token do bot.', { sim: 'Trocar' }))) return;
+  if (eu && s.loja !== antes.loja && !(await perguntar('Trocar o endereço da loja? Consulentes e pedidos ficam no servidor antigo. Para levar tudo, guarde antes a Cópia da loja e restaure no novo. No novo, a loja precisa ser ligada com o token do bot.', { sim: 'Trocar' }))) return;
   if (eu && s.loja !== antes.loja) guardar(LJ_CHAVE, Object.assign({}, guardado(LJ_CHAVE, {}), { ligada: false }));
   await SERVICOS.por(s); falar('Guardado. Abrindo de novo.', true); setTimeout(() => (A.recarregar ? A.recarregar() : location.reload()), 1200);
 };

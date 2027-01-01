@@ -3,7 +3,7 @@
 //
 // Regras:
 //   Desligada de fábrica. A chave nasce no app; aqui fica só o resumo dela, com nome próprio: não serve no lugar da chave do app nem da credencial do Claude, e nenhuma das duas serve aqui.
-//   Em gestao, só números somados. Nunca sai nome, código de cliente, de pedido ou de compra, pergunta, contato, nascimento, resposta nem o valor de uma venda à parte.
+//   Em gestao, só números somados. Nunca sai nome, código de consulente, de pedido ou de compra, pergunta, contato, nascimento, resposta nem o valor de uma venda à parte.
 //   De texto livre, só o nome dos serviços que estão à venda na página, que já é público. Os outros vão somados num item só.
 //   Ponte desligada, chave errada ou revogada e loja sem dono recusam igual. O motivo só aparece para quem atende, no registro.
 //   O registro leva data, ação e resultado, com nomes fixos daqui: nada do que veio no pedido é copiado, nem o endereço chamado. Ao publicar, leva também o código curto do pedido, lido do que está guardado.

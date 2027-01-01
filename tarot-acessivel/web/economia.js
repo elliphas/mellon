@@ -33,9 +33,9 @@ document.querySelectorAll('section.tela').forEach((sec) => {
 // ao trocar de tela, a ajuda aberta fecha de novo
 const irAntesEconomia = ir;
 ir = function (...args) {
-  document.querySelectorAll('section.tela.ajuda-aberta').forEach((sec) => sec.classList.remove('ajuda-aberta'));
-  document.querySelectorAll('button.b-ajuda-tela').forEach((b) => { b.setAttribute('aria-expanded', 'false'); b.textContent = 'Ajuda desta tela'; });
-  return irAntesEconomia.apply(this, args);
+  const r = irAntesEconomia.apply(this, args); // depois da troca: mudar o botão em que se está faria o leitor falar
+  document.querySelectorAll('section.tela.ajuda-aberta').forEach((sec) => { sec.classList.remove('ajuda-aberta'); const b = sec.querySelector('button.b-ajuda-tela'); if (b) { b.setAttribute('aria-expanded', 'false'); b.textContent = 'Ajuda desta tela'; } });
+  return r;
 };
 
 window.leitorMudou = (ligado) => { leitorAtivo = !!ligado; aplicarExplicacoes(); };

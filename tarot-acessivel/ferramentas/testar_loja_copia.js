@@ -28,7 +28,7 @@ let feitos = 0; const ok = (c, nome, extra) => { assert(c, nome + (extra === und
     await p.evaluate(() => ljAtualizar()); await p.click('#lj-ir-copia'); await p.waitForTimeout(300);
     const x = await p.evaluate('(() => {' + auditar.toString() + ';return auditar("tela-loja-copia"); })()'); ok(!x.falhas.length, 'acessível: cópia da loja', x.falhas);
     await fala(p, /pelo menos 8/, async () => { await p.click('#lcp-senha'); await sim(p, 'curta'); }); ok(!(await p.evaluate(() => lcpCfg().pub)), 'senha curta não serve');
-    await fala(p, /Cópia da loja feita e conferida: 1 cliente e 2 pedidos\. Guardei/, async () => { await p.click('#lcp-guardar'); await sim(p, 'lua cheia 1234'); await sim(p, 'Lua Cheia, 1234'); }); ok(true, 'cópia feita, lida de volta e conferida');
+    await fala(p, /Cópia da loja feita e conferida: 1 consulente e 2 pedidos\. Guardei/, async () => { await p.click('#lcp-guardar'); await sim(p, 'lua cheia 1234'); await sim(p, 'Lua Cheia, 1234'); }); ok(true, 'cópia feita, lida de volta e conferida');
     const arq = Buffer.from(await p.evaluate(() => cofreB64(__teste.lojaCopia.tudo)), 'base64'), txt = arq.toString('latin1');
     ok(arq.length > 1500000 && !txt.includes('Lia') && !txt.includes(t.TOKEN) && !txt.includes(par.chave) && !(await p.evaluate(() => JSON.stringify(localStorage))).includes('lua cheia'), 'o arquivo não mostra nome, token nem chave, e a senha não fica no aparelho');
     ok(!(await p.evaluate(() => ajustesParaCopia())).includes('lojaCopia'), 'a chave da cópia não vai na cópia de segurança do Ânima');
@@ -44,12 +44,12 @@ let feitos = 0; const ok = (c, nome, extra) => { assert(c, nome + (extra === und
     const ruim = Buffer.from(arq); ruim[900000] ^= 1;
     await fala(p2, /cortado/, async () => { await por(arq.subarray(0, arq.length - 50)); await sim(p2, 'errada123'); await p2.waitForFunction(() => /não é a senha/.test(document.querySelector('#dlg-texto').textContent)); await sim(p2, 'lua cheia 1234'); });
     await fala(p2, /estragado/, async () => { await por(ruim); await sim(p2, 'lua cheia 1234'); }); ok(![...t2.guarda.m.keys()].some((k) => /^(c:|restauro)/.test(k)), 'arquivo cortado ou mexido: nada entra no servidor');
-    await fala(p2, /Loja restaurada, com 1 cliente/, async () => { await por(arq); await sim(p2, 'lua cheia 1234'); await sim(p2); });
+    await fala(p2, /Loja restaurada, com 1 consulente/, async () => { await por(arq); await sim(p2, 'lua cheia 1234'); await sim(p2); });
     const eu2 = await t2.chamar('GET', '/api/eu', null, auth); ok(JSON.stringify([eu2.saldo, eu2.extrato, eu2.pedidos, eu2.nome]) === JSON.stringify([eu1.saldo, eu1.extrato, eu1.pedidos, eu1.nome]), 'o link, o saldo, o extrato e os pedidos do cliente são os mesmos');
     const r = await fetch(t2.base + '/api/arquivo/' + ids[1] + '/' + item, { headers: { Authorization: 'Bearer ' + auth } }); ok(Buffer.from(await r.arrayBuffer()).equals(Buffer.from(bytes)), 'o arquivo volta inteiro');
     await p2.evaluate((id) => ljAbrirPedido(id), ids[0]); await p2.waitForFunction((id) => document.querySelector('#lq-corpo').textContent.includes('pergunta secreta ' + id), ids[0]); ok(true, 'o aparelho novo abre a pergunta');
     ok(t2.guarda.m.get('cota') === bytes.length && !t2.guarda.m.has('restauro'), 'espaço contado de novo');
-    await p2.evaluate(() => { pilha.length = 0; pilha.push('inicio'); ir('loja-copia', true); }); await fala(p2, /já tem clientes/, async () => { await por(arq); await sim(p2, 'lua cheia 1234'); await sim(p2); }); ok(true, 'loja com clientes não é trocada');
+    await p2.evaluate(() => { pilha.length = 0; pilha.push('inicio'); ir('loja-copia', true); }); await fala(p2, /já tem consulentes/, async () => { await por(arq); await sim(p2, 'lua cheia 1234'); await sim(p2); }); ok(true, 'loja com consulentes não é trocada');
     // ---- parada no meio
     await t2.chamar('DELETE', '/api/dono', null, await p2.evaluate(() => ljEu().chave)); await p2.evaluate(() => ljEsquecer()); await ligar(p2, t2); const ch2 = await p2.evaluate(() => ljEu().chave);
     ok((await t2.chamar('PUT', '/api/dono/copia/itens', { itens: [['cfg', {}]] }, ch2)).status === 409, 'sem começar, nada entra'); await t2.chamar('POST', '/api/dono/copia/comecar', { pub: par.pub }, ch2);

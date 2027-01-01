@@ -33,7 +33,7 @@ const DONO = 501, FOTOS = process.argv[2];
     ok((await av({ faixas: [{ de: 1000, bonus: 120 }, { de: 500, bonus: 50 }] })).config.avulso.faixas[0].de === 500, 'faixas de bônus em ordem');
     await conf({ cupons: [{ id: 'LUA10', tipo: 'desconto', valor: 10, limite: 5, ativo: true }], validade: 180 });
 
-    // ---- a página do cliente
+    // ---- a página de consulente
     const c0 = await selo.seloCliente('Íris Inventada', '', l.dono); ok((await chamar('POST', '/api/cadastro', Object.assign({ aceite: 5 }, c0.corpo))).status === 200, 'cadastro');
     const auth = (await selo.seloLink(c0.segredo)).auth, eu = () => chamar('GET', '/api/eu', null, auth), compra = (o) => chamar('PUT', '/api/compra/' + selo.seloSorte(6), o, auth);
     for (const [o, nome] of [[{ quantidade: 1000, valor: 1, creditos: 1120 }, 'valor trocado'], [{ quantidade: 1000, valor: 100000, creditos: 9999 }, 'créditos trocados'], [{ quantidade: 19, valor: 1900, creditos: 19 }, 'abaixo do mínimo'], [{ quantidade: 5001, valor: 500100, creditos: 5121 }, 'acima do máximo'], [{ quantidade: 20.5, valor: 2050, creditos: 20.5 }, 'quebrado'], [{ quantidade: '100', valor: 10000, creditos: 100 }, 'texto no lugar do número'], [{ quantidade: -50, valor: -5000, creditos: -50 }, 'negativo'], [{ quantidade: null, valor: 0, creditos: 0 }, 'vazio']]) ok((await compra(o)).status >= 400, 'o servidor recusa: ' + nome);
@@ -109,7 +109,7 @@ const DONO = 501, FOTOS = process.argv[2];
     // guardar
     await q.bringToFront(); await fala(/Aparência guardada/, () => q.click('#lx-guardar')); l = await pub(); ok(l.tema === 'proprio' && l.imagens.capa.alt === 'Céu estrelado', 'guardar muda a loja'); await p.bringToFront(); await p.reload(); await p.waitForSelector('#corpo:not([hidden])'); await p.waitForTimeout(400); ok(await p.isVisible('#logo') && await p.evaluate(() => document.getElementById('enfeite').hasAttribute('hidden')), 'a foto fica no lugar do desenho');
     const r = await fetch(t.base + '/api/imagem/' + l.imagens.logo.v); ok(r.headers.get('content-type') === 'image/webp' && r.headers.get('x-content-type-options') === 'nosniff' && (await fetch(t.base + '/api/imagem/x')).status === 404, 'a imagem sai do servidor da loja');
-    // cada tema, na página do cliente e na entrada, com a paleta de verdade aplicada
+    // cada tema, na página de consulente e na entrada, com a paleta de verdade aplicada
     for (const tema of Object.keys(D.LJ_TEMAS).filter((x) => x !== 'proprio')) {
       await conf({ tema, imagens: tema === 'aurora' || tema === 'mar' ? l.imagens : {} }); await p.reload(); await p.waitForSelector('#corpo:not([hidden])'); await p.waitForTimeout(350);
       const pal = D.ljPaletaDe(tema), tem = await p.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--borda').trim()); ok(!pal || tem === pal.cores.borda, 'tema ' + tema + ' na página'); await foto('cliente-' + tema);
