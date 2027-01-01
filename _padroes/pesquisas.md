@@ -37,3 +37,15 @@ Antes de pesquisar, rode: bash _padroes/ferramentas/pesquisa.sh buscar <termo>. 
 - Tipo: fato
 - Resposta: Muse (Meta): não achei doc oficial de triggers, scripts, limites ou privacidade. dev.meta.ai fala só de Muse Code (família de modelos). meta.ai/muse deu 401. Notícia wpnews de 18/09/2026, relato sem fonte oficial: Muse lançado nos EUA em 08/09/2026; aba Mail em desenvolvimento; e-mail com permissão só leitura ou envio; planos gratuito, US 20 e US 100 por mês; VM isolada. Atalho Mail->Muse via Atalhos da Apple (matthewcassinelli.com) não é trigger nativo.
 - Fonte: https://wpnews.pro/news/meta-develops-dedicated-mail-tab-for-muse-ai-agent ; https://dev.meta.ai ; https://www.meta.ai/muse (401)
+
+## audio bluetooth separado por app no Android e HyperOS
+- Data: 2027-01-01
+- Tipo: fato
+- Resposta: Sem opção nativa no HyperOS. Com Shizuku dá: o splitaudio (MIT, Android 12+) cria uma AudioPolicy com RULE_MATCH_UID mandando todos os apps menos o de música para o alto-falante. Testado só em Xiaomi 15; MediaTek incerto.
+- Fonte: https://github.com/gitdpi/splitaudio
+
+## spotify API para apps 2026
+- Data: 2027-01-01
+- Tipo: fato
+- Resposta: Web API em modo desenvolvimento exige Premium do dono do app e até 5 usuários. App Remote SDK toca playlist pela URI no Spotify instalado. Não há API pública de Jam documentada.
+- Fonte: https://developer.spotify.com/documentation/web-api/tutorials/february-2026-migration-guide
