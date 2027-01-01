@@ -14,6 +14,7 @@
 - Esse teste acusa ferramenta, campo ou função que há em um e falta em outro. Roda junto de `testar_acessibilidade.js`. `web/conector-gpt.js` é gerado: mude `conector-muse.js` e rode `ferramentas/montar_gpt.mjs`.
 
 ## Estado Atual
+**Versão 1.89 mandada compilar (01/01/2027),** com loja e conector no mesmo envio, por ordem da pessoa dona: Ânima na hora, Desfazer, consulente e voltar sem falar a tela anterior. Não testada em aparelho.
 **Consulente, e volta de tela sem resto de fala (01/01/2027), em código, não publicado nem compilado:**
 - "Cliente" virou "consulente" em todo texto visto ou falado: app, loja, bot, conectores e `MUSE.md`. Campos, rotas e ids continuam `cliente`. O bot entende as duas palavras. O texto de privacidade não tinha a palavra, e a versão do aceite não mudou. `testar_consulente.js` acusa a palavra de volta e roda junto de `testar_acessibilidade.js`.
 - `ir` leva o foco ao título novo antes de a tela velha sumir, e `calar()` esvazia os avisos; Voltar pedido pela pessoa usa `voltarCalando`. O aviso dado junto com a troca pelo próprio app fica. Teste: `testar_voltar.js`. A fala do TalkBack só se confirma no aparelho.
