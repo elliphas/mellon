@@ -32,6 +32,7 @@ import { aceitou, contarPublicacao, guardarPedidos, pontePainel, PRE_PEDIDO } fr
 import { atenderPonte, verPonte, mudarPonte, largarPonte, atenderCaixa, mudarCaixa, mudarCaixaClaude, limiteDoCorpo } from './ponte.mjs';
 import { atenderCopia, vigiar, EM_RESTAURO, LIMITE_ITENS, LIMITE_PARTE } from './copia.mjs';
 import { contarUso, guardarUso, verUso, porToken, falaDoUso, avisarUso, proximaConferida } from './uso.mjs';
+import { naHoraPainel, conferirVelha } from './nahora.mjs';
 import { audioCerto, itemDoAudio, largarAudio, esperaAudio } from './audio.mjs';
 import { PEDACO, tipoDaImagem, flyersPainel, flyerBytes, tirarFlyer, largarFlyers } from './flyer.mjs';
 
@@ -566,7 +567,7 @@ export class Loja {
       if (partes[0] === 'uso' && m === 'GET') return json(await verUso(this, u.searchParams.get('ja') === '1'));
       if (partes[0] === 'uso' && partes[1] === 'token' && m === 'PUT') return json(await porToken(this, corpo));
       if (partes[0] === 'uso' && partes[1] === 'token' && m === 'DELETE') { await this.st.delete('cfToken'); return json(await verUso(this)); }
-      if (partes[0] === 'config' && m === 'PUT') { await this.ajustar(corpo); return json({ ok: true, config: await this.cfg() }); }
+      if (partes[0] === 'config' && m === 'PUT') { const { de, ...novo } = corpo; conferirVelha(await this.cfg(), de); await this.ajustar(novo); return json({ ok: true, config: await this.cfg() }); }
       if (partes[0] === 'previa' && m === 'POST') { const cod = seloSorte(16), cfg = await this.conferir(corpo); await this.st.put('previa', { h: await resumo(cod), ate: this.agora() + HORA, cfg }); return json({ link: u.origin + '/previa#' + cod }); }
       if (partes[0] === 'codigo' && m === 'POST') return json(await this.codigoDono());
       if (partes[0] === 'telegram' && m === 'DELETE') { delete d.tg; await this.st.put('dono', d); return json({ ok: true }); }
@@ -628,7 +629,7 @@ export class Loja {
       clientes: (await this.lista('c:')).map((c) => ({ id: c.id, nome: c.nome, criado: c.criado, pub: c.pub, paraDono: c.paraDono, minha: c.dono === d.pub, aceite: !!c.aceite, privacidade: c.aceite ? c.aceite.versao : 0, bloqueado: !!c.bloqueado, telegram: !!c.tg, link: !!c.a, saldo: saldo(livros.get(c.id) || []) })),
       depoimentos: (await this.lista('d:')).sort((a, b) => b.quando - a.quando).slice(0, 100), usos: Object.fromEntries(await Promise.all((await this.cfg()).cupons.map(async (k) => [k.id, (await this.st.list({ prefix: 'u:' + k.id + ':' })).size]))),
       compras: aberto('o', await this.lista('o:')).map((o) => ({ id: o.id, cid: o.cid, nome: o.pacote.nome, creditos: o.pacote.creditos, valor: o.pacote.valor, estado: o.estado, criado: o.criado, avisou: o.avisou })),
-      pedidos: aberto('p', await this.lista('p:')).map((p) => this.pedidoDono(p)), resumo: await fecho(this), relatos: await relatosDoDono(this, d.pub), ponte: await pontePainel(this), flyers: await flyersPainel(this)
+      pedidos: aberto('p', await this.lista('p:')).map((p) => this.pedidoDono(p)), resumo: await fecho(this), relatos: await relatosDoDono(this, d.pub), ponte: await pontePainel(this), flyers: await flyersPainel(this), naHora: await naHoraPainel(this)
     };
   }
 
@@ -816,8 +817,12 @@ export const ESTADOS = { aguardando: 'esperando o pagamento', avisou: 'esperando
 
 /** Os pedaços de uma imagem além do primeiro, no máximo que ela pode ter. */
 const pedacosDe = (v) => Array.from({ length: Math.ceil(LJ_MAX.flyer / PEDACO) - 1 }, (_, n) => 'imp:' + v + ':' + (n + 1));
-async function mudarLista(qual, x, apagar, nome) {
+async function mudarLista(qual, x, apagar, nome, de) {
   const l = (await this.cfg())[qual].slice(), i = l.findIndex((y) => y.id === (x || {}).id);
+  if (de && typeof de === 'object' && !(apagar && i < 0)) { // o que o app tinha na tela: se já mudou aqui, não entra por cima
+    if (i < 0) throw new Problema(nome + ' não está mais na loja. Volte e confira.', 412);
+    const k = Object.keys(de).find((y) => JSON.stringify(l[i][y]) !== JSON.stringify(de[y])); if (k) throw new Problema(nome + ' ' + (l[i].nome || l[i].id) + ' mudou na loja enquanto você editava. Atualize e confira antes de guardar.', 412);
+  }
   if (apagar) { if (i < 0) return nome + ' já não existe.'; const [v] = l.splice(i, 1); await this.ajustar({ [qual]: l }); return nome + ' ' + (v.nome || v.id) + ' apagado.'; }
   if (i < 0) l.push(x); else l[i] = Object.assign({}, l[i], x);
   const c = await this.ajustar({ [qual]: l }), v = c[qual].find((y) => y.id === x.id);
@@ -943,9 +948,9 @@ const ACOES = {
   // ---- a loja
   async config({ mudancas }) { await this.ajustar(mudancas || {}); return 'Mudei na loja.'; },
   /** Cria, muda (só o que vier) ou apaga. Compra e pedido já feitos guardam o preço que tinham. */
-  async pacote({ pacote: p, apagar }) { return mudarLista.call(this, 'pacotes', p, apagar, 'Pacote'); },
-  async cupom({ cupom: k, apagar }) {
-    const r = await mudarLista.call(this, 'cupons', k, apagar, 'Cupom');
+  async pacote({ pacote: p, apagar, de }) { return mudarLista.call(this, 'pacotes', p, apagar, 'Pacote', de); },
+  async cupom({ cupom: k, apagar, de }) {
+    const r = await mudarLista.call(this, 'cupons', k, apagar, 'Cupom', de);
     if (apagar) await this.apagar([...(await this.st.list({ prefix: 'u:' + k.id + ':' })).keys()]);
     return r;
   },
@@ -953,7 +958,7 @@ const ACOES = {
   apagarRelato(a) { return apagarRelato(this, a); },
   depoimento({ id, sim }) { return decidirDepoimento(this, id, sim); },
   /** flyer: o código da sugestão da Muse que a pessoa usou agora. Guardado o serviço, a sugestão sai. */
-  async servico({ servico: s, apagar, flyer }) { const ja = s && (await this.cfg()).servicos.find((x) => x.id === s.id); if (ja && ja.tipo === 'livro') s = Object.assign({}, s, { tipo: 'livro' }); /* o app antigo não conhece o tipo e mandaria outro */ const r = await mudarLista.call(this, 'servicos', s, apagar, 'Serviço'); if (apagar || flyer) await tirarFlyer(this, (s || {}).id, apagar ? undefined : String(flyer)); return r; },
+  async servico({ servico: s, apagar, flyer, de }) { const ja = s && (await this.cfg()).servicos.find((x) => x.id === s.id); if (ja && ja.tipo === 'livro') s = Object.assign({}, s, { tipo: 'livro' }); /* o app antigo não conhece o tipo e mandaria outro */ const r = await mudarLista.call(this, 'servicos', s, apagar, 'Serviço', de); if (apagar || flyer) await tirarFlyer(this, (s || {}).id, apagar ? undefined : String(flyer)); return r; },
   async tirarFlyer({ servico, id }) { return (await tirarFlyer(this, servico, String(id))) ? 'Descartei o flyer sugerido. A página não mudou.' : 'Já não estava lá.'; },
   // ---- clientes
   async ajuste({ cliente, creditos: quanto, motivo, ref }) {

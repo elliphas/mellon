@@ -557,3 +557,11 @@ Fases 1 (runas) e 6 (I Ching) de `PLANO.md` feitas no código (13/12/2026). Falt
 **1.82 mandada compilar (29/12/2026):** reorganização das telas, foco no toque, um rascunho por assistente e duas mesas prontas. Próximo: testar foco e telas novas no aparelho; preencher comandos das mesas.
 
 **Reorganização das telas (29/12/2026), em código, sem compilar nem publicar:**
+
+## Arquivado do CONTEXTO.md em 2027-01-01
+
+**Ânima para iPhone (29/12/2026), pronto em código, sem publicar:**
+
+## Arquivado do CONTEXTO.md em 2027-01-01
+
+**Plano da próxima versão (29/12/2026), já implementado em código:** separar os servidores, para quem instalar de novo no Android começar sem os endereços da loja, do conector e da mesa, com adicionar e editar os endereços (inclusive os atuais); instalação atual não muda. Também: tela de uso do servidor (ocupação, contagens, pedidos do dia) e aviso perto do limite, com segundo token só de leitura, opcional, para o consumo oficial da Cloudflare (guardado no servidor, para valer também no iPhone). Prioridade da pessoa para essa versão: cópia da loja para o aparelho ou PC e restauração em outro servidor. Também aprovadas: cópia semanal automática com teste de restauração, botão de conferir se os servidores estão no ar, aviso no Telegram perto do limite ou do prazo, modo demonstração e assistente de instalação da loja (passo a passo na tela, retoma de onde parou, botões para os sites de criar conta). Para essa pessoa ter loja falta ainda o botão de criar o próprio servidor.

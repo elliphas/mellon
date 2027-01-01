@@ -17,6 +17,7 @@ import { DIA, HORA, Problema, selo, hoje } from './contas.mjs';
 import { lerAjustes, proporAjustes, listarPedidos, lerPedido, verBaralhos, sortearCartas, guardarRascunho, publicarResposta, largarAreas, PUBLICAR_DIA, mandarAudio, audioDaCaixa } from './ponte-loja.mjs';
 import { largarAudios, CORPO_AUDIO } from './audio.mjs';
 import { flyerDaCaixa, largarFlyers, CORPO_FLYER } from './flyer.mjs';
+import { lerNaHora, mudarNaHora, CORPO_NAHORA } from './nahora.mjs';
 import { lerNovos, triarRelatos, largarRelatos, caixaLe } from './relatos.mjs';
 import { fecho } from './mais.mjs';
 
@@ -31,7 +32,7 @@ const AREAS = {
   rascunhos: { '/api/ponte/rascunhos/baralhos': { nome: 'ver os baralhos', fazer: verBaralhos }, '/api/ponte/rascunhos/sortear': { nome: 'sortear cartas para um pedido', metodo: 'POST', fazer: sortearCartas }, '/api/ponte/rascunhos/guardar': { nome: 'guardar rascunho num pedido', metodo: 'POST', fazer: guardarRascunho }, '/api/ponte/rascunhos/audio': { nome: 'mandar o áudio de uma resposta', metodo: 'POST', fazer: mandarAudio, caixa: audioDaCaixa } },
   publicar: { '/api/ponte/publicar/resposta': { nome: 'publicar uma resposta', metodo: 'POST', fazer: publicarResposta } }
 };
-const AUDIO = /^\/api\/(ponte|caixa)\/rascunhos\/audio$/, FLYER = '/api/caixa/apresentacao/flyer';
+const AUDIO = /^\/api\/(ponte|caixa)\/rascunhos\/audio$/, FLYER = '/api/caixa/apresentacao/flyer', NAHORA = '/api/caixa/nahora/mudar';
 const PEDEM_PEDIDOS = ['rascunhos', 'publicar'], PEDEM_PAR = ['relatos', 'pedidos']; // as que dependem de outra permissão; as que precisam da chave que abre textos
 /** O endereço com o código do pedido vira a rota dele. */
 const rotaDe = (caminho) => { const m = /^\/api\/ponte\/pedidos\/([a-f0-9]{6})$/.exec(caminho); return m ? ['/api/ponte/pedidos/{pedido}', m[1]] : [caminho.includes('{') ? '' : caminho, '']; };
@@ -56,6 +57,7 @@ export async function limiteDoCorpo(loja, caminho, chave, resumoDe, igual) {
   const m = AUDIO.exec(caminho);
   if (caminho === FLYER) { const v = await loja.st.get('caixaMuse'); if (v && v.h && igual(v.h, await resumoDe('loja-caixa:' + chave)) && v.areas.includes('apresentacao')) return CORPO_FLYER; }
   if (m) { const v = await loja.st.get(m[1] === 'ponte' ? 'ponte' : 'caixaMuse'); if (v && v.h && igual(v.h, await resumoDe('loja-' + m[1] + ':' + chave))) return CORPO_AUDIO; if (m[1] === 'caixa' && ((await caixaDoClaude(loja, chave, resumoDe, igual)) || { areas: [] }).areas.includes('rascunhos')) return CORPO_AUDIO; }
+  if (caminho === NAHORA) { const v = await loja.st.get('caixaMuse'), cl = await caixaDoClaude(loja, chave, resumoDe, igual); if ((cl && cl.areas.includes('nahora')) || (v && v.h && v.areas.includes('nahora') && igual(v.h, await resumoDe('loja-caixa:' + chave)))) return CORPO_NAHORA; }
   return /^ponte_[a-f0-9]{64}$/.test(chave) ? 160000 : 4000;
 }
 /** Sem ponte nem caixa que ainda possa mandar áudio, o que esperava sai. O flyer sugerido, sem a caixa que o mandou, também. */
@@ -149,12 +151,12 @@ export async function largarPonte(loja) {
 //   Quem chama é o conector, com uma permissão que o app cria e a caixa guarda cifrada com a senha dela. Aqui fica só o resumo, com nome próprio: não serve na ponte, nem para publicar, nem no lugar da chave do app.
 //   As respostas saem das mesmas funções da ponte, com o mesmo tapado. O registro de uso fica na caixa, no conector.
 //   A chave particular dos relatos é a mesma da ponte, trancada à parte com esta permissão. A página fecha uma cópia só, e a triagem de uma vale para a outra.
-//   O rascunho e a publicação da caixa não passam por aqui: ficam no conector e em doClaude (loja.js). Por aqui só entra o áudio que vai com eles. As mudanças da loja também ficam no conector; daqui, só o flyer (flyer.mjs).
-const CAIXA_AREAS = ['gestao', 'relatos', 'rascunhos', 'apresentacao'], CAIXA_NOMES = { gestao: 'ler números', relatos: 'ler relatos', rascunhos: 'mandar áudio de resposta', apresentacao: 'sugerir e publicar flyer de serviço' }, CAIXA_MINUTO = 60;
-const CAIXA_ROTAS = { gestao: AREAS.gestao, relatos: AREAS.relatos, rascunhos: { '/api/ponte/rascunhos/audio': AREAS.rascunhos['/api/ponte/rascunhos/audio'] }, apresentacao: { '/api/ponte/apresentacao/flyer': { metodo: 'POST', caixa: flyerDaCaixa } } }; // só isto se chama pela caixa
-// A caixa do Claude (caixaClaude) usa as mesmas rotas com outra permissão, e só em duas áreas: gestao e rascunhos (o áudio). Relatos e flyer são só da Muse, por decisão de quem é dono do app.
-const CLAUDE_AREAS = ['gestao', 'rascunhos'];
-async function caixaDoClaude(loja, chave, resumoDe, igual) { const v = await loja.st.get('caixaClaude'); return igual((v && v.h) || '0'.repeat(64), await resumoDe('loja-caixa-claude:' + chave)) && v ? { areas: v.areas.filter((a) => CLAUDE_AREAS.includes(a)), de: 'claude' } : null; }
+//   O rascunho e a publicação da caixa não passam por aqui: ficam no conector e em doClaude (loja.js). Por aqui só entra o áudio que vai com eles. As mudanças da loja também ficam no conector; daqui, só o flyer (flyer.mjs) e, com Loja na hora ligada, a mudança que vale já (nahora.mjs).
+const CAIXA_AREAS = ['gestao', 'relatos', 'rascunhos', 'apresentacao', 'nahora'], CAIXA_NOMES = { gestao: 'ler números', relatos: 'ler relatos', rascunhos: 'mandar áudio de resposta', apresentacao: 'sugerir e publicar flyer de serviço', nahora: 'mudar os ajustes na hora' }, CAIXA_MINUTO = 60;
+const CAIXA_ROTAS = { gestao: AREAS.gestao, relatos: AREAS.relatos, rascunhos: { '/api/ponte/rascunhos/audio': AREAS.rascunhos['/api/ponte/rascunhos/audio'] }, apresentacao: { '/api/ponte/apresentacao/flyer': { metodo: 'POST', caixa: flyerDaCaixa } }, nahora: { '/api/ponte/nahora/ajustes': { caixa: lerNaHora }, '/api/ponte/nahora/mudar': { metodo: 'POST', caixa: mudarNaHora } } }; // só isto se chama pela caixa
+// A caixa do Claude (caixaClaude) usa as mesmas rotas com outra permissão, e só em três áreas: gestao, rascunhos (o áudio) e nahora. Relatos e flyer são só da Muse, por decisão de quem é dono do app.
+const CLAUDE_AREAS = ['gestao', 'rascunhos', 'nahora'];
+async function caixaDoClaude(loja, chave, resumoDe, igual) { const v = await loja.st.get('caixaClaude'); return igual((v && v.h) || '0'.repeat(64), await resumoDe('loja-caixa-claude:' + chave)) && v ? { areas: v.areas.filter((a) => CLAUDE_AREAS.includes(a)), h: v.h, de: 'claude' } : null; }
 /** Pelo app: as áreas que valem agora para o Claude. Sem resumo ou sem área, revoga. */
 export async function mudarCaixaClaude(loja, { resumo, areas }) {
   const quer = CLAUDE_AREAS.filter((a) => Array.isArray(areas) && areas.includes(a));
