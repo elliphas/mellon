@@ -149,6 +149,15 @@ APK: https://github.com/elliphas/mellon/raw/main/downloads/poco-de-bolso.apk
 O que há de novo:
 - O servidor do conector do Claude mudou. Copie o endereço de novo em Claude e conecte outra vez no claude.ai.
 
+## Som à Parte
+
+Só o Spotify sai na caixa Bluetooth; o TalkBack e o resto ficam no celular.
+Versão no código: 0.1.
+APK: https://github.com/elliphas/mellon/raw/main/downloads/som-a-parte.apk
+
+O que há de novo:
+- Primeira versão. Separa o som: só o Spotify sai na caixa Bluetooth, e o TalkBack e o resto ficam no celular. Tem teste com relatório para copiar, Desfazer na notificação e nas Configurações rápidas, volume do celular, playlists guardadas por link e entrada em Jam.
+
 ## Rádio Acessível
 
 Programar rádio Baofeng pelo cabo, no celular ou no computador.

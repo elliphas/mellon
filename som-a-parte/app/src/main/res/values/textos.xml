@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app">Som à Parte</string>
+    <string name="bloco">Só Spotify na caixa</string>
+    <string name="controle">Som à Parte, controle da música</string>
+    <style name="Tema" parent="@android:style/Theme.Material.NoActionBar">
+        <item name="android:colorAccent">#3FC1D3</item>
+    </style>
+    <style name="TemaClaro" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:colorAccent">#0B6E7F</item>
+    </style>
+</resources>
