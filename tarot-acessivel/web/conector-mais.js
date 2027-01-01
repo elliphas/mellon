@@ -61,7 +61,7 @@ function fnDesenhar() {
       c.onchange = async () => {
         const sim = c.checked;
         if (cfFuncao(id).soAqui && sim && !(await (cfDaLoja(id) ? lcPermitir(id) : impPermitir('claude')))) { c.checked = false; c.focus(); return; }
-        const junto = id === 'loja' && !sim && fnLigada('loja_publicar') ? { loja_publicar: false } : {}; if (junto.loja_publicar === false) $('fn-loja_publicar').checked = false; // sem os pedidos, não há o que publicar
+        const cai = CF_CAI[id], junto = cai && !sim && fnLigada(cai) ? { [cai]: false } : {}; if (cai in junto) $('fn-' + cai).checked = false; // sem os pedidos, não há o que publicar; sem editar, não há o que valer na hora
         await fnMudar(Object.assign({ [id]: sim }, junto), nome + (sim ? ', ligada.' : ', desligada.'));
         if (cfDaLoja(id)) await lcMudou(id, sim);
       };

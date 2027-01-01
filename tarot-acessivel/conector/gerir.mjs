@@ -6,7 +6,7 @@
 // 'o:<perfil>' é o retrato do app, cifrado e só com o envio ligado lá: ajustes, baralhos, minhas tiragens, combos, materiais, tiragens guardadas e cobranças.
 // 'j:loja' são os pedidos da loja sem resposta, cifrados e só com a função Pedidos da loja ligada no aparelho. O rascunho volta como pedido e nunca é publicado daqui.
 // 'j:loja_publicar' é a permissão de publicar, criada pelo app na loja, cifrada e só com Deixar o Claude publicar respostas ligada. A loja só aceita com ela uma resposta em pedido sem resposta.
-// 'j:loja_ajustes' são os ajustes da loja, só com Editar a loja ligada. editar_loja confere com as regras do app (LJ_REGRAS), e o app confere de novo antes de publicar.
+// 'j:loja_ajustes' são os ajustes da loja, só com Editar a loja ligada. editar_loja confere com as regras do app (LJ_REGRAS), e o app confere de novo antes de publicar. Com Loja na hora ligada, a mudança vai direto à loja com a permissão de 'j:loja_na_hora', e é a loja que confere e dá o código (loja/nahora.mjs).
 // Chave Pix, token de pagamento, chave da IA e senhas não estão no retrato e não têm ferramenta.
 import { AJUDA, CF_AJUSTES, cfAjuste, cfAjusteTipo, cfAjusteFala, cfAjusteValor, CF_ESTILO, cfEstilo, CF_COMBO, cfCombo, CS_ORACULOS, LJ_REGRAS, LJ_TIPOS, LJ_TEMAS, LJ_FUNDOS, LJ_DESTAQUES, LJ_ICONES, ljIcone, ljPaletaDe, seloFechar, seloFecharBytes, LJ_MAX, MODELOS, EMBUTIDOS, TIRAGENS, cofreNormal, cofreCifrar, cofreDecifrar, cfFuncao, cfDaMuse, cfLigada } from './dados-gerados.mjs';
 
@@ -79,7 +79,7 @@ export default function gerir({ montarSorteadas, tituloDeApoio, texto, cabe, nov
     { name: 'numeros_loja', title: 'Números da loja', description: 'As contas da loja, somadas na hora: pedidos por situação e por serviço, prazos, vendas e créditos do mês, créditos por entregar e pagamentos para conferir. Dinheiro em centavos. Não há nada de cada cliente. Em mês de uma venda só, o total é o valor dela: não tente descobrir de quem é.', inputSchema: { type: 'object', properties: {} }, annotations: { readOnlyHint: true } },
     { name: 'audio_loja', title: 'Áudio para uma resposta da loja', description: 'Guarda na loja o áudio que você gerou para um pedido sem resposta. acao: mandar (audio é o arquivo inteiro em base64: MP3, M4A, OGG ou WAV, até 5 megabytes e 10 minutos), ver (o que está guardado) ou apagar. Sozinho não vai a ninguém. Volta um id: mande-o em audio, em rascunho_loja ou publicar_resposta_loja, sempre com o texto. Um por pedido: outro troca o anterior, e o código da prévia deixa de valer. A página diz a quem ouve que a voz foi gerada por inteligência artificial. Diga na fala só o que está no texto aprovado. Não imite a voz de ninguém. Arquivo não se escreve letra por letra na conversa: chame esta ferramenta por programa. Se não der, não invente um áudio: mande só o texto, e a pessoa grava ou escolhe o áudio no Ânima, dentro do pedido.',
       inputSchema: { type: 'object', properties: { acao: { type: 'string', enum: ['mandar', 'ver', 'apagar'] }, id: { type: 'string', description: 'código do pedido, em pedidos_loja' }, audio: { type: 'string', description: 'em mandar: o arquivo em base64' } }, required: ['acao', 'id'] }, annotations: { readOnlyHint: false, destructiveHint: false } },
-    { name: 'editar_loja', title: 'Editar a loja', description: 'Lê e muda a loja de quem atende: serviços e preços, pacotes, quantidade à escolha, cupons, perguntas frequentes, textos, prazos, visual (tema, cores e ícone de cada serviço) e pausa. acao: ler (parte escolhe uma; traz os ids e o que cada escolha aceita) ou mudar (em mudar, só o que muda; apagar=true tira o item). Leia antes de mudar. Imagens, aprovar pagamento, saldo, devolução, chave Pix e token não se mudam aqui: são no Ânima ou no Telegram.' + DUAS + ' O app publica na loja nessa hora. Se algo for apagado, ele pergunta antes.',
+    { name: 'editar_loja', title: 'Editar a loja', description: 'Lê e muda a loja de quem atende: serviços e preços, pacotes, quantidade à escolha, cupons, perguntas frequentes, textos, prazos, visual (tema, cores e ícone de cada serviço) e pausa. acao: ler (parte escolhe uma; traz os ids e o que cada escolha aceita) ou mudar (em mudar, só o que muda; apagar=true tira o item). Leia antes de mudar. Imagens, aprovar pagamento, saldo, devolução, chave Pix e token não se mudam aqui: são no Ânima ou no Telegram.' + DUAS + ' O app publica na loja nessa hora. Se algo for apagado, ele pergunta antes. Com a função Loja na hora ligada, vale na loja já depois do sim, sem o app: a resposta diz na_hora. Sem ela, a pessoa liga no app; não prometa que já mudou.',
       inputSchema: obj(Object.assign({ acao: acoes('ler', 'mudar'), parte: acoes(...LOJA_PARTES), mudar: LOJA_MUDAR }, CONFIRMAR), ['acao']), annotations: muda },
     { name: 'listar_mesas', title: 'Listar os links de mesa', description: 'Os links de mesa criados por aqui que ainda valem.', inputSchema: obj({}), annotations: { readOnlyHint: true } }
   ];
@@ -392,6 +392,8 @@ export default function gerir({ montarSorteadas, tituloDeApoio, texto, cabe, nov
       (await this.pedidosAbertos(k)).filter((x) => x.p.op === 'loja.mudar').forEach((x) => Object.entries(x.p.valores).forEach(([c, y]) => { try { LJ_REGRAS.por(somados, c, y); } catch (e) { /* o item saiu da loja: o app diz */ } }));
       return { agora, somados, em: agoraBR(v.quando) };
     },
+    /** Com Loja na hora: os ajustes como estão na loja agora, pedidos a ela, e não a cópia que o app mandou. */
+    async ajustesNaHora() { const agora = (await this.naLojaCom('loja_na_hora', 'GET', 'nahora/ajustes')).ajustes; return { agora, somados: structuredClone(agora), em: agoraBR() }; },
     /** O que muda, em caminhos (LJ_REGRAS), sobre a cópia c. Nada aqui confere valor: quem confere é LJ_REGRAS.fechar. */
     async caminhosDaLoja(c, m) {
       const valores = {}, lugares = [];
@@ -447,7 +449,7 @@ export default function gerir({ montarSorteadas, tituloDeApoio, texto, cabe, nov
       return valores;
     },
     async editar_loja(a) {
-      const k = await this.exigirAberto(), { agora, somados, em } = await this.ajustesDaLoja(k);
+      const k = await this.exigirAberto(), naHora = await this.ligada('loja_na_hora'), { agora, somados, em } = naHora ? await this.ajustesNaHora() : await this.ajustesDaLoja(k);
       if (a.acao === 'ler') {
         if (a.parte && !LOJA_PARTES.includes(a.parte)) throw new Error('parte: ' + LOJA_PARTES.join(', ') + '.');
         const sai = (x, campos) => Object.fromEntries(Object.entries(campos).map(([n, [c, f]]) => [n, f.type === 'number' ? x[c] / 100 : c === 'faixas' ? x[c].map((y) => ({ a_partir_de: y.de, bonus: y.bonus })) : x[c]])), tudo = {};
@@ -455,7 +457,7 @@ export default function gerir({ montarSorteadas, tituloDeApoio, texto, cabe, nov
         Object.entries(LOJA_SOLTOS).forEach(([n, campos]) => { tudo[n] = sai(agora, campos); });
         tudo.quantidade = sai(agora.avulso, LOJA_AVULSO); tudo.visual = Object.assign({ tema: agora.tema }, agora.tema === 'proprio' ? agora.cores : {});
         const nomes = (o) => Object.fromEntries(Object.entries(o).map(([x, y]) => [x, Array.isArray(y) ? y[0] : y.nome || y])), opcoes = { servicos: { tipo: nomes(Object.fromEntries(Object.entries(LJ_TIPOS).filter(([, t]) => !t.velho))), oraculo: Object.fromEntries(CS_ORACULOS.map((o) => [o.id, o.nome])), icone: nomes(LJ_ICONES) }, visual: { tema: nomes(LJ_TEMAS), fundo: nomes(LJ_FUNDOS), destaque: nomes(LJ_DESTAQUES) } };
-        return texto(Object.assign({ atualizado_em: em }, a.parte ? { [a.parte]: tudo[a.parte], opcoes: opcoes[a.parte] } : Object.assign(Object.fromEntries(LOJA_PARTES.map((x) => [x, tudo[x]])), { opcoes }), await this.espera(k, (p) => p.op === 'loja.mudar')));
+        return texto(Object.assign({ atualizado_em: em }, naHora ? { na_hora: true } : {}, a.parte ? { [a.parte]: tudo[a.parte], opcoes: opcoes[a.parte] } : Object.assign(Object.fromEntries(LOJA_PARTES.map((x) => [x, tudo[x]])), { opcoes }), await this.espera(k, (p) => p.op === 'loja.mudar')));
       }
       if (a.acao !== 'mudar') throw new Error('acao: ler ou mudar.');
       const antes = structuredClone(somados), depois = structuredClone(somados), valores = await this.caminhosDaLoja(depois, a.mudar || {}), caminhos = Object.keys(valores);
@@ -467,6 +469,10 @@ export default function gerir({ montarSorteadas, tituloDeApoio, texto, cabe, nov
       });
       const some = caminhos.filter((c) => valores[c] === null), ditas = caminhos.map((c) => (some.includes(c) ? 'apagar ' : '') + nomes[c]), pal = valores.tema || valores.cores ? ljPaletaDe(inteira.tema, inteira.cores) : null;
       const aviso = [pal && inteira.tema === 'proprio' && pal.cores.borda !== LJ_DESTAQUES[inteira.cores.destaque][1] ? 'O app ' + (pal.claro ? 'escurece' : 'clareia') + ' a cor dos títulos para dar leitura.' : '', some.length ? 'O que já foi comprado ou pedido continua.' : ''].filter(Boolean).join(' ') || undefined;
+      if (naHora) {
+        const r = await this.naLojaCom('loja_na_hora', 'POST', 'nahora/mudar', Object.assign({ valores }, a.confirmar ? { confirmar: String(a.confirmar) } : {})), velhas = await this.espera(k, (p) => p.op === 'loja.mudar');
+        return texto(Object.assign(r, aviso ? { atencao: aviso } : {}, velhas.mudancas_a_entrar_no_app ? Object.assign(velhas, { sobre_elas: 'Foram pedidas antes e ainda entram quando a pessoa buscar no Ânima. Se não valem mais, cancele com pedidos.' }) : {}));
+      }
       return this.pedir(k, a, { funcao: 'loja_ajustes', op: 'loja.mudar', alvo: 'loja', valores, antes: de, nomes, falas, frase: 'Mudar a loja: ' + ditas.slice(0, 6).join('; ') + (ditas.length > 6 ? ' e mais ' + (ditas.length - 6) : '') + '.' },
         { aviso, somado: true, noApp: 'Entra e é publicado na loja quando a pessoa tocar em Buscar do Claude, em qualquer tela.' + (some.length ? ' Como algo será apagado, o app pergunta antes.' : ' Se a loja tiver mudado nesse meio-tempo, o app pergunta.') });
     },

@@ -7,7 +7,7 @@ const SO_MUSE = 'decisão da pessoa dona: relatos e flyer ficam só com a Muse';
 const DE_PROPOSITO = {
   // ferramenta ou função: { quem não tem: motivo }
   pedidos_loja: { gpt: LOJA_GPT }, rascunho_loja: { gpt: LOJA_GPT }, publicar_resposta_loja: { gpt: LOJA_GPT }, editar_loja: { gpt: LOJA_GPT }, 'função loja': { gpt: LOJA_GPT }, 'função loja_ajustes': { gpt: LOJA_GPT }, 'função loja_publicar': { gpt: LOJA_GPT },
-  numeros_loja: { gpt: LOJA_GPT }, audio_loja: { gpt: LOJA_GPT }, 'função loja_numeros': { gpt: LOJA_GPT },
+  numeros_loja: { gpt: LOJA_GPT }, audio_loja: { gpt: LOJA_GPT }, 'função loja_numeros': { gpt: LOJA_GPT }, 'função loja_na_hora': { gpt: LOJA_GPT },
   // só da Muse: decidido pela pessoa dona em 31/12/2026
   relatos_loja: { claude: SO_MUSE, gpt: LOJA_GPT }, flyer_loja: { claude: SO_MUSE, gpt: LOJA_GPT }, 'função loja_relatos': { claude: SO_MUSE, gpt: LOJA_GPT },
   // o Claude tem permissões mais soltas de propósito (decidido em 31/12/2026: o Ânima é essencialmente criado com ele). A Muse e o ChatGPT só desligam função pela conversa, e apagam em duas etapas (confirmar)

@@ -557,3 +557,7 @@ Fases 1 (runas) e 6 (I Ching) de `PLANO.md` feitas no código (13/12/2026). Falt
 **1.82 mandada compilar (29/12/2026):** reorganização das telas, foco no toque, um rascunho por assistente e duas mesas prontas. Próximo: testar foco e telas novas no aparelho; preencher comandos das mesas.
 
 **Reorganização das telas (29/12/2026), em código, sem compilar nem publicar:**
+
+## Arquivado do CONTEXTO.md em 2027-01-01
+
+**Ânima para iPhone (29/12/2026), pronto em código, sem publicar:**

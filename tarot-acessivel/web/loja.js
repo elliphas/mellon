@@ -84,8 +84,35 @@ const ljLista = (l) => ljEl('ul', { classe: 'lista' }, l.map((x) => ljEl('li', {
 async function ljAtualizar() {
   const d = await ljPedir('GET', '');
   lj.dados = d; lj.quando = Date.now(); ljBotaoInicio(); lcQuieto(); pmQuieto(); muQuieto(true);
+  const nova = lhAvisar(); if (nova) setTimeout(() => falar(nova), 1500); // depois do que a tela ou o botão disser
   if (LJ_TELAS[telaAtual]) await LJ_TELAS[telaAtual]();
 }
+const ljSo = (o, ks) => Object.fromEntries(ks.map((k) => [k, o[k]]));
+/** Compara sem ligar para a ordem dos campos. */
+const ljMesmo = (a, b) => a === b || (!!a && !!b && typeof a === 'object' && typeof b === 'object' && Array.isArray(a) === Array.isArray(b) && [...new Set(Object.keys(a).concat(Object.keys(b)))].every((k) => ljMesmo(a[k], b[k])));
+const ljMudouLa = (nomes) => perguntar('A loja mudou enquanto esta tela estava aberta: ' + nomes + '. Pôr o que está nesta tela por cima?', { sim: 'Pôr o meu' });
+const LJ_NAO_PUS = 'Não guardei. Agora a tela mostra o que está na loja.';
+/** Guarda só o que mudou em relação ao que a tela mostrava (de). Se a loja mudou nesse meio-tempo, pela conversa ou pelo bot, pergunta em vez de pôr a cópia velha por cima. Falso se a pessoa não quis. */
+async function ljGuardarConfig(novo, de) {
+  const ks = Object.keys(novo).filter((k) => !ljMesmo(novo[k], de[k])); if (!ks.length) return true;
+  const vai = ljSo(novo, ks), mandar = (c) => ljPedir('PUT', '/config', Object.assign({ de: ljSo(c, ks) }, vai));
+  try { await mandar(de); } catch (e) {
+    if (e.status !== 412) throw e;
+    const c = (await ljPedir('GET', '')).config, mudou = ks.filter((k) => !ljMesmo(c[k], de[k]));
+    if (!(await ljMudouLa(mudou.map((k) => (k === 'avulso' ? 'quantidade à escolha' : LJ_REGRAS.CHAVES.includes(k) ? LJ_REGRAS.falarCaminho(c, k) : k)).join(', ')))) return false;
+    await mandar(c);
+  }
+  return true;
+}
+/** O que o Claude ou a Muse mudou direto, com Loja na hora: fica na tela Loja, e o que é novo é falado uma vez. */
+const LJ_NAHORA = 'anima.lojaNaHoraVisto', lhQuem = (x) => (x.de === 'claude' ? 'O Claude' : 'A Muse');
+const lhItem = (i) => (/^apagar /.test(i.campo) ? i.campo : i.campo + ': de ' + i.de + ' para ' + i.para) + '.';
+function lhAvisar() {
+  const l = (lj.dados && lj.dados.naHora) || [], visto = guardado(LJ_NAHORA, 0), novas = l.filter((x) => x.n > visto); if (!novas.length) return '';
+  guardar(LJ_NAHORA, l[0].n); const itens = novas.flatMap((x) => x.itens.map((i) => i.campo));
+  return [...new Set(novas.map(lhQuem))].join(' e ') + ' mudou a loja pela conversa: ' + itens.slice(0, 5).join('; ') + (itens.length > 5 ? ' e mais ' + (itens.length - 5) : '') + '. Os detalhes estão em Loja, Mudou pela conversa.';
+}
+const lhNaTela = () => { const l = lj.dados.naHora || []; return l.length ? [ljEl('h3', { id: 'lj-nahora' }, 'Mudou pela conversa'), ljLista(l.slice(0, 10).map((x) => lhQuem(x) + ', ' + ljQuando(x.quando) + '. ' + x.itens.map(lhItem).join(' ') + (x.mais ? ' E mais ' + x.mais + '.' : '')))] : []; };
 async function ljFazer(o, antes) { const r = await ljAgir(o); if (antes) antes(); await ljAtualizar(); falar(r.texto); return r; }
 /** Mostra o que já sabe e busca o novo. */
 function ljAbrir(nome) {
@@ -122,7 +149,8 @@ LJ_TELAS.loja = () => {
     lrAviso(),
     dep.length && ljEl('h3', {}, 'Depoimentos novos'),
     dep.map((x) => ljDepoimento(x)),
-    !compras.length && !ped.length && !dep.length && !lrEsperam().length && !pmMudancas().length && !flSugeridos().length && ljP('Nada esperando você.')
+    !compras.length && !ped.length && !dep.length && !lrEsperam().length && !pmMudancas().length && !flSugeridos().length && ljP('Nada esperando você.'),
+    lhNaTela()
   ]);
   const f = d.resumo; $('lj-resumo').textContent = 'Neste mês entraram ' + ljReais(f.valorMes) + ', em ' + csPlural(f.vendasMes, 'venda', 'vendas') + '. ' + csPlural(f.entregues, 'pedido respondido', 'pedidos respondidos') + '. Ainda por entregar: ' + ljCred(f.livres + f.reservados) + '.';
   $('lj-claude').hidden = !lcVai('loja_ajustes');
@@ -159,10 +187,10 @@ $('lj-copiar').onclick = async () => { try { await navigator.clipboard.writeText
 $('lj-pausar').onclick = async () => {
   try {
     const c = lj.dados.config;
-    if (c.pausada) { await ljPedir('PUT', '/config', { pausada: false, volta: '' }); await ljAtualizar(); falar('Loja aberta.'); return; }
+    if (c.pausada) { const foi = await ljGuardarConfig({ pausada: false, volta: '' }, c); await ljAtualizar(); falar(foi ? 'Loja aberta.' : LJ_NAO_PUS); return; }
     const t = await perguntar('Pausar a loja? Ninguém compra nem pede, e as páginas dos clientes continuam abrindo.', { campo: true, rotulo: 'Recado para os clientes, se quiser', sim: 'Pausar' });
     if (t === null) return;
-    await ljPedir('PUT', '/config', { pausada: true, volta: '', avisoPausa: t }); await ljAtualizar(); falar('Loja em pausa.');
+    const foi = await ljGuardarConfig({ pausada: true, volta: '', avisoPausa: t }, c); await ljAtualizar(); falar(foi ? 'Loja em pausa.' : LJ_NAO_PUS);
   } catch (e) { falar(e.message, true); }
 };
 ['loja-pedidos', 'loja-clientes', 'loja-precos', 'loja-aparencia', 'loja-faq', 'loja-ajustes', 'loja-fecho', 'loja-depoimentos'].forEach((t) => { $('lj-ir-' + t.slice(5)).onclick = () => ir(t); });
@@ -510,13 +538,20 @@ ljTravar('li-guardar', async () => {
     else if (tipo === 'codigo') o[k] = semAcento(t).replace(/ /g, '').toUpperCase(); else o[k] = t;
   }
   if (!x && lista === 'cupons' && lj.dados.config.cupons.some((y) => y.id === o.id)) throw new Error('Já existe um cupom com esse código.');
-  if (lista === 'faq') { const { pos, ...f } = o, l = lj.dados.config.faq.filter((y) => y.id !== f.id); l.splice(Math.max(0, pos - 1), 0, f); return ljGuardarFaq(l, 'Pergunta guardada. A página já mudou.'); }
+  if (lista === 'faq') { const { pos, ...f } = o, por = (faq) => { const i = faq.findIndex((y) => y.id === f.id), l = faq.filter((y) => y.id !== f.id); l.splice(x && pos === x.pos && i >= 0 ? i : Math.max(0, pos - 1), 0, f); return l; }; return ljGuardarFaq(por, 'Pergunta guardada. A página já mudou.', x); }
   const fl = lista === 'servicos' ? flJuntar(o) : {};
-  const r = await ljAgir(Object.assign({ acao, [acao]: o }, fl)); await ljAtualizar(); lj.item = null; voltar(); falar(r.texto);
+  // só vai o que mudou aqui, com o que a tela mostrava: o que o Claude, a Muse ou o bot mudou nesse meio-tempo não volta atrás
+  const ks = x ? Object.keys(o).filter((k) => k !== 'id' && !ljMesmo(o[k], x[k])) : [], manda = (de) => ljAgir(Object.assign({ acao, [acao]: x ? Object.assign({ id: x.id }, ljSo(o, ks)) : o }, x ? { de: ljSo(de, ks) } : {}, fl)); let r;
+  try { r = await manda(x); } catch (e) {
+    if (e.status !== 412) throw e;
+    const la = (await ljPedir('GET', '')).config[lista].find((y) => y.id === x.id); if (!la) throw e;
+    r = (await ljMudouLa(x.nome || x.id)) ? await manda(la) : { texto: LJ_NAO_PUS };
+  }
+  await ljAtualizar(); lj.item = null; voltar(); falar(r.texto);
 });
 ljTravar('li-apagar', async () => {
   const { lista, x } = lj.item, [acao, nome] = LJ_CAMPOS[lista];
-  if (lista === 'faq') { if (await perguntar('Apagar esta pergunta da página?', { sim: 'Apagar' })) await ljGuardarFaq(lj.dados.config.faq.filter((y) => y.id !== x.id), 'Pergunta apagada.'); return; }
+  if (lista === 'faq') { if (await perguntar('Apagar esta pergunta da página?', { sim: 'Apagar' })) await ljGuardarFaq((l) => l.filter((y) => y.id !== x.id), 'Pergunta apagada.'); return; }
   if (!(await perguntar('Apagar ' + nome.toLowerCase() + ' ' + (x.nome || x.id) + '? O que já foi comprado ou pedido continua.', { sim: 'Apagar' }))) return;
   const r = await ljAgir({ acao, [acao]: { id: x.id }, apagar: true }); await ljAtualizar(); lj.item = null; voltar(); falar(r.texto);
 });
@@ -546,13 +581,17 @@ const lqInteiro = (e) => { const t = e.value.trim().replace(/\./g, ''); if (!/^\
 ljTravar('lu-guardar', async () => {
   const min = lqInteiro($('lu-min')), max = lqInteiro($('lu-max')), v = lerValor($('lu-preco').value.trim()); if (!v) { $('lu-preco').focus(); throw new Error('Escreva o preço de cada crédito em reais.'); }
   const faixas = [...$('lu-faixas').children].map((x) => { const [a, b] = x.querySelectorAll('input'); return { de: lqInteiro(a), bonus: lqInteiro(b) }; });
-  await ljPedir('PUT', '/config', { avulso: { ativo: $('lu-ativo').checked, min, max, preco: Math.round(v * 100), faixas } }); ljAvulsoDe = ''; await ljAtualizar(); falar('Guardado. ' + ljFalarAvulso(lj.dados.config.avulso) + '.');
+  const foi = await ljGuardarConfig({ avulso: { ativo: $('lu-ativo').checked, min, max, preco: Math.round(v * 100), faixas } }, { avulso: JSON.parse(ljAvulsoDe)[0] }); ljAvulsoDe = ''; await ljAtualizar(); falar(!foi ? LJ_NAO_PUS : 'Guardado. ' + ljFalarAvulso(lj.dados.config.avulso) + '.');
 });
 
 // ---------------------------------------------------------------- perguntas frequentes
 LJ_TELAS['loja-faq'] = () => { const l = lj.dados.config.faq; ljPor('lz-lista', [l.length ? ljLista(l.map((x, i) => ljBotao(x.p + (x.ativo ? '' : ', desligada'), () => ljAbrirItem('faq', Object.assign({ pos: i + 1 }, x))))) : ljP('Nenhuma. A seção não aparece na página.'), ljBotao('Nova pergunta', () => ljAbrirItem('faq', null))]); };
-async function ljGuardarFaq(faq, dito) { await ljPedir('PUT', '/config', { faq }); await ljAtualizar(); if (lj.item) { lj.item = null; voltar(); } falar(dito); }
-ljTravar('lz-padrao', async () => { lj.item = null; if (await perguntar('Voltar às perguntas prontas? As que você escreveu ou mudou se perdem.', { sim: 'Voltar às prontas' })) await ljGuardarFaq(LJ_FAQ, 'As perguntas prontas voltaram.'); });
+/** fazer: a lista nova a partir da que está na loja agora, e não da que a tela tinha. x: a pergunta como a tela a abriu. */
+async function ljGuardarFaq(fazer, dito, x) {
+  const de = (await ljPedir('GET', '')).config.faq, la = x && de.find((y) => y.id === x.id), { pos, ...era } = x || {};
+  if (x && !ljMesmo(la, era) && !(await ljMudouLa(la ? 'esta pergunta' : 'esta pergunta foi apagada'))) dito = LJ_NAO_PUS; else await ljPedir('PUT', '/config', { de: { faq: de }, faq: fazer(de) });
+  await ljAtualizar(); if (lj.item) { lj.item = null; voltar(); } falar(dito); }
+ljTravar('lz-padrao', async () => { lj.item = null; if (await perguntar('Voltar às perguntas prontas? As que você escreveu ou mudou se perdem.', { sim: 'Voltar às prontas' })) await ljGuardarFaq(() => LJ_FAQ, 'As perguntas prontas voltaram.'); });
 
 // ---------------------------------------------------------------- aparência
 const LX_IMAGENS = { logo: [480, 480, 'foto ou logotipo'], capa: [1400, 900, 'imagem de capa'] };
@@ -598,7 +637,7 @@ function lxJuntar() {
   return { tema: $('lx-tema').value, cores: { fundo: $('lx-fundo').value, destaque: $('lx-destaque').value }, saudacao: $('lx-saudacao').value, imagens };
 }
 ljTravar('lx-previa', async () => { const r = await ljPedir('POST', '/previa', lxJuntar()); falar('Abrindo a prévia no navegador. Ainda não guardei.'); if (A.abrirNavegador) A.abrirNavegador(r.link); else window.open(r.link, '_blank', 'noopener'); });
-ljTravar('lx-guardar', async () => { await ljPedir('PUT', '/config', lxJuntar()); ljAparenciaDe = ''; await ljAtualizar(); falar('Aparência guardada. A página já mudou.'); });
+ljTravar('lx-guardar', async () => { const [tema, cores, saudacao, imagens] = JSON.parse(ljAparenciaDe), foi = await ljGuardarConfig(lxJuntar(), { tema, cores, saudacao, imagens }); ljAparenciaDe = ''; await ljAtualizar(); falar(foi ? 'Aparência guardada. A página já mudou.' : LJ_NAO_PUS); });
 
 // ---------------------------------------------------------------- ajustes da loja
 const LJ_TEXTOS = ['nome', 'apresentacao', 'regras', 'reembolso', 'avisoPausa'], LJ_NUMEROS = ['prazo', 'lembrete', 'validade', 'guardar', 'limiteDia'];
@@ -622,7 +661,7 @@ ljTravar('la-salvar', async () => {
   const o = { pausada: $('la-pausada').checked, volta: $('la-pausada').checked ? ljDataIso($('la-volta').value) : '', fechoAviso: $('la-fechoAviso').checked, depoimentos: $('la-depoimentos').checked, boasVindas: $('la-bv-tipo').value === 'nada' ? { tipo: 'nada' } : { tipo: $('la-bv-tipo').value, valor: num('la-bv-valor') }, indicacao: $('la-in-ativa').checked ? { ativa: true, quemIndica: num('la-in-quemIndica'), indicado: num('la-in-indicado'), limite: num('la-in-limite') } : { ativa: false } };
   if (o.volta && o.volta <= isoDoDia(Date.now())) { $('la-volta').focus(); throw new Error('A data de volta precisa ser depois de hoje.'); }
   LJ_TEXTOS.forEach((k) => { o[k] = $('la-' + k).value; }); LJ_NUMEROS.forEach((k) => { o[k] = num('la-' + k); });
-  await ljPedir('PUT', '/config', o); await ljAtualizar(); falar('Ajustes guardados. A página já mudou.');
+  const foi = await ljGuardarConfig(o, JSON.parse(ljAjustesDe)); if (!foi) ljAjustesDe = ''; await ljAtualizar(); falar(foi ? 'Ajustes guardados. A página já mudou.' : LJ_NAO_PUS);
 });
 ljTravar('la-pix-mandar', async () => {
   if (!CFG.pixChave) throw new Error('Ponha a chave Pix em Perfil e ajustes, Pagamentos e arquivo, Pagamentos.');
@@ -633,7 +672,7 @@ ljTravar('la-tg-ligar', async () => { const r = await ljPedir('POST', '/codigo')
 $('la-tg-copiar').onclick = async () => { try { await navigator.clipboard.writeText($('la-tg-comando').value); falar('Copiado. Cole na conversa com o bot.'); } catch (e) { A.mandarTexto($('la-tg-comando').value); } };
 ljTravar('la-tg-desligar', async () => { if (!(await perguntar('Desligar o seu Telegram? O bot para de avisar e de obedecer.', { sim: 'Desligar' }))) return; await ljPedir('DELETE', '/telegram'); $('la-tg-caixa').hidden = true; await ljAtualizar(); falar('Telegram desligado.'); });
 ljTravar('la-bot', async () => { const r = await ljPedir('POST', '/bot'); await ljAtualizar(); falar(r.aviso || 'Bot ligado: ' + r.bot + '.'); });
-const ljEsquecer = () => { [LJ_CHAVE, LJ_FICHAS, LC_RASC, LP_PEDIU, PN_HA, PN_PAR].forEach((k) => localStorage.removeItem(k)); fnLojaDesligar(); muLojaDesligar(); lcQuieto(); $('lq-texto').value = ''; Object.assign(lj, { dados: null, abertos: new Map(), refs: {}, textos: {}, textoDe: '', doClaude: '', postos: {}, rascDe: {}, pediuMuse: {}, calc: new Map(), lugares: {}, semCalc: {}, sons: new Map(), semSom: {}, tocs: new Map(), item: null, link: null, mes: '' }); ljAjustesDe = ljAparenciaDe = ljAvulsoDe = ''; ljBotaoInicio(); pilha.length = 0; pilha.push('inicio'); ir('loja', true); };
+const ljEsquecer = () => { [LJ_CHAVE, LJ_FICHAS, LC_RASC, LP_PEDIU, PN_HA, PN_PAR, LJ_NAHORA].forEach((k) => localStorage.removeItem(k)); fnLojaDesligar(); muLojaDesligar(); lcQuieto(); $('lq-texto').value = ''; Object.assign(lj, { dados: null, abertos: new Map(), refs: {}, textos: {}, textoDe: '', doClaude: '', postos: {}, rascDe: {}, pediuMuse: {}, calc: new Map(), lugares: {}, semCalc: {}, sons: new Map(), semSom: {}, tocs: new Map(), item: null, link: null, mes: '' }); ljAjustesDe = ljAparenciaDe = ljAvulsoDe = ''; ljBotaoInicio(); pilha.length = 0; pilha.push('inicio'); ir('loja', true); };
 ljTravar('la-encerrar', async () => {
   const t = await perguntar('Encerrar a loja e apagar tudo do servidor: clientes, saldos, pedidos, respostas e vendas. Os links dos clientes param de abrir. Não dá para desfazer. Se só quer descansar, use Pausar.', { campo: true, rotulo: 'Para confirmar, escreva encerrar', sim: 'Encerrar' });
   if (t === null) return; if (semAcento(t) !== 'encerrar') throw new Error('Não encerrei. Escreva encerrar para confirmar.');

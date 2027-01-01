@@ -203,9 +203,9 @@ function muQuieto(agora) {
 }
 
 // ---------------------------------------------------------------- a loja
-const MU_LOJA = ['loja', 'loja_ajustes', 'loja_publicar', 'loja_numeros', 'loja_relatos'], MU_ROTA = { loja: '/api/loja', loja_ajustes: '/api/loja/ajustes', loja_publicar: '/api/loja/publicar', loja_numeros: '/api/loja/numeros', loja_relatos: '/api/loja/relatos' };
-const MU_AREA = { loja_numeros: 'gestao', loja_relatos: 'relatos', loja: 'rascunhos', loja_ajustes: 'apresentacao' }; // os nomes que a loja usa, os mesmos da ponte e na mesma ordem. De rascunhos, a caixa só usa o áudio; de apresentacao, só o flyer
-const muLojaVai = (id) => !!(muCofre() && ljEu() && muLigada(id) && (id !== 'loja_publicar' || muLigada('loja')));
+const MU_LOJA = ['loja', 'loja_ajustes', 'loja_publicar', 'loja_numeros', 'loja_relatos', 'loja_na_hora'], MU_ROTA = { loja: '/api/loja', loja_ajustes: '/api/loja/ajustes', loja_publicar: '/api/loja/publicar', loja_numeros: '/api/loja/numeros', loja_relatos: '/api/loja/relatos', loja_na_hora: '/api/loja/nahora' };
+const MU_AREA = { loja_numeros: 'gestao', loja_relatos: 'relatos', loja: 'rascunhos', loja_ajustes: 'apresentacao', loja_na_hora: 'nahora' }; // os nomes que a loja usa, os mesmos da ponte e na mesma ordem. De rascunhos, a caixa só usa o áudio; de apresentacao, só o flyer
+const muLojaVai = (id) => !!(muCofre() && ljEu() && muLigada(id) && Object.entries(CF_CAI).every(([de, cai]) => id !== cai || muLigada(de)));
 async function muMontarLoja() {
   const abertos = lj.dados.pedidos.filter(lcAberto).sort((a, b) => a.prazo - b.prazo), vao = abertos.filter((p) => !pmMotivo(p)).slice(0, LC_MAX), filtro = muFiltro(), pedidos = [];
   for (const p of vao) {
@@ -238,7 +238,7 @@ async function muRevogarLeitura() { if (ljEu() && muCfg().ler) await ljAgir({ ac
 /** O que a caixa pode fazer direto na loja deixa de valer. */
 async function muRevogarNaLoja() { if (muCfg().cred) await muRevogarPublicar(); if (muCfg().ler) await muRevogarLeitura(); }
 async function muMandarLoja(k) {
-  if (muLigada('loja_publicar') && !muLigada('loja')) { muMudar((c) => { c.ligadas.loja_publicar = false; c.fnSujo = true; }); await muFuncoes(); }
+  const caem = Object.entries(CF_CAI).filter(([de, cai]) => muLigada(cai) && !muLigada(de)); if (caem.length) { muMudar((c) => { caem.forEach(([, cai]) => { c.ligadas[cai] = false; }); c.fnSujo = true; }); await muFuncoes(); }
   for (const id of MU_LOJA) if (!muLojaVai(id)) {
     if (id === 'loja_publicar' && muCfg().cred) await muRevogarPublicar();
     if (id in muCfg().loja) { await muPedir('DELETE', MU_ROTA[id]); muMudar((c) => { delete c.loja[id]; }); }
@@ -558,7 +558,7 @@ function muFnDesenhar() {
     c.type = 'checkbox'; c.id = 'mf-' + f.id; c.checked = muLigada(f.id); p.id = c.id + '-d'; c.setAttribute('aria-describedby', p.id);
     c.onchange = async () => {
       const sim = c.checked; if (sim && f.soAqui && !(await muPermitir(f.id))) { c.checked = false; c.focus(); return; }
-      const muda = { [f.id]: sim }; if (f.id === 'loja' && !sim && muLigada('loja_publicar')) { muda.loja_publicar = false; $('mf-loja_publicar').checked = false; }
+      const muda = { [f.id]: sim }; const cai = CF_CAI[f.id]; if (cai && !sim && muLigada(cai)) { muda[cai] = false; if ($('mf-' + cai)) $('mf-' + cai).checked = false; }
       await muFnMudar(muda, d.nome + (sim ? ', ligada.' : ', desligada.'));
     };
     r.append(c, ' ' + d.nome); caixa.append(r, p);
@@ -580,6 +580,11 @@ async function muPermitir(id) {
   if (id === 'loja') return !!(await perguntar('Deixar a Muse ler os pedidos da loja? Vão o nome, a pergunta, o serviço, o prazo e as cartas que já saíram, só de quem aceitou na página o texto que fala da Muse. São dados de outras pessoas, e o que ela ler fica também com a Meta. Contato, link, código, data e valor são tapados antes, mas o app não reconhece tudo.', { sim: 'Ligar' }));
   if (id === 'loja_ajustes') return !!(await perguntar('Deixar a Muse editar a loja? Vão os serviços, os preços, os pacotes, os cupons, as perguntas frequentes, os textos, os prazos e as cores. Ela propõe, e só entra quando você buscar aqui. Pode também sugerir o flyer de um serviço que você criou. Ele vai para a página quando você usar aqui, ou direto, quando você disser sim à Muse na conversa. Não vão clientes, pedidos, saldos, chave Pix nem o token do bot.', { sim: 'Ligar' }));
   if (MU_AREA[id] && !lj.dados.museCaixa) return nao('A loja que está no ar ainda não conhece esta função. É preciso publicar a loja nova. Nada mudou.');
+  if (id === 'loja_na_hora') {
+    if (!lj.dados.naHora) return nao('A loja que está no ar ainda não conhece esta função. É preciso publicar a loja nova. Nada mudou.');
+    if (!muLigada('loja_ajustes')) return nao('Ligue antes Editar a loja, na caixa dela.');
+    return !!(await perguntar('Deixar a Muse mudar a loja na hora? O que você aprovar na conversa vale na loja já, sem passar por aqui, e os clientes veem: pausar e abrir, serviços, preços, pacotes, cupons, perguntas, textos, prazos e cores. Ela mostra antes e pede um código, mas o conector não tem como conferir se você disse sim. Quem tiver a chave dela, com a caixa destravada, muda a loja em seu nome. Pagamento, saldo, devolução e chave Pix ela não muda. O que mudou aparece na tela Loja' + (lj.dados.telegram ? ', e o bot avisa você.' : '.') + ' Desligar revoga na hora.', { sim: 'Ligar' }));
+  }
   if (id === 'loja_numeros') return !!(await perguntar('Deixar a Muse ler os números da loja? Vão só contas somadas: pedidos por situação e serviço, prazos, vendas e créditos do mês e pagamentos para conferir. Nada de nome nem de cliente. Em mês de uma venda só, o total é o valor dela. O que ela ler fica também com a Meta.', { sim: 'Ligar' }));
   if (id === 'loja_relatos') return !!(await perguntar('Deixar a Muse ler os relatos novos de problemas? Vai o que a pessoa escreveu, com contato, link, código e data tapados, mas o app não reconhece tudo. A página avisa a pessoa antes de enviar. Os relatos que já chegaram sem esse aviso não vão. Ela só pode marcar como triado. O que ela ler fica também com a Meta.', { sim: 'Ligar' }));
   if (!muLigada('loja')) return nao('Ligue antes Pedidos da loja, na caixa dela.'); if (!lj.dados.telegram) return nao('Ligue antes o seu Telegram ao bot, na Loja: é por ele que você fica sabendo de cada publicação.');

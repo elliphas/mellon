@@ -444,7 +444,7 @@ function gpFnDesenhar() {
     c.type = 'checkbox'; c.id = 'gf-' + f.id; c.checked = gpLigada(f.id); p.id = c.id + '-d'; c.setAttribute('aria-describedby', p.id);
     c.onchange = async () => {
       const sim = c.checked; if (sim && f.soAqui && !(await gpPermitir(f.id))) { c.checked = false; c.focus(); return; }
-      const muda = { [f.id]: sim }; if (f.id === 'loja' && !sim && gpLigada('loja_publicar')) { muda.loja_publicar = false; $('gf-loja_publicar').checked = false; }
+      const muda = { [f.id]: sim }; const cai = CF_CAI[f.id]; if (cai && !sim && gpLigada(cai)) { muda[cai] = false; if ($('gf-' + cai)) $('gf-' + cai).checked = false; }
       await gpFnMudar(muda, d.nome + (sim ? ', ligada.' : ', desligada.'));
     };
     r.append(c, ' ' + d.nome); caixa.append(r, p);
