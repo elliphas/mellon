@@ -29,6 +29,7 @@ on:
       - "Gerar APK do Argus"
       - "Gerar APK do Leitor de BIOS"
       - "Gerar APK do Poco de Bolso"
+      - "Gerar APK do Som à Parte"
       - "Poco de Bolso - conector do Claude"
       - "Gerar APK do Aventuras"
       - "Gerar APK do Figurinhas Acessíveis"
