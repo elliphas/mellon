@@ -20,6 +20,7 @@ APPS = {  # pasta: (nome, para que serve)
  'recado-falado': ('Recado Falado', 'O computador manda um texto e o celular fala.'),
  'argus': ('Argus', 'Olhos de teste: relatório de acessibilidade de um app e comandos do computador.'),
  'poco-de-bolso': ('Sam, o Poco de Bolso', 'O Poco Wifi no próprio celular, com conector para assistentes.'),
+ 'som-a-parte': ('Som à Parte', 'Só o Spotify sai na caixa Bluetooth; o TalkBack e o resto ficam no celular.'),
  'radio-uv5r': ('Rádio Acessível', 'Programar rádio Baofeng pelo cabo, no celular ou no computador.'),
  'leitor-bios': ('Leitor de BIOS', 'Lê pela câmera a tela da BIOS e fala o que mudou.'),
  'leitor-tela': ('Leitor de tela', 'Estudo de um leitor de tela próprio; ainda sem app.'),
