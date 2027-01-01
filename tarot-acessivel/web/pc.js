@@ -142,7 +142,7 @@
       if (est && est.textContent.trim()) falar(est.textContent.trim(), true);
     },
     repetir: () => { if (ultimaFalaPc) window.falar(ultimaFalaPc, true); else window.falar('Nada para repetir.', true); },
-    voltar: () => { if (!voltar()) falar('Já está no início.'); }
+    voltar: () => { if (!voltarCalando()) falar('Já está no início.'); }
   };
   window.__menu = (acao) => { const f = ACOES[acao]; if (f) f(); };
 

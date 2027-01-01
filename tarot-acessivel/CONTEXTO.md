@@ -14,6 +14,10 @@
 - Esse teste acusa ferramenta, campo ou função que há em um e falta em outro. Roda junto de `testar_acessibilidade.js`. `web/conector-gpt.js` é gerado: mude `conector-muse.js` e rode `ferramentas/montar_gpt.mjs`.
 
 ## Estado Atual
+**Consulente, e volta de tela sem resto de fala (01/01/2027), em código, não publicado nem compilado:**
+- "Cliente" virou "consulente" em todo texto visto ou falado: app, loja, bot, conectores e `MUSE.md`. Campos, rotas e ids continuam `cliente`. O bot entende as duas palavras. O texto de privacidade não tinha a palavra, e a versão do aceite não mudou. `testar_consulente.js` acusa a palavra de volta e roda junto de `testar_acessibilidade.js`.
+- `ir` leva o foco ao título novo antes de a tela velha sumir, e `calar()` esvazia os avisos; Voltar pedido pela pessoa usa `voltarCalando`. O aviso dado junto com a troca pelo próprio app fica. Teste: `testar_voltar.js`. A fala do TalkBack só se confirma no aparelho.
+- **Próximo Passo:** vai com a 1.89; a loja e o conector também mudaram de texto e precisam ser publicados, com ordem.
 **Ânima na hora (01/01/2027), em código, não publicado nem compilado:** o que se confirma na conversa entra sozinho, com o app aberto ou fechado, nas três caixas. Desligado de fábrica, em Perfil e ajustes, Assistentes.
 - Conector 1.17.0: contador de novidade e `/api[/muse|/gpt]/aviso` (GET ou WebSocket que hiberna), só `{n}`. Com o celular ligado nele, a resposta das ferramentas traz `na_hora`.
 - Android: `NaHoraServico` (primeiro plano, `specialUse`, aviso fixo) com `Escuta` (WebSocket à mão, Java puro); `NaHoraTrabalho` (15 minutos); `NaHoraComeco` (ao ligar o celular e ao atualizar). `NaHora` garante uma página só: a da tela ou, com o app fechado, uma WebView sem tela em `index.html?fundo=1`. `MainActivity.onDestroy` agora destrói a WebView.

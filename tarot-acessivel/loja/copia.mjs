@@ -1,7 +1,7 @@
 // Ânima, loja: a cópia para o aparelho ou o computador, e a volta dela, no mesmo servidor ou em outro. Só quem atende chama (/api/dono/copia...).
 //   GET  copia?de=<cursor>       os dados, em pedaços: { marca, itens: [[chave, valor]], proximo }. Se a marca mudar no meio, o app começa de novo
 //   GET  copia/parte/<chave>     um pedaço de arquivo (f:...), fechado como está
-//   POST copia/comecar           { pub, bot }: só em loja sem clientes nem vendas. A loja fica fora do ar até terminar ou desistir
+//   POST copia/comecar           { pub, bot }: só em loja sem consulentes nem vendas. A loja fica fora do ar até terminar ou desistir
 //   PUT  copia/itens             { itens: [[chave, valor]] }. Repetir não muda nada
 //   PUT  copia/parte/<chave>     os bytes
 //   POST copia/terminar          { total }: confere, conta os arquivos e abre a loja
@@ -54,7 +54,7 @@ async function tirarTudo(loja) {
 async function comecar(loja, corpo) {
   const antes = await loja.st.get('restauro');
   if (!(await seloPubServe(corpo.pub))) throw new Problema('Esta cópia veio sem a chave da loja.');
-  if (!antes) for (const pre of ['c:', 'o:', 'p:', 'l:', 'v:']) if ((await loja.st.list({ prefix: pre, limit: 1 })).size) throw new Problema('Este servidor já tem clientes ou vendas. A cópia só entra numa loja vazia. Para trocar tudo, encerre esta loja antes, em Ajustes da loja.', 409);
+  if (!antes) for (const pre of ['c:', 'o:', 'p:', 'l:', 'v:']) if ((await loja.st.list({ prefix: pre, limit: 1 })).size) throw new Problema('Este servidor já tem consulentes ou vendas. A cópia só entra numa loja vazia. Para trocar tudo, encerre esta loja antes, em Ajustes da loja.', 409);
   const cfg = antes ? antes.cfg : await loja.st.get('cfg');
   await loja.st.put('restauro', Object.assign({ quando: loja.agora(), pub: corpo.pub, bot: String(corpo.bot || '').slice(0, 64) }, cfg ? { cfg } : {}));
   await tirarTudo(loja); return { ok: true };

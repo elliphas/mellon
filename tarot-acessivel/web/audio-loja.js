@@ -1,4 +1,4 @@
-// Ânima: o áudio da resposta da loja. O mesmo código roda no app, na página do cliente e no servidor (loja/preparar.js).
+// Ânima: o áudio da resposta da loja. O mesmo código roda no app, na página de consulente e no servidor (loja/preparar.js).
 //   adLer diz o formato e a duração pelo conteúdo do arquivo, nunca pelo nome.
 //   adTocador é o tocador das duas telas: botões comuns, que o TalkBack e o NVDA leem. Nunca toca sozinho.
 'use strict';

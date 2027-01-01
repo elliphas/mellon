@@ -5,7 +5,7 @@
 //   Enviado, vira um pedido igual aos outros: créditos reservados, aceitar ou recusar, gasto só na publicação.
 //   Se forem duas perguntas, quem atende pede, e só a pessoa autoriza reservar o preço de mais uma. No bot ou na página.
 //   Sem transcrição. Quem atende pode anotar a pergunta em uma linha, para o histórico.
-//   Aqui quem fala é o cliente: tudo confere se o pedido é dele.
+//   Aqui quem fala é consulente: tudo confere se o pedido é dele.
 import { seloFechar, seloFecharBytes, seloSorte } from './dados-gerados.mjs';
 import { HORA, Problema, creditos, saldoDe, texto } from './contas.mjs';
 import { cheia, precoPara } from './mais.mjs';
@@ -42,7 +42,7 @@ async function servicoDeVoz(loja, c) {
   return s;
 }
 
-/** Botão tocado por um cliente. Devolve o trabalho demorado, se houver. */
+/** Botão tocado por consulente. Devolve o trabalho demorado, se houver. */
 export async function botaoDoCliente(loja, chat, cb) {
   const [acao, id] = String(cb.data || '').split(':'), c = await donoDoChat(loja, chat);
   await loja.saida('chat', 'answerCallbackQuery', { callback_query_id: cb.id }, chat);

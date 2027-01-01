@@ -4,7 +4,7 @@ Documentação para a Muse. Versão 1.
 
 **Caminho antigo.** A Muse usa agora a caixa dela no conector (`conector/MUSE.md`), com a chave que começa com `muse_`: ela faz tudo o que a ponte faz, também os números e os relatos. O Ânima não tem mais a tela da ponte: não dá para criar, trocar nem mudar permissões. A chave da ponte, que começa com `ponte_`, só vale para quem já tinha, com as permissões de antes, até tocar em Apagar a chave antiga da ponte, em Perfil e ajustes, Assistentes, Muse. Se você ainda usa a ponte, diga a quem atende para criar a caixa. Esta página continua valendo para o que cada resposta quer dizer e para a triagem.
 
-Permissões separadas: `gestao` (números somados da loja), `relatos` (triagem dos problemas que clientes relatam), `apresentacao` (ler os ajustes e propor mudanças), `pedidos` (ler os que esperam resposta), `rascunhos` (sortear cartas, mandar áudio e deixar a resposta para revisão) e `publicar` (mandar a resposta). Valem as que estavam ligadas quando a tela saiu. Nada aqui é dado real: os exemplos são inventados.
+Permissões separadas: `gestao` (números somados da loja), `relatos` (triagem dos problemas que consulentes relatam), `apresentacao` (ler os ajustes e propor mudanças), `pedidos` (ler os que esperam resposta), `rascunhos` (sortear cartas, mandar áudio e deixar a resposta para revisão) e `publicar` (mandar a resposta). Valem as que estavam ligadas quando a tela saiu. Nada aqui é dado real: os exemplos são inventados.
 
 ## Endereço base
 
@@ -23,7 +23,7 @@ Authorization: Bearer SUA_CHAVE
 - Nunca ponha a chave no endereço, numa mensagem, num arquivo nem num registro. No endereço ela não vale.
 - Se a chave aparecer na conversa, avise para apagar no Ânima, em Perfil e ajustes, Assistentes, Muse. Não use nem repita a chave.
 - A chave pode ser apagada a qualquer hora, sem aviso.
-- Ela só serve para as rotas daqui. Não abre o conector do Claude, o aplicativo nem a página de clientes.
+- Ela só serve para as rotas daqui. Não abre o conector do Claude, o aplicativo nem a página de consulentes.
 
 ## Rotas
 
@@ -295,7 +295,7 @@ O aparelho de quem pede fecha a pergunta só para o aparelho de quem atende. Com
 
 ## O que nunca vem
 
-Contato, nascimento, contexto, áudio da pergunta, resposta já publicada, fichas e consultas do Ânima, código de cliente ou de compra, saldo e pagamento de cada pessoa. Nome, pergunta e código curto do pedido só vêm com `pedidos`. Se a pessoa escreveu um desses dados na pergunta ou no relato e ele escapou do tapado, não use nem repita. Não há rota para pedir isso. Em mês de uma venda só, o total é o valor dela: não tente descobrir de quem é.
+Contato, nascimento, contexto, áudio da pergunta, resposta já publicada, fichas e consultas do Ânima, código de consulente ou de compra, saldo e pagamento de cada pessoa. Nome, pergunta e código curto do pedido só vêm com `pedidos`. Se a pessoa escreveu um desses dados na pergunta ou no relato e ele escapou do tapado, não use nem repita. Não há rota para pedir isso. Em mês de uma venda só, o total é o valor dela: não tente descobrir de quem é.
 
 ## Erros
 
@@ -322,4 +322,4 @@ Cada chamada vira uma linha que só quem atende vê, no Ânima: data, ação e r
 
 ## O que não existe
 
-Fichas e consultas do Ânima, mapa astral, cadastro de clientes, pagamentos e saldos não têm rota, e não há permissão para isso.
+Fichas e consultas do Ânima, mapa astral, cadastro de consulentes, pagamentos e saldos não têm rota, e não há permissão para isso.

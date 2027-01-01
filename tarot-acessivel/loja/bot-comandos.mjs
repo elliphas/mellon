@@ -9,7 +9,7 @@ const AJUDA = `O que eu faço:
 pendentes: compras para conferir e pedidos sem resposta
 saldo de nome: saldo e dados da pessoa
 extrato de nome: os últimos lançamentos
-clientes: a lista
+consulentes: a lista
 fecho: quanto entrou no mês, pedidos respondidos e créditos por entregar. Outro mês: fecho 03/2027
 cortesia nome 10 motivo: dá créditos
 ajuste nome -5 motivo: tira créditos
@@ -31,12 +31,12 @@ indicação 10 5 20: créditos para quem indica, para quem chega e limite de ind
 prazo 48, lembrete 12, validade 180: horas, horas e dias
 texto apresentação, texto regras, texto reembolso ou texto nome, e o texto novo
 bloquear nome e liberar nome
-apagar cliente nome: a pedido da pessoa
+apagar consulente nome: a pedido da pessoa
 loja: o link para divulgar
 Para responder a um pedido, use o botão Responder por aqui no aviso dele, ou mande o áudio, o PDF ou a foto e escolha o pedido.
-Chave Pix, link novo de cliente e a leitura das perguntas escritas ficam só no Ânima.`;
-const MENU = [[['Pendentes', 'cmd:pendentes'], ['Fecho do mês', 'cmd:fecho']], [['Clientes', 'cmd:clientes'], ['Pacotes', 'cmd:pacotes']], [['Serviços', 'cmd:servicos'], ['Link da loja', 'cmd:loja']], [['Ajuda', 'cmd:ajuda']]];
-const NO_MENU = [['menu', 'Botões do que mais se usa'], ['pendentes', 'Compras e pedidos esperando'], ['saldo', 'Saldo de uma pessoa: /saldo nome'], ['clientes', 'Lista de clientes'], ['fecho', 'Fecho do mês'], ['ferias', 'Pausar até uma data: /ferias 20/01/2027 recado'], ['limite', 'Pedidos por dia: /limite 5'], ['depoimentos', 'Depoimentos que esperam você'], ['cupons', 'Cupons'], ['indicacao', 'Créditos por indicação'], ['cortesia', 'Dar créditos: /cortesia nome 10 motivo'], ['pacotes', 'Pacotes à venda'], ['servicos', 'Serviços e preços'], ['preco', 'Mudar preço: /preco sinastria 80'], ['pausar', 'Parar de receber compras e pedidos'], ['abrir', 'Voltar a receber'], ['loja', 'Link para divulgar'], ['ajuda', 'Tudo o que eu faço']];
+Chave Pix, link novo de consulente e a leitura das perguntas escritas ficam só no Ânima.`;
+const MENU = [[['Pendentes', 'cmd:pendentes'], ['Fecho do mês', 'cmd:fecho']], [['Consulentes', 'cmd:clientes'], ['Pacotes', 'cmd:pacotes']], [['Serviços', 'cmd:servicos'], ['Link da loja', 'cmd:loja']], [['Ajuda', 'cmd:ajuda']]];
+const NO_MENU = [['menu', 'Botões do que mais se usa'], ['pendentes', 'Compras e pedidos esperando'], ['saldo', 'Saldo de uma pessoa: /saldo nome'], ['consulentes', 'Lista de consulentes'], ['fecho', 'Fecho do mês'], ['ferias', 'Pausar até uma data: /ferias 20/01/2027 recado'], ['limite', 'Pedidos por dia: /limite 5'], ['depoimentos', 'Depoimentos que esperam você'], ['cupons', 'Cupons'], ['indicacao', 'Créditos por indicação'], ['cortesia', 'Dar créditos: /cortesia nome 10 motivo'], ['pacotes', 'Pacotes à venda'], ['servicos', 'Serviços e preços'], ['preco', 'Mudar preço: /preco sinastria 80'], ['pausar', 'Parar de receber compras e pedidos'], ['abrir', 'Voltar a receber'], ['loja', 'Link para divulgar'], ['ajuda', 'Tudo o que eu faço']];
 
 const partido = (t) => t.split('|').map((x) => x.trim());
 function centavos(t) {
@@ -74,7 +74,7 @@ export function ligarComandos(loja) {
   const COM_PESSOA = {
     async saldo(chat, c) {
       const l = await loja.emDia(c.id), v = lotes(l).filter((x) => x.vence).sort((a, b) => a.vence - b.vence)[0], ab = (await loja.lista('p:' + c.id + ':')).filter((p) => loja.aberta(p, 'p')).length;
-      await dizer(loja, chat, c.nome + ': ' + (await saldoTexto(c)) + '.' + (v ? '\n' + creditos(v.resta) + ' até ' + dia(v.vence) + '.' : '') + '\n' + plural(ab, 'pedido aberto', 'pedidos abertos') + '. Na loja desde ' + dia(c.criado) + '.' + (c.bloqueado ? '\nCompras e pedidos bloqueados.' : '') + (c.a ? '' : '\nO link está desligado.'), [[['Extrato', 'ext:' + c.id], ['Dar créditos', 'dar:' + c.id]], [[c.bloqueado ? 'Liberar' : 'Bloquear', (c.bloqueado ? 'lib:' : 'blo:') + c.id], ['Apagar cliente', 'apc:' + c.id]]]);
+      await dizer(loja, chat, c.nome + ': ' + (await saldoTexto(c)) + '.' + (v ? '\n' + creditos(v.resta) + ' até ' + dia(v.vence) + '.' : '') + '\n' + plural(ab, 'pedido aberto', 'pedidos abertos') + '. Na loja desde ' + dia(c.criado) + '.' + (c.bloqueado ? '\nCompras e pedidos bloqueados.' : '') + (c.a ? '' : '\nO link está desligado.'), [[['Extrato', 'ext:' + c.id], ['Dar créditos', 'dar:' + c.id]], [[c.bloqueado ? 'Liberar' : 'Bloquear', (c.bloqueado ? 'lib:' : 'blo:') + c.id], ['Apagar consulente', 'apc:' + c.id]]]);
     },
     async extrato(chat, c) {
       const NOMES = { compra: 'Compra', reserva: 'Reserva', devolucao: 'Devolução', gasto: 'Entregue', cortesia: 'Cortesia', ajuste: 'Ajuste', estorno: 'Compra devolvida', venceu: 'Venceu' };
@@ -112,7 +112,7 @@ export function ligarComandos(loja) {
     async clientes(chat) {
       const c = (await loja.lista('c:')).sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR')), l = [];
       for (const x of c.slice(0, 50)) l.push(x.nome + ': ' + saldoDe(await loja.emDia(x.id)).disponivel);
-      await dizer(loja, chat, c.length ? plural(c.length, 'cliente', 'clientes') + ', com os créditos livres:\n' + l.join('\n') + (c.length > 50 ? '\nMostrei 50. Veja o resto no Ânima.' : '') : 'Nenhum cliente ainda.');
+      await dizer(loja, chat, c.length ? plural(c.length, 'consulente', 'consulentes') + ', com os créditos livres:\n' + l.join('\n') + (c.length > 50 ? '\nMostrei 50. Veja o resto no Ânima.' : '') : 'Ainda não há consulentes.');
     },
     async fecho(chat, t) {
       const m = t.match(/^(\d{1,2})\/(\d{4})$/); if (t && !m) throw new Problema('Escreva fecho, ou fecho e o mês, por exemplo fecho 03/2027.');
@@ -123,7 +123,7 @@ export function ligarComandos(loja) {
       const m = t.match(/^(\S+)(?:\s+([\s\S]*))?$/); if (!m) throw new Problema('Escreva o dia da volta. Por exemplo: férias 20/01/2027 Descanso merecido.');
       const volta = dataDe(m[1], loja.agora()); if (volta <= hoje(loja.agora())) throw new Problema('O dia da volta precisa ser depois de hoje.');
       const c = await loja.ajustar({ pausada: true, volta, avisoPausa: texto(m[2], 500) });
-      await dizer(loja, chat, 'Férias. Ninguém compra nem pede até lá, e as páginas dos clientes abrem.\nAparece na loja: ' + avisoDaPausa(c) + '\nNesse dia ela abre sozinha. Para voltar antes, escreva abrir.', [[['Abrir a loja', 'cmd:abrir']]]);
+      await dizer(loja, chat, 'Férias. Ninguém compra nem pede até lá, e as páginas de consulentes abrem.\nAparece na loja: ' + avisoDaPausa(c) + '\nNesse dia ela abre sozinha. Para voltar antes, escreva abrir.', [[['Abrir a loja', 'cmd:abrir']]]);
     },
     async limite(chat, t) { const c = await loja.ajustar({ limiteDia: inteiro(t, 0, 1000, 'Limite de pedidos por dia') }); await dizer(loja, chat, c.limiteDia ? 'Limite: ' + plural(c.limiteDia, 'pedido', 'pedidos') + ' por dia. Esclarecimento e livro não contam.' : 'Sem limite de pedidos por dia.'); },
     async boasvindas(chat, t) {
@@ -157,8 +157,8 @@ export function ligarComandos(loja) {
     async apagar(chat, t) {
       if (/^pacote\s/i.test(t)) { const p = acharItem((await loja.cfg()).pacotes, t.replace(/^pacote\s+/i, ''), 'pacote'); return confirmar(chat, 'Apagar o pacote ' + linhaPacote(p) + '? Compras já feitas continuam.', { acao: 'pacote', pacote: { id: p.id }, apagar: true }); }
       if (/^cupom\s/i.test(t)) { const k = (await loja.cfg()).cupons.find((x) => x.id === codigoCupom(t.slice(6))); if (!k) throw new Problema('Não achei esse cupom.'); return confirmar(chat, 'Apagar o cupom ' + falarCupom(k) + '?', { acao: 'cupom', cupom: { id: k.id }, apagar: true }); }
-      if (!/^cliente\s/i.test(t)) throw new Problema('Escreva apagar cliente, apagar pacote ou apagar cupom, e o nome.');
-      return comPessoa(chat, 'apagar', t.replace(/^cliente\s+/i, ''));
+      if (!/^(consulente|cliente)\s/i.test(t)) throw new Problema('Escreva apagar consulente, apagar pacote ou apagar cupom, e o nome.');
+      return comPessoa(chat, 'apagar', t.replace(/^(consulente|cliente)\s+/i, ''));
     },
     async pacotes(chat) { const { pacotes: p, avulso: a } = await loja.cfg(); await dizer(loja, chat, (p.length ? p.map(linhaPacote).join('\n') : 'Nenhum pacote.') + '\n' + linhaAvulso(a)); },
     async pacote(chat, t) {
@@ -179,7 +179,7 @@ export function ligarComandos(loja) {
       await confirmar(chat, 'Mudar o preço de ' + s.nome + ' de ' + s.preco + ' para ' + (n ? creditos(n) : 'zero, sem custo') + '?', { acao: 'servico', servico: { id: s.id, preco: n } });
     },
     ligar: ligar(true), desligar: ligar(false),
-    async pausar(chat, t) { await loja.ajustar({ pausada: true, volta: '', avisoPausa: texto(t, 500) }); await dizer(loja, chat, 'Loja em pausa. Ninguém compra nem pede, mas as páginas dos clientes abrem.' + (t ? '\nRecado: ' + texto(t, 500) : '') + '\nPara voltar, escreva abrir.', [[['Abrir a loja', 'cmd:abrir']]]); },
+    async pausar(chat, t) { await loja.ajustar({ pausada: true, volta: '', avisoPausa: texto(t, 500) }); await dizer(loja, chat, 'Loja em pausa. Ninguém compra nem pede, mas as páginas de consulentes abrem.' + (t ? '\nRecado: ' + texto(t, 500) : '') + '\nPara voltar, escreva abrir.', [[['Abrir a loja', 'cmd:abrir']]]); },
     async abrir(chat) { const c = await loja.ajustar({ pausada: false, volta: '' }); await dizer(loja, chat, c.pix ? 'Loja aberta.' : 'Tirei a pausa, mas falta a chave Pix. Ponha no Ânima, em Loja.'); },
     prazo: numero('prazo', 'Prazo de resposta', 1, 'horas'), lembrete: numero('lembrete', 'Lembrete antes do prazo', 0, 'horas'), validade: numero('validade', 'Validade dos créditos', 0, 'dias'),
     async texto(chat, t) {
@@ -190,7 +190,7 @@ export function ligarComandos(loja) {
     async loja(chat) { const o = (await loja.dono()).url; await dizer(loja, chat, o ? 'Link para divulgar:\n' + o + '/' : 'Ainda não sei o endereço. No Ânima, toque em Ligar o bot de novo.'); },
     async parar(chat) { await loja.st.delete('conversa'); await dizer(loja, chat, 'Certo.'); }
   };
-  const OUTROS = { start: 'menu', inicio: 'menu', help: 'ajuda', pendente: 'pendentes', pedidos: 'pendentes', compras: 'pendentes', cliente: 'saldo', vendas: 'fecho', resumo: 'fecho', limites: 'limite', bemvindas: 'boasvindas', 'boas-vindas': 'boasvindas', depoimento: 'depoimentos', indicacoes: 'indicacao', bonus: 'cortesia', despausar: 'abrir', cancelar: 'parar', desbloquear: 'liberar', link: 'loja' };
+  const OUTROS = { start: 'menu', inicio: 'menu', help: 'ajuda', pendente: 'pendentes', pedidos: 'pendentes', compras: 'pendentes', consulentes: 'clientes', consulente: 'saldo', cliente: 'saldo', vendas: 'fecho', resumo: 'fecho', limites: 'limite', bemvindas: 'boasvindas', 'boas-vindas': 'boasvindas', depoimento: 'depoimentos', indicacoes: 'indicacao', bonus: 'cortesia', despausar: 'abrir', cancelar: 'parar', desbloquear: 'liberar', link: 'loja' };
 
   loja.comando = async (chat, t) => {
     const m = t.match(/^\/?(\S+?)(?:@\w+)?(?:\s+([\s\S]*))?$/), p = semAcento((m && m[1]) || '').replace(/[.,!?:]$/, ''), n = Object.hasOwn(OUTROS, p) ? OUTROS[p] : p;

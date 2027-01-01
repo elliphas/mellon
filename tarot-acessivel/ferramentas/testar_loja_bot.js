@@ -42,7 +42,7 @@ const DONO = 501, DIA = 864e5, ANA = 888, FORA = 666;
     await diz('desligar serviço sinastria'); ok(!(await cfg()).servicos.find((s) => s.id === 'sinastria').ativo, 'desligar serviço'); await diz('ligar sinastria');
     await confirma('serviço Mesa de teste | 0 | Um brinde'); ok((await cfg()).servicos.some((s) => s.nome === 'Mesa de teste' && s.preco === 0 && s.desc === 'Um brinde'), 'criar serviço');
     await confirma('texto regras Só perguntas\nsuas.'); await diz('prazo 48'); ok((await cfg()).regras === 'Só perguntas\nsuas.' && (await cfg()).prazo === 48, 'textos e prazo');
-    ok(/2 clientes/.test(await diz('clientes')) && /http.*\/$/m.test(await diz('loja')) && /Nada pendente/.test(await diz('pendentes')), 'clientes, link e pendentes');
+    ok(/2 consulentes/.test(await diz('clientes')) && /http.*\/$/m.test(await diz('loja')) && /Nada pendente/.test(await diz('pendentes')), 'clientes, link e pendentes');
     await diz('bloquear ana exemplo'); av = await confirma('bloquear ana exemplo'); ok((await b.eu()).bloqueado, 'bloquear'); await diz('liberar ana exemplo'); ok(!(await b.eu()).bloqueado, 'liberar');
     const cfAntes = [...guarda.m.keys()].filter((k) => k.startsWith('cf:')).length; await diz('cortesia ana inventada 999', FORA); ok([...guarda.m.keys()].filter((k) => k.startsWith('cf:')).length === cfAntes && !t.falas(await t.escrever(FORA, 'clientes')).includes('Ana'), 'conta de fora não comanda nada');
 
@@ -127,7 +127,7 @@ const DONO = 501, DIA = 864e5, ANA = 888, FORA = 666;
     av = await t.novas(async () => { await p.click('text=Mandar o depoimento'); await p.waitForSelector('text=Seu depoimento'); await t.quieto(); }); ok(/só para você/.test(t.falas(av, DONO)) && !t.botoes(av).length && (await agir({ acao: 'depoimento', id: vid, sim: true })).status === 403, 'sem autorização, nem o dono publica');
     await p.click('text=Autorizo publicar'); av = await t.novas(async () => { await p.click('text=Mandar de novo'); await p.waitForSelector('text=se quem atende aprovar'); await t.quieto(); });
     ok(!(await chamar('GET', '/api/loja')).depoimentos.length, 'autorizado ainda espera a aprovação'); await t.tocar(DONO, botao(av, /Publicar na loja/));
-    await a11y('página do cliente com tudo ligado'); await foto('cliente-tudo');
+    await a11y('página de consulente com tudo ligado'); await foto('cliente-tudo');
     await p.goto(t.base + '/?i=' + ind); await p.waitForSelector('#s-depoimentos:not([hidden])'); ok((await p.innerText('#depoimentos')).includes('<b>mesmo</b>') && /Ana,/.test(await p.innerText('#depoimentos')) && !/Inventada/.test(await p.innerText('#depoimentos')), 'publicado como texto, só com o primeiro nome');
     ok(/por indicação/.test(await p.innerText('#indicada')) && /primeira pergunta/.test(await p.innerText('#brinde')), 'a loja mostra indicação e boas-vindas'); await a11y('loja com tudo ligado'); await foto('loja-tudo');
     await p.goto(t.base + '/c#' + b.segredo); await p.fill('#cp-campo', 'mais5'); await p.click('#cp-usar'); await p.waitForSelector('text=com o cupom'); await p.click('text=Comprar Pacote de 20'); await p.waitForSelector('#compras article >> nth=1'); ok((await b.eu()).compras.some((c) => c.creditos === 25 && c.valor === 2000), 'comprar com cupom pela página');

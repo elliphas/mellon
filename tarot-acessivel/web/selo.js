@@ -1,9 +1,9 @@
-// Ânima: o selo da loja. Só contas, sem tela. O mesmo código roda no app, na página do cliente e no servidor (loja/preparar.js).
+// Ânima: o selo da loja. Só contas, sem tela. O mesmo código roda no app, na página de consulente e no servidor (loja/preparar.js).
 //   Cada lado tem um par de chaves (ECDH P-256). Fechar usa a chave pública de quem vai ler; só a particular dessa pessoa abre.
 //   selo = chave pública de uma vez só (65 bytes) + iv (12) + conteúdo em AES-GCM. Chave: HKDF-SHA256 do segredo combinado.
-//   O link do cliente leva um segredo depois do #, que o navegador não manda ao servidor. Dele saem:
+//   O link de consulente leva um segredo depois do #, que o navegador não manda ao servidor. Dele saem:
 //     auth  prova de quem é, que vai em cada pedido (o servidor guarda só o resumo dela)
-//     k     chave que tranca a chave particular do cliente, guardada no servidor já trancada
+//     k     chave que tranca a chave particular de consulente, guardada no servidor já trancada
 // Usa cofreB64, cofreDeB64 e cofreCifrar (cofre-cripto.js).
 'use strict';
 
@@ -43,7 +43,7 @@ async function seloLink(segredo) {
   return { auth: seloHex(await seloResumo('loja-auth:' + segredo)), k: cofreB64(await seloResumo('loja-chave:' + segredo)) };
 }
 const seloSegredoServe = (s) => /^[a-f0-9]{48}$/.test(s || '');
-/** Um cliente novo: { segredo, corpo }. O corpo vai para o servidor; o segredo fica só no link. */
+/** Quem chega à loja: { segredo, corpo }. O corpo vai para o servidor; o segredo fica só no link. */
 /** nascimento: {nome, data, hora, lugar}, se houver. Vai fechado, como o contato: o servidor não lê. */
 async function seloCliente(nome, contato, pubDono, nascimento) {
   const segredo = seloSorte(24), par = await seloPar(), l = await seloLink(segredo);

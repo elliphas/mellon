@@ -3,7 +3,7 @@
 // Regras:
 //   Desligada de fábrica. Sem ligar, nada sai do aparelho, nem a chave Pix.
 //   O token do bot é usado uma vez, para provar que a loja é sua, e não fica guardado. Vai só um resumo dele.
-//   A chave que abre as perguntas nasce e fica aqui (fora da cópia de segurança). Resposta e arquivo saem já fechados para aquele cliente.
+//   A chave que abre as perguntas nasce e fica aqui (fora da cópia de segurança). Resposta e arquivo saem já fechados para aquela pessoa.
 //   O saldo mora no servidor: aqui só aparece. Repetir um toque não faz duas vezes.
 'use strict';
 
@@ -18,7 +18,7 @@ const ljCusto = (n) => (n ? ljCred(n) : 'sem custo');
 const ljDia = (iso) => iso.split('-').reverse().join('/');
 const ljQuando = (t) => csData(t) + ' às ' + new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 const ljClienteDe = (id) => (lj.dados ? lj.dados.clientes.find((c) => c.id === id) : null) || null;
-const ljNome = (id) => { const c = ljClienteDe(id); return c ? c.nome : 'cliente que saiu'; };
+const ljNome = (id) => { const c = ljClienteDe(id); return c ? c.nome : 'consulente que saiu'; };
 const ljPedidoDe = (id) => (lj.dados ? lj.dados.pedidos.find((p) => p.id === id) : null) || null;
 const LJ_ESTADO = { novo: 'novo', aceito: 'aceito', publicado: 'respondido', recusado: 'recusado', cancelado: 'a pessoa desistiu', aguardando: 'esperando o pagamento', avisou: 'diz que pagou', pago: 'paga', negado: 'não encontrada', devolvido: 'devolvida', desfeito: 'compra desfeita' };
 const ljLivro = (p) => p.servico.tipo === 'livro', ljSituacao = (p) => (ljLivro(p) && p.estado === 'publicado' ? 'comprado' : LJ_ESTADO[p.estado]);
@@ -35,7 +35,7 @@ async function ljPedir(metodo, caminho, corpo) {
 const ljAgir = (o) => ljPedir('POST', '/acao', o);
 
 // ---------------------------------------------------------------- montar a tela
-/** Elemento com texto sempre por texto: nada do cliente vira HTML. */
+/** Elemento com texto sempre por texto: nada de consulente vira HTML. */
 function ljEl(tag, props, ...filhos) {
   const e = document.createElement(tag);
   Object.entries(props || {}).forEach(([k, v]) => { if (v === undefined || v === null || v === false) return; if (k === 'classe') e.className = v; else if (k in e && k !== 'list') e[k] = v; else e.setAttribute(k, v === true ? '' : v); });
@@ -134,7 +134,7 @@ LJ_TELAS.loja = () => {
   const eu = ljEu(), d = lj.dados;
   $('lj-sem-servidor').hidden = !!SERVIDOR_LOJA; if (!SERVIDOR_LOJA) { $('lj-ligar-caixa').hidden = $('lj-painel').hidden = true; $('lj-estado').textContent = 'Ainda não há uma loja neste aparelho.'; return; }
   $('lj-ligar-caixa').hidden = !!eu; $('lj-painel').hidden = !eu || !d;
-  if (!eu) { $('lj-estado').textContent = 'A loja está desligada neste aparelho.'; $('lj-pix-vai').textContent = CFG.pixChave ? 'Ao ligar, a chave Pix, o nome e a cidade que estão em Perfil e ajustes, Pagamentos e arquivo, Pagamentos saem deste aparelho e ficam no servidor da loja. Ele precisa deles para montar o código que o cliente paga. O cliente vê a chave ao pagar.' : 'Falta a chave Pix. Ponha em Perfil e ajustes, Pagamentos e arquivo, Pagamentos. Ao ligar, ela sai deste aparelho e fica no servidor da loja, que monta o código que o cliente paga.'; return; }
+  if (!eu) { $('lj-estado').textContent = 'A loja está desligada neste aparelho.'; $('lj-pix-vai').textContent = CFG.pixChave ? 'Ao ligar, a chave Pix, o nome e a cidade que estão em Perfil e ajustes, Pagamentos e arquivo, Pagamentos saem deste aparelho e ficam no servidor da loja. Ele precisa deles para montar o código que a pessoa paga. Ela vê a chave ao pagar.' : 'Falta a chave Pix. Ponha em Perfil e ajustes, Pagamentos e arquivo, Pagamentos. Ao ligar, ela sai deste aparelho e fica no servidor da loja, que monta o código que a pessoa paga.'; return; }
   if (!d) { $('lj-estado').textContent = 'Buscando.'; return; }
   const c = d.config, compras = d.compras.filter((x) => x.estado === 'avisou'), ped = ljPedidosAbertos(), dep = d.depoimentos.filter((x) => x.estado === 'novo');
   $('lj-estado').textContent = (!c.pix ? 'Falta a chave Pix: a loja ainda não abre. Veja em Ajustes da loja.' : c.pausada ? 'Loja em pausa.' + (c.volta ? ' Volta em ' + ljDia(c.volta) + '.' : '') : 'Loja aberta.') + ' ' + csPlural(ped.length, 'pedido', 'pedidos') + ' sem resposta, ' + csPlural(compras.length, 'compra', 'compras') + ' para conferir.' + (d.telegram ? '' : ' Seu Telegram ainda não está ligado ao bot.') + (d.avisoUso ? ' ' + d.avisoUso : '');
@@ -188,7 +188,7 @@ $('lj-pausar').onclick = async () => {
   try {
     const c = lj.dados.config;
     if (c.pausada) { const foi = await ljGuardarConfig({ pausada: false, volta: '' }, c); await ljAtualizar(); falar(foi ? 'Loja aberta.' : LJ_NAO_PUS); return; }
-    const t = await perguntar('Pausar a loja? Ninguém compra nem pede, e as páginas dos clientes continuam abrindo.', { campo: true, rotulo: 'Recado para os clientes, se quiser', sim: 'Pausar' });
+    const t = await perguntar('Pausar a loja? Ninguém compra nem pede, e as páginas de consulentes continuam abrindo.', { campo: true, rotulo: 'Recado para consulentes, se quiser', sim: 'Pausar' });
     if (t === null) return;
     const foi = await ljGuardarConfig({ pausada: true, volta: '', avisoPausa: t }, c); await ljAtualizar(); falar(foi ? 'Loja em pausa.' : LJ_NAO_PUS);
   } catch (e) { falar(e.message, true); }
@@ -208,7 +208,7 @@ LJ_TELAS['loja-depoimentos'] = () => ljPor('ld-lista', lj.dados.depoimentos.leng
 // ---------------------------------------------------------------- um pedido
 function ljAbrirPedido(id) { lj.pedido = id; ir('loja-pedido'); }
 async function ljAbrirSelo(chave, selo, priv) { if (!selo) return null; if (!lj.abertos.has(chave)) { try { lj.abertos.set(chave, await seloAbrir(priv || ljEu().priv, selo)); } catch (e) { lj.abertos.set(chave, null); } } return lj.abertos.get(chave); }
-/** O que só o dono abre do cadastro: {priv, contato, nascimento}. Nulo se o cliente ainda não abriu a página depois da troca de aparelho. */
+/** O que só o dono abre do cadastro: {priv, contato, nascimento}. Nulo se a pessoa ainda não abriu a página depois da troca de aparelho. */
 const ljSegredoDe = (c) => (c && c.minha ? ljAbrirSelo('c' + c.id + c.paraDono.slice(-12), c.paraDono) : Promise.resolve(null));
 /** O nascimento que está no cadastro, se já foi aberto nesta sessão. */
 const ljCadastro = (cid) => { const c = ljClienteDe(cid), s = c && c.minha && lj.abertos.get('c' + c.id + c.paraDono.slice(-12)); return (s && s.nascimento) || null; };
@@ -450,7 +450,7 @@ function ljMostrarLink(segredo, nome) {
 $('lc-criar').onclick = () => ljCriarCliente();
 $('ln-lugar').onchange = () => { const t = $('ln-lugar').value.trim(), l = t && lpLugar(t, ''); if (l && l.erro) falar(l.erro + ' Pode guardar assim, mas o mapa vai precisar da cidade certa.'); };
 LJ_TELAS['loja-cliente'] = async () => {
-  const c = ljClienteDe(lj.cliente); if (!c) { $('lk-titulo').textContent = 'Cliente'; ljPor('lk-corpo', [ljP('Esta pessoa não está mais na loja.')]); return; }
+  const c = ljClienteDe(lj.cliente); if (!c) { $('lk-titulo').textContent = 'Consulente'; ljPor('lk-corpo', [ljP('Esta pessoa não está mais na loja.')]); return; }
   const s = await ljSegredoDe(c); if (telaAtual !== 'loja-cliente' || lj.cliente !== c.id) return;
   $('lk-titulo').textContent = c.nome;
   const f = ljFichaDe(c.id), peds = lj.dados.pedidos.filter((p) => p.cid === c.id), faz = (rot, o, perg, classe) => ljBotao(rot, async () => { if (!perg || await perguntar(perg, { sim: rot })) await ljFazer(Object.assign({ cliente: c.id }, o)); }, classe);
@@ -665,7 +665,7 @@ ljTravar('la-salvar', async () => {
 });
 ljTravar('la-pix-mandar', async () => {
   if (!CFG.pixChave) throw new Error('Ponha a chave Pix em Perfil e ajustes, Pagamentos e arquivo, Pagamentos.');
-  if (!(await perguntar('Mandar a chave Pix, o nome e a cidade de Pagamentos para o servidor da loja? O cliente vê a chave ao pagar.', { sim: 'Mandar' }))) return;
+  if (!(await perguntar('Mandar a chave Pix, o nome e a cidade de Pagamentos para o servidor da loja? Cada consulente vê a chave ao pagar.', { sim: 'Mandar' }))) return;
   await ljMandarPix(); await ljAtualizar(); falar('Chave Pix trocada na loja.');
 });
 ljTravar('la-tg-ligar', async () => { const r = await ljPedir('POST', '/codigo'); if (!/^https:\/\/t\.me\//.test(r.link)) return; $('la-tg-comando').value = r.comando; $('la-tg-caixa').hidden = false; $('la-tg-abrir').onclick = () => { if (A.abrirNavegador) A.abrirNavegador(r.link); else window.open(r.link, '_blank', 'noopener'); }; $('la-tg-abrir').focus(); falar('Código pronto. Vale uma vez, por 10 minutos.'); });
@@ -674,7 +674,7 @@ ljTravar('la-tg-desligar', async () => { if (!(await perguntar('Desligar o seu T
 ljTravar('la-bot', async () => { const r = await ljPedir('POST', '/bot'); await ljAtualizar(); falar(r.aviso || 'Bot ligado: ' + r.bot + '.'); });
 const ljEsquecer = () => { [LJ_CHAVE, LJ_FICHAS, LC_RASC, LP_PEDIU, PN_HA, PN_PAR, LJ_NAHORA].forEach((k) => localStorage.removeItem(k)); fnLojaDesligar(); muLojaDesligar(); lcQuieto(); $('lq-texto').value = ''; Object.assign(lj, { dados: null, abertos: new Map(), refs: {}, textos: {}, textoDe: '', doClaude: '', postos: {}, rascDe: {}, pediuMuse: {}, calc: new Map(), lugares: {}, semCalc: {}, sons: new Map(), semSom: {}, tocs: new Map(), item: null, link: null, mes: '' }); ljAjustesDe = ljAparenciaDe = ljAvulsoDe = ''; ljBotaoInicio(); pilha.length = 0; pilha.push('inicio'); ir('loja', true); };
 ljTravar('la-encerrar', async () => {
-  const t = await perguntar('Encerrar a loja e apagar tudo do servidor: clientes, saldos, pedidos, respostas e vendas. Os links dos clientes param de abrir. Não dá para desfazer. Se só quer descansar, use Pausar.', { campo: true, rotulo: 'Para confirmar, escreva encerrar', sim: 'Encerrar' });
+  const t = await perguntar('Encerrar a loja e apagar tudo do servidor: consulentes, saldos, pedidos, respostas e vendas. Os links de consulentes param de abrir. Não dá para desfazer. Se só quer descansar, use Pausar.', { campo: true, rotulo: 'Para confirmar, escreva encerrar', sim: 'Encerrar' });
   if (t === null) return; if (semAcento(t) !== 'encerrar') throw new Error('Não encerrei. Escreva encerrar para confirmar.');
   await ljPedir('DELETE', ''); ljEsquecer(); falar('Loja encerrada. Nada mais está no servidor.');
 });

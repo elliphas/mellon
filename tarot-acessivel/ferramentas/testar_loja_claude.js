@@ -33,7 +33,7 @@ const ok = (c, nome, extra) => { assert(c, nome + (extra === undefined ? '' : ':
     const buscar = () => em(() => lcSincronizar());
     const atualizar = async () => { await tela('loja'); await em(() => ljAtualizar()); await buscar(); };
 
-    // ---- a loja ligada, com clientes
+    // ---- a loja ligada, com consulentes
     await tela('loja'); await p.fill('#lj-token', t.TOKEN); await fala(/Loja ligada/, async () => { await p.click('#lj-ligar'); await sim(); });
     const dono = (await chamar('GET', '/api/loja')).dono || await em(() => lj.dados.pub);
     const cliente = async (nome, ip) => { const c = await selo.seloCliente(nome, 'contato-secreto', dono), r = await chamar('POST', '/api/cadastro', Object.assign({ aceite: 5 }, c.corpo), null, { 'cf-connecting-ip': ip }), l = await selo.seloLink(c.segredo); assert(r.status === 200, JSON.stringify(r)); const id = [...t.guarda.m].find(([k, v]) => k.startsWith('c:') && v.nome === nome)[1].id; await em((x) => ljAgir({ acao: 'ajuste', cliente: x, creditos: 500, motivo: 'teste', ref: 'ref-' + x }), id); return { id, auth: l.auth, pub: c.corpo.pub }; };
@@ -47,13 +47,13 @@ const ok = (c, nome, extra) => { assert(c, nome + (extra === undefined ? '' : ':
 
     // ---- desligada de fábrica
     await atualizar(); ok(!(await em(() => fnLigada('loja'))) && !temLoja() && !tudo().includes('casa'), 'desligada de fábrica: nada vai para o conector');
-    await tela('aj-conector'); ok(!(await p.isChecked('#fn-loja')) && /a pergunta do cliente passa a ficar no conector.*lida pelo Claude/.test(await p.innerText('#fn-loja-d')) && await p.getAttribute('#fn-loja', 'aria-describedby') === 'fn-loja-d', 'a ajuda diz o que muda, ligada à caixa');
+    await tela('aj-conector'); ok(!(await p.isChecked('#fn-loja')) && /a pergunta de cada consulente passa a ficar no conector.*lida pelo Claude/.test(await p.innerText('#fn-loja-d')) && await p.getAttribute('#fn-loja', 'aria-describedby') === 'fn-loja-d', 'a ajuda diz o que muda, ligada à caixa');
     await a11y('funções do conector');
     await fala(/Crie a senha primeiro/, () => p.click('#fn-loja')); ok(!(await p.isChecked('#fn-loja')), 'sem senha do cofre, não liga');
     const senha = 'lua pedra e rio'; await tela('claude-fichas'); await fala(/Senha criada/, async () => { await p.click('#fc-senha'); await sim(senha); }); await mcp('destrancar', { senha });
     ok(/só se liga no Ânima/i.test((await mcp('pedidos_loja', { acao: 'listar' })).erro) && /só se liga no Ânima/.test((await mcp('mudar_funcoes', { ligar: ['loja'], senha })).erro), 'desligada: o conector recusa, e a conversa não liga');
     await tela('aj-conector'); await fala(/menos .*Pedidos da loja/, () => p.click('#fn-ligar')); ok(!(await em(() => fnLigada('loja'))), 'Ligar todas não liga os pedidos');
-    await p.click('#fn-loja'); await p.waitForSelector('#dialogo[open]'); ok(/pergunta do cliente passa a ficar no conector.*Claude a lê/.test(await p.innerText('#dlg-texto')), 'pergunta antes, dizendo o que vai'); await p.keyboard.press('Escape'); await p.waitForTimeout(200);
+    await p.click('#fn-loja'); await p.waitForSelector('#dialogo[open]'); ok(/pergunta de cada consulente passa a ficar no conector.*Claude a lê/.test(await p.innerText('#dlg-texto')), 'pergunta antes, dizendo o que vai'); await p.keyboard.press('Escape'); await p.waitForTimeout(200);
     ok(!(await p.isChecked('#fn-loja')) && await em(() => document.activeElement.id) === 'fn-loja' && !temLoja(), 'sem o sim, continua desligada, com o foco na caixa');
     await fala(/ligada\. Os pedidos sem resposta já estão no conector\. 2 ficaram de fora/, async () => { await p.click('#fn-loja'); await sim(); }); ok(temLoja(), 'ligada, a lista vai na hora');
 
@@ -78,7 +78,7 @@ const ok = (c, nome, extra) => { assert(c, nome + (extra === undefined ? '' : ':
     const outro = { id: curto(p1), texto: resp + ' Segunda versão.' }; r = await mcp('rascunho_loja', outro); await mcp('rascunho_loja', Object.assign({ confirmar: r.codigo }, outro)); ok([...st().m.keys()].filter((k) => k.startsWith('p:')).length === 1, 'rascunho novo troca o que ainda não foi buscado');
     await tela('loja'); await b(/^Íris Inventada: Mapa/).click(); await p.waitForTimeout(400); await fala(/1 mudança feita/, () => b('Buscar do Claude').click()); await p.waitForTimeout(500);
     ok(/Segunda versão/.test(await p.inputValue('#lq-texto')) && await em(() => document.activeElement.id) === 'lq-texto' && /Só você vê\. Nada vai para/.test(await p.innerText('#lq-ajuda')) && await b('Revisar o rascunho do Claude').count() === 0, 'buscar põe o texto direto no campo, só no app'); await a11y('pedido com rascunho'); await foto('pedido-com-rascunho');
-    const item = () => t.guarda.m.get('p:' + iris.id + ':' + p1).itens.length; ok(!item() && !(await eu(iris)).pedidos[0].itens.length && (await eu(iris)).pedidos[0].estado === 'novo', 'nada foi para a loja nem para o cliente');
+    const item = () => t.guarda.m.get('p:' + iris.id + ':' + p1).itens.length; ok(!item() && !(await eu(iris)).pedidos[0].itens.length && (await eu(iris)).pedidos[0].estado === 'novo', 'nada foi para a loja nem para consulente');
     ok(!/anima\.loja/.test(await em(() => ajustesParaCopia())), 'o rascunho fica fora da cópia');
     await abrir(); await tela('loja'); await b(/com rascunho do Claude$/).click(); await p.waitForTimeout(400); ok(/Segunda versão/.test(await p.inputValue('#lq-texto')), 'ao abrir o app de novo, o rascunho já está no campo'); await p.fill('#lq-texto', 'O que escrevi antes.'); await em(() => LJ_TELAS['loja-pedido']()); ok(await p.inputValue('#lq-texto') === 'O que escrevi antes.' && /diferente do que está no campo/.test(await p.innerText('#lq-ajuda')), 'o que já foi escrito não é trocado sem perguntar');
     await fala(/está no campo de resposta/, async () => { await b('Revisar o rascunho do Claude').click(); await sim(); });

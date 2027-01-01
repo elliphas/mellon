@@ -105,10 +105,10 @@ const ok = (c, nome, extra) => { assert(c, nome + (extra === undefined ? '' : ':
 
     // ---- quem atende cria a conta
     await atualizar(); await tela('loja-clientes'); await p.click('#lc-criar'); await p.waitForTimeout(300); await p.click('#ln-criar'); await p.waitForTimeout(200); ok(await em(() => document.activeElement.id) === 'ln-nome', 'sem nome, volta ao campo');
-    await p.fill('#ln-nome', 'Noa Inventade'); await p.fill('#ln-data', '32/01/1990'); await fala(/Não entendi a data/, () => p.click('#ln-criar')); await p.fill('#ln-data', '02/11/1988'); await p.fill('#ln-lugar', 'Recife PE'); await a11y('criar conta de cliente'); await foto(p, 'app-criar-conta');
+    await p.fill('#ln-nome', 'Noa Inventade'); await p.fill('#ln-data', '32/01/1990'); await fala(/Não entendi a data/, () => p.click('#ln-criar')); await p.fill('#ln-data', '02/11/1988'); await p.fill('#ln-lugar', 'Recife PE'); await a11y('criar conta de consulente'); await foto(p, 'app-criar-conta');
     await fala(/Link de Noa Inventade pronto/, () => p.click('#ln-criar')); await p.waitForTimeout(400); ok(/Nascimento: Noa Inventade, 02\/11\/1988, Recife PE/.test(await corpo()) && !/1988-|11\/1988|Recife/.test(guardado()), 'a conta nasce com o cadastro, fechado no servidor');
     ok(/O antigo para de abrir na hora/.test(await p.innerText('#lk-novo-d')) && /Nada é apagado/.test(await p.innerText('#lk-desligar-d')) && await b('Desligar o link').getAttribute('aria-describedby') === 'lk-desligar-d', 'Link novo e Desligar o link explicam o efeito'); await a11y('cliente');
-    await em(() => voltar()); await p.waitForTimeout(200); ok(await em(() => telaAtual) === 'loja-clientes', 'voltar sai para a lista de clientes');
+    await em(() => voltar()); await p.waitForTimeout(200); ok(await em(() => telaAtual) === 'loja-clientes', 'voltar sai para a lista de consulentes');
     await fala(/não abre mais/, async () => { await em((x) => ljAbrirCliente(x), cid); await p.waitForTimeout(400); await b('Desligar o link').click(); await sim(); }); await p.waitForTimeout(300); ok(/está desligado, e a página não abre/.test(await corpo()) && await b('Desligar o link').count() === 0 && (await eu()).status === 401, 'desligado, a tela diz e a página fecha');
     ok(!erros.length && !t.falhas.length, 'nenhum erro', [erros, t.falhas]);
     console.log('\n' + feitos + ' conferências, todas certas.');

@@ -37,7 +37,7 @@ export async function mudarNaHora(loja, { p: permissao, corpo }) {
   const c = await loja.cfg(), e = await estado(loja), { muda, inteira, itens } = preparar(c, corpo.valores, hoje(loja.agora())), veio = String(corpo.confirmar || '').trim().toLowerCase();
   const codigo = seloHex(await seloResumo('loja-nahora:' + JSON.stringify([permissao.h, e.n, c, corpo.valores]))).slice(0, 6);
   const mudancas = itens.map(({ campo, de, para }) => ({ campo, de, para }));
-  const pausa = itens.some((i) => ['pausada', 'volta', 'avisoPausa'].includes(i.x)) && inteira.pausada ? 'Com a loja em pausa, ninguém compra nem pede. A página diz aos clientes: A loja está em pausa e não recebe compras nem pedidos novos.' + (avisoDaPausa(inteira) ? ' ' + avisoDaPausa(inteira) : ' Não há recado: dá para pôr um em pausa, recado.') : '';
+  const pausa = itens.some((i) => ['pausada', 'volta', 'avisoPausa'].includes(i.x)) && inteira.pausada ? 'Com a loja em pausa, ninguém compra nem pede. A página diz a consulentes: A loja está em pausa e não recebe compras nem pedidos novos.' + (avisoDaPausa(inteira) ? ' ' + avisoDaPausa(inteira) : ' Não há recado: dá para pôr um em pausa, recado.') : '';
   if (veio !== codigo) return Object.assign({ nada_mudou_ainda: true, na_hora: true, mudancas }, pausa ? { o_que_o_cliente_le: pausa } : {}, { codigo, aviso: (veio ? 'O código não vale: algo mudou. ' : '') + 'Mostre à pessoa. Só com o sim dela, chame de novo com os mesmos dados e confirmar = ' + codigo + '. Aí vale na loja na hora.' });
   const de = permissao.de === 'claude' ? 'claude' : 'muse', n = e.n + 1;
   await loja.ajustar(muda);

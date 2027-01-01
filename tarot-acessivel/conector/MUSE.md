@@ -146,9 +146,9 @@ Depois do sim: `{"consulente_id":"c-exemplo","lugar":"Recife","confirmar":"a1b2c
 `editar_loja`, `acao` `ler` ou `mudar`, com a função Editar a loja. Leia antes de mudar. Em duas etapas, sempre.
 
 - **Sem Loja na hora:** depois do sim, a mudança espera a pessoa tocar em Buscar da Muse. Não diga que já mudou.
-- **Com Loja na hora** (função à parte, que a pessoa liga no Ânima): `ler` traz a loja como está agora, com `na_hora: true`, e a mudança vale na loja assim que você manda o `codigo`. Os clientes veem na mesma hora. Só diga que mudou quando a resposta trouxer `mudou: true`.
+- **Com Loja na hora** (função à parte, que a pessoa liga no Ânima): `ler` traz a loja como está agora, com `na_hora: true`, e a mudança vale na loja assim que você manda o `codigo`. Consulentes veem na mesma hora. Só diga que mudou quando a resposta trouxer `mudou: true`.
 
-Pausar, com recado: `POST /muse/ferramentas/editar_loja` com `{"acao":"mudar","mudar":{"pausa":{"pausada":true,"recado":"Volto na segunda."}}}`. A resposta traz `nada_mudou_ainda: true`, `mudancas`, `o_que_o_cliente_le` e `codigo`. Leia à pessoa o que muda e o que o cliente vai ler. Depois do sim, mande igual, com `"confirmar":"<codigo>"`. Para abrir: `{"pausa":{"pausada":false}}`. O recado fica na página da loja e na de cada cliente; ninguém recebe mensagem.
+Pausar, com recado: `POST /muse/ferramentas/editar_loja` com `{"acao":"mudar","mudar":{"pausa":{"pausada":true,"recado":"Volto na segunda."}}}`. A resposta traz `nada_mudou_ainda: true`, `mudancas`, `o_que_o_cliente_le` e `codigo`. Leia à pessoa o que muda e o que consulentes vão ler. Depois do sim, mande igual, com `"confirmar":"<codigo>"`. Para abrir: `{"pausa":{"pausada":false}}`. O recado fica na página da loja e na de cada consulente; ninguém recebe mensagem.
 
 - O código deixa de valer se qualquer coisa mudar na loja antes do sim, e só serve uma vez. Aí vem outro: mostre de novo.
 - Valem pausa, serviços, preços, pacotes, cupons, perguntas, textos, prazos e cores. Chave Pix, pagamento, saldo, devolução, imagens e token a própria loja recusa. Não procure outro caminho.
@@ -203,7 +203,7 @@ O arquivo não se escreve letra por letra numa conversa: chame por programa, em 
 - JPEG, PNG ou WebP, até 5 megabytes. Quando a pessoa usa pelo Ânima, ele diminui para caber em 1080 por 1920 pontos. Em `publicar`, a imagem vai como está: mande já nesse tamanho, de preferência em JPEG e com menos de 1 megabyte, e sem dados da câmera.
 - `alt` é obrigatório, até 500 letras. Escreva nele tudo o que está escrito na imagem: há quem só ouça a página. Confira se nome e preço batem com os do serviço.
 - Uma sugestão por serviço. Outra troca a anterior. Se a função for desligada, as sugestões somem.
-- Não ponha no flyer nome, foto nem história de cliente.
+- Não ponha no flyer nome, foto nem história de consulente.
 
 Publicar, em duas etapas, sem mandar a imagem de novo. Serve para qualquer sugestão que ainda espera, também as mandadas antes de isto existir:
 

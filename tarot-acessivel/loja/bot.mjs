@@ -3,7 +3,7 @@
 // Regras:
 //   Só a conta vinculada pelo código de uso único do app manda em alguma coisa, e só na conversa particular com o bot.
 //   A conversa com o bot não é cifrada de ponta a ponta: daqui só saem nome, valor, tipo e código do pedido.
-//   Cliente só recebe aviso se tiver iniciado o bot pelo link da própria página, e o aviso não leva conteúdo nenhum.
+//   Consulente só recebe aviso se tiver iniciado o bot pelo link da própria página, e o aviso não leva conteúdo nenhum.
 //   Botão tocado de novo, ou aviso repetido pelo Telegram, não faz nada duas vezes (quem garante é a ação, em loja.js).
 import { seloFechar, seloFecharBytes, seloResumo, seloHex, seloSorte, LJ_MAX } from './dados-gerados.mjs';
 import { vozDoCliente, botaoDoCliente } from './voz.mjs';

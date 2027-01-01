@@ -1,6 +1,6 @@
 // Ânima: demonstração. Tudo inventado e só na memória: ao sair, ou ao fechar o aplicativo, some, e o que é de verdade volta como estava.
 // Primeiro arquivo da página: antes dos outros, troca o que guarda (localStorage, IndexedDB), a ponte do aparelho e a rede. Nada do aparelho é lido nem escrito.
-// A loja é a de verdade (servidores/loja.txt, o mesmo que Criar meu servidor instala), rodando aqui dentro, com clientes inventados e sem Telegram.
+// A loja é a de verdade (servidores/loja.txt, o mesmo que Criar meu servidor instala), rodando aqui dentro, com consulentes inventados e sem Telegram.
 'use strict';
 
 const DM_CHAVE = 'anima.demo', DM = (() => { try { return sessionStorage.getItem(DM_CHAVE) === '1'; } catch (e) { return false; } })(), DM_LOJA = 'https://loja.demonstracao.invalid';
@@ -59,7 +59,7 @@ function dmFichas() {
 // ---------------------------------------------------------------- depois de tudo carregado
 document.addEventListener('DOMContentLoaded', () => {
   $('b-demo').onclick = async () => {
-    if (!(await perguntar('Abrir a demonstração? Tudo nela é inventado: fichas, tiragens e uma loja com clientes. Nada do que é seu aparece nem muda, e nada do que fizer lá fica guardado. Para sair, há um botão no começo de cada tela.', { sim: 'Abrir' }))) return;
+    if (!(await perguntar('Abrir a demonstração? Tudo nela é inventado: fichas, tiragens e uma loja com consulentes. Nada do que é seu aparece nem muda, e nada do que fizer lá fica guardado. Para sair, há um botão no começo de cada tela.', { sim: 'Abrir' }))) return;
     sessionStorage.setItem(DM_CHAVE, '1'); falar('Abrindo a demonstração.'); setTimeout(() => (A.recarregar ? A.recarregar() : location.reload()), 700);
   };
   if (!DM) return;

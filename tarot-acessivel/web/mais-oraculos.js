@@ -165,9 +165,9 @@ $('ms-caderno-abrir').onclick = maisAbrirCaderno;
 PREPARAR.mais = () => maisLista();
 $('b-mais').onclick = () => ir('mais');
 $('ms-rapidos').onclick = () => ir('oraculos');
-document.querySelectorAll('.ms-voltar-lista').forEach((b) => { b.onclick = () => maisLista(maisDef ? maisDef.id : null); });
+document.querySelectorAll('.ms-voltar-lista').forEach((b) => { b.onclick = () => { calar(); maisLista(maisDef ? maisDef.id : null); }; });
 const maisVoltarAndroid = window.voltarAndroid;
 window.voltarAndroid = () => {
-  if (telaAtual === 'mais' && maisVisao !== 'lista' && !dialogoAberto) { maisLista(maisDef ? maisDef.id : null); return true; }
+  if (telaAtual === 'mais' && maisVisao !== 'lista' && !dialogoAberto) { calar(); maisLista(maisDef ? maisDef.id : null); return true; }
   return maisVoltarAndroid();
 };

@@ -1,5 +1,5 @@
 // Teste do flyer de cada serviço da loja: node tarot-acessivel/ferramentas/testar_loja_flyer.js [pasta para as fotos]
-// O servidor, o app e as páginas de cliente, com a sugestão da Muse chegando pela permissão da caixa. Pelo conector: testar_conector_muse.js.
+// O servidor, o app e as páginas de consulente, com a sugestão da Muse chegando pela permissão da caixa. Pelo conector: testar_conector_muse.js.
 // Servidor e Telegram de mentira, dados inventados. Não substitui o aparelho, a Cloudflare nem o leitor de tela.
 const assert = require('assert'), path = require('path'), fs = require('fs');
 const { chromium } = require('playwright');
@@ -100,7 +100,7 @@ const FOTOS = process.argv[2], DIA = 864e5;
 
     await abre(/^Conta do ano/); { const x = await caixa({ servico: 'conta', imagem: b64(png(50)), alt: 'Direto.' }); assert(x.sugestao); const y = await caixa({ servico: 'conta', publicar: true }); assert((await caixa({ servico: 'conta', publicar: true, confirmar: y.codigo })).publicado); } await q.fill('#li-desc', 'Com a tela aberta.'); await fala(/Conta do ano/, () => q.click('#li-guardar')); ok((await serv('conta')).img.alt === 'Direto.' && (await serv('conta')).desc === 'Com a tela aberta.', 'guardar uma tela aberta antes não tira o flyer que a Muse publicou'); await abre(/^Conta do ano.*com flyer$/); ok(await q.inputValue('#li-flyer-alt') === 'Direto.', 'e o app mostra o que ela publicou'); await fala(/Tirei o flyer/, () => q.click('#li-flyer-tirar')); await fala(/Conta do ano/, () => q.click('#li-guardar')); ok(!(await serv('conta')).img, 'e a pessoa tira quando quiser');
 
-    // ---- as páginas de cliente
+    // ---- as páginas de consulente
     const ctx = await nav.newContext({ viewport: { width: 390, height: 844 }, locale: 'pt-BR' }), a11y = async (n, x) => { await x.evaluate(() => { document.querySelector('main').id = 'principal'; }); const a = await x.evaluate('(() => {' + auditar.toString() + '\n' + auditarDocumento.toString() + ';return { t: auditar("principal"), d: auditarDocumento() }; })()'); ok(!a.t.falhas.length && !a.d.length, 'acessibilidade: ' + n, [a.t.falhas, a.d]); };
     const e = await ctx.newPage(); e.on('pageerror', (x) => erros.push(String(x))); await e.goto(t.base + '/'); await e.waitForSelector('#corpo:not([hidden])'); await e.waitForTimeout(500);
     ok(await e.evaluate(() => { const li = [...document.querySelectorAll('#servicos li')].find((x) => x.querySelector('h3').textContent === 'Céu do ano'), i = li.querySelector('img'); return i.alt === 'Outro.' && i.naturalWidth > 0 && i.getBoundingClientRect().width <= li.clientWidth && [...li.children].indexOf(i) > [...li.children].indexOf(li.querySelector('h3')); }), 'na entrada, o flyer vem depois do nome do serviço, com o texto alternativo, sem passar da largura');

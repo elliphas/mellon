@@ -1,4 +1,4 @@
-// Loja do Ânima: o canal de relato de problemas ("Algo deu errado?", na página de quem é cliente).
+// Loja do Ânima: o canal de relato de problemas ("Algo deu errado?", na página de quem é consulente).
 //
 // Como o texto anda, sem o servidor guardar nada legível:
 //   A página fecha o texto três vezes: para quem atende (cif), para quem escreveu (copia) e, só com a triagem ligada, para a ponte com a Muse (paraIa).
@@ -20,7 +20,7 @@ export async function caixaLe(loja) { const c = await loja.st.get('caixaMuse'); 
 /** A chave pública para onde a página fecha o texto da triagem, ou vazio com ela desligada. A ponte e a caixa usam o mesmo par: quem estiver ligada abre. */
 export async function triagem(loja) { const p = await loja.st.get('ponte'); return p && p.h && p.ligada && p.pub && p.areas.includes('relatos') ? p.pub : caixaLe(loja); }
 
-// ---------------------------------------------------------------- quem é cliente
+// ---------------------------------------------------------------- quem é consulente
 const paraCliente = (v) => ({ id: v.id, numero: v.numero, area: v.area, pedido: v.pedido, quando: v.quando, estado: v.estado, copia: v.copia });
 export const relatosDoCliente = async (loja, cid) => (await loja.lista('r:' + cid + ':')).sort((a, b) => b.numero - a.numero);
 export const relatosNaPagina = (l) => l.slice(0, 50).map(paraCliente);

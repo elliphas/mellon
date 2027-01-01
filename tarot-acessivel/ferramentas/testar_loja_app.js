@@ -52,7 +52,7 @@ const DONO = 501;
 
     // ---- criar página a partir da ficha
     await p.evaluate(() => { pilha.length = 0; pilha.push('inicio'); csAbrirConsulente('c1'); }); await p.waitForTimeout(200); await p.evaluate(() => { $('cn-mais-det').open = true; detalhesAbrir('cn-mais-det', true); });
-    await p.click('#cn-loja'); await p.waitForTimeout(300); ok(await p.inputValue('#ln-nome') === 'Íris Inventada', 'da ficha, o cadastro já vem preenchido'); await a11y('criar conta de cliente'); await fala(/Link de Íris Inventada pronto/, () => p.click('#ln-criar')); await p.waitForTimeout(300); await a11y('cliente'); await b('Copiar o link').click();
+    await p.click('#cn-loja'); await p.waitForTimeout(300); ok(await p.inputValue('#ln-nome') === 'Íris Inventada', 'da ficha, o cadastro já vem preenchido'); await a11y('criar conta de consulente'); await fala(/Link de Íris Inventada pronto/, () => p.click('#ln-criar')); await p.waitForTimeout(300); await a11y('cliente'); await b('Copiar o link').click();
     const link = await p.evaluate(() => navigator.clipboard.readText()), seg = link.split('#')[1], l = await selo.seloLink(seg); ok(link.startsWith(t.base + '/c#') && !dados().includes(seg), 'o link sai pronto, e o servidor não conhece o segredo');
     const eu = () => chamar('GET', '/api/eu', null, l.auth); ok((await eu()).nome === 'Íris Inventada' && !dados().includes('segredo da ficha'), 'a página abre, e a ficha não vai');
     await p.evaluate(() => { window.__falas = []; }); await b('Dar ou tirar créditos').click(); await sim('300'); await p.waitForTimeout(150); await fala(/Dei 300/, () => sim('presente')); ok((await eu()).saldo.disponivel === 300, 'dar créditos');

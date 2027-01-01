@@ -46,14 +46,14 @@ const ok = (c, nome, extra) => { assert(c, nome + (extra === undefined ? '' : ':
     const senha = 'lua pedra e rio'; await tela('claude-fichas'); await fala(/Senha criada/, async () => { await p.click('#fc-senha'); await sim(senha); }); await mcp('destrancar', { senha });
     ok(/só se liga no Ânima/i.test((await mcp('editar_loja', { acao: 'ler' })).erro) && /mexe na loja/.test((await mcp('mudar_funcoes', { ligar: ['loja_ajustes'], senha })).erro), 'a conversa não liga, nem com a senha');
     await tela('aj-conector'); await fala(/menos .*Pedidos da loja/, () => p.click('#fn-ligar')); ok(!(await em(() => fnLigada('loja_ajustes'))), 'Ligar todas não liga');
-    await p.click('#fn-loja_ajustes'); await p.waitForSelector('#dialogo[open]'); ok(/só entra na loja quando você buscar.*Não vão clientes/.test(await p.innerText('#dlg-texto')), 'pergunta antes, dizendo o que vai e o que não vai');
+    await p.click('#fn-loja_ajustes'); await p.waitForSelector('#dialogo[open]'); ok(/só entra na loja quando você buscar.*Não vão consulentes/.test(await p.innerText('#dlg-texto')), 'pergunta antes, dizendo o que vai e o que não vai');
     await p.keyboard.press('Escape'); await p.waitForTimeout(200); ok(!(await p.isChecked('#fn-loja_ajustes')) && !tem(), 'sem o sim, não liga');
     await fala(/Os ajustes da loja já estão no conector/, async () => { await p.click('#fn-loja_ajustes'); await sim(); }); ok(tem() && !st().m.has('j:loja'), 'ligada, vão os ajustes, e os pedidos não');
     await a11y('funções do conector');
 
     // ---- o que vai
     const vai = JSON.stringify(await em(() => LC_ENVIOS[1].montar()));
-    ok(!/secreto|Íris|"pix"|imagens|boasVindas|indicacao|depoimentos"|token/i.test(vai) && !/Tarot|Runas/.test(JSON.stringify(st().m.get('j:loja_ajustes'))), 'sem cliente, Pix, imagem nem token, e cifrado');
+    ok(!/secreto|Íris|"pix"|imagens|boasVindas|indicacao|depoimentos"|token/i.test(vai) && !/Tarot|Runas/.test(JSON.stringify(st().m.get('j:loja_ajustes'))), 'sem consulente, Pix, imagem nem token, e cifrado');
     await mcp('trancar'); ok(/trancado/.test((await mcp('editar_loja', { acao: 'ler' })).erro), 'trancado, não lê'); await mcp('destrancar', { senha });
     let r = await mcp('editar_loja', { acao: 'ler' }), c0 = await cfg();
     ok(r.servicos.length === c0.servicos.length && r.pacotes[0].valor_em_reais === c0.pacotes[0].valor / 100 && r.perguntas.length && r.prazos.resposta_horas === c0.prazo && r.visual.tema === c0.tema && r.opcoes.visual.tema.noite, 'ler traz tudo, com as opções');
@@ -97,7 +97,7 @@ const ok = (c, nome, extra) => { assert(c, nome + (extra === undefined ? '' : ':
     await buscar(/2 mudanças feitas/); let c = await cfg();
     ok(!esperam() && item(c, 'servicos', s1.id).preco === s1.preco + 9 && item(c, 'servicos', s1.id).icone === tudo.servicos[0].icone && c.servicos.some((x) => x.nome === 'Jogo inventado' && x.preco === 33 && x.ativo) && item(c, 'pacotes', pc.id).valor === 1990 && item(c, 'cupons', 'VOLTA10').valor === 10 && c.faq[0].p === 'Pergunta inventada?' && c.saudacao === 'Que bom ter você aqui.' && c.prazo === 72 && c.avulso.preco === 110 && c.tema === 'mata', 'entra tudo, sem perguntar', c);
     ok(c.servicos.length === c0.servicos.length + 1 && c.faq.length === c0.faq.length + 1 && JSON.stringify(c.pix) === JSON.stringify(c0.pix) && c.regras === c0.regras, 'o resto não muda');
-    const pub = await nav.newPage({ locale: 'pt-BR' }); await pub.goto(t.base + '/'); await pub.waitForTimeout(500); ok(/Que bom ter você aqui/.test(await pub.innerText('body')) && /Jogo inventado/.test(await pub.innerText('body')), 'a página dos clientes já mostra'); await pub.close();
+    const pub = await nav.newPage({ locale: 'pt-BR' }); await pub.goto(t.base + '/'); await pub.waitForTimeout(500); ok(/Que bom ter você aqui/.test(await pub.innerText('body')) && /Jogo inventado/.test(await pub.innerText('body')), 'a página de consulentes já mostra'); await pub.close();
     await em(() => lcSincronizar()); r = await mcp('editar_loja', { acao: 'ler' }); ok(r.prazos.resposta_horas === 72 && r.perguntas[0].pergunta === 'Pergunta inventada?', 'e o Claude lê os ajustes novos');
 
     // ---- mudou aqui no meio do caminho

@@ -271,11 +271,11 @@ async function gpDescartar() {
 // ---------------------------------------------------------------- a ficha
 /** Com Todas ligada, quem é da loja fica de fora: o texto que a pessoa aceitou na página não fala do ChatGPT. */
 const gpSemAceite = (c) => !!gpLer().semAceite[c.id] || Object.values(guardado(LJ_FICHAS, {})).some((v) => v.ficha === c.id);
-const GP_LOJA_FORA = 'clientes da loja, porque o texto que aceitaram na página não fala do ChatGPT';
+const GP_LOJA_FORA = 'consulentes da loja, porque o texto que aceitaram na página não fala do ChatGPT';
 /** Quem veio da loja não pode ser marcado: o texto que a pessoa aceitou na página não fala do ChatGPT. */
 async function gpFalta(c) {
   if (c.semClaude) return 'esta ficha está em Nunca mandar esta ficha';
-  return Object.values(guardado(LJ_FICHAS, {})).some((v) => v.perfil === perfilId && v.ficha === c.id) ? 'esta pessoa é cliente da loja, e o texto que ela aceitou lá não fala do ChatGPT' : '';
+  return Object.values(guardado(LJ_FICHAS, {})).some((v) => v.perfil === perfilId && v.ficha === c.id) ? 'esta pessoa é consulente da loja, e o texto que ela aceitou lá não fala do ChatGPT' : '';
 }
 /** Guarda o que se sabe do aceite de cada ficha da loja. */
 function gpAnotarAceite() {

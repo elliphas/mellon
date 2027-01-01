@@ -8,9 +8,9 @@
 //   DELETE /api/mesa/:id                     apaga tudo, com o segredo
 //   GET    /api/mesa/:id/ao-vivo             WebSocket: manda o estado a cada mudança
 //                                            ?papel=oraculista&s=segredo: a conexão de quem atende (chamada de som e vídeo)
-//   Chamada (WebRTC, versão 1.14): pelo mesmo WebSocket passam os sinais {para, sinal} entre quem atende e cada cliente.
+//   Chamada (WebRTC, versão 1.14): pelo mesmo WebSocket passam os sinais {para, sinal} entre quem atende e cada consulente.
 //     quem atende recebe {pessoas: [ids]} ao entrar, {chegou: id} e {saiu: id}, e {de: id, sinal} dos consulentes;
-//     cada cliente recebe {sinal} de quem atende. para: id de um cliente, ou "todos".
+//     cada consulente recebe {sinal} de quem atende. para: id de um cliente, ou "todos".
 //   Conversa por escrito (versão 1.17): {chat: texto, nome?} pelo mesmo WebSocket, de quem atende ou do consulente.
 //     O servidor guarda (até 300 mensagens de até 1000 letras, apagadas junto com a mesa) e manda a todos {chat: msg};
 //     ao conectar, cada um recebe {chatHist: [msg...]}. msg = {n, de: 'o' | 'c', quem, t, quando}.

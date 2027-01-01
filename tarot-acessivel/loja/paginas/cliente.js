@@ -1,5 +1,5 @@
 'use strict';
-// A página de cada cliente. O segredo vem depois do # do link e nunca é mandado ao servidor: só a prova que sai dele.
+// A página de cada consulente. O segredo vem depois do # do link e nunca é mandado ao servidor: só a prova que sai dele.
 // A lista só é redesenhada quando algo muda, para o leitor de tela não perder o lugar.
 let segredo = location.hash.slice(1) || lembrada(), auth = '', k = '', priv = '', eu = null;
 const visto = {}; // o que cada parte da tela mostrava
