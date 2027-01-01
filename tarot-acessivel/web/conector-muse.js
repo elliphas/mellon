@@ -293,8 +293,9 @@ async function muEspera() {
   const lp = (await muPedir('GET', '/api/padrao')).padrao, foi = muCfg().padrao, padrao = lp && (!foi || foi.quando !== lp.quando) ? lp : null; if (padrao) f.push('Mudar a sua consulta de sempre. Ela é uma só: vale também no Claude.');
   return { f, novas, caixa, pedidos, revisoes, mem, padrao };
 }
-function muDizer(t) { muMudar((c) => { c.resultado = fcHora(Date.now()) + ': ' + t; }); falar(t, true); if (telaAtual === 'muse') muDesenhar(); }
-async function muBuscar() {
+function muDizerCom(t, auto) { muMudar((c) => { c.resultado = fcHora(Date.now()) + ': ' + t; }); if (auto) auto.disse = t; else falar(t, true); if (telaAtual === 'muse') muDesenhar(); }
+async function muBuscar(auto) {
+  const falar = auto ? () => {} : window.falar, muDizer = (t) => muDizerCom(t, auto); // na hora, quem fala é na-hora.js
   if (fcOcupado) { falar('Ainda estou mandando ou buscando. Espere terminar.', true); return; }
   if (!muCofre()) { falar('Crie a senha da Muse primeiro, em Perfil e ajustes, Assistentes, Muse.', true); return; }
   fcOcupado = true; falar('Buscando da Muse.');
@@ -302,21 +303,22 @@ async function muBuscar() {
     await muFila; if (!(await muGarantir())) { muDizer('A caixa da Muse foi zerada. Não há nada para buscar.'); return; }
     if (telaAtual === 'consulta') csGravarCamposConsulta(); if (telaAtual === 'consulente') csGravarFicha(false);
     const e = await muEspera(); if (!e.f.length) { muDizer('A Muse não pediu nada novo.'); return; }
-    if (!(await perguntar('A Muse pediu: ' + e.f.slice(0, 8).join(' ') + (e.f.length > 8 ? ' E mais ' + (e.f.length - 8) + '.' : '') + ' Fazer agora? O que apaga, junta ou mexe em cobrança ainda pergunta de novo.', { sim: 'Fazer', nao: 'Agora não' }))) { muDizer('Nada mudou. O que a Muse pediu continua esperando.'); return; }
+    if (!auto && !(await perguntar('A Muse pediu: ' + e.f.slice(0, 8).join(' ') + (e.f.length > 8 ? ' E mais ' + (e.f.length - 8) + '.' : '') + ' Fazer agora? O que apaga, junta ou mexe em cobrança ainda pergunta de novo.', { sim: 'Fazer', nao: 'Agora não' }))) { muDizer('Nada mudou. O que a Muse pediu continua esperando.'); return; }
     const conta = { nova: 0, mudou: 0, conflito: 0, outro: 0, carta: 0, resultado: 0, nota: 0, tapado: 0, sem: 0 }, nomes = new Set(), fora = [];
-    for (const x of e.novas.sort((a, b) => a.quando - b.quando)) { const r = fcReceber(x.id, x.quando, x.n); if (r) conta[r]++; if (r === 'nova') nomes.add(x.n.consulente); const q = consultas.find((y) => y.id === x.id); if (r !== 'outro' && q && !muConsultaVai(q)) fora.push(x.id); }
-    for (const x of e.caixa.sort((a, b) => a.quando - b.quando)) { const r = fcReceberCaixa(x.id, x.n); if (r) conta[r]++; if (r !== 'outro') await muPedir('DELETE', '/api/caixa/' + x.id); }
+    for (const x of e.novas.sort((a, b) => a.quando - b.quando)) { const r = rgCom({ frase: 'Consulta de ' + (x.n.consulente || 'Para mim') + ', completada na conversa.', op: 'consulta', de: 'a Muse' }, () => fcReceber(x.id, x.quando, x.n)); if (r) conta[r]++; if (r === 'nova') nomes.add(x.n.consulente); const q = consultas.find((y) => y.id === x.id); if (r !== 'outro' && q && !muConsultaVai(q)) fora.push(x.id); }
+    for (const x of e.caixa.sort((a, b) => a.quando - b.quando)) { const r = rgCom({ frase: 'Anotação ou carta da conversa.', op: 'caixa', de: 'a Muse' }, () => fcReceberCaixa(x.id, x.n)); if (r) conta[r]++; if (r !== 'outro') await muPedir('DELETE', '/api/caixa/' + x.id); }
     let campos = 0;
     for (const { q, r } of e.revisoes) {
       if (!muConsultaVai(q)) { conta.sem++; continue; }
       const limpa = (o) => Object.fromEntries(Object.entries(o || {}).filter(([, v]) => { const ruim = MU_TAPADO.test(v); if (ruim) conta.tapado++; return !ruim; }));
-      campos += await cnAplicar(q, { quando: r.quando, campos: limpa(r.campos), itens: Object.fromEntries(Object.entries(r.itens || {}).map(([id, c]) => [id, limpa(c)])) }, muCfg().env[q.id], (id, d) => muMudar((c) => { c.env[id] = d; }));
+      try { campos += await cnAplicar(q, { quando: r.quando, campos: limpa(r.campos), itens: Object.fromEntries(Object.entries(r.itens || {}).map(([id, c]) => [id, limpa(c)])) }, muCfg().env[q.id], (id, d) => muMudar((c) => { c.env[id] = d; }), auto, 'a Muse'); } catch (x) { if (!(x instanceof GaEspera)) throw x; auto.espera.push({ id: 'r' + q.id + r.quando, frase: 'Pôr a revisão na consulta de ' + csNomeDe(q) + ', ' + csData(q.data) + '.', motivo: x.message }); }
     }
-    const f = (await gaReceberPedidos(e.pedidos, MU_CAIXA)).slice();
-    if (e.mem.length) { const t = mmTudo(); let n = 0; e.mem.forEach((x) => { const meu = t[x.col][x.id]; if (meu && meu.quando >= x.quando) return; t[x.col][x.id] = x.apagado ? { quando: x.quando, apagado: true } : { quando: x.quando, v: x.v }; n++; }); guardar(MM_CHAVE, t); f.push('Agenda, diário, significados ou modelos: ' + csPlural(n, 'mudança', 'mudanças')); }
-    if (e.padrao) { const { principal, apoio, estilo } = e.padrao; guardar(PJ_CHAVE, { principal, apoio, estilo, quando: pjLer().quando, sujo: true }); muMudar((c) => { c.padrao = { h: JSON.stringify(muJogo()), quando: e.padrao.quando }; }); pjSincronizar().catch(() => {}); f.push('O padrão de jogo mudou'); }
+    const f = (await gaReceberPedidos(e.pedidos, MU_CAIXA, auto)).slice();
+    if (e.mem.length) { const t = mmTudo(); let n = 0; e.mem.forEach((x) => { const meu = t[x.col][x.id]; if (meu && meu.quando >= x.quando) return; t[x.col][x.id] = x.apagado ? { quando: x.quando, apagado: true } : { quando: x.quando, v: x.v }; n++; }); rgCom({ frase: 'Agenda, diário, significados ou modelos: ' + csPlural(n, 'mudança', 'mudanças') + '.', op: 'memoria', de: 'a Muse' }, () => guardar(MM_CHAVE, t)); f.push('Agenda, diário, significados ou modelos: ' + csPlural(n, 'mudança', 'mudanças')); }
+    if (e.padrao) { const { principal, apoio, estilo } = e.padrao; rgCom({ frase: 'A sua consulta de sempre.', op: 'padrao', de: 'a Muse' }, () => guardar(PJ_CHAVE, { principal, apoio, estilo, quando: pjLer().quando, sujo: true })); muMudar((c) => { c.padrao = { h: JSON.stringify(muJogo()), quando: e.padrao.quando }; }); pjSincronizar().catch(() => {}); f.push('O padrão de jogo mudou'); }
     for (const id of fora) await muPedir('DELETE', '/api/consulta/' + id).catch(() => {});
-    if (['consulentes', 'consulente', 'consulta'].includes(telaAtual)) PREPARAR[telaAtual]();
+    if (!auto && ['consulentes', 'consulente', 'consulta'].includes(telaAtual)) PREPARAR[telaAtual]();
+    if (auto && conta.outro) auto.espera.push({ id: 'outro', frase: csPlural(conta.outro, 'consulta', 'consultas') + ' de outro perfil.', motivo: 'é de outro perfil' });
     if (conta.nova) f.push(csPlural(conta.nova, 'consulta nova', 'consultas novas') + ': ' + [...nomes].filter(Boolean).join(', ') + '. Abra em Consulentes');
     if (conta.mudou) f.push(csPlural(conta.mudou, 'consulta completada', 'consultas completadas'));
     if (campos) f.push('A revisão entrou: ' + csPlural(campos, 'campo mudado', 'campos mudados'));
@@ -326,8 +328,9 @@ async function muBuscar() {
     if (conta.outro) f.push(csPlural(conta.outro, 'consulta é', 'consultas são') + ' de outro perfil. Abra o outro perfil e busque lá');
     if (conta.tapado) f.push('Não gravei ' + csPlural(conta.tapado, 'texto', 'textos') + ' com trecho tapado: ficou o seu');
     if (conta.sem) f.push(csPlural(conta.sem, 'revisão ficou', 'revisões ficaram') + ' de fora: a ficha não está mais autorizada');
+    if (auto) auto.feitas.push(...f);
     muDizer('Da Muse. ' + (f.length ? f.join('. ') + '.' : 'Nada mudou.')); muQuieto(true);
-  } catch (e) { muDizer('Não consegui buscar da Muse: ' + fcErro(e) + '.'); } finally { fcOcupado = false; }
+  } catch (e) { if (auto) auto.erro = e; muDizer('Não consegui buscar da Muse: ' + fcErro(e) + '.'); } finally { fcOcupado = false; }
 }
 /** Joga fora o que ela pediu e ainda não entrou. */
 async function muDescartar() {
@@ -399,7 +402,7 @@ function muNaConsulta(q) {
 }
 const prepararConsultaAntesMuse = PREPARAR.consulta;
 PREPARAR.consulta = () => { prepararConsultaAntesMuse(); muNaConsulta(consultas.find((x) => x.id === csVendoQ)); };
-$('cc-muse-buscar').onclick = muBuscar;
+$('cc-muse-buscar').onclick = () => muBuscar();
 async function muMandarConsulta() {
   const q = consultas.find((x) => x.id === csVendoQ); if (!q || !muConsultaVai(q)) return;
   if (fcOcupado) { falar('Ainda estou mandando ou buscando. Espere terminar.', true); return; }
@@ -532,7 +535,7 @@ muEnvio('mu-mandar', () => 'Mandar as fichas autorizadas deste perfil? Hoje ' + 
 ['nasc', 'notas', 'historico'].forEach((k) => muEnvio('mu-' + k, null, muPorOpc(k)));
 muEnvio('mu-memoria', () => 'Mandar a agenda, o diário pessoal, os significados e os modelos? O que cita quem não está em ficha autorizada fica de fora, mas eu só reconheço nomes que têm ficha. O que a Muse ler fica também com a Meta.', (c, v) => { c.memoria = v; }, () => muPedir('DELETE', '/api/memoria'));
 muEnvio('mu-retrato', () => 'Mandar os ajustes, os baralhos, as suas tiragens, os combos, os materiais, as tiragens guardadas e as cobranças deste perfil? Tiragem e cobrança, só as suas e as de ficha autorizada. O que a Muse ler fica também com a Meta.', muPorOpc('retrato'));
-$('mu-buscar').onclick = muBuscar;
+$('mu-buscar').onclick = () => muBuscar();
 muBotao('mu-descartar', muDescartar);
 $('mu-atualizar').onclick = async () => { await muMostrar(); falar(muUltimo ? 'Atualizado.' : 'Não consegui falar com o servidor agora.', true); };
 muBotao('mu-zerar', async () => { if (!(await perguntar('Zerar a caixa da Muse? Saem do servidor a senha dela, as fichas, as consultas, os baralhos, os pedidos da loja e o que ela pediu e você não buscou. A chave continua valendo, sem nada para ler. Neste aparelho e na caixa do Claude, nada muda.', { sim: 'Zerar' }))) return ''; await muRevogarNaLoja().catch(() => {}); const r = await muPedir('DELETE', '/api/cofre'); muEsquecerEnvios(r.zerado); return 'Caixa da Muse zerada. A do Claude não mudou.'; });

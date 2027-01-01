@@ -33,9 +33,14 @@ class Baralhos {
     private final MainActivity tela;
     final File raiz;
 
-    Baralhos(MainActivity tela) {
+    Baralhos(MainActivity tela) { this(tela, tela); }
+
+    /** Sem tela (Ânima na hora com o app fechado): só listar, salvar, apagar e as fotos. */
+    Baralhos(android.content.Context c) { this(c, null); }
+
+    private Baralhos(android.content.Context c, MainActivity tela) {
         this.tela = tela;
-        raiz = new File(tela.getFilesDir(), "baralhos");
+        raiz = new File(c.getFilesDir(), "baralhos");
         if (!raiz.exists()) raiz.mkdirs();
     }
 

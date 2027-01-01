@@ -67,6 +67,7 @@ window.copiaRestaurada = (ok, erro) => {
   const chave = CFG.chave || '', ultima = localStorage.getItem('anima.ultimaCopia');
   const conector = Object.entries(localStorage).filter(([k]) => /^anima\.(conector|loja|servicos|instalar)/.test(k));
   const daLoja = CF_FUNCOES.filter((f) => f.soAqui && fnLigada(f.id)).map((f) => f.id); // cópia antiga não religa o que é da loja nem Importar
+  rgProvarTudo(); // mudança da conversa não se refaz por cima da cópia
   localStorage.clear();
   if (ultima) localStorage.setItem('anima.ultimaCopia', ultima);
   Object.entries(dados).forEach(([k, v]) => { if (typeof v === 'string') localStorage.setItem(k, v); });

@@ -74,7 +74,7 @@ function cnCampos(q) {
 }
 
 /** Aplica uma revisão pronta. O que foi mudado nos dois lados só troca se a pessoa confirmar. envio e guardarEnvio: da caixa de onde ela veio. */
-async function cnAplicar(q, revisao, envio = cnEnviadas()[q.id], guardarEnvio = cnGuardarEnvio) {
+async function cnAplicar(q, revisao, envio = cnEnviadas()[q.id], guardarEnvio = cnGuardarEnvio, auto = null, de = 'o Claude') {
   const agora = cnCampos(q), mudancas = [];
   Object.entries(revisao.campos || {}).forEach(([k, v]) => mudancas.push({ chave: k, campo: k, valor: v }));
   Object.entries(revisao.itens || {}).forEach(([id, campos]) => Object.entries(campos).forEach(([k, v]) => mudancas.push({ chave: id + '|' + k, id, campo: k, valor: v })));
@@ -83,24 +83,27 @@ async function cnAplicar(q, revisao, envio = cnEnviadas()[q.id], guardarEnvio = 
   const conflito = (m) => agora[m.chave] !== (envio.campos[m.chave] || '');
   let trocar = true;
   const n = validas.filter(conflito).length;
+  if (n && auto) throw new GaEspera('você mudou a mesma parte aqui');
   if (n) trocar = await perguntar('Você mudou ' + csPlural(n, 'campo', 'campos') + ' neste aparelho depois de mandar a consulta. Trocar pelo que veio revisado? Se não, o resto da revisão entra assim mesmo.', { sim: 'Trocar' });
   let feitas = 0;
-  validas.forEach((m) => {
-    if (conflito(m) && !trocar) return;
-    if (!m.id) q[m.campo] = m.valor;
-    else {
-      const x = csItensDe(q).find((i) => i.id === m.id);
-      if (!x) return;
-      if (x.k === 'leitura') csGravarLeitura(x.id, { [m.campo === 'nota' ? 'notas' : m.campo]: m.valor });
-      else csGravarItem(x, { [m.campo]: m.valor });
-    }
-    if (m.campo === 'proxima') q.proximaFeita = false;
-    feitas++;
+  rgCom({ frase: 'Revisão na consulta de ' + csNomeDe(q) + ', ' + csData(q.data) + '.', op: 'revisao', de }, () => {
+    validas.forEach((m) => {
+      if (conflito(m) && !trocar) return;
+      if (!m.id) q[m.campo] = m.valor;
+      else {
+        const x = csItensDe(q).find((i) => i.id === m.id);
+        if (!x) return;
+        if (x.k === 'leitura') csGravarLeitura(x.id, { [m.campo === 'nota' ? 'notas' : m.campo]: m.valor });
+        else csGravarItem(x, { [m.campo]: m.valor });
+      }
+      if (m.campo === 'proxima') q.proximaFeita = false;
+      feitas++;
+    });
+    csSalvarQ();
+    const aplicadas = Object.assign({}, antes);
+    mudancas.forEach((m) => { aplicadas[m.chave] = m.valor; });
+    guardarEnvio(q.id, { campos: cnCampos(q), vista: revisao.quando, aplicadas });
   });
-  csSalvarQ();
-  const aplicadas = Object.assign({}, antes);
-  mudancas.forEach((m) => { aplicadas[m.chave] = m.valor; });
-  guardarEnvio(q.id, { campos: cnCampos(q), vista: revisao.quando, aplicadas });
   return feitas;
 }
 

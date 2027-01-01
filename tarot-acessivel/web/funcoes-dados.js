@@ -26,10 +26,10 @@ const CF_GRUPOS = [
     ['preparar', 'Preparar o atendimento', 'Resume a pessoa antes de atender: últimas consultas, lembretes e datas.'],
     ['acrescentar', 'Acrescentar resultado', 'Põe mais uma tiragem, cálculo ou oráculo numa consulta que já existe, ou em Para mim.'],
     ['editar_ficha', 'Criar e corrigir fichas', 'Pede uma ficha nova ou a correção de uma. Só entra quando você buscar.'],
-    ['juntar', 'Juntar fichas repetidas', 'Passa tudo de uma ficha para outra. O app pergunta antes.'],
-    ['apagar_ficha', 'Apagar ficha', 'Pede para apagar uma pessoa e as consultas dela. O app pergunta antes.'],
+    ['juntar', 'Juntar fichas repetidas', 'Passa tudo de uma ficha para outra. Em Buscar, o app pergunta antes.'],
+    ['apagar_ficha', 'Apagar ficha', 'Pede para apagar uma pessoa e as consultas dela. Em Buscar, o app pergunta antes.'],
     ['editar_consulta', 'Corrigir consultas', 'Muda pergunta, data, recado e anotação de uma consulta, ou passa para outra pessoa.'],
-    ['apagar_consulta', 'Apagar consulta', 'Pede para apagar uma consulta ou um resultado. O app pergunta antes.']
+    ['apagar_consulta', 'Apagar consulta', 'Pede para apagar uma consulta ou um resultado. Em Buscar, o app pergunta antes.']
   ]],
   ['Leitura', [
     ['abertura', 'Frase de abertura', 'Começa a leitura com uma frase tirada da primeira carta.'],

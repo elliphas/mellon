@@ -4,8 +4,12 @@
 const $ = (id) => document.getElementById(id);
 
 // ---------------------------------------------------------------- Ponte com o Android
+/** Sem tela (Ânima na hora com o app fechado), a ponte só tem dados e arquivos: o que é som, câmera, toque ou janela não faz nada. */
+function pontoDeFundo(j) {
+  return new Proxy({}, { get: (_, n) => (n === 'pc' || typeof n === 'symbol' ? undefined : typeof j[n] === 'function' ? (...a) => j[n](...a) : () => '') });
+}
 // No navegador (testes), uma ponte de mentira guarda os baralhos no localStorage.
-const A = window.Android || (() => {
+const A = NH_FUNDO && window.Android ? pontoDeFundo(window.Android) : window.Android || (() => {
   const chave = 'teste.baralhos';
   const ler = () => JSON.parse(localStorage.getItem(chave) || '{}');
   const gravar = (o) => localStorage.setItem(chave, JSON.stringify(o));
@@ -279,11 +283,12 @@ const temFoto = (b, c) => b.embutido || !!(b.fotos && b.fotos[c.id]);
 
 function salvarBaralho(b) {
   if (b.embutido) return true;
-  const dados = { nome: b.nome, criado: b.criado, prox: b.prox, tiragem: b.tiragem || '', cartas: b.cartas.map((c) => ({ id: c.id, nome: c.nome, descricao: c.descricao || undefined, ajuste: c.ajuste, ajusteTirada: c.ajusteTirada, edicao: c.edicao, tamanhoFoto: c.tamanhoFoto })) };
-  const ok = A.salvarBaralho(b.id, JSON.stringify(dados));
+  const ok = A.salvarBaralho(b.id, JSON.stringify(dadosDoBaralho(b)));
   if (!ok) falar(window.labMotivo ? window.labMotivo('Não consegui guardar o baralho.', 'Motivo provável: falta espaço no celular ou o Android recusou gravar na pasta do app. Libere espaço e tente de novo.') : 'Não consegui guardar o baralho.', true);
   return ok;
 }
+/** O que se guarda de um baralho próprio, fora as fotos. */
+const dadosDoBaralho = (b) => ({ nome: b.nome, criado: b.criado, prox: b.prox, tiragem: b.tiragem || '', cartas: b.cartas.map((c) => ({ id: c.id, nome: c.nome, descricao: c.descricao || undefined, ajuste: c.ajuste, ajusteTirada: c.ajusteTirada, edicao: c.edicao, tamanhoFoto: c.tamanhoFoto })) });
 
 function descreverBaralho(b) {
   const n = b.cartas.length;

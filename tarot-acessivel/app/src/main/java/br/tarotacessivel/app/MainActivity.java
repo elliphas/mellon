@@ -53,6 +53,8 @@ public class MainActivity extends ComponentActivity {
     Sacudir sacudir;
     final Voz voz = new Voz(this);
     Baralhos baralhos;
+    Registro registro;
+    boolean aVista;
     Sozinha sozinha;
     Perfis perfis;
     Atualizar atualizar;
@@ -86,6 +88,7 @@ public class MainActivity extends ComponentActivity {
         }
         sacudir = new Sacudir(this);
         baralhos = new Baralhos(this);
+        registro = new Registro(this, baralhos);
         sozinha = new Sozinha(this);
         atualizar = new Atualizar(this);
         copia = new Copia(this);
@@ -202,7 +205,8 @@ public class MainActivity extends ComponentActivity {
             });
         }
         ouvirLeitor();
-        web.loadUrl("https://tarot.local/index.html");
+        // se o Ânima na hora estiver aplicando algo com o app fechado, espera terminar: só uma página mexe nos dados por vez
+        NaHora.abrindo(this, () -> { if (web != null) web.loadUrl("https://tarot.local/index.html"); });
         receber(getIntent());
     }
 
@@ -288,6 +292,7 @@ public class MainActivity extends ComponentActivity {
     /** Baralho em .zip mandado por outro app (WhatsApp, arquivos). */
     private void receber(Intent i) {
         if (i == null) return;
+        if (i.getBooleanExtra(NaHora.VER, false)) { i.removeExtra(NaHora.VER); js("window.naHoraVer && window.naHoraVer()"); return; }
         Uri u = null;
         if (Intent.ACTION_SEND.equals(i.getAction())) u = i.getParcelableExtra(Intent.EXTRA_STREAM);
         else if (Intent.ACTION_VIEW.equals(i.getAction())) u = i.getData();
@@ -299,7 +304,8 @@ public class MainActivity extends ComponentActivity {
         super.onPause();
         sacudir.pausar();
         // escondido, a página não precisa desenhar animações
-        if (web != null && !emChamada) web.onPause();
+        aVista = false;
+        if (web != null && !emChamada && !NaHora.aplicando()) web.onPause();
     }
 
     @Override
@@ -361,6 +367,7 @@ public class MainActivity extends ComponentActivity {
     @Override
     protected void onResume() {
         super.onResume();
+        aVista = true;
         if (web != null) web.onResume();
         sacudir.retomar();
     }
@@ -520,6 +527,12 @@ public class MainActivity extends ComponentActivity {
         if (remoto != null) remoto.desligar();
         voz.fechar();
         if (acessibilidade != null && ouvinteLeitor != null) acessibilidade.removeTouchExplorationStateChangeListener(ouvinteLeitor);
+        // a página sai junto com a tela: o processo pode continuar vivo pelo Ânima na hora, e não pode haver duas
+        paginaPronta = false;
+        WebView w = web;
+        web = null;
+        if (w != null) { raiz.removeView(w); w.destroy(); }
+        NaHora.fechou(this);
         super.onDestroy();
     }
 

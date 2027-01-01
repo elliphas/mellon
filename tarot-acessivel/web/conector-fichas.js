@@ -255,7 +255,8 @@ function fcReceber(id, quando, n) {
   return 'nova';
 }
 /** antes: o que já entrou nesta mesma busca, para dizer junto. */
-async function fcBuscar(antes) {
+async function fcBuscar(antes, auto) {
+  const falar = auto ? (t) => { auto.disse = t; } : window.falar; // na hora, quem fala é na-hora.js
   if (fcOcupado) { falar('Ainda estou mandando ou buscando. Espere terminar.', true); return; }
   const cel = !!cnCel();
   if (!cel && !fcCofre()) { falar('Crie a senha primeiro, em Perfil e ajustes, Assistentes, Claude.', true); return; }
@@ -269,7 +270,7 @@ async function fcBuscar(antes) {
     const conta = { resultado: 0, nova: 0, mudou: 0, conflito: 0, outro: 0, ruim: 0, nota: 0, carta: 0, deLa: 0 }, nomes = new Set();
     for (const x of novas.sort((a, b) => a.quando - b.quando)) {
       let n; try { n = await cofreDecifrar(fcCofre().k, x.cif); } catch (e) { conta.ruim++; continue; }
-      const r = fcReceber(x.id, x.quando, n);
+      const r = rgCom({ frase: 'Consulta de ' + (n.consulente || 'Para mim') + ', completada na conversa.', op: 'consulta', de: 'o Claude' }, () => fcReceber(x.id, x.quando, n));
       if (r) conta[r]++;
       if (r === 'nova') nomes.add(n.consulente);
     }
@@ -279,13 +280,14 @@ async function fcBuscar(antes) {
       const minha = cel && cnMinha(n.consulta_id);
       if (cel ? !minha : cnDeComputador(n.consulta_id)) { conta.deLa++; continue; }
       if (minha) { n.consulta_id = minha; cnCelMeus.add('/api/caixa/' + x.id); }
-      const r = fcReceberCaixa(x.id, n);
+      const r = rgCom({ frase: 'Anotação ou carta da conversa.', op: 'caixa', de: 'o Claude' }, () => fcReceberCaixa(x.id, n));
       if (r) conta[r]++;
       if (r !== 'outro') await cnPedir('DELETE', '/api/caixa/' + x.id);
     }
-    const mudancas = await gaReceberPedidos(pedidos || []);
+    const mudancas = await gaReceberPedidos(pedidos || [], GA_CLAUDE, auto);
     const lembretes = await mmSincronizar().catch(() => 0);
-    if (telaAtual === 'consulentes' || telaAtual === 'consulente' || telaAtual === 'consulta') PREPARAR[telaAtual]();
+    if (!auto && (telaAtual === 'consulentes' || telaAtual === 'consulente' || telaAtual === 'consulta')) PREPARAR[telaAtual]();
+    if (auto && conta.outro) auto.espera.push({ id: 'outro', frase: csPlural(conta.outro, 'consulta', 'consultas') + ' de outro perfil.', motivo: 'é de outro perfil' });
     const f = (typeof antes === 'string' && antes ? [antes] : []).concat(mudancas);
     if (conta.nova) f.push(csPlural(conta.nova, 'consulta nova', 'consultas novas') + ': ' + Array.from(nomes).join(', ') + '. Abra em Consulentes');
     if (conta.mudou) f.push(csPlural(conta.mudou, 'consulta completada', 'consultas completadas'));
@@ -297,10 +299,12 @@ async function fcBuscar(antes) {
     if (conta.outro) f.push(csPlural(conta.outro, 'consulta é', 'consultas são') + ' de outro perfil. Abra o outro perfil e busque lá');
     if (conta.deLa) f.push(csPlural(conta.deLa, 'anotação ou carta espera', 'anotações ou cartas esperam') + (cel ? ' o celular. Busque lá' : ' o computador que mandou a consulta. Busque lá'));
     if (conta.ruim) f.push(csPlural(conta.ruim, 'consulta não abriu', 'consultas não abriram') + ' com a sua senha');
+    if (auto) auto.feitas.push(...f);
     falar((f.length ? f.join('. ') + '.' : 'Nada novo.') + (cel && conta.nova ? ' No celular, elas também entram quando você buscar lá.' : ''), true);
     // o que mudou aqui volta para lá, em silêncio
     if (mudancas.length && !cel) { if (fcOpc().mandar || Object.keys(guardado(FC_FORAM, {})).length) await fcSincronizar().catch(() => {}); await gaSincronizar().catch(() => {}); }
   } catch (e) {
+    if (auto) auto.erro = e;
     falar('Não consegui buscar: ' + fcErro(e) + '.', true);
   } finally { fcOcupado = false; }
 }
@@ -377,8 +381,8 @@ fcBotao('fc-zerar', async () => {
   return 'Zerado. Neste aparelho nada mudou.';
 });
 $('fc-agora').onclick = () => fcMandar(false);
-$('fc-buscar').onclick = fcBuscar;
-$('cs-claude-buscar').onclick = fcBuscar;
+$('fc-buscar').onclick = () => fcBuscar();
+$('cs-claude-buscar').onclick = () => fcBuscar();
 $('fc-mandar').onchange = async () => {
   const quer = $('fc-mandar').checked;
   const recusar = (t) => { $('fc-mandar').checked = !quer; falar(t, true); };

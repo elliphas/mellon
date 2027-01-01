@@ -2,8 +2,9 @@
 // Carregado depois de conector-mais.js (usa cnPedir, fcCofre, fcOpc, fnLigada, mmGravar) e de ajustes-dados.js.
 //
 // Regras:
-//   Nada muda sozinho: os pedidos só são aplicados em Buscar do Claude, na ordem em que foram feitos, e uma vez só.
-//   Se o que está aqui não é o que o Claude conhecia, o app pergunta. O que apaga, junta ou mexe em cobrança, pergunta sempre.
+//   Os pedidos são aplicados em Buscar do Claude, na ordem em que foram feitos, e uma vez só. Com Ânima na hora ligado (na-hora.js), entram sozinhos.
+//   Se o que está aqui não é o que o Claude conhecia, o app pergunta; na hora, o pedido espera. O que apaga, junta ou mexe em cobrança pergunta em Buscar; na hora não, porque já foi confirmado na conversa.
+//   Antes de cada pedido, a cópia que desfaz é guardada (desfazer.js).
 //   Função desligada ou de outro perfil: o pedido fica no servidor, sem mudar nada.
 //   O retrato (ajustes, baralhos, minhas tiragens, combos, materiais, tiragens guardadas e cobranças) nasce desligado e vai cifrado.
 //   Nunca vão: chave Pix, código de pagamento, token do Mercado Pago, chave da IA, senhas, fotos, nem nada de quem está em "Nunca mandar esta ficha".
@@ -132,6 +133,10 @@ const gaMesmo = (a, b) => JSON.stringify(a === undefined || a === null ? '' : a)
 const gaVazio = (v) => v === undefined || v === null || v === '' || (Array.isArray(v) && !v.length);
 const gaDizer = (v) => { const t = gaVazio(v) ? 'vazio' : v === true ? 'sim' : v === false ? 'não' : Array.isArray(v) ? v.join(', ') : typeof v === 'object' ? 'outra lista' : String(v); return t.length > 160 ? t.slice(0, 160) + '…' : t; };
 class GaErro extends Error {}
+/** Ânima na hora: o pedido não entra sozinho. Fica no conector, e a pessoa decide em Buscar. */
+class GaEspera extends Error {}
+/** Depois de um pedido da conversa, neste aparelho. */
+const gaVolta = () => (RG ? 'Dá para voltar atrás por ' + RG_DIAS + ' dias, em Desfazer mudanças da conversa.' : 'Não dá para desfazer.');
 /** O servidor da loja não respondeu: a mudança continua no conector para a próxima busca. */
 class GaDepois extends Error {}
 const gaFalta = (oque) => { throw new GaErro(oque); };
@@ -144,6 +149,7 @@ async function gaCampos(p, oque, ler, por, nome, dizer) {
   Object.entries(p.valores).forEach(([c, v]) => { const a = ler(c); if (gaMesmo(a, v)) return; muda.push(c); if (!livre && !(c in antes ? gaMesmo(a, antes[c]) : gaVazio(a))) briga.push(c); });
   if (!muda.length) return 'nada';
   let troca = true;
+  if (briga.length && p.auto) throw new GaEspera('aqui está diferente do que ' + ele + ' conhecia');
   if (briga.length) {
     const lista = briga.slice(0, 4).map((c) => (nome ? nome(c) : c) + ': aqui, ' + ver(c, ler(c)) + '; ' + dele + ', ' + ver(c, p.valores[c]));
     troca = !!(await perguntar('Em ' + oque + ', aqui está diferente do que ' + ele + ' conhecia. ' + lista.join('. ') + '.' + (briga.length > 4 ? ' E mais ' + (briga.length - 4) + '.' : '') + ' Trocar pelo ' + dele + '?', { sim: 'Trocar', nao: 'Deixar o meu' }));
@@ -176,7 +182,8 @@ function gaEstilo(m, e) {
 }
 /** Baralho que o Claude já usa: vai de novo, com os nomes certos. */
 async function gaReenviar(id) { await muReenviar(id); await gpReenviar(id); const b = acharBaralho(id); if (!b || !cnBaralhos()[id] || cnMandandoBaralho) return; cnMandandoBaralho = true; try { await cnMandarBaralho(b); } catch (e) { /* o botão Atualizar no Claude continua lá */ } finally { cnMandandoBaralho = false; } }
-const gaPerguntar = (p, sim, extra) => perguntar((p.deGpt ? 'O ChatGPT pediu: ' : p.deMuse ? 'A Muse propôs: ' : 'O Claude pediu: ') + p.frase + (extra ? ' ' + extra : ''), { sim, nao: 'Não fazer' });
+/** O pedido já foi mostrado e confirmado na conversa, com código: no Ânima na hora, não se pergunta outra vez. */
+const gaPerguntar = (p, sim, extra) => (p.auto ? Promise.resolve(true) : perguntar((p.deGpt ? 'O ChatGPT pediu: ' : p.deMuse ? 'A Muse propôs: ' : 'O Claude pediu: ') + p.frase + (extra ? ' ' + extra : ''), { sim, nao: 'Não fazer' }));
 function gaCobranca(p) {
   const l = [leituraNaMesa, leitura].concat(historico).find((h) => h && (h.cobrancas || []).some((c) => c.id === p.alvo));
   return l ? { l, c: l.cobrancas.find((c) => c.id === p.alvo) } : gaFalta('essa cobrança não está mais aqui');
@@ -188,21 +195,22 @@ const gaTirarTiragem = (id) => { historico = historico.filter((h) => h.id !== id
 const GA_OPS = {
   'ficha.criar': async (p) => {
     const v = p.valores;
+    if (csPorNome(v.nome) && p.auto) throw new GaEspera('já há aqui uma ficha com esse nome');
     if (csPorNome(v.nome) && !(await gaPerguntar(p, 'Criar outra', 'Aqui já há uma ficha com esse nome.'))) return 'recusado';
-    consulentes.push(Object.assign({ id: csId('c'), criado: Date.now() }, v)); csSalvarC(); return 'feito';
+    consulentes.push(Object.assign({ id: gaNovo(p, 'c'), criado: Date.now() }, v)); csSalvarC(); return 'feito';
   },
   'ficha.editar': async (p) => { const c = csConsulente(gaFicha(p.alvo)) || gaFalta('essa ficha não está mais aqui'); const r = await gaCampos(p, 'a ficha de ' + c.nome, (k) => c[k], (k, v) => { c[k] = v; }, gaNome); csSalvarC(); return r; },
   'ficha.juntar': async (p) => {
     const fica = csConsulente(gaFicha(p.alvo)), some = csConsulente(gaFicha(p.valores.de));
     if (!fica || !some) gaFalta('uma das fichas não está mais aqui');
     if (fica === some) return 'nada';
-    if (!(await gaPerguntar(p, 'Juntar', 'Não dá para desfazer.'))) return 'recusado';
+    if (!(await gaPerguntar(p, 'Juntar', gaVolta()))) return 'recusado';
     gaJuntar(fica, some); return 'feito';
   },
   'ficha.apagar': async (p) => {
     const c = csConsulente(p.alvo); // só a ficha pedida: se foi juntada a outra, a outra fica
     if (!c) return 'nada';
-    if (!(await gaPerguntar(p, 'Apagar', 'Aqui são ' + csPlural(csConsultasDe(c.id).length, 'consulta', 'consultas') + '. As tiragens de cartas continuam em Tiragens guardadas. Não dá para desfazer.'))) return 'recusado';
+    if (!(await gaPerguntar(p, 'Apagar', 'Aqui são ' + csPlural(csConsultasDe(c.id).length, 'consulta', 'consultas') + '. As tiragens de cartas continuam em Tiragens guardadas. ' + gaVolta()))) return 'recusado';
     csApagarConsulente(c); return 'feito';
   },
   'consulta.editar': async (p) => {
@@ -213,7 +221,7 @@ const GA_OPS = {
     if (antes.data) { const t = gaTempo(antes.data); antes.data = Math.floor(t / 60000) === Math.floor(q.data / 60000) ? q.data : t; } // o Claude conhece até o minuto
     antes.consulenteId = antes.consulenteId ? gaFicha(antes.consulenteId) : q.consulenteId;
     antes.encerrada = !!q.encerrada;
-    const r = await gaCampos({ valores: v, antes, deMuse: p.deMuse, deGpt: p.deGpt }, 'a consulta de ' + csNomeDe(q) + ', ' + csData(q.data), (k) => (k === 'encerrada' ? !!q.encerrada : q[k]), (k, x) => {
+    const r = await gaCampos({ valores: v, antes, auto: p.auto, deMuse: p.deMuse, deGpt: p.deGpt }, 'a consulta de ' + csNomeDe(q) + ', ' + csData(q.data), (k) => (k === 'encerrada' ? !!q.encerrada : q[k]), (k, x) => {
       if (k === 'encerrada') { q.encerrada = x ? Date.now() : 0; if (x && consultaAtivaId === q.id) csDefinirAtiva(null); return; }
       if (k === 'data') { const d = x - q.data; historico.forEach((h) => { if (h.consultaId === q.id) h.data += d; }); q.itens.forEach((i) => { i.data += d; }); }
       if (k === 'consulenteId') { const de = csConsulente(q.consulenteId), para = csConsulente(x); historico.forEach((h) => { if (h.consultaId !== q.id) return; h.consulenteId = x; if (!h.cliente || (de && h.cliente === de.nome)) h.cliente = para.nome; if (!h.nomeCompleto || (de && h.nomeCompleto === de.nome)) h.nomeCompleto = para.nome; }); }
@@ -231,24 +239,24 @@ const GA_OPS = {
   'item.apagar': async (p) => {
     const q = gaConsulta(p.consulta), x = csItensDe(q).find((i) => i.id === p.alvo);
     if (!x) return 'nada';
-    if (!(await gaPerguntar(p, 'Apagar', (x.k === 'leitura' ? 'A tiragem some também de Tiragens guardadas. ' : '') + 'Não dá para desfazer.'))) return 'recusado';
+    if (!(await gaPerguntar(p, 'Apagar', (x.k === 'leitura' ? 'A tiragem some também de Tiragens guardadas. ' : '') + gaVolta()))) return 'recusado';
     if (x.k === 'leitura') gaTirarTiragem(x.id); else { q.itens = q.itens.filter((i) => i.id !== x.id); csImgApagar([x.id]); }
     csSalvarQ(); return 'feito';
   },
   'consulta.apagar': async (p) => {
     const q = consultas.find((x) => x.id === p.alvo);
     if (!q) return 'nada';
-    if (!(await gaPerguntar(p, 'Apagar', 'Aqui são ' + csPlural(csItensDe(q).length, 'resultado', 'resultados') + '. As tiragens de cartas continuam em Tiragens guardadas. Não dá para desfazer.'))) return 'recusado';
+    if (!(await gaPerguntar(p, 'Apagar', 'Aqui são ' + csPlural(csItensDe(q).length, 'resultado', 'resultados') + '. As tiragens de cartas continuam em Tiragens guardadas. ' + gaVolta()))) return 'recusado';
     csApagarConsulta(q); return 'feito';
   },
   'guardada.editar': async (p) => { const h = gaTiragem(p.alvo); return gaCampos(p, 'a tiragem ' + h.tiragem.nome, (k) => h[k], (k, v) => csGravarLeitura(h.id, { [k]: v }), gaNome); },
   'guardada.apagar': async (p) => {
     if (!historico.some((h) => h.id === p.alvo)) return 'nada';
-    if (!(await gaPerguntar(p, 'Apagar', 'Não dá para desfazer.'))) return 'recusado';
+    if (!(await gaPerguntar(p, 'Apagar', gaVolta()))) return 'recusado';
     gaTirarTiragem(p.alvo); return 'feito';
   },
   'baralho.criar': async (p) => {
-    const v = p.valores, b = { id: 'b' + Date.now().toString(36) + Math.random().toString(36).slice(2, 4), nome: v.nome, criado: Date.now(), prox: v.cartas.length + 1, cartas: v.cartas.map((c, i) => ({ id: 'k' + (i + 1), nome: c.nome, descricao: c.descricao })), fotos: {} };
+    const v = p.valores, b = { id: gaNovo(p, 'b').slice(0, 40), nome: v.nome, criado: Date.now(), prox: v.cartas.length + 1, cartas: v.cartas.map((c, i) => ({ id: 'k' + (i + 1), nome: c.nome, descricao: c.descricao })), fotos: {} };
     if (!salvarBaralho(b)) gaFalta('não consegui guardar o baralho');
     carregarBaralhos(); return 'feito';
   },
@@ -256,7 +264,7 @@ const GA_OPS = {
   'baralho.cartas': async (p) => {
     const b = gaBaralho(p.alvo), carta = (ch) => acharCarta(b, ch.split('|')[0]), v = Object.fromEntries(Object.entries(p.valores).filter(([ch]) => carta(ch)));
     if (!Object.keys(v).length) gaFalta('essas cartas não estão mais no baralho');
-    const r = await gaCampos({ valores: v, antes: p.antes, deMuse: p.deMuse, deGpt: p.deGpt }, b.nome, (ch) => carta(ch)[ch.split('|')[1]], (ch, x) => { const [id, campo] = ch.split('|'); carta(ch)[campo] = x; if (b.embutido) (nomesEmbutidos[b.id] = nomesEmbutidos[b.id] || {})[id] = x; }, (ch) => carta(ch).nome + ', ' + (ch.endsWith('|nome') ? 'nome' : 'descrição'));
+    const r = await gaCampos({ valores: v, antes: p.antes, auto: p.auto, deMuse: p.deMuse, deGpt: p.deGpt }, b.nome, (ch) => carta(ch)[ch.split('|')[1]], (ch, x) => { const [id, campo] = ch.split('|'); carta(ch)[campo] = x; if (b.embutido) (nomesEmbutidos[b.id] = nomesEmbutidos[b.id] || {})[id] = x; }, (ch) => carta(ch).nome + ', ' + (ch.endsWith('|nome') ? 'nome' : 'descrição'));
     if (b.embutido) guardar('tarot.nomesEmbutidos', nomesEmbutidos); else salvarBaralho(b);
     carregarBaralhos(); if (!b.embutido) await gaReenviar(p.alvo); return r;
   },
@@ -271,13 +279,13 @@ const GA_OPS = {
   'baralho.tirar': async (p) => {
     const b = gaBaralho(p.alvo), i = b.cartas.findIndex((c) => c.id === p.valores.carta);
     if (i < 0) return 'nada';
-    if (!(await gaPerguntar(p, 'Tirar', 'Não dá para desfazer.'))) return 'recusado';
+    if (!(await gaPerguntar(p, 'Tirar', gaVolta()))) return 'recusado';
     A.apagarFoto(b.id, b.cartas[i].id); b.cartas.splice(i, 1); salvarBaralho(b); carregarBaralhos(); if (b.cartas.length) await gaReenviar(p.alvo); return 'feito';
   },
   'baralho.apagar': async (p) => {
     const b = acharBaralho(p.alvo);
     if (!b || b.embutido) return 'nada';
-    if (!(await gaPerguntar(p, 'Apagar', 'Não dá para desfazer.'))) return 'recusado';
+    if (!(await gaPerguntar(p, 'Apagar', gaVolta()))) return 'recusado';
     apagarBaralhoDaqui(b); await cnLimparBaralhos(); return 'feito';
   },
   'tiragem.salvar': async (p) => {
@@ -334,7 +342,7 @@ const GA_OPS = {
   },
   'material.apagar': async (p) => {
     if (!materiais.some((m) => m.id === p.alvo)) return 'nada';
-    if (!(await gaPerguntar(p, 'Apagar', 'Os PDFs já mandados não somem. Não dá para desfazer.'))) return 'recusado';
+    if (!(await gaPerguntar(p, 'Apagar', 'Os PDFs já mandados não somem. ' + gaVolta()))) return 'recusado';
     materiais = materiais.filter((m) => m.id !== p.alvo); salvarMateriais(); if (matAberto === p.alvo) matAberto = null;
     return 'feito';
   },
@@ -367,32 +375,55 @@ const GA_OPS = {
     salvarCfg(); aplicarAparencia(); aplicarExplicacoes(); aplicarEconomia(); aplicarMesaEsconde(); return r;
   }
 };
+/** O id do que um pedido cria sai do pedido: se ele entrar de novo depois de uma queda, é o mesmo. */
+const gaNovo = (p, letra) => letra + String(p.pid || Date.now().toString(36) + Math.random().toString(36).slice(2, 5)).toLowerCase().replace(/[^a-z0-9]/g, '');
+/** A cópia de antes: do que está guardado, sozinha (desfazer.js); do baralho, aqui. */
+function gaCopiar(p) {
+  if (!RG || p.op === 'importar') return;
+  if (!rgAbrir({ id: p.pid, frase: p.frase, op: p.op, de: p.deGpt ? 'o ChatGPT' : p.deMuse ? 'a Muse' : 'o Claude' })) { if (p.auto || /apagar|juntar|tirar/.test(p.op)) throw new GaEspera('falta espaço para guardar a cópia que desfaz'); return; }
+  rgTx.alvo = p.alvo;
+  const b = /^baralho\./.test(p.op) && acharBaralho(p.alvo); if (!b || b.embutido) return;
+  const pasta = /apagar|tirar/.test(p.op);
+  if (pasta && !RG.regBaralho(rgTx.id, b.id)) { rgDesistir(); throw new GaEspera('falta espaço para guardar a cópia das fotos'); }
+  rgTx.baralho = { id: b.id, pasta, antes: structuredClone(dadosDoBaralho(b)) }; rgGravar(rgTx);
+}
+function gaCopiado(p) {
+  if (!rgTx || !rgTx.baralho) return;
+  const b = acharBaralho(p.alvo), x = rgTx.baralho; x.dif = rgDif(JSON.parse(JSON.stringify(x.antes)), b ? JSON.parse(JSON.stringify(dadosDoBaralho(b))) : undefined); delete x.antes;
+}
 /** De que consulta fala um pedido, ou vazio se não é de consulta. */
 const gaDaConsulta = (p) => (/^consulta\./.test(p.op) ? p.alvo : /^item\./.test(p.op) ? p.consulta : '');
 /** De onde vêm os pedidos. A caixa da Muse tem a sua (conector-muse.js): pode(p) devolve o motivo se o pedido não pode entrar. */
 const GA_CLAUDE = { k: () => fcCofre().k, ligada: (id) => fnLigada(id), pedir: (...a) => cnPedir(...a), sincronizar: () => fnSincronizar(), pode: () => '', onde: 'Perfil e ajustes, Assistentes, Claude, O que o Claude pode fazer' };
 /** Aplica os pedidos, um a um. Devolve as frases do que aconteceu. */
-async function gaReceberPedidos(l, caixa = GA_CLAUDE) {
+async function gaReceberPedidos(l, caixa = GA_CLAUDE, auto = null) {
   if (l.length) await caixa.sincronizar().catch(() => {}); // a função pode ter sido ligada ou desligada na conversa
-  const f = [], fizemos = [], conta = { recusado: 0, outro: 0, desligada: 0, ruim: 0, deLa: 0 }, parados = new Set(), cel = !!cnCel();
+  const f = [], fizemos = [], conta = { recusado: 0, outro: 0, desligada: 0, ruim: 0, deLa: 0 }, parados = new Set(), cel = !!cnCel(), espera = (p, motivo) => { if (auto) auto.espera.push({ id: auto.x, frase: p.frase, motivo }); };
   for (const x of l.sort((a, b) => a.quando - b.quando)) {
     let p; try { p = await cofreDecifrar(caixa.k(), x.cif); } catch (e) { conta.ruim++; continue; }
+    if (auto) { p.auto = true; auto.x = x.id; } else delete p.auto;
+    p.pid = x.id;
     if (caixa.muse) p.deMuse = true; else delete p.deMuse; if (caixa.gpt) p.deGpt = true; else delete p.deGpt;
     // no conector do celular, este computador só aplica o que é das consultas que ele mandou; e o celular deixa essas para cá
     const de = gaDaConsulta(p), minha = cel && cnMinha(de);
     if (cel ? !minha : cnDeComputador(de)) { conta.deLa++; continue; }
     if (minha) { if (p.op.startsWith('consulta.')) p.alvo = minha; else p.consulta = minha; cnCelMeus.add('/api/pedido/' + x.id); }
-    if (p.perfil && p.perfil !== perfilId && perfis.some((y) => y.id === p.perfil)) { conta.outro++; continue; }
+    if (p.perfil && p.perfil !== perfilId && perfis.some((y) => y.id === p.perfil)) { conta.outro++; espera(p, 'é de outro perfil'); continue; }
     if (!GA_OPS[p.op]) { f.push('Um pedido precisa de uma versão mais nova do Ânima: ' + p.frase); continue; }
-    if (!caixa.ligada(p.funcao)) { conta.desligada++; continue; }
-    if (parados.has(p.op)) continue; // na ordem: o seguinte espera o que não entrou
+    if (!caixa.ligada(p.funcao)) { conta.desligada++; espera(p, 'a função está desligada em ' + caixa.onde); continue; }
+    const alvos = [p.alvo, p.consulta, (p.valores || {}).de, (p.valores || {}).consulenteId].filter(Boolean);
+    if (parados.has(p.op) || alvos.some((a) => parados.has(a))) { espera(p, 'espera o pedido anterior'); continue; } // na ordem: o seguinte espera o que não entrou
     const feitos = guardado(GA_FEITOS, {});
     if (!feitos[x.id]) {
       let r;
-      try { const nao = caixa.pode(p); if (nao) gaFalta(nao); r = await GA_OPS[p.op](p, caixa); } catch (e) { if (e instanceof GaDepois) { parados.add(p.op); f.push('Ainda não entrou: ' + p.frase + ' ' + e.message + ' Continua esperando. Busque de novo depois.'); continue; } r = 'erro'; f.push('Não fiz: ' + p.frase + ' Motivo: ' + (e instanceof GaErro ? '' : 'erro do app, ') + e.message + '.'); }
+      try { const nao = caixa.pode(p); if (nao) gaFalta(nao); if (auto) nhAberto(p); gaCopiar(p); r = await GA_OPS[p.op](p, caixa); } catch (e) {
+        if (e instanceof GaEspera || e instanceof GaDepois) rgDesistir();
+        if (e instanceof GaEspera) { alvos.forEach((a) => parados.add(a)); espera(p, e.message); continue; }
+        if (e instanceof GaDepois) { parados.add(p.op); if (auto) auto.tentar = true; f.push('Ainda não entrou: ' + p.frase + ' ' + e.message + ' Continua esperando. Busque de novo depois.'); continue; } r = 'erro'; f.push('Não fiz: ' + p.frase + ' Motivo: ' + (e instanceof GaErro ? '' : 'erro do app, ') + e.message + '.'); }
       if (r === 'feito') fizemos.push(p.frase); else if (r === 'recusado') conta.recusado++;
       feitos[x.id] = Date.now();
       guardar(GA_FEITOS, Object.fromEntries(Object.entries(feitos).sort((a, b) => b[1] - a[1]).slice(0, 300)));
+      gaCopiado(p); rgFechar(r === 'recusado');
     }
     await caixa.pedir('DELETE', '/api/pedido/' + x.id);
   }

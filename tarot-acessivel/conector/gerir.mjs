@@ -2,7 +2,7 @@
 //
 // Nada aqui muda o aparelho. Cada mudança vira um pedido cifrado ('p:<id>'), que o app busca, aplica e apaga daqui.
 //   Todo pedido exige o cofre destrancado e duas chamadas: a primeira só mostra o que vai mudar e dá um código; a segunda leva o código.
-//   O pedido leva o valor que se conhecia ('antes'): se no aparelho estiver outro, o app pergunta. O que apaga, junta ou mexe em cobrança, o app pergunta sempre.
+//   O pedido leva o valor que se conhecia ('antes'): se no aparelho estiver outro, o app pergunta. O que apaga, junta ou mexe em cobrança, o app pergunta em Buscar; com o Ânima na hora ligado, vale a confirmação da conversa.
 // 'o:<perfil>' é o retrato do app, cifrado e só com o envio ligado lá: ajustes, baralhos, minhas tiragens, combos, materiais, tiragens guardadas e cobranças.
 // 'j:loja' são os pedidos da loja sem resposta, cifrados e só com a função Pedidos da loja ligada no aparelho. O rascunho volta como pedido e nunca é publicado daqui.
 // 'j:loja_publicar' é a permissão de publicar, criada pelo app na loja, cifrada e só com Deixar o Claude publicar respostas ligada. A loja só aceita com ela uma resposta em pedido sem resposta.
@@ -19,8 +19,8 @@ export default function gerir({ montarSorteadas, tituloDeApoio, texto, cabe, nov
   const acoes = (...l) => ({ type: 'string', enum: l });
   const sn = (d) => ({ type: 'boolean', description: d });
   const CONFIRMAR = { confirmar: txt('o código que a primeira chamada devolveu, só depois do sim da pessoa') };
-  const DUAS = ' Em duas etapas: a primeira chamada só mostra o que vai mudar; mostre à pessoa e, com o sim dela, chame de novo igual com confirmar. Entra no Ânima quando a pessoa buscar.';
-  const PERGUNTA = ' Lá, o app pergunta de novo antes.';
+  const DUAS = ' Em duas etapas: a primeira chamada só mostra o que vai mudar; mostre à pessoa e, com o sim dela, chame de novo igual com confirmar. Entra no Ânima quando a pessoa buscar, ou sozinho, se a resposta trouxer na_hora.';
+  const PERGUNTA = ' Em Buscar, o app pergunta de novo.';
   const muda = { destructiveHint: true };
   const PAGINA = obj({ tipo: acoes('capa', 'texto', 'tiragem', 'cartas'), titulo: txt('título'), subtitulo: txt('só capa'), cliente: txt('só capa: para quem é'), texto: txt('texto da página'), tiragem_id: txt('tiragem ou cartas: id em tiragens_guardadas, ou o id do resultado na consulta'), textos: { type: 'array', maxItems: 78, items: { type: 'string' }, description: 'só cartas: a explicação de cada carta, na ordem; cada carta vira uma página' } }, ['tipo']);
   const ESTILO = obj(Object.fromEntries(Object.entries(CF_ESTILO).map(([k, l]) => [k, typeof l[0] === 'boolean' ? { type: 'boolean' } : acoes(...l)])));

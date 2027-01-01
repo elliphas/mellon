@@ -196,6 +196,7 @@ GA_OPS['loja.mudar'] = async (p) => {
   if (r !== 'feito') return r;
   const { muda } = regra(() => R.fechar(c, nova, isoDoDia(Date.now())));
   if (!Object.keys(muda).length) return 'nada';
+  if (rgTx) { rgTx.loja = rgDif(ljSo(c, Object.keys(muda)), JSON.parse(JSON.stringify(muda))); rgGravar(rgTx); }
   await lcNaLoja(() => ljPedir('PUT', '/config', Object.assign({ de: ljSo(c, Object.keys(muda)) }, muda)));
   await ljAtualizar().catch(() => {}); // já está publicado: a tela se acerta na próxima busca
   return 'feito';

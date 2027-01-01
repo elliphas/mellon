@@ -215,8 +215,9 @@ async function gpEspera() {
   const lp = (await gpPedir('GET', '/api/padrao')).padrao, foi = gpCfg().padrao, padrao = lp && (!foi || foi.quando !== lp.quando) ? lp : null; if (padrao) f.push('Mudar a sua consulta de sempre. Ela é uma só: vale também no Claude e na Muse.');
   return { f, novas, caixa, pedidos, revisoes, mem, padrao };
 }
-function gpDizer(t) { gpMudar((c) => { c.resultado = fcHora(Date.now()) + ': ' + t; }); falar(t, true); if (telaAtual === 'gpt') gpDesenhar(); }
-async function gpBuscar() {
+function gpDizerCom(t, auto) { gpMudar((c) => { c.resultado = fcHora(Date.now()) + ': ' + t; }); if (auto) auto.disse = t; else falar(t, true); if (telaAtual === 'gpt') gpDesenhar(); }
+async function gpBuscar(auto) {
+  const falar = auto ? () => {} : window.falar, gpDizer = (t) => gpDizerCom(t, auto); // na hora, quem fala é na-hora.js
   if (fcOcupado) { falar('Ainda estou mandando ou buscando. Espere terminar.', true); return; }
   if (!gpCofre()) { falar('Crie a senha do ChatGPT primeiro, em Perfil e ajustes, Assistentes, ChatGPT.', true); return; }
   fcOcupado = true; falar('Buscando do ChatGPT.');
@@ -224,21 +225,22 @@ async function gpBuscar() {
     await gpFila; if (!(await gpGarantir())) { gpDizer('A caixa do ChatGPT foi zerada. Não há nada para buscar.'); return; }
     if (telaAtual === 'consulta') csGravarCamposConsulta(); if (telaAtual === 'consulente') csGravarFicha(false);
     const e = await gpEspera(); if (!e.f.length) { gpDizer('O ChatGPT não pediu nada novo.'); return; }
-    if (!(await perguntar('O ChatGPT pediu: ' + e.f.slice(0, 8).join(' ') + (e.f.length > 8 ? ' E mais ' + (e.f.length - 8) + '.' : '') + ' Fazer agora? O que apaga, junta ou mexe em cobrança ainda pergunta de novo.', { sim: 'Fazer', nao: 'Agora não' }))) { gpDizer('Nada mudou. O que o ChatGPT pediu continua esperando.'); return; }
+    if (!auto && !(await perguntar('O ChatGPT pediu: ' + e.f.slice(0, 8).join(' ') + (e.f.length > 8 ? ' E mais ' + (e.f.length - 8) + '.' : '') + ' Fazer agora? O que apaga, junta ou mexe em cobrança ainda pergunta de novo.', { sim: 'Fazer', nao: 'Agora não' }))) { gpDizer('Nada mudou. O que o ChatGPT pediu continua esperando.'); return; }
     const conta = { nova: 0, mudou: 0, conflito: 0, outro: 0, carta: 0, resultado: 0, nota: 0, tapado: 0, sem: 0 }, nomes = new Set(), fora = [];
-    for (const x of e.novas.sort((a, b) => a.quando - b.quando)) { const r = fcReceber(x.id, x.quando, x.n); if (r) conta[r]++; if (r === 'nova') nomes.add(x.n.consulente); const q = consultas.find((y) => y.id === x.id); if (r !== 'outro' && q && !gpConsultaVai(q)) fora.push(x.id); }
-    for (const x of e.caixa.sort((a, b) => a.quando - b.quando)) { const r = fcReceberCaixa(x.id, x.n); if (r) conta[r]++; if (r !== 'outro') await gpPedir('DELETE', '/api/caixa/' + x.id); }
+    for (const x of e.novas.sort((a, b) => a.quando - b.quando)) { const r = rgCom({ frase: 'Consulta de ' + (x.n.consulente || 'Para mim') + ', completada na conversa.', op: 'consulta', de: 'o ChatGPT' }, () => fcReceber(x.id, x.quando, x.n)); if (r) conta[r]++; if (r === 'nova') nomes.add(x.n.consulente); const q = consultas.find((y) => y.id === x.id); if (r !== 'outro' && q && !gpConsultaVai(q)) fora.push(x.id); }
+    for (const x of e.caixa.sort((a, b) => a.quando - b.quando)) { const r = rgCom({ frase: 'Anotação ou carta da conversa.', op: 'caixa', de: 'o ChatGPT' }, () => fcReceberCaixa(x.id, x.n)); if (r) conta[r]++; if (r !== 'outro') await gpPedir('DELETE', '/api/caixa/' + x.id); }
     let campos = 0;
     for (const { q, r } of e.revisoes) {
       if (!gpConsultaVai(q)) { conta.sem++; continue; }
       const limpa = (o) => Object.fromEntries(Object.entries(o || {}).filter(([, v]) => { const ruim = GP_TAPADO.test(v); if (ruim) conta.tapado++; return !ruim; }));
-      campos += await cnAplicar(q, { quando: r.quando, campos: limpa(r.campos), itens: Object.fromEntries(Object.entries(r.itens || {}).map(([id, c]) => [id, limpa(c)])) }, gpCfg().env[q.id], (id, d) => gpMudar((c) => { c.env[id] = d; }));
+      try { campos += await cnAplicar(q, { quando: r.quando, campos: limpa(r.campos), itens: Object.fromEntries(Object.entries(r.itens || {}).map(([id, c]) => [id, limpa(c)])) }, gpCfg().env[q.id], (id, d) => gpMudar((c) => { c.env[id] = d; }), auto, 'o ChatGPT'); } catch (x) { if (!(x instanceof GaEspera)) throw x; auto.espera.push({ id: 'r' + q.id + r.quando, frase: 'Pôr a revisão na consulta de ' + csNomeDe(q) + ', ' + csData(q.data) + '.', motivo: x.message }); }
     }
-    const f = (await gaReceberPedidos(e.pedidos, GP_CAIXA)).slice();
-    if (e.mem.length) { const t = mmTudo(); let n = 0; e.mem.forEach((x) => { const meu = t[x.col][x.id]; if (meu && meu.quando >= x.quando) return; t[x.col][x.id] = x.apagado ? { quando: x.quando, apagado: true } : { quando: x.quando, v: x.v }; n++; }); guardar(MM_CHAVE, t); f.push('Agenda, diário, significados ou modelos: ' + csPlural(n, 'mudança', 'mudanças')); }
-    if (e.padrao) { const { principal, apoio, estilo } = e.padrao; guardar(PJ_CHAVE, { principal, apoio, estilo, quando: pjLer().quando, sujo: true }); gpMudar((c) => { c.padrao = { h: JSON.stringify(gpJogo()), quando: e.padrao.quando }; }); pjSincronizar().catch(() => {}); f.push('O padrão de jogo mudou'); }
+    const f = (await gaReceberPedidos(e.pedidos, GP_CAIXA, auto)).slice();
+    if (e.mem.length) { const t = mmTudo(); let n = 0; e.mem.forEach((x) => { const meu = t[x.col][x.id]; if (meu && meu.quando >= x.quando) return; t[x.col][x.id] = x.apagado ? { quando: x.quando, apagado: true } : { quando: x.quando, v: x.v }; n++; }); rgCom({ frase: 'Agenda, diário, significados ou modelos: ' + csPlural(n, 'mudança', 'mudanças') + '.', op: 'memoria', de: 'o ChatGPT' }, () => guardar(MM_CHAVE, t)); f.push('Agenda, diário, significados ou modelos: ' + csPlural(n, 'mudança', 'mudanças')); }
+    if (e.padrao) { const { principal, apoio, estilo } = e.padrao; rgCom({ frase: 'A sua consulta de sempre.', op: 'padrao', de: 'o ChatGPT' }, () => guardar(PJ_CHAVE, { principal, apoio, estilo, quando: pjLer().quando, sujo: true })); gpMudar((c) => { c.padrao = { h: JSON.stringify(gpJogo()), quando: e.padrao.quando }; }); pjSincronizar().catch(() => {}); f.push('O padrão de jogo mudou'); }
     for (const id of fora) await gpPedir('DELETE', '/api/consulta/' + id).catch(() => {});
-    if (['consulentes', 'consulente', 'consulta'].includes(telaAtual)) PREPARAR[telaAtual]();
+    if (!auto && ['consulentes', 'consulente', 'consulta'].includes(telaAtual)) PREPARAR[telaAtual]();
+    if (auto && conta.outro) auto.espera.push({ id: 'outro', frase: csPlural(conta.outro, 'consulta', 'consultas') + ' de outro perfil.', motivo: 'é de outro perfil' });
     if (conta.nova) f.push(csPlural(conta.nova, 'consulta nova', 'consultas novas') + ': ' + [...nomes].filter(Boolean).join(', ') + '. Abra em Consulentes');
     if (conta.mudou) f.push(csPlural(conta.mudou, 'consulta completada', 'consultas completadas'));
     if (campos) f.push('A revisão entrou: ' + csPlural(campos, 'campo mudado', 'campos mudados'));
@@ -248,8 +250,9 @@ async function gpBuscar() {
     if (conta.outro) f.push(csPlural(conta.outro, 'consulta é', 'consultas são') + ' de outro perfil. Abra o outro perfil e busque lá');
     if (conta.tapado) f.push('Não gravei ' + csPlural(conta.tapado, 'texto', 'textos') + ' com trecho tapado: ficou o seu');
     if (conta.sem) f.push(csPlural(conta.sem, 'revisão ficou', 'revisões ficaram') + ' de fora: a ficha não está mais autorizada');
+    if (auto) auto.feitas.push(...f);
     gpDizer('Do ChatGPT. ' + (f.length ? f.join('. ') + '.' : 'Nada mudou.')); gpQuieto(true);
-  } catch (e) { gpDizer('Não consegui buscar do ChatGPT: ' + fcErro(e) + '.'); } finally { fcOcupado = false; }
+  } catch (e) { if (auto) auto.erro = e; gpDizer('Não consegui buscar do ChatGPT: ' + fcErro(e) + '.'); } finally { fcOcupado = false; }
 }
 /** Joga fora o que ele pediu e ainda não entrou. */
 async function gpDescartar() {
@@ -314,7 +317,7 @@ function gpNaConsulta(q) {
 }
 const prepararConsultaAntesGpt = PREPARAR.consulta;
 PREPARAR.consulta = () => { prepararConsultaAntesGpt(); gpNaConsulta(consultas.find((x) => x.id === csVendoQ)); };
-$('cc-gpt-buscar').onclick = gpBuscar;
+$('cc-gpt-buscar').onclick = () => gpBuscar();
 async function gpMandarConsulta() {
   const q = consultas.find((x) => x.id === csVendoQ); if (!q || !gpConsultaVai(q)) return;
   if (fcOcupado) { falar('Ainda estou mandando ou buscando. Espere terminar.', true); return; }
@@ -425,7 +428,7 @@ gpEnvio('gp-mandar', () => 'Mandar as fichas autorizadas deste perfil? Hoje ' + 
 ['nasc', 'notas', 'historico'].forEach((k) => gpEnvio('gp-' + k, null, gpPorOpc(k)));
 gpEnvio('gp-memoria', () => 'Mandar a agenda, o diário pessoal, os significados e os modelos? O que cita quem não está em ficha autorizada fica de fora, mas eu só reconheço nomes que têm ficha. O que o ChatGPT ler fica também com a OpenAI.', (c, v) => { c.memoria = v; }, () => gpPedir('DELETE', '/api/memoria'));
 gpEnvio('gp-retrato', () => 'Mandar os ajustes, os baralhos, as suas tiragens, os combos, os materiais, as tiragens guardadas e as cobranças deste perfil? Tiragem e cobrança, só as suas e as de ficha autorizada. O que o ChatGPT ler fica também com a OpenAI.', gpPorOpc('retrato'));
-$('gp-buscar').onclick = gpBuscar;
+$('gp-buscar').onclick = () => gpBuscar();
 gpBotao('gp-descartar', gpDescartar);
 $('gp-atualizar').onclick = async () => { await gpMostrar(); falar(gpUltimo ? 'Atualizado.' : 'Não consegui falar com o servidor agora.', true); };
 gpBotao('gp-zerar', async () => { if (!(await perguntar('Zerar a caixa do ChatGPT? Saem do servidor a senha dele, as fichas, as consultas, os baralhos e o que ele pediu e você não buscou. A chave continua valendo, sem nada para ler. Neste aparelho e na caixa do Claude, nada muda.', { sim: 'Zerar' }))) return ''; await gpRevogarNaLoja().catch(() => {}); const r = await gpPedir('DELETE', '/api/cofre'); gpEsquecerEnvios(r.zerado); return 'Caixa do ChatGPT zerada. A do Claude não mudou.'; });

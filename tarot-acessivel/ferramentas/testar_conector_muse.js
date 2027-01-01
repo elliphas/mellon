@@ -14,7 +14,7 @@ const ok = (c, nome, extra) => { assert(c, nome + (extra === undefined ? '' : ':
     const p = await nav.newPage({ viewport: { width: 400, height: 900 }, locale: 'pt-BR' }), erros = [];
     p.on('pageerror', (e) => erros.push(String(e)));
     await p.addInitScript(([l, c]) => {
-      window.__servidorLoja = l; window.__servidorConector = c; if (localStorage.getItem('teste.semeado')) return; localStorage.setItem('teste.semeado', '1');
+      window.__servidorLoja = l; window.__servidorConector = c; window.__naHoraDeTeste = { naHoraEstado: () => JSON.stringify({ ligada: localStorage.getItem('teste.nh') === '1' }), naHoraLigar() {}, naHoraCaixas: (j) => { window.__caixas = JSON.parse(j); }, naHoraAbrir() {}, naHoraFim: (j) => { window.__fim = JSON.parse(j); } }; if (localStorage.getItem('teste.semeado')) return; localStorage.setItem('teste.semeado', '1');
       const f = (id, nome, mais) => Object.assign({ id, nome, nasc: '1990-03-25', hora: '10:00', lugar: 'Olinda', notas: '', criado: 1 }, mais);
       const item = (id, tipo, titulo, texto) => ({ id, tipo, titulo, pergunta: '', texto, data: 1700000000000, nota: '', recado: '' });
       const q = (id, cid, pergunta, itens) => ({ id, consulenteId: cid, data: 1700000000000, tema: '', pergunta, oraculos: ['iching'], nota: 'anotacao-' + id, recado: '', proxima: '', v2: 1, encerrada: 1700000000000, itens });
@@ -41,7 +41,7 @@ const ok = (c, nome, extra) => { assert(c, nome + (extra === undefined ? '' : ':
     let chaveM = ''; const porta = (caminho, o = {}) => fetch(con.base + caminho, { method: o.corpo ? 'POST' : o.metodo || 'GET', headers: o.chave === null ? {} : { Authorization: 'Bearer ' + (o.chave || chaveM) }, body: o.corpo });
     const muse = async (name, args) => ler(await (await porta('/muse/mcp', { corpo: rpc('tools/call', { name, arguments: args || {} }) })).json());
     const pedir = async (quem, name, args) => { const r = await quem(name, args); return r.codigo ? quem(name, Object.assign({}, args, { confirmar: r.codigo })) : r; };
-    const retratoDe = (k) => JSON.stringify([...caixaDe(k).st.m].filter(([x]) => !['uso', 'aberto'].includes(x)).sort()), chaves = (k, re) => [...caixaDe(k).st.m.keys()].filter((x) => re.test(x));
+    const retratoDe = (k) => JSON.stringify([...caixaDe(k).st.m].filter(([x]) => !['uso', 'aberto', 'aviso'].includes(x)).sort()), chaves = (k, re) => [...caixaDe(k).st.m.keys()].filter((x) => re.test(x));
 
     // ---- o Claude já em uso
     const senhaC = 'lua pedra e rio', senhaM = 'mar vento e folha';
@@ -105,6 +105,10 @@ const ok = (c, nome, extra) => { assert(c, nome + (extra === undefined ? '' : ':
     await tela('muse'); await fala(/Nada mudou\. O que a Muse pediu continua esperando/, async () => { await p.click('#mu-buscar'); await p.waitForSelector('#dialogo[open]'); d = await p.innerText('#dlg-texto'); await p.click('#dlg-nao'); }); ok(/^A Muse pediu: .*consulta de Íris Inventada.*Corrigir a ficha/s.test(d) && (await em(() => csConsulente('c1').lugar)) === 'Olinda', 'Buscar da Muse diz a lista, e o não deixa tudo como está', d);
     await fala(/^Da Muse\..*mudança feita.*consulta nova/, async () => { await p.click('#mu-buscar'); await sim(); }); c1 = await em(() => csConsulente('c1')); ok(c1.lugar === 'Recife' && c1.hora === '11:11' && await em(() => consultas.some((q) => q.pergunta === 'Pela Muse?' && q.consulenteId === 'c1')) && /Da Muse/.test(await p.innerText('#mu-resultado')), 'com o sim, entra, e a tela diz que veio da Muse');
     await em(() => muFila); await fala(/não pediu nada novo/, () => p.click('#mu-buscar')); ok(true, 'buscar de novo não repete');
+
+    // ---- Ânima na hora: a caixa dela entra igual à do Claude, sem pergunta
+    await em(() => localStorage.setItem('teste.nh', '1')); const nhP = await pedir(muse, 'editar_ficha', { consulente_id: 'c1', hora: '12:12' }); await em(() => window.naHoraAgora());
+    const nh = await em(() => ({ hora: csConsulente('c1').hora, fim: window.__fim, caixas: window.__caixas.map((x) => x.nome), aberto: !!document.querySelector('dialog[open]') })); ok(nh.hora === '12:12' && nh.fim.feitas === 1 && nh.fim.vistos.muse > 0 && !nh.aberto && nh.caixas.includes('muse') && !chaves(chaveM, /^p:/).length, 'na hora, o pedido confirmado entra sem pergunta', [nh, nhP]); await em(() => localStorage.removeItem('teste.nh'));
 
     // ---- apagar em duas etapas
     const ag = (await muse('agenda', { acao: 'marcar', texto: 'regar as plantas', data: '2030-03-03' })); r = await muse('agenda', { acao: 'apagar', id: ag.id }); ok(r.nada_mudou_ainda && /regar as plantas/.test(r.vai) && chaves(chaveM, new RegExp('^e:agenda:' + ag.id)).length === 1, 'apagar lembrete também mostra antes', [ag, r]); ok(!(await muse('agenda', { acao: 'apagar', id: ag.id, confirmar: r.codigo })).erro, 'e apaga só com o código');

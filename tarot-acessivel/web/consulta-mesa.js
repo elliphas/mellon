@@ -83,9 +83,13 @@ async function csImgGet(id) {
   } catch (e) { return []; }
 }
 async function csImgApagar(ids) {
+  if (rgTx) { rgTx.imgs = (rgTx.imgs || []).concat(ids.map(csChaveImg)); return; } // pedido da conversa: as imagens só saem junto com a cópia que desfaz
+  return csImgTirar(ids.map(csChaveImg));
+}
+async function csImgTirar(chaves) {
   try {
     const d = await csDb();
-    await new Promise((ok) => { const t = d.transaction('imgs', 'readwrite'); ids.forEach((i) => t.objectStore('imgs').delete(csChaveImg(i))); t.oncomplete = ok; t.onerror = ok; });
+    await new Promise((ok) => { const t = d.transaction('imgs', 'readwrite'); chaves.forEach((k) => t.objectStore('imgs').delete(k)); t.oncomplete = ok; t.onerror = ok; });
   } catch (e) { /* nada */ }
 }
 const csApagarImgsDe = (q) => csImgApagar((q.itens || []).map((i) => i.id));

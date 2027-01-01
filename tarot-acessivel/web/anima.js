@@ -889,13 +889,16 @@ PREPARAR.como = () => {
 // ---------------------------------------------------------------- Começo
 (async function comecar() {
   aplicarAparencia();
+  if (NH_FUNDO) return; // sem tela: nem abertura, nem som, nem senha; quem decide é na-hora.js
   // PREPARAR.inicio() só é chamado depois, em consulta-mesa.js (o último arquivo que o envolve)
   const trocou = sessionStorage.getItem('anima.trocou') === '1';
   sessionStorage.removeItem('anima.trocou');
   const p = perfilAtual();
   if (!trocou && p.senha) {
     // a senha vem antes da abertura; quem não sabe a senha escolhe outro perfil
+    window.nhNaSenha = true; // até a senha certa, o Ânima na hora não mexe neste perfil
     const ok = await conferirSenha(p);
+    if (ok) { window.nhNaSenha = false; setTimeout(window.naHoraAgora, 1500); } // o que esperava a senha
     if (!ok) { perfisEscolhendo = true; ir('perfis', true); falar('Escolha o perfil.', true); return; }
   }
   await abertura();

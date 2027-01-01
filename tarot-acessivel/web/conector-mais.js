@@ -144,7 +144,7 @@ async function mmTrocar() {
   // a pessoa pode ter mexido enquanto chegava: confere de novo antes de gravar
   const t = mmTudo(); let n = 0;
   novos.forEach((x) => { const meu = t[x.col][x.id]; if (meu && meu.quando >= x.quando) return; t[x.col][x.id] = x.apagado ? { quando: x.quando, apagado: true } : { quando: x.quando, v: x.v }; n++; });
-  if (n) guardar(MM_CHAVE, t);
+  if (n) rgCom({ frase: 'Agenda, diário, significados ou modelos: ' + csPlural(n, 'mudança', 'mudanças') + '.', op: 'memoria', de: 'o Claude' }, () => guardar(MM_CHAVE, t));
   const vao = [];
   for (const col of Object.keys(MM_COLECOES)) for (const [id, r] of Object.entries(t[col])) {
     const l = la.get(col + '/' + id), c = r.v && r.v.consulente_id && csConsulente(r.v.consulente_id);
