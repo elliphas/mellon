@@ -16,6 +16,7 @@
 
     <!-- os apps de antes do cadastro (Central dos apps), e qualquer app com ícone na tela inicial, porque a lista agora é de quem usa (o Android só mostra a versão dos que estão aqui), o Ânima (abrir para pausar a loja), a voz do sistema e o ditado -->
     <queries>
+        <package android:name="br.somaparte.app" />
         <package android:name="br.tarotacessivel.app" />
         <package android:name="br.argus.app" />
         <package android:name="br.atendente.app" />

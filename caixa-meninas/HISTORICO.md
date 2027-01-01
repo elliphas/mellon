@@ -70,3 +70,7 @@ Não testado: Cloudflare de verdade, GitHub de verdade, rotina da Anthropic, Ema
 ## Arquivado do CONTEXTO.md em 2026-12-31
 
 **Versão 0.8 mandada compilar, servidor 0.6.0 mandado publicar e trechos aplicados na rotina (31/12/2026),** por ordem da pessoa dona: liberação com alcance, procuração, senha mestra e correção do atualizador. Nada testado no celular.
+
+## Arquivado do CONTEXTO.md em 2027-01-01
+
+**Modo deus, para a próxima versão, só em código (31/12/2026):** Mais, Modo deus. Funções de programador fechadas de fábrica; abrem com a senha mestra e a digital e ficam abertas até fechar, com um toque. Início avisa uma vez, a quem já usava, para onde foram. **Falta publicar o servidor (0.7.0).** Com o 0.6.0 no ar, o app também abre: confere a senha trocando-a por ela mesma, e nos recados isso aparece como troca.
