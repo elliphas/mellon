@@ -109,8 +109,10 @@ const CF_MUSE = {
 const CF_SO_MUSE = [
   ['loja_relatos', 'Relatos de problemas', 'Ligada, a Muse lê os relatos novos de Algo deu errado e marca como triados. Contato, link, código, data e o nome de quem escreveu saem tapados. A página avisa a pessoa antes de enviar, e relato mandado antes de ligar não vai.']
 ].map(([id, nome, ajuda]) => ({ id, nome, ajuda, grupo: 'Loja', soAqui: true }));
+// Também só dela: o Pix automático (conector/pix.mjs, web/pix-muse.js). Liga-se numa tela própria, com a digital ou a senha.
+const CF_PIX = { id: 'pix', nome: 'Pix automático', ajuda: 'Ligada, a Muse pode mandar a sua chave Pix no WhatsApp quando você não está, só a quem tem ficha com nome completo e nascimento, pergunta e serviço registrados, e pediu o Pix depois disso. Uma vez por pedido, com limite por dia. Liga-se na tela Pix automático, com a digital ou a senha. Desligar apaga a chave do conector na hora.', grupo: 'Pagamento', soAqui: true };
 /** Tudo o que a caixa da Muse pode ter, na ordem da tela. */
-const CF_DA_MUSE = CF_FUNCOES.filter((f) => !CF_MUSE_FORA.includes(f.id)).flatMap((f) => (f.id === 'loja_numeros' ? [f, ...CF_SO_MUSE] : [f]));
+const CF_DA_MUSE = CF_FUNCOES.filter((f) => !CF_MUSE_FORA.includes(f.id)).flatMap((f) => (f.id === 'loja_numeros' ? [f, ...CF_SO_MUSE, CF_PIX] : [f]));
 const cfFuncaoMuse = (id) => CF_DA_MUSE.find((f) => f.id === id);
 const cfDaMuse = (id) => { const f = cfFuncaoMuse(id) || cfFuncao(id), [nome, ajuda] = CF_MUSE[id] || [f.nome, f.ajuda]; return { nome, ajuda }; };
 // As respostas do servidor foram escritas para o Claude: aqui viram as da Muse, só nestas frases, para não mexer no texto de ninguém.
@@ -124,7 +126,7 @@ const cfFalaMuse = (t) => CF_FALA_MUSE.reduce((s, [de, por]) => s.split(de).join
 
 // ---------------------------------------------------------------- e para o ChatGPT
 // É a caixa da Muse, sem a loja: na página da loja, quem compra aceitou um texto que fala do Claude e da Muse, e não do ChatGPT.
-const CF_DO_GPT = CF_DA_MUSE.filter((f) => !/^loja/.test(f.id));
+const CF_DO_GPT = CF_DA_MUSE.filter((f) => !/^(loja|pix$)/.test(f.id));
 /** Só para texto do próprio Ânima, nunca para o que alguém escreveu. */
 const cfComoGpt = (t) => [[/(^|[^\p{L}])([Pp])ela Muse/gu, '$1$2elo ChatGPT'], [/(^|[^\p{L}])([DdNn])a Muse/gu, '$1$2o ChatGPT'], [/(^|[^\p{L}])à Muse/gu, '$1ao ChatGPT'], [/(^|[^\p{L}])a Muse/gu, '$1o ChatGPT'], [/(^|[^\p{L}])A Muse/gu, '$1O ChatGPT'], [/\bMuse\b/g, 'ChatGPT'], [/\bda Meta\b/g, 'da OpenAI'], [/\ba Meta\b/g, 'a OpenAI'], [/\bMeta\b/g, 'OpenAI'],
   [/\bcaixa dela\b/g, 'caixa dele'], [/\bsenha dela\b/g, 'senha dele']].reduce((s, [de, por]) => s.replace(de, por), String(t));

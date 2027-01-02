@@ -4,12 +4,15 @@
 const assert = require('assert'), { montar, montarConector } = require('./loja_de_teste.js');
 const LOJA_GPT = 'ChatGPT sem loja: o texto que o cliente aceita na página fala do Claude e da Muse, e não do ChatGPT';
 const SO_MUSE = 'decisão da pessoa dona: relatos e flyer ficam só com a Muse';
+const SO_PIX = 'proteção, pedido da pessoa dona: o Pix automático é só da Muse, e a chave Pix não vai a outra caixa';
 const DE_PROPOSITO = {
   // ferramenta ou função: { quem não tem: motivo }
   pedidos_loja: { gpt: LOJA_GPT }, rascunho_loja: { gpt: LOJA_GPT }, publicar_resposta_loja: { gpt: LOJA_GPT }, editar_loja: { gpt: LOJA_GPT }, 'função loja': { gpt: LOJA_GPT }, 'função loja_ajustes': { gpt: LOJA_GPT }, 'função loja_publicar': { gpt: LOJA_GPT },
   numeros_loja: { gpt: LOJA_GPT }, audio_loja: { gpt: LOJA_GPT }, 'função loja_numeros': { gpt: LOJA_GPT }, 'função loja_na_hora': { gpt: LOJA_GPT },
   // só da Muse: decidido pela pessoa dona em 31/12/2026
   relatos_loja: { claude: SO_MUSE, gpt: LOJA_GPT }, flyer_loja: { claude: SO_MUSE, gpt: LOJA_GPT }, 'função loja_relatos': { claude: SO_MUSE, gpt: LOJA_GPT },
+  // só da Muse: pedido da pessoa dona em 02/01/2027. É ela que atende no WhatsApp, e a chave Pix não precisa existir em mais nenhuma caixa
+  pix_automatico: { claude: SO_PIX, gpt: SO_PIX }, 'função pix': { claude: SO_PIX, gpt: SO_PIX },
   // o Claude tem permissões mais soltas de propósito (decidido em 31/12/2026: o Ânima é essencialmente criado com ele). A Muse e o ChatGPT só desligam função pela conversa, e apagam em duas etapas (confirmar)
   'mudar_funcoes.ligar': { muse: 'ligar só no aparelho', gpt: 'ligar só no aparelho' },
   ...Object.fromEntries(['agenda', 'diario', 'modelos', 'significados', 'apagar_mesa'].map((n) => [n + '.confirmar', { claude: 'lá, apagar vai numa etapa só (agenda e diario já têm confirmar, para mudar)' }])),

@@ -854,6 +854,7 @@
     <p class="ajuda" id="mu-retrato-d">Também os combos e as cobranças. Tiragem e cobrança, só as suas e as de ficha autorizada. Não vão fotos, chave Pix nem senhas.</p>
     <h3>O que pode fazer</h3>
     <button id="mu-funcoes" data-icone="engrenagem">O que a Muse pode fazer</button>
+    <button id="mu-pix">Pix automático</button>
     <h3>Senha</h3>
     <p id="mu-senha-estado"></p>
     <label for="mu-tempo">Tempo destravado para a Muse</label>
@@ -898,9 +899,37 @@
   <p id="mf-estado"></p>
   <div id="mf-lista"></div>
   <h3>Todas</h3>
-  <p class="ajuda" id="mf-ligar-d">Ligar todas não liga as seis da loja: Pedidos da loja, Editar a loja, Loja na hora, Deixar a Muse publicar respostas, Números da loja e Relatos de problemas. Essas mexem com dados de consulentes ou com a loja. Também não liga Importar baralhos e mesas, que traz arquivo de fora. Todas elas se marcam uma a uma, na lista acima. Cada uma pergunta antes.</p>
+  <p class="ajuda" id="mf-ligar-d">Ligar todas não liga as seis da loja: Pedidos da loja, Editar a loja, Loja na hora, Deixar a Muse publicar respostas, Números da loja e Relatos de problemas. Essas mexem com dados de consulentes ou com a loja. Também não liga Importar baralhos e mesas, que traz arquivo de fora, nem Pix automático, que tem tela própria. As outras se marcam uma a uma, na lista acima. Cada uma pergunta antes.</p>
   <button id="mf-ligar" aria-describedby="mf-ligar-d">Ligar todas, menos as da loja</button>
   <button id="mf-desligar">Desligar todas</button>
+  <button class="voltar">Voltar</button>
+</section>
+
+<section class="tela" id="tela-muse-pix" hidden>
+  <h2 tabindex="-1" id="mx-titulo">Pix automático</h2>
+  <p id="mx-estado"></p>
+  <button id="mx-desligar" class="perigo" hidden>Desligar agora</button>
+  <p id="mx-falta" hidden></p>
+  <p class="ajuda">Quando você não está, a Muse manda a sua chave Pix no WhatsApp a quem já tem ficha com nome completo e nascimento, pergunta e serviço registrados, e pediu o Pix depois disso. Funciona com o celular desligado, enquanto a caixa dela estiver destravada. O valor não entra nas travas, e quem confere o pagamento é você.</p>
+  <div id="mx-corpo" hidden>
+    <h3>A chave</h3>
+    <p id="mx-chave"></p>
+    <button id="mx-pagamentos">Abrir Pagamentos, para pôr ou trocar a chave</button>
+    <h3>As regras</h3>
+    <label for="mx-limite">Quantas pessoas por dia, no máximo</label>
+    <select id="mx-limite"><option value="1">1</option><option value="2">2</option><option value="3">3</option><option value="5">5</option><option value="10">10</option><option value="20">20</option></select>
+    <label for="mx-servicos">Serviços que a pessoa pode escolher, um em cada linha</label>
+    <textarea id="mx-servicos" rows="6" maxlength="4000"></textarea>
+    <h3>Ligar</h3>
+    <p class="ajuda" id="mx-ligar-d">Pede a digital, o rosto ou o PIN do aparelho. Sem isso, pede a senha da Muse. Mudou o limite, os serviços ou a chave: toque aqui de novo.</p>
+    <button id="mx-ensaio" aria-describedby="mx-ligar-d">Ligar em ensaio, com chave de mentira</button>
+    <button id="mx-ligar" class="principal" aria-describedby="mx-ligar-d">Ligar com a minha chave</button>
+    <h3>Registro</h3>
+    <p class="ajuda">O que foi pedido e entregue, sem a chave. O entregue fica 90 dias; o que não teve entrega, 7.</p>
+    <button id="mx-atualizar">Atualizar</button>
+    <div id="mx-registro"></div>
+  </div>
+  <button id="mx-muse">Abrir a tela da Muse</button>
   <button class="voltar">Voltar</button>
 </section>
 
@@ -2624,7 +2653,7 @@
   <h3>Link da mesa para o consulente</h3>
   <p>Na mesa, Criar e mandar o link da mesa para o consulente abre o compartilhar com um link. O consulente abre no navegador, sem instalar nada, toca em Entrar na mesa, ouve o sino do seu perfil e vê cada carta aparecer na hora em que você tira, com o nome e a posição; com leitor de tela, ouve cada carta nova. O link vale 1, 7 ou 30 dias e pode ser apagado antes. Ele leva só a tiragem, o nome do consulente, o seu nome, as cores e o som; as fotos de um baralho próprio vão reduzidas. Precisa de internet.</p>
   <h3>Cópia de segurança</h3>
-  <p>Em Perfil e ajustes, Segurança e cópias, Cópia de segurança: Guardar na pasta Download ou Mandar (para o Google Drive, o WhatsApp ou o e-mail) faz um arquivo .zip com tudo o que é seu: baralhos com as fotos, perfis com artes e sons, tiragens guardadas, materiais em PDF e ajustes. A chave do Gemini não vai junto. No celular novo, instale o Ânima, vá em Perfil e ajustes, Segurança e cópias, Cópia de segurança, Restaurar uma cópia de segurança, e escolha o arquivo. Restaurar troca tudo o que está no celular pelo que está na cópia, e o app abre de novo. Se a última cópia tiver mais de um mês, o app lembra ao abrir, no máximo uma vez por mês; dá para desligar o lembrete ali mesmo.</p>
+  <p>Em Perfil e ajustes, Segurança e cópias, Cópia de segurança: Guardar na pasta Download ou Mandar (para o Google Drive, o WhatsApp ou o e-mail) faz um arquivo .zip com tudo o que é seu: baralhos com as fotos, perfis com artes e sons, tiragens guardadas, materiais em PDF e ajustes. A chave do Gemini e a chave Pix não vão junto. No celular novo, instale o Ânima, vá em Perfil e ajustes, Segurança e cópias, Cópia de segurança, Restaurar uma cópia de segurança, e escolha o arquivo. Restaurar troca tudo o que está no celular pelo que está na cópia, e o app abre de novo. Se a última cópia tiver mais de um mês, o app lembra ao abrir, no máximo uma vez por mês; dá para desligar o lembrete ali mesmo.</p>
   <h3>Bateria e tela limpa</h3>
   <p>Em Ajustes, Bateria e atualização, Economizar bateria vem ligado: a tela fica a 60 quadros por segundo, as estrelas e o brilho dos botões param de se mexer, e o vídeo da chamada fica mais leve. O som do app desliga sozinho 20 segundos depois do último som e volta na hora no próximo. Na mesa, o sensor dos gestos desliga quando a tiragem está completa. Durante a chamada com o consulente, aparece um aviso fixo do Android, para o sistema não fechar o app com a tela apagada.</p>
   <p>Com o TalkBack ligado, todas as explicações ficam na tela. Sem ele, para quem enxerga, as explicações ficam guardadas no botão Ajuda desta tela, ao lado do título, e a tela fica mais limpa. Em Cores e artes, Textos de explicação na tela, dá para escolher sempre mostrar ou sempre guardar. O tema Noite profunda tem fundo preto, que gasta menos bateria.</p>
@@ -2687,10 +2716,18 @@
   <p>O ChatGPT, da OpenAI, também pode ter uma caixa no conector, com chave, senha e funções próprias, diferentes das do Claude e das da Muse. Fica em Perfil e ajustes, Assistentes, ChatGPT, e nasce toda desligada. As regras são as da Muse: só vai ficha que você autorizar para ele, e o que ele pedir só entra em Buscar do ChatGPT, depois do seu sim.</p>
   <p>A loja não entra: o texto que consulentes aceitaram não fala do ChatGPT. Para ligar, é preciso um plano do ChatGPT que aceite conector próprio, e isso se faz no site dele. O endereço é secreto: quem tiver entra na caixa.</p>
   <h3>A caixa da Muse</h3>
-  <p>A Muse pode ter uma caixa no conector com as mesmas funções do Claude: tirar cartas, calcular, fichas, consultas, agenda, gerir o app e a loja, e mais uma: Relatos de problemas. Fica em Perfil e ajustes, Assistentes, Muse. A chave, a senha e as funções são só dela, tudo vem desligado, e nada passa para a caixa do Claude.</p>
+  <p>A Muse pode ter uma caixa no conector com as mesmas funções do Claude: tirar cartas, calcular, fichas, consultas, agenda, gerir o app e a loja, e mais duas: Relatos de problemas e Pix automático. Fica em Perfil e ajustes, Assistentes, Muse. A chave, a senha e as funções são só dela, tudo vem desligado, e nada passa para a caixa do Claude.</p>
   <p>Ficha só vai se você autorizar. Dá para marcar Autorizada para a Muse em cada ficha, em Mais opções, ou ligar uma vez Todas as fichas autorizadas, na tela da Muse, que vale também para as novas. Autorize só o que as pessoas autorizaram: a Muse é da Meta, e o que ela ler fica lá. Quem veio da loja só vai se aceitou na página o texto que fala da Muse. Desmarcar uma ficha tira da caixa na hora, e ela fica de fora mesmo com todas ligadas. A caixa do ChatGPT tem a mesma opção, sem consulentes da loja.</p>
   <p>Consulta que você já fez também pode entrar pela conversa: diga a data, o baralho, as cartas que saíram, em ordem, e a leitura. Nada é sorteado, e carta que não existe no baralho é recusada. Vale para o Claude e o ChatGPT.</p>
   <p>O que ela pedir entra em Buscar da Muse: o app diz a lista e pergunta antes. Com Ânima na hora ligado, entra sozinho. Descartar o que a Muse pediu apaga os pedidos sem fazer nada. Se a chave vazar, toque em Revogar a chave da caixa: a caixa é apagada, e a do Claude continua.</p>
+  <h3>Pix automático, pela Muse</h3>
+  <p>Serve para a Muse mandar a sua chave Pix no WhatsApp quando você não está. Nasce desligado, e Ligar todas não liga. Fica em Perfil e ajustes, Assistentes, Muse, Pix automático. O Claude e o ChatGPT não têm.</p>
+  <p>A chave é a que está em Perfil e ajustes, Pagamentos e arquivo, Pagamentos, com o nome como está no banco. Escolha quantas pessoas por dia e os serviços. Para ligar, o Ânima pede a digital, o rosto ou o PIN do aparelho; sem isso, a senha da Muse. A chave vai para o conector cifrada com essa senha.</p>
+  <p>A Muse só recebe a chave depois destas travas: ficha com nome completo e data de nascimento, pergunta e serviço registrados, e a pessoa pedir o Pix depois. Sai uma vez por pedido, uma por pessoa no dia, e até o limite do dia. A mensagem pede para conferir o nome antes de pagar e mandar o comprovante. A Muse não confirma pagamento: quem confere é você.</p>
+  <p>Comece por Ligar em ensaio, e peça à Muse para atender uma ficha inventada: ela passa pelas mesmas travas e entrega uma chave de mentira. Depois, toque em Ligar com a minha chave.</p>
+  <p>Funciona com o celular desligado, mas só enquanto a caixa da Muse estiver destravada, no máximo 24 horas por vez. Desligar agora apaga a chave do conector na hora. A Muse também pode desligar, e não pode ligar. O registro diz a data, a pessoa, o serviço e a pergunta, sem a chave.</p>
+  <p>O risco: o conector confere o que a Muse registrou, não a conversa. E o que ela recebe e manda no WhatsApp pode ficar guardado com a Meta. A mensagem enviada não volta: quem recebeu fica com a chave. Não escreva o seu CPF na conversa com nenhum assistente.</p>
+  <p>A chave Pix não vai na cópia de segurança nem no arquivo do perfil. Num celular novo, escreva de novo em Pagamentos.</p>
   <h3>Receber baralho ou mesa radiônica pela conversa</h3>
   <p>Se alguém mandou a você um baralho ou uma mesa radiônica, em .zip ou em fotos, a Muse pode deixar o arquivo na caixa dela, e o Ânima busca. Ligue antes Importar baralhos e mesas, em Perfil e ajustes, Assistentes, Muse, O que a Muse pode fazer. Nasce desligada, e Ligar todas não liga.</p>
   <p>Quando a Muse disser que está pronto, toque em Buscar da Muse. O Ânima abre o arquivo, diz o nome, quantas cartas e quantas fotos vieram, e pergunta. Entra sempre como novo: nada do que você tem muda. Cópia de segurança e perfil não entram por aqui.</p>
@@ -3099,6 +3136,7 @@
 <script src="loja-uso.js"></script>
 <script src="conector-celular.js"></script>
 <script src="conector-muse.js"></script>
+<script src="pix-muse.js"></script>
 <script src="conector-gpt.js"></script>
 <script src="pdfbaralho.js"></script>
 <script src="remoto.js"></script>

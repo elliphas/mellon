@@ -7,7 +7,7 @@
 // 'j:loja' são os pedidos da loja sem resposta, cifrados e só com a função Pedidos da loja ligada no aparelho. O rascunho volta como pedido e nunca é publicado daqui.
 // 'j:loja_publicar' é a permissão de publicar, criada pelo app na loja, cifrada e só com Deixar o Claude publicar respostas ligada. A loja só aceita com ela uma resposta em pedido sem resposta.
 // 'j:loja_ajustes' são os ajustes da loja, só com Editar a loja ligada. editar_loja confere com as regras do app (LJ_REGRAS), e o app confere de novo antes de publicar. Com Loja na hora ligada, a mudança vai direto à loja com a permissão de 'j:loja_na_hora', e é a loja que confere e dá o código (loja/nahora.mjs).
-// Chave Pix, token de pagamento, chave da IA e senhas não estão no retrato e não têm ferramenta.
+// Fora o Pix automático, da Muse (pix.mjs), chave Pix, token de pagamento, chave da IA e senhas não estão no retrato e não têm ferramenta.
 import { AJUDA, CF_AJUSTES, cfAjuste, cfAjusteTipo, cfAjusteFala, cfAjusteValor, CF_ESTILO, cfEstilo, CF_COMBO, cfCombo, CS_ORACULOS, LJ_REGRAS, LJ_TIPOS, LJ_TEMAS, LJ_FUNDOS, LJ_DESTAQUES, LJ_ICONES, ljIcone, ljPaletaDe, seloFechar, seloFecharBytes, LJ_MAX, MODELOS, EMBUTIDOS, TIRAGENS, cofreNormal, cofreCifrar, cofreDecifrar, cfFuncao, cfDaMuse, cfLigada } from './dados-gerados.mjs';
 
 const MAX_PEDIDOS = 100, MAX_PAGINAS = 80;

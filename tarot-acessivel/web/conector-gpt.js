@@ -72,7 +72,7 @@ const gpMemPode = (v, filtro) => (v.consulente_id ? gpAutorizada(csConsulente(v.
 // ---------------------------------------------------------------- mandar
 /** Zerada pela conversa ou por aqui: nada volta a ir sozinho. A chave, as funções e as fichas autorizadas continuam. */
 function gpEsquecerEnvios(zerado) {
-  gpMudar((c) => { Object.assign(c, { cofre: null, zerado, memoria: false, fichas: {}, retratos: {}, env: {}, baralhos: {}, loja: {}, tirar: {}, padrao: null }); Object.values(c.opc).forEach((o) => { o.mandar = false; o.retrato = false; }); });
+  gpMudar((c) => { Object.assign(c, { cofre: null, zerado, memoria: false, fichas: {}, retratos: {}, env: {}, baralhos: {}, loja: {}, tirar: {}, padrao: null }); delete c.ligadas.pix; Object.values(c.opc).forEach((o) => { o.mandar = false; o.retrato = false; }); });
   gpLojaDesligar();
 }
 async function gpEstado() { const e = await gpPedir('GET', '/api/cofre'); if ((e.zerado || 0) !== gpCfg().zerado) gpEsquecerEnvios(e.zerado || 0); return e; }
@@ -89,7 +89,7 @@ async function gpFnTrocar() {
   const p = gpCfg();
   if (p.fnSujo || !p.fnQuando) {
     const f = (await gpPedir('PUT', '/api/funcoes', { ligadas: p.ligadas })).funcoes;
-    gpMudar((c) => { c.fnQuando = f.quando; c.fnSujo = JSON.stringify(c.ligadas) !== JSON.stringify(p.ligadas); }); return 'foi';
+    gpMudar((c) => { Object.keys(p.ligadas).forEach((id) => { if (p.ligadas[id] === true && f.ligadas[id] !== true) p.ligadas[id] = c.ligadas[id] = false; }); c.fnQuando = f.quando; c.fnSujo = JSON.stringify(c.ligadas) !== JSON.stringify(p.ligadas); }); return 'foi';
   }
   const la = (await gpPedir('GET', '/api/funcoes')).funcoes;
   if (!la) { gpMudar((c) => { c.fnSujo = true; }); return gpFnTrocar(); }

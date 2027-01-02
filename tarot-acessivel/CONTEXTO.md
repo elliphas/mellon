@@ -10,10 +10,18 @@
 ## Regra fixa: conectores sempre por igual
 - Função nova ou mudança em um conector (Claude, Muse, ChatGPT) vai para os três no mesmo trabalho: ferramenta, permissão, texto, ajuda e teste.
 - Decidido pela pessoa dona (31/12/2026): números da loja e áudio de resposta são do Claude e da Muse; Loja na hora também é das duas; relatos e flyer da loja (`relatos_loja`, `flyer_loja`), só da Muse; o ChatGPT fica sem a loja. O Claude tem permissões mais soltas de propósito, porque o Ânima é essencialmente criado com ele: não acrescentar a ele autorização por ficha, limite de uso nem duas etapas para apagar.
+- Pix automático (`pix_automatico`, função `pix`), só da Muse: pedido da pessoa dona (02/01/2027), por proteção. É ela que atende no WhatsApp, e a chave Pix não precisa existir em outra caixa. O conector recusa nas outras duas.
 - Outra diferença, só de proteção (dados de consulentes e clientes, loja, publicar). Não se decide sozinho: lista-se para a pessoa dona escolher, e o motivo fica em `DE_PROPOSITO`, em `ferramentas/testar_conector_igual.js`.
 - Esse teste acusa ferramenta, campo ou função que há em um e falta em outro. Roda junto de `testar_acessibilidade.js`. `web/conector-gpt.js` é gerado: mude `conector-muse.js` e rode `ferramentas/montar_gpt.mjs`.
 
 ## Estado Atual
+**Pix automático da Muse (02/01/2027), em código, não publicado nem compilado:** desligado de fábrica, em Perfil e ajustes, Assistentes, Muse, Pix automático.
+- Conector 1.18.0, `conector/pix.mjs`: ferramenta `pix_automatico` (ver, registrar, entregar, desligar) e `/api/muse/pix`. A chave é a de Pagamentos (`CFG.pixChave`), em `j:pix`, cifrada com a senha da caixa: trancada, nada sai. Só `PUT /pix` liga, com a prova da senha; `PUT /funcoes` e a conversa não ligam. Desligar apaga a chave.
+- Travas: ficha com nome completo e nascimento (vale a que ainda espera o app), pergunta, serviço da lista, pedido de Pix depois do registro, uma por pedido, uma por pessoa no dia (mesma ficha, ou mesmo nome e nascimento), limite diário de Brasília, uma entrega por vez. Valor não entra. Registro em `g:`, cifrado, sem a chave.
+- CPF, CNPJ e chave aleatória são recusados no que a Muse grava e tapados no que ela lê, com a função ligada e a caixa aberta.
+- App: `web/pix-muse.js`. Liga com pergunta e digital, rosto ou PIN do aparelho; sem isso, a senha da Muse. Há ensaio com chave de mentira. A chave Pix saiu da cópia de segurança e do arquivo do perfil.
+- Teste: `testar_pix_automatico.js`. Não testado: Cloudflare, Muse e WhatsApp de verdade, digital no aparelho, TalkBack.
+- **Próximo Passo:** com ordem, publicar o conector e depois o app, com a linha em `novidades.txt`. Ligar primeiro em ensaio, com ficha inventada.
 **Versão 1.89 mandada compilar (01/01/2027),** com loja e conector no mesmo envio, por ordem da pessoa dona: Ânima na hora, Desfazer, consulente e voltar sem falar a tela anterior. Não testada em aparelho.
 **Consulente, e volta de tela sem resto de fala (01/01/2027), em código, não publicado nem compilado:**
 - "Cliente" virou "consulente" em todo texto visto ou falado: app, loja, bot, conectores e `MUSE.md`. Campos, rotas e ids continuam `cliente`. O bot entende as duas palavras. O texto de privacidade não tinha a palavra, e a versão do aceite não mudou. `testar_consulente.js` acusa a palavra de volta e roda junto de `testar_acessibilidade.js`.

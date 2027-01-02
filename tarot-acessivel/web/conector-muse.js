@@ -84,7 +84,7 @@ const muMemPode = (v, filtro) => (v.consulente_id ? muAutorizada(csConsulente(v.
 // ---------------------------------------------------------------- mandar
 /** Zerada pela conversa ou por aqui: nada volta a ir sozinho. A chave, as funções e as fichas autorizadas continuam. */
 function muEsquecerEnvios(zerado) {
-  muMudar((c) => { Object.assign(c, { cofre: null, zerado, memoria: false, fichas: {}, retratos: {}, env: {}, baralhos: {}, loja: {}, tirar: {}, padrao: null }); Object.values(c.opc).forEach((o) => { o.mandar = false; o.retrato = false; }); });
+  muMudar((c) => { Object.assign(c, { cofre: null, zerado, memoria: false, fichas: {}, retratos: {}, env: {}, baralhos: {}, loja: {}, tirar: {}, padrao: null }); delete c.ligadas.pix; Object.values(c.opc).forEach((o) => { o.mandar = false; o.retrato = false; }); });
   muLojaDesligar();
 }
 async function muEstado() { const e = await muPedir('GET', '/api/cofre'); if ((e.zerado || 0) !== muCfg().zerado) muEsquecerEnvios(e.zerado || 0); return e; }
@@ -101,7 +101,7 @@ async function muFnTrocar() {
   const p = muCfg();
   if (p.fnSujo || !p.fnQuando) {
     const f = (await muPedir('PUT', '/api/funcoes', { ligadas: p.ligadas })).funcoes;
-    muMudar((c) => { c.fnQuando = f.quando; c.fnSujo = JSON.stringify(c.ligadas) !== JSON.stringify(p.ligadas); }); return 'foi';
+    muMudar((c) => { Object.keys(p.ligadas).forEach((id) => { if (p.ligadas[id] === true && f.ligadas[id] !== true) p.ligadas[id] = c.ligadas[id] = false; }); c.fnQuando = f.quando; c.fnSujo = JSON.stringify(c.ligadas) !== JSON.stringify(p.ligadas); }); return 'foi';
   }
   const la = (await muPedir('GET', '/api/funcoes')).funcoes;
   if (!la) { muMudar((c) => { c.fnSujo = true; }); return muFnTrocar(); }
@@ -576,6 +576,7 @@ async function muFnMudar(muda, fala) {
   if (telaAtual === 'muse-funcoes') { muFnDesenhar(); if (foco && $(foco)) $(foco).focus(); }
 }
 async function muPermitir(id) {
+  if (id === 'pix') { setTimeout(() => ir('muse-pix'), 0); return false; } // liga-se lá, com a digital ou a senha (pix-muse.js)
   if (id === 'importar') return impPermitir('muse');
   const nao = (t) => { falar(t, true); return false; };
   if (!muCofre()) return nao('Crie a senha da Muse primeiro, em Perfil e ajustes, Assistentes, Muse.'); if (!ljEu()) return nao('Ligue a loja primeiro, em Loja, na tela inicial.');

@@ -25,6 +25,7 @@
 //   GET, PUT /api/funcoes           o que está ligado e desligado (web/funcoes-dados.js)
 //   /api/muse/<as mesmas do app>    a caixa da Muse, separada desta, com o segredo próprio dela (muse.mjs); e PUT ligar, GET estado, DELETE revogar
 //   /api/gpt/<as mesmas>, POST /gpt/mcp/<chave>   a caixa do ChatGPT, igual à da Muse e sem a loja
+//   GET, PUT, DELETE /api/muse/pix   o Pix automático, só da Muse (pix.mjs): o registro, ligar com a chave cifrada, desligar agora
 //   POST   /muse/mcp, GET /muse/ferramentas, POST /muse/ferramentas/<nome>   a Muse, com a chave dela no cabeçalho
 //   GET, PUT, DELETE /api/memoria   agenda e diário (cifrados), significados e modelos (sem dado de ninguém, sem cifra); DELETE /api/memoria/<coleção>/<id> tira um
 //   GET    /api/importacao/<id>[/<peça>]   o baralho ou a mesa que chegou pela conversa, cifrado (importar.mjs); sai junto com o pedido
@@ -37,6 +38,7 @@ import { EMBUTIDOS, TIRAGENS, RUNAS_ELDER, RUNAS_NOVO, ORACULOS, consultarOracul
 import gerir from './gerir.mjs';
 import importar from './importar.mjs';
 import muse, { chaveMuse, rotaMuse } from './muse.mjs';
+import pix from './pix.mjs';
 
 const MESA_PUBLICA = 'https://anima-mesa.valfenda-sam.workers.dev';
 const PRAZO = 30 * 86400000, MAX_CONSULTA = 400000, MAX_GUARDADAS = 60, MAX_CAMPO = 20000, MAX_MESAS = 60;
@@ -46,7 +48,7 @@ const tempoDe = (m, antes) => TEMPOS[Number(m)] ? Number(m) : TEMPOS[antes] ? an
 const MAX_ERROS = 3, MAX_FICHA = 700000, MAX_FICHAS = 500, MAX_NOVAS = 100, MAX_TIRAGENS = 8;
 const PADRAO = { principal: { baralho: 'rws', tiragem: 'tres', quantidade: 0, invertidas: false }, apoio: null, estilo: '' };
 const MAX_CAIXA = 200, MAX_FILA = 10, MAX_MEMORIA = 3000, MAX_REGISTRO = 60000, MAX_RETRATO = 1400000, MAX_LOJA = 1400000;
-const DA_LOJA = ['loja', 'loja_ajustes', 'loja_publicar', 'loja_numeros', 'loja_na_hora'], SO_DA_MUSE = ['loja_relatos'], PORQUE = (id) => ({ loja: 'passa a mandar dados de consulentes', loja_ajustes: 'mexe na loja', loja_publicar: 'passa a publicar para consulentes', loja_numeros: 'mostra as contas da loja', loja_na_hora: 'muda a loja sem passar pelo aplicativo', importar: 'traz arquivo de fora para o aplicativo' })[id];
+const DA_LOJA = ['loja', 'loja_ajustes', 'loja_publicar', 'loja_numeros', 'loja_na_hora'], SO_DA_MUSE = ['loja_relatos', 'pix'], PORQUE = (id) => ({ loja: 'passa a mandar dados de consulentes', loja_ajustes: 'mexe na loja', loja_publicar: 'passa a publicar para consulentes', loja_numeros: 'mostra as contas da loja', loja_na_hora: 'muda a loja sem passar pelo aplicativo', importar: 'traz arquivo de fora para o aplicativo' })[id];
 const COLECOES = { agenda: true, diario: true, significados: false, modelos: false }; // true: cifrada
 const regValido = (i) => /^[A-Za-z0-9_.-]{1,90}$/.test(i || '');
 const VERSOES = ['2025-06-18', '2025-03-26', '2024-11-05'];
@@ -321,6 +323,7 @@ export class Caixa {
     if (p === '/loja/numeros') return this.guardarLoja(req, 'loja_numeros');
     if (p === '/loja/nahora') return this.guardarLoja(req, 'loja_na_hora');
     if (this.muse && p === '/loja/relatos') return this.guardarLoja(req, 'loja_relatos');
+    if (p === '/pix') return this.muse && !this.gpt ? this.pixApp(req) : erro('não existe', 404);
     if (p === '/novas' && req.method === 'GET') return this.novas();
     if (p === '/aviso' && req.method === 'GET') return this.aviso(req);
     if (p === '/fichas' && req.method === 'DELETE') { await this.apagarFichas(); return json({ ok: true }); }
@@ -435,11 +438,12 @@ export class Caixa {
       else sobrou++;
     }
     sobrou += await this.vencerImportacoes(limite);
+    await this.pixVencer();
     for (const id of DA_LOJA) { const l = await this.st.get('j:' + id); if (l && l.quando < limite) await this.st.delete('j:' + id); } // o app reenvia uma vez por dia: parado há 30 dias, sai
     if (await this.st.get('cofre')) {
       if (((await this.st.get('uso')) || 0) < limite) {
         await this.apagarFichas();
-        for (const q of ['n:', 'x:', 'e:', 'p:', 'o:', 'j:']) await this.apagar([...(await this.st.list({ prefix: q })).keys()]);
+        for (const q of ['n:', 'x:', 'e:', 'p:', 'o:', 'j:', 'g:']) await this.apagar([...(await this.st.list({ prefix: q })).keys()]);
         await this.apagarImportacoes();
         await this.st.delete(['cofre', 'aberto', 'uso']);
       } else sobrou++;
@@ -451,7 +455,7 @@ export class Caixa {
   // Guardado: 'cofre' = {sal, prova, erros}; 'aberto' = {k embrulhada, ate}; 'uso' = último uso;
   // 'k:<id>' = resumo da ficha; 'h:<id>' = ficha inteira; 'n:<id>' = consulta criada aqui; 'zerado' = quando foi zerado;
   // 'x:<id>' = caixa: anotação ditada ou carta esclarecedora, à espera do app; 'e:<coleção>:<id>' = agenda e diário, cifrados;
-  // 'p:<id>' = mudança pedida, à espera do app; 'o:<perfil>' = retrato do app (gerir.mjs); 'j:loja' = pedidos da loja sem resposta; 'j:loja_ajustes' = ajustes da loja; 'j:loja_publicar' = a permissão de publicar; 'j:loja_na_hora' = a de mudar os ajustes na hora;
+  // 'p:<id>' = mudança pedida, à espera do app; 'o:<perfil>' = retrato do app (gerir.mjs); 'j:loja' = pedidos da loja sem resposta; 'j:loja_ajustes' = ajustes da loja; 'j:loja_publicar' = a permissão de publicar; 'j:loja_na_hora' = a de mudar os ajustes na hora; 'j:pix' e 'g:<id>' = o Pix automático (pix.mjs);
   // 'q:<id>' e 'y:<id>:<peça>' = baralho ou mesa que chegou pela conversa (importar.mjs);
   // 'v:<coleção>:<id>' = significados e modelos; 'funcoes' = {ligadas, quando}, que não some ao zerar.
   async apagar(chaves) { for (let i = 0; i < chaves.length; i += 100) await this.st.delete(chaves.slice(i, i + 100)); }
@@ -511,7 +515,7 @@ export class Caixa {
       try { v.cif = await cofreCifrar(nova, await cofreDecifrar(antiga, v.cif)); } catch (e) { await this.st.delete(chave); return; }
       await this.st.put(chave, v);
     };
-    for (const p of ['k:', 'n:', 'c:', 'r:', 'x:', 'e:', 'p:', 'o:', 'j:']) for (const chave of [...(await this.st.list({ prefix: p })).keys()]) {
+    for (const p of ['k:', 'n:', 'c:', 'r:', 'x:', 'e:', 'p:', 'o:', 'j:', 'g:']) for (const chave of [...(await this.st.list({ prefix: p })).keys()]) {
       await passar(chave);
       if (p === 'k:') await passar('h:' + chave.slice(2));
     }
@@ -602,6 +606,7 @@ export class Caixa {
   }
   async gravarFuncoes(ligadas) {
     const f = { ligadas: cfLimpar(ligadas, this.gpt ? CF_DO_GPT : this.muse && CF_DA_MUSE), quando: Date.now() };
+    if (f.ligadas.pix && !(await this.ligada('pix'))) f.ligadas.pix = false; // o Pix automático só se liga em PUT /pix: lista velha do app não religa
     await this.st.put('funcoes', f);
     for (const id of this.daLojaAqui()) if (!this.vale(f.ligadas, id)) await this.st.delete('j:' + id);
     return f;
@@ -758,7 +763,7 @@ export class Caixa {
     const nao = (code, message) => ({ jsonrpc: '2.0', id, error: { code, message } });
     if (method === 'initialize') {
       const v = params && params.protocolVersion;
-      return ok({ protocolVersion: VERSOES.includes(v) ? v : VERSOES[0], capabilities: { tools: {} }, serverInfo: { name: 'anima', title: 'Ânima', version: '1.17.0' },
+      return ok({ protocolVersion: VERSOES.includes(v) ? v : VERSOES[0], capabilities: { tools: {} }, serverInfo: { name: 'anima', title: 'Ânima', version: '1.18.0' },
         instructions: this.instrucoes() });
     }
     if (method === 'ping') return ok({});
@@ -1454,7 +1459,7 @@ const GERIR = gerir({ montarSorteadas, tituloDeApoio, texto, cabe, novoId, hash,
 const IMPORTAR = importar({ texto, novoId, hash, obj, txt, idValido, agoraBR });
 FERRAMENTAS.push(...GERIR.ferramentas, IMPORTAR.ferramenta);
 Object.assign(FUNCAO_DA, GERIR.funcaoDa, { importar: 'importar' });
-Object.assign(Caixa.prototype, GERIR.metodos, IMPORTAR.metodos, muse({ json, erro, texto, falhou, hash, idValido }).metodos);
+Object.assign(Caixa.prototype, GERIR.metodos, IMPORTAR.metodos, muse({ json, erro, texto, falhou, hash, idValido }).metodos, pix({ json, erro, texto, novoId, agoraBR }).metodos);
 
 export default {
   async fetch(req, env) {
@@ -1479,7 +1484,7 @@ export default {
       if (req.method !== 'POST') return erro('use POST', 405);
       return caixa(m[1], '/mcp');
     }
-    m = p.match(/^\/api(\/muse|\/gpt)?(\/consulta\/[A-Za-z0-9_-]{1,40}|\/baralho\/[A-Za-z0-9_-]{1,40}(?:\/foto\/[A-Za-z0-9_-]{1,40})?|\/cofre(?:\/destravar|\/trancar|\/tempo)?|\/ficha\/[A-Za-z0-9_-]{1,40}|\/fichas|\/importacao\/[A-Za-z0-9_-]{1,40}(?:\/[0-9-]{5,12})?|\/novas|\/aviso|\/ligar|\/estado|\/revogar|\/padrao|\/funcoes|\/loja(?:\/ajustes|\/publicar|\/numeros|\/nahora|\/relatos)?|\/(?:caixa|pedido)\/[A-Za-z0-9_-]{1,40}|\/retrato(?:\/[A-Za-z0-9_-]{1,40})?|\/memoria(?:\/[a-z]{1,20}\/[A-Za-z0-9_.-]{1,90})?)$/);
+    m = p.match(/^\/api(\/muse|\/gpt)?(\/consulta\/[A-Za-z0-9_-]{1,40}|\/baralho\/[A-Za-z0-9_-]{1,40}(?:\/foto\/[A-Za-z0-9_-]{1,40})?|\/cofre(?:\/destravar|\/trancar|\/tempo)?|\/ficha\/[A-Za-z0-9_-]{1,40}|\/fichas|\/importacao\/[A-Za-z0-9_-]{1,40}(?:\/[0-9-]{5,12})?|\/novas|\/pix|\/aviso|\/ligar|\/estado|\/revogar|\/padrao|\/funcoes|\/loja(?:\/ajustes|\/publicar|\/numeros|\/nahora|\/relatos)?|\/(?:caixa|pedido)\/[A-Za-z0-9_-]{1,40}|\/retrato(?:\/[A-Za-z0-9_-]{1,40})?|\/memoria(?:\/[a-z]{1,20}\/[A-Za-z0-9_.-]{1,90})?)$/);
     if (m) {
       const a = req.headers.get('Authorization') || '', chave = a.startsWith('Bearer ') ? a.slice(7) : '';
       if (!chaveValida(chave)) return erro('sem autorização', 401);

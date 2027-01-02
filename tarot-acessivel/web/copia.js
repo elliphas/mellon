@@ -10,7 +10,7 @@ if (!A.copiaFazer && window.__teste) {
   });
 }
 
-/** Tudo do localStorage, menos a chave do Gemini e o token do Mercado Pago (por segurança, não saem do celular). */
+/** Tudo do localStorage, menos a chave do Gemini, o token do Mercado Pago e a chave Pix, que pode ser o CPF (por segurança, não saem do celular). */
 function ajustesParaCopia() {
   const o = {};
   for (let i = 0; i < localStorage.length; i++) {
@@ -18,7 +18,7 @@ function ajustesParaCopia() {
     if (/^anima\.(conector|loja|servicos|instalar)/.test(k)) continue; // o endereço, as chaves do cofre e da loja e o que foi mandado não saem do aparelho
     let v = localStorage.getItem(k);
     if (/^tarot\.cfg(@|$)/.test(k)) {
-      try { const c = JSON.parse(v); if (c && typeof c === 'object') { delete c.chave; delete c.mpToken; v = JSON.stringify(c); } } catch (e) { /* fica como está */ }
+      try { const c = JSON.parse(v); if (c && typeof c === 'object') { delete c.chave; delete c.mpToken; delete c.pixChave; v = JSON.stringify(c); } } catch (e) { /* fica como está */ }
     }
     o[k] = v;
   }
@@ -63,7 +63,8 @@ window.copiaRestaurada = (ok, erro) => {
   try { dados = JSON.parse(A.copiaAjustes() || ''); } catch (e) { dados = null; }
   if (!dados || typeof dados !== 'object') { falar('A cópia veio sem os ajustes. Os baralhos e perfis entraram; confira.', true); return; }
   // a chave do Gemini deste celular continua (ela não vai nas cópias)
-  const mpToken = CFG.mpToken || '';
+  const mpToken = CFG.mpToken || '', pixDe = {}; // a chave Pix é de cada perfil: volta só para o mesmo
+  Object.keys(localStorage).forEach((k) => { if (/^tarot\.cfg(@|$)/.test(k)) try { const c = JSON.parse(localStorage.getItem(k)); if (c && c.pixChave) pixDe[k] = [c.pixChave, c.pixTipo]; } catch (e) { /* segue */ } });
   const chave = CFG.chave || '', ultima = localStorage.getItem('anima.ultimaCopia');
   const conector = Object.entries(localStorage).filter(([k]) => /^anima\.(conector|loja|servicos|instalar)/.test(k));
   const daLoja = CF_FUNCOES.filter((f) => f.soAqui && fnLigada(f.id)).map((f) => f.id); // cópia antiga não religa o que é da loja nem Importar
@@ -80,6 +81,7 @@ window.copiaRestaurada = (ok, erro) => {
       try { const c = JSON.parse(localStorage.getItem(k)) || {}; if (chave && !c.chave) c.chave = chave; if (mpToken && !c.mpToken) c.mpToken = mpToken; localStorage.setItem(k, JSON.stringify(c)); } catch (e) { /* segue */ }
     }
   }
+  Object.entries(pixDe).forEach(([k, [pixChave, pixTipo]]) => { try { const c = JSON.parse(localStorage.getItem(k)); if (c && !c.pixChave) localStorage.setItem(k, JSON.stringify(Object.assign(c, { pixChave, pixTipo }))); } catch (e) { /* segue */ } });
   localStorage.setItem('anima.restaurada', '1');
   falar('Cópia restaurada. Abrindo o app de novo.', true);
   setTimeout(() => { if (A.recarregar) A.recarregar(); else location.reload(); }, 1500);

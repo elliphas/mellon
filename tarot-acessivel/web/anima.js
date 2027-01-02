@@ -552,7 +552,7 @@ $('pf-senha').onclick = async () => {
 };
 function jsonDoPerfil() {
   const cfg = JSON.parse(JSON.stringify(CFG));
-  delete cfg.chave; // a chave do Gemini não viaja
+  delete cfg.chave; delete cfg.pixChave; // a chave do Gemini e a chave Pix, que pode ser o CPF, não viajam
   return JSON.stringify({ app: 'anima', versao: 1, origem: perfilId, nome: nomeDoPerfil(perfilAtual()), cfg });
 }
 $('pf-mandar').onclick = () => { falar('Preparando o arquivo do perfil.'); A.exportarPerfil(perfilId, jsonDoPerfil(), nomeDoPerfil(perfilAtual()), 'mandar'); };
